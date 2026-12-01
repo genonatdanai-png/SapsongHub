@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ระบบหลังบ้านจองโต๊ะ - Sapsong HUB</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        body { font-family: 'Prompt', sans-serif; }
+        #brn-qr-box img, #brn-qr-box canvas { margin: 0 auto; border-radius: 0.75rem; }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen pb-16">
+
+    <!-- Lock Gate (Sapsong HUB) -->
+    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950 text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
+        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-3xl shadow-2xl space-y-4">
+            <div class="text-5xl">🔒</div>
+            <h2 id="sapsong-lock-title" class="text-xl font-bold text-white">บัญชีถูกระงับการใช้งาน</h2>
+            <p id="sapsong-lock-msg" class="text-sm text-slate-400">แพ็กเกจหมดอายุหรือถูกระงับชั่วคราว</p>
+            <button type="button" onclick="openBookingRenewModal()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-xs">
+                🔄 ต่ออายุแพ็กเกจ & แนบสลิป
+            </button>
+        </div>
+    </div>
+
+    <!-- หน้าล็อกอิน / สมัครใช้งานใหม่สำหรับลูกค้า -->
+    <div id="login-screen" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 shadow-2xl space-y-4 text-center my-auto">
+            <div id="login-logo-box" class="w-16 h-16 bg-rose-100 text-rose-700 rounded-2xl flex items-center justify-center text-3xl mx-auto overflow-hidden">🪑</div>
+            <div>
+                <h1 class="text-xl font-bold text-slate-800">ระบบหลังบ้านจองโต๊ะ</h1>
+                <p class="text-xs text-slate-500 mt-1">เข้าสู่ระบบ หรือสมัคร ID และ Password ใหม่</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+                <button type="button" id="auth-mode-login" onclick="switchAuthMode('login')" class="py-2 rounded-lg bg-rose-700 text-white">เข้าสู่ระบบ</button>
+                <button type="button" id="auth-mode-register" onclick="switchAuthMode('register')" class="py-2 rounded-lg text-slate-600">สมัคร ID ใหม่</button>
+            </div>
+
+            <!-- ฟอร์มเข้าสู่ระบบ -->
+            <form id="form-login" onsubmit="handleLogin(event)" class="space-y-3 text-left">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">อีเมลร้านค้า (เช่น myshop@ss.com)</label>
+                    <input type="email" id="login-email" required class="w-full px-3.5 py-2.5 border-2 rounded-xl text-sm font-semibold outline-none focus:border-rose-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน</label>
+                    <input type="password" id="login-pass" required placeholder="••••••••" class="w-full px-3.5 py-2.5 border-2 rounded-xl text-sm font-semibold outline-none focus:border-rose-600">
+                </div>
+                <p id="login-err" class="hidden text-xs text-red-600 font-semibold text-center"></p>
+                <button type="submit" id="btn-do-login" class="w-full bg-rose-700 hover:bg-rose-800 text-white font-bold py-3 rounded-xl text-sm shadow-md">เข้าสู่ระบบหลังบ้าน</button>
+            </form>
+
+            <!-- ฟอร์มสมัคร ID และ Password ใหม่ -->
+            <form id="form-register" onsubmit="handleRegister(event)" class="hidden space-y-2.5 text-left">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">รหัส ID ร้านค้า (ภาษาอังกฤษตัวเล็ก/ตัวเลข) *</label>
+                    <input type="text" id="reg-shop-id" required pattern="[a-zA-Z0-9-_]{3,24}" placeholder="เช่น my-cafe" class="w-full px-3.5 py-2 border-2 rounded-xl text-sm font-mono font-bold outline-none focus:border-rose-600">
+                    <p class="text-[10px] text-slate-400 mt-0.5">อีเมลระบบ: <span id="reg-email-preview" class="font-mono font-bold text-rose-700">-@ss.com</span></p>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อร้านค้า *</label>
+                    <input type="text" id="reg-shop-name" required placeholder="เช่น คาเฟ่ริมคลอง" class="w-full px-3.5 py-2 border-2 rounded-xl text-sm outline-none focus:border-rose-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">เบอร์โทร / LINE ติดต่อ</label>
+                    <input type="text" id="reg-contact" placeholder="เช่น 08x-xxx-xxxx" class="w-full px-3.5 py-2 border-2 rounded-xl text-sm outline-none focus:border-rose-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ตั้งรหัสผ่าน (อย่างน้อย 6 ตัวอักษร) *</label>
+                    <input type="password" id="reg-pass" required minlength="6" placeholder="••••••••" class="w-full px-3.5 py-2 border-2 rounded-xl text-sm font-semibold outline-none focus:border-rose-600">
+                </div>
+                <p id="reg-err" class="hidden text-xs text-red-600 font-semibold text-center"></p>
+                <button type="submit" id="btn-do-register" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow-md">✨ สมัครใช้งาน ID นี้ทันที</button>
+            </form>
+
+            <a id="link-front" href="booking.html" class="inline-block text-xs text-slate-400 hover:text-slate-600 underline">← ไปยังหน้าจองโต๊ะสำหรับลูกค้า</a>
+        </div>
+    </div>
+
+    <!-- เนื้อหาหลังบ้านจองโต๊ะ -->
+    <div id="main-app" class="hidden">
+        <nav class="bg-rose-950 text-white shadow-md p-3.5 sticky top-0 z-40">
+            <div class="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-3">
+                <div class="flex items-center gap-2.5">
+                    <img id="nav-logo" src="" class="hidden w-10 h-10 rounded-xl object-cover bg-white border">
+                    <div>
+                        <h1 id="nav-title" class="font-bold text-base sm:text-lg">หลังบ้านจองโต๊ะ</h1>
+                        <p id="nav-expire" class="text-[11px] text-rose-300"></p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="toggleBookingOpen()" id="btn-booking-open" class="px-3 py-2 bg-emerald-600 text-white font-bold rounded-xl text-xs">🟢 เปิดรับจอง</button>
+                    <button type="button" onclick="toggleAlertSound()" id="btn-alert-sound" class="px-3 py-2 bg-rose-800 text-white font-bold rounded-xl text-xs">🔔 เสียงจองเข้า</button>
+                    <button type="button" onclick="switchTab('bookings')" id="tab-bookings" class="px-3 py-2 bg-amber-400 text-slate-950 font-bold rounded-xl text-xs">🎟️ รายการจอง (<span id="badge-pending">0</span>)</button>
+                    <button type="button" onclick="switchTab('tables')" id="tab-tables" class="px-3 py-2 bg-rose-800 text-white rounded-xl text-xs">🪑 โต๊ะ & รอบเวลา</button>
+                    <button type="button" onclick="switchTab('summary')" id="tab-summary" class="px-3 py-2 bg-rose-800 text-white rounded-xl text-xs">💰 สรุปมัดจำ</button>
+                    <button type="button" onclick="switchTab('settings')" id="tab-settings" class="px-3 py-2 bg-rose-800 text-white rounded-xl text-xs">⚙️ ตั้งค่าร้าน</button>
+                    <button type="button" onclick="openBookingRenewModal()" class="px-3 py-2 bg-emerald-400 hover:bg-emerald-500 text-slate-950 font-bold rounded-xl text-xs">🔄 ต่ออายุ</button>
+                    <button type="button" onclick="logout()" class="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold">ออก</button>
+                </div>
+            </div>
+        </nav>
+
+        <main class="max-w-6xl mx-auto p-3 sm:p-5 space-y-5">
+
+            <!-- 1. แท็บรายการจอง & ตรวจสลิป & เช็กอิน -->
+            <div id="view-bookings" class="space-y-4">
+                <div class="bg-white p-3.5 rounded-2xl shadow-sm border flex flex-wrap justify-between items-center gap-3">
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="setBookingFilter('active')" id="bf-active" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-rose-700 text-white">🔥 รอตรวจ/รอยืนยัน/เตรียมโต๊ะ</button>
+                        <button type="button" onclick="setBookingFilter('checked_in')" id="bf-checked_in" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">🎉 เช็กอินแล้ว</button>
+                        <button type="button" onclick="setBookingFilter('all')" id="bf-all" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">📋 ทั้งหมด</button>
+                    </div>
+                    <input type="date" id="filter-book-date" onchange="renderBookings()" class="px-3 py-1.5 border rounded-xl text-xs font-bold bg-rose-50 text-rose-900 outline-none">
+                </div>
+                <div id="bookings-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- 2. แท็บจัดการโต๊ะ & รอบเวลา -->
+            <div id="view-tables" class="hidden space-y-5">
+                <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-4">
+                    <h2 id="table-form-title" class="text-base font-bold text-slate-800">➕ เพิ่มหมายเลขโต๊ะ / ที่นั่ง</h2>
+                    <input type="hidden" id="edit-table-id" value="">
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อ/เลขโต๊ะ *</label>
+                            <input type="text" id="inp-t-name" placeholder="เช่น T01, VIP-1" class="w-full px-3 py-2 border rounded-xl text-sm font-bold outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">โซน</label>
+                            <input type="text" id="inp-t-zone" placeholder="เช่น โซนในร้าน, ระเบียง" class="w-full px-3 py-2 border rounded-xl text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">จำนวนที่นั่ง *</label>
+                            <input type="number" id="inp-t-seats" min="1" value="4" class="w-full px-3 py-2 border rounded-xl text-sm font-bold outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ค่ามัดจำโต๊ะ (บาท, 0=ตามคน)</label>
+                            <input type="number" id="inp-t-deposit" min="0" value="0" class="w-full px-3 py-2 border rounded-xl text-sm font-bold text-rose-700 outline-none">
+                        </div>
+                        <div class="flex items-end pb-1">
+                            <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                                <input type="checkbox" id="inp-t-active" checked class="w-4 h-4 accent-rose-600"> เปิดให้จองโต๊ะนี้
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button type="button" onclick="saveTableForm()" class="bg-rose-700 hover:bg-rose-800 text-white px-6 py-2.5 rounded-xl text-sm font-bold">💾 บันทึกโต๊ะ</button>
+                        <button type="button" onclick="resetTableForm()" id="btn-cancel-table" class="hidden bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-sm font-bold">ยกเลิก</button>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-3">
+                    <h3 class="text-base font-bold text-slate-800">🪑 รายการโต๊ะทั้งหมด (<span id="table-count">0</span> โต๊ะ)</h3>
+                    <div id="tables-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-3">
+                    <h3 class="text-base font-bold text-slate-800">⏰ จัดการรอบเวลาเปิดให้จอง</h3>
+                    <div class="flex gap-2 max-w-md">
+                        <input type="text" id="inp-new-slot" placeholder="เช่น 21:00 - 23:00" class="flex-1 px-3 py-2 border rounded-xl text-sm outline-none">
+                        <button type="button" onclick="addTimeSlot()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold">+ เพิ่มรอบ</button>
+                    </div>
+                    <div id="slots-list" class="flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+
+            <!-- 3. แท็บสรุปมัดจำ & ยอดจอง -->
+            <div id="view-summary" class="hidden space-y-5">
+                <h2 class="text-lg font-bold text-slate-800">💰 สรุปยอดมัดจำ & สถานะการจอง</h2>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-emerald-500">
+                        <p class="text-slate-500 text-xs">ยืนยันรับมัดจำแล้ว</p>
+                        <h3 id="bsum-paid" class="text-xl font-bold text-emerald-600 mt-1">0 บ.</h3>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-amber-500">
+                        <p class="text-slate-500 text-xs">รอตรวจสลิปมัดจำ</p>
+                        <h3 id="bsum-pending" class="text-xl font-bold text-amber-600 mt-1">0 บ.</h3>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-blue-500">
+                        <p class="text-slate-500 text-xs">เช็กอินแล้ว</p>
+                        <h3 id="bsum-checkedin" class="text-xl font-bold text-blue-600 mt-1">0 รายการ</h3>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-rose-500">
+                        <p class="text-slate-500 text-xs">การจองทั้งหมด</p>
+                        <h3 id="bsum-total-cnt" class="text-xl font-bold text-rose-600 mt-1">0 รายการ</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. แท็บตั้งค่าร้าน -->
+            <div id="view-settings" class="hidden">
+                <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border max-w-2xl space-y-4">
+                    <h2 class="text-base font-bold text-slate-800">⚙️ ตั้งค่าร้าน, ค่ามัดจำ, ช่องทางติดต่อ & พร้อมเพย์</h2>
+                    <div class="flex items-center gap-4 bg-slate-50 p-3.5 rounded-2xl border">
+                        <div class="w-16 h-16 rounded-2xl bg-white border flex items-center justify-center overflow-hidden shrink-0">
+                            <img id="set-logo-preview" src="" class="hidden w-full h-full object-cover">
+                            <span id="set-logo-ph" class="text-[11px] text-slate-400">โลโก้</span>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">อัปโหลดโลโก้ร้าน</label>
+                            <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="text-xs text-slate-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อร้าน</label>
+                            <input type="text" id="set-shop-name" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">มัดจำต่อคน (บาท, กรณีโต๊ะไม่ตั้งแยก)</label>
+                            <input type="number" id="set-deposit-guest" min="0" value="0" class="w-full px-3.5 py-2 border rounded-xl text-sm font-bold text-rose-700 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">เบอร์พร้อมเพย์รับมัดจำ</label>
+                            <input type="text" id="set-promptpay" class="w-full px-3.5 py-2 border rounded-xl text-sm font-mono font-bold outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อบัญชีรับเงิน</label>
+                            <input type="text" id="set-acc-name" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">📢 ประกาศ / กติกาการจองโต๊ะ</label>
+                        <input type="text" id="set-announcement" placeholder="เช่น โต๊ะที่จองถือครองให้ 15 นาทีหลังรอบเวลา" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none">
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-3">
+                        <label class="text-xs font-bold text-slate-800">📞 ช่องทางการติดต่อร้าน</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                            <select id="new-contact-channel" class="sm:col-span-3 px-2.5 py-2 border rounded-xl text-xs font-bold bg-white outline-none">
+                                <option value="phone">📞 เบอร์โทร</option>
+                                <option value="line">💬 LINE</option>
+                                <option value="facebook">📘 Facebook</option>
+                                <option value="ig">📸 IG</option>
+                                <option value="other">🔗 อื่นๆ</option>
+                            </select>
+                            <input type="text" id="new-contact-label" placeholder="ป้ายปุ่ม" class="sm:col-span-4 px-3 py-2 border rounded-xl text-xs bg-white outline-none">
+                            <input type="text" id="new-contact-value" placeholder="เบอร์ / @ไอดี / ลิงก์" onkeyup="if(event.key==='Enter') addContactItem()" class="sm:col-span-3 px-3 py-2 border rounded-xl text-xs bg-white outline-none">
+                            <button type="button" onclick="addContactItem()" class="sm:col-span-2 bg-rose-700 hover:bg-rose-800 text-white px-3 py-2 rounded-xl text-xs font-bold">+ เพิ่ม</button>
+                        </div>
+                        <div id="admin-contacts-list" class="space-y-2"></div>
+                    </div>
+
+                    <button type="button" onclick="saveBookingSettings()" class="bg-rose-700 hover:bg-rose-800 text-white px-6 py-2.5 rounded-xl text-sm font-bold">💾 บันทึกการตั้งค่า</button>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modal ดูสลิปมัดจำ -->
+    <div id="slip-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3">
+            <h3 class="font-bold text-sm text-slate-800">หลักฐานสลิปโอนค่ามัดจำ</h3>
+            <img id="slip-modal-img" src="" class="w-full max-h-[70vh] object-contain rounded-xl bg-slate-100">
+            <button type="button" onclick="document.getElementById('slip-modal').classList.add('hidden')" class="w-full bg-slate-800 text-white py-2 rounded-xl text-xs font-bold">ปิด</button>
+        </div>
+    </div>
+
+    <!-- Modal ต่ออายุแพ็กเกจกับ Sapsong HUB -->
+    <div id="booking-renew-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 z-[100000] flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-2.5">
+                <div>
+                    <h3 class="font-bold text-slate-900 text-base">🔄 ต่ออายุแพ็กเกจระบบจองโต๊ะ</h3>
+                    <p id="brn-info" class="text-xs text-slate-500">-</p>
+                </div>
+                <button type="button" onclick="document.getElementById('booking-renew-modal').classList.add('hidden')" class="text-2xl font-bold text-gray-400 px-2">&times;</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">แพ็กเกจต่ออายุ</label>
+                    <select id="brn-preset" onchange="onBookingRenewPresetChange()" class="w-full px-3 py-2 border rounded-xl font-bold bg-slate-50 outline-none">
+                        <option value="30|299">1 เดือน (299 บ.)</option>
+                        <option value="180|1649">6 เดือน (1,649 บ.)</option>
+                        <option value="365|2990">1 ปี (2,990 บ.)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ยอดชำระ (บาท)</label>
+                    <input type="number" id="brn-amount" readonly value="299" class="w-full px-3 py-2 border rounded-xl font-bold text-rose-800 bg-slate-100 outline-none">
+                </div>
+            </div>
+
+            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 text-center space-y-2.5">
+                <div class="space-y-0.5">
+                    <p class="text-xs font-bold text-rose-950">สแกนจ่ายพร้อมเพย์ (<span id="brn-pp-display" class="font-mono">-</span>)</p>
+                    <p class="text-[11px] text-rose-900">ชื่อบัญชี: <strong id="brn-acc-display">Sapsong HUB</strong></p>
+                </div>
+                <div id="brn-qr-box" class="bg-white p-2 rounded-xl border inline-block"></div>
+
+                <div id="brn-slip-wrap" class="text-left bg-white p-3 rounded-xl border space-y-2">
+                    <label class="block text-xs font-bold text-slate-700">📎 แนบสลิปโอนเงิน (ส่งให้ HUB ตรวจ) *</label>
+                    <input type="file" id="brn-slip-input" accept="image/*" onchange="processBookingRenewSlip(event)" class="block w-full text-xs text-slate-500">
+                    <div id="brn-slip-status" class="hidden p-2 rounded-lg text-xs font-semibold"></div>
+                    <img id="brn-slip-prev" src="" class="hidden w-full max-h-32 object-contain rounded-lg border">
+                </div>
+            </div>
+
+            <button type="button" onclick="submitBookingRenewRequest()" class="w-full bg-rose-700 hover:bg-rose-800 text-white py-3 rounded-xl font-bold text-sm shadow-md">
+                📤 ส่งคำขอต่ออายุให้ HUB ตรวจสอบ
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+            authDomain: "sapsonghub.firebaseapp.com",
+            databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "sapsonghub",
+            storageBucket: "sapsonghub.firebasestorage.app",
+            messagingSenderId: "448301529212",
+            appId: "1:448301529212:web:7366898a663dcbd556f1f9",
+            measurementId: "G-0SPWW0K3WD"
+        };
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.database();
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const queryShop = (urlParams.get('shop') || '').toLowerCase().replace(/[^a-z0-9-_]/g, '');
+        let SHOP_ID = queryShop || 'demo-booking';
+        const SUPER_ADMIN_EMAIL = 'admingeno@ss.com';
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function updateShopContextUI() {
+            document.getElementById('link-front').href = `booking.html?shop=${encodeURIComponent(SHOP_ID)}`;
+            document.getElementById('login-email').placeholder = `${SHOP_ID}@ss.com`;
+        }
+        updateShopContextUI();
+
+        document.getElementById('reg-shop-id').addEventListener('input', (e) => {
+            const clean = e.target.value.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '');
+            document.getElementById('reg-email-preview').innerText = `${clean || '-' }@ss.com`;
+        });
+
+        function switchAuthMode(mode) {
+            const isReg = mode === 'register';
+            document.getElementById('auth-mode-login').className = !isReg ? 'py-2 rounded-lg bg-rose-700 text-white' : 'py-2 rounded-lg text-slate-600';
+            document.getElementById('auth-mode-register').className = isReg ? 'py-2 rounded-lg bg-emerald-600 text-white' : 'py-2 rounded-lg text-slate-600';
+            document.getElementById('form-login').classList.toggle('hidden', isReg);
+            document.getElementById('form-register').classList.toggle('hidden', !isReg);
+        }
+
+        if (urlParams.get('mode') === 'register') {
+            switchAuthMode('register');
+        }
+
+        const CHANNEL_META = {
+            phone: { icon: '📞', label: 'เบอร์โทร' },
+            line: { icon: '💬', label: 'LINE' },
+            facebook: { icon: '📘', label: 'Facebook' },
+            ig: { icon: '📸', label: 'IG' },
+            other: { icon: '🔗', label: 'ลิงก์/อื่นๆ' }
+        };
+
+        let hubPaymentConfig = { promptpayId: '0855750995', accountName: 'Sapsong HUB' };
+        db.ref('sapsong_hub_config').on('value', snap => {
+            const cfg = snap.val() || {};
+            hubPaymentConfig = {
+                promptpayId: cfg.promptpayId || '0855750995',
+                accountName: cfg.accountName || 'Sapsong HUB'
+            };
+            if (!document.getElementById('booking-renew-modal').classList.contains('hidden')) renderBookingRenewQR();
+        });
+
+        let bookingMeta = { id: SHOP_ID, name: SHOP_ID, allowFree30d: false };
+        let configData = {
+            shopLogo: '', shopName: SHOP_ID, promptpayId: '0855750995',
+            accountName: SHOP_ID, announcement: '', contacts: [],
+            isBookingOpen: true, depositPerGuest: 0
+        };
+        let draftContacts = [];
+        let bookingTables = [];
+        let timeSlots = ['11:00 - 13:00', '13:00 - 15:00', '17:00 - 19:00', '19:00 - 21:00'];
+        let bookings = [];
+        let bookingFilter = 'active';
+        let listenersStarted = false;
+        let brnSlipBase64 = '';
+        let brnSlipRef = '';
+
+        let alertSoundEnabled = true;
+        let knownBookingKeys = new Set();
+        let isFirstBookingLoad = true;
+
+        function playBookingAlertSound() {
+            if (!alertSoundEnabled) return;
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(784, ctx.currentTime);
+                gain.gain.setValueAtTime(0.4, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.5);
+            } catch (e) {}
+        }
+
+        function toggleAlertSound() {
+            alertSoundEnabled = !alertSoundEnabled;
+            const btn = document.getElementById('btn-alert-sound');
+            btn.innerText = alertSoundEnabled ? '🔔 เสียงจองเข้า' : '🔕 ปิดเสียง';
+        }
+
+        auth.onAuthStateChanged(user => {
+            const email = user && user.email ? user.email.toLowerCase() : '';
+            if (user && email.endsWith('@ss.com')) {
+                const prefix = email.replace(/@ss\.com$/, '');
+                if (!queryShop && prefix !== SUPER_ADMIN_EMAIL.replace(/@ss\.com$/, '')) {
+                    SHOP_ID = prefix;
+                    updateShopContextUI();
+                }
+                if (email === SUPER_ADMIN_EMAIL || email === `${SHOP_ID}@ss.com`) {
+                    document.getElementById('login-screen').classList.add('hidden');
+                    document.getElementById('main-app').classList.remove('hidden');
+                    startListeners();
+                    return;
+                }
+            }
+            if (user) auth.signOut();
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('main-app').classList.add('hidden');
+        });
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim().toLowerCase();
+            const pass = document.getElementById('login-pass').value;
+            const err = document.getElementById('login-err');
+            err.classList.add('hidden');
+
+            if (email.endsWith('@ss.com') && email !== SUPER_ADMIN_EMAIL) {
+                SHOP_ID = email.replace(/@ss\.com$/, '');
+                updateShopContextUI();
+            }
+
+            auth.signInWithEmailAndPassword(email, pass).catch(() => {
+                err.innerText = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+                err.classList.remove('hidden');
+            });
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            const shopId = document.getElementById('reg-shop-id').value.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '');
+            const shopName = document.getElementById('reg-shop-name').value.trim();
+            const contact = document.getElementById('reg-contact').value.trim() || '-';
+            const pass = document.getElementById('reg-pass').value;
+            const err = document.getElementById('reg-err');
+            const btn = document.getElementById('btn-do-register');
+            err.classList.add('hidden');
+
+            if (shopId.length < 3 || shopId === 'admingeno') {
+                err.innerText = 'กรุณาตั้งรหัส ID ความยาว 3 ตัวอักษรขึ้นไป (ห้ามใช้ admingeno)';
+                err.classList.remove('hidden');
+                return;
+            }
+            if (!shopName || pass.length < 6) return;
+
+            btn.disabled = true;
+            btn.innerText = 'กำลังสร้างบัญชี...';
+
+            try {
+                const snap = await db.ref('sapsong_hub_shops/' + shopId).once('value');
+                if (snap.exists()) {
+                    throw new Error('รหัส ID นี้ถูกใช้งานแล้ว กรุณาเลือกรหัสใหม่ครับ');
+                }
+
+                const regEmail = `${shopId}@ss.com`;
+                await auth.createUserWithEmailAndPassword(regEmail, pass);
+
+                const today = new Date();
+                const exp = new Date(today);
+                exp.setDate(exp.getDate() + 30);
+                const expireDate = exp.toISOString().split('T')[0];
+
+                await db.ref('sapsong_hub_shops/' + shopId).set({
+                    id: shopId,
+                    bizType: 'booking',
+                    name: shopName,
+                    contact,
+                    planKey: 'custom',
+                    days: 30,
+                    price: 0,
+                    expireDate,
+                    isSuspended: false,
+                    allowFree30d: true,
+                    allowFree90d: false
+                });
+
+                await db.ref(`bookings_data/${shopId}/config`).set({
+                    shopName,
+                    promptpayId: '',
+                    accountName: shopName,
+                    announcement: '',
+                    contacts: [],
+                    isBookingOpen: true,
+                    depositPerGuest: 0
+                });
+
+                await db.ref(`bookings_data/${shopId}/slots`).set([
+                    '11:00 - 13:00', '13:00 - 15:00', '17:00 - 19:00', '19:00 - 21:00'
+                ]);
+
+                await db.ref(`bookings_data/${shopId}/tables`).set([
+                    { id: 'tbl-1', tableName: 'T01', zone: 'โซนในร้าน', seats: 2, deposit: 0, active: true },
+                    { id: 'tbl-2', tableName: 'T02', zone: 'โซนในร้าน', seats: 4, deposit: 0, active: true }
+                ]);
+
+                SHOP_ID = shopId;
+                updateShopContextUI();
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                startListeners();
+            } catch (ex) {
+                err.innerText = ex.message || 'สมัครใช้งานไม่สำเร็จ';
+                err.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = '✨ สมัครใช้งาน ID นี้ทันที';
+            }
+        }
+
+        function logout() { auth.signOut(); }
+
+        function isExpired(d) {
+            if (!d || d === '9999-12-31') return false;
+            const t = new Date(); t.setHours(0,0,0,0);
+            const e = new Date(d); e.setHours(0,0,0,0);
+            return t > e;
+        }
+
+        function showLock(title, msg) {
+            document.getElementById('sapsong-lock-title').innerText = title;
+            document.getElementById('sapsong-lock-msg').innerText = msg;
+            document.getElementById('sapsong-lock-overlay').classList.remove('hidden');
+        }
+
+        function startListeners() {
+            if (listenersStarted) return;
+            listenersStarted = true;
+
+            db.ref('sapsong_hub_shops/' + SHOP_ID).on('value', snap => {
+                const m = snap.val();
+                if (!m) return showLock('ไม่พบข้อมูลร้านค้าในระบบ', `รหัส "${SHOP_ID}" ยังไม่ได้ลงทะเบียนใน Sapsong HUB`);
+                bookingMeta = m;
+                if (m.isSuspended) return showLock('บัญชีถูกระงับชั่วคราว', `ระบบของ "${m.name}" ถูกระงับการใช้งาน`);
+                if (m.planKey !== 'lifetime' && isExpired(m.expireDate)) return showLock('แพ็กเกจหมดอายุแล้ว', `หมดอายุเมื่อวันที่ ${m.expireDate}`);
+                document.getElementById('sapsong-lock-overlay').classList.add('hidden');
+                document.getElementById('nav-title').innerText = `${m.name} (จองโต๊ะ)`;
+                document.getElementById('nav-expire').innerText = m.planKey === 'lifetime' ? '♾️ ตลอดชีพ' : `หมดอายุ: ${m.expireDate}`;
+            });
+
+            const bRef = db.ref(`bookings_data/${SHOP_ID}`);
+
+            bRef.child('config').on('value', snap => {
+                const cfg = snap.val() || {};
+                const loadedContacts = Array.isArray(cfg.contacts) ? cfg.contacts.filter(c => c && c.value) : [];
+                configData = {
+                    shopLogo: cfg.shopLogo || '',
+                    shopName: cfg.shopName || bookingMeta.name || SHOP_ID,
+                    promptpayId: cfg.promptpayId || '',
+                    accountName: cfg.accountName || bookingMeta.name || SHOP_ID,
+                    announcement: cfg.announcement || '',
+                    contacts: loadedContacts,
+                    isBookingOpen: cfg.isBookingOpen !== false,
+                    depositPerGuest: Number(cfg.depositPerGuest || 0)
+                };
+                draftContacts = loadedContacts.map(c => ({ ...c }));
+                renderAdminContacts();
+                applyLogoUI(configData.shopLogo);
+                renderBookingOpenBtn();
+                document.getElementById('set-shop-name').value = configData.shopName;
+                document.getElementById('set-deposit-guest').value = configData.depositPerGuest;
+                document.getElementById('set-promptpay').value = configData.promptpayId;
+                document.getElementById('set-acc-name').value = configData.accountName;
+                document.getElementById('set-announcement').value = configData.announcement;
+            });
+
+            bRef.child('tables').on('value', snap => {
+                const raw = snap.val() || [];
+                bookingTables = Array.isArray(raw) ? raw : Object.values(raw);
+                renderTables();
+            });
+
+            bRef.child('slots').on('value', snap => {
+                const raw = snap.val();
+                const list = Array.isArray(raw) ? raw : (raw ? Object.values(raw) : []);
+                timeSlots = list.length > 0 ? list : ['11:00 - 13:00', '13:00 - 15:00', '17:00 - 19:00', '19:00 - 21:00'];
+                renderSlots();
+            });
+
+            bRef.child('bookings').on('value', snap => {
+                const raw = snap.val() || {};
+                bookings = Object.entries(raw).map(([k, v]) => ({ ...v, key: k })).reverse();
+
+                if (isFirstBookingLoad) {
+                    bookings.forEach(b => knownBookingKeys.add(b.key));
+                    isFirstBookingLoad = false;
+                } else {
+                    const newly = bookings.filter(b => !knownBookingKeys.has(b.key));
+                    if (newly.length > 0) {
+                        newly.forEach(b => knownBookingKeys.add(b.key));
+                        playBookingAlertSound();
+                    }
+                }
+
+                renderBookings();
+                renderBookingSummary();
+            });
+        }
+
+        function renderBookingOpenBtn() {
+            const btn = document.getElementById('btn-booking-open');
+            if (!btn) return;
+            if (configData.isBookingOpen) {
+                btn.innerText = '🟢 เปิดรับจอง';
+                btn.className = 'px-3 py-2 bg-emerald-600 text-white font-bold rounded-xl text-xs';
+            } else {
+                btn.innerText = '🔴 ปิดรับจอง';
+                btn.className = 'px-3 py-2 bg-red-600 text-white font-bold rounded-xl text-xs';
+            }
+        }
+
+        function toggleBookingOpen() {
+            const next = !configData.isBookingOpen;
+            configData.isBookingOpen = next;
+            renderBookingOpenBtn();
+            db.ref(`bookings_data/${SHOP_ID}/config/isBookingOpen`).set(next);
+        }
+
+        function switchTab(tab) {
+            ['bookings', 'tables', 'summary', 'settings'].forEach(t => {
+                document.getElementById('view-' + t).classList.add('hidden');
+                document.getElementById('tab-' + t).className = "px-3 py-2 bg-rose-800 text-white rounded-xl text-xs";
+            });
+            document.getElementById('view-' + tab).classList.remove('hidden');
+            document.getElementById('tab-' + tab).className = "px-3 py-2 bg-amber-400 text-slate-950 font-bold rounded-xl text-xs";
+        }
+
+        // ================= การจอง & ตรวจสลิป & เช็กอิน =================
+        function setBookingFilter(f) {
+            bookingFilter = f;
+            ['active', 'checked_in', 'all'].forEach(k => {
+                document.getElementById('bf-' + k).className = (k === f)
+                    ? 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-rose-700 text-white'
+                    : 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700';
+            });
+            renderBookings();
+        }
+
+        function updateBookingStatus(key, status, extra = {}) {
+            db.ref(`bookings_data/${SHOP_ID}/bookings/${key}`).update({ status, ...extra });
+        }
+
+        function confirmDeposit(key) {
+            db.ref(`bookings_data/${SHOP_ID}/bookings/${key}`).update({
+                depositStatus: 'paid',
+                status: 'confirmed'
+            });
+        }
+
+        function deleteBooking(key) {
+            if (confirm('ยืนยันการลบรายการจองนี้?')) {
+                db.ref(`bookings_data/${SHOP_ID}/bookings/${key}`).remove();
+            }
+        }
+
+        function openBookingSlip(key) {
+            const b = bookings.find(x => x.key === key);
+            if (!b || !b.slipImage) return;
+            document.getElementById('slip-modal-img').src = b.slipImage;
+            document.getElementById('slip-modal').classList.remove('hidden');
+        }
+
+        function renderBookings() {
+            const pendingCnt = bookings.filter(b => b.status === 'pending_review' || b.status === 'confirmed' || b.status === 'preparing').length;
+            document.getElementById('badge-pending').innerText = pendingCnt;
+
+            const dateFilter = document.getElementById('filter-book-date').value;
+            const list = bookings.filter(b => {
+                if (dateFilter && b.bookingDate !== dateFilter) return false;
+                if (bookingFilter === 'active') return b.status === 'pending_review' || b.status === 'confirmed' || b.status === 'preparing';
+                if (bookingFilter === 'checked_in') return b.status === 'checked_in';
+                return true;
+            });
+
+            const grid = document.getElementById('bookings-grid');
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded-2xl border text-center text-slate-400 text-sm">ไม่มีรายการจองในหมวดนี้</div>`;
+                return;
+            }
+
+            const statusBadgeMap = {
+                pending_review: `<span class="bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🔍 รอตรวจสลิป/รอยืนยัน</span>`,
+                confirmed: `<span class="bg-blue-100 text-blue-900 px-2.5 py-0.5 rounded-full text-[11px] font-bold">✅ ยืนยันโต๊ะแล้ว</span>`,
+                preparing: `<span class="bg-purple-100 text-purple-900 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🍽️ กำลังเตรียมโต๊ะ</span>`,
+                checked_in: `<span class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🎉 เช็กอินแล้ว</span>`,
+                cancelled: `<span class="bg-red-100 text-red-700 px-2.5 py-0.5 rounded-full text-[11px] font-bold">❌ ยกเลิกแล้ว</span>`,
+                rejected: `<span class="bg-red-100 text-red-700 px-2.5 py-0.5 rounded-full text-[11px] font-bold">❌ ปฏิเสธแล้ว</span>`
+            };
+
+            grid.innerHTML = list.map(b => {
+                const safeKey = escapeHtml(b.key);
+                const badge = statusBadgeMap[b.status] || '';
+                const depPaid = b.depositStatus === 'paid';
+                const hasDep = Number(b.depositAmount || 0) > 0;
+
+                return `
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border space-y-2.5">
+                        <div class="flex justify-between items-start gap-2">
+                            <div>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="font-mono text-xs font-bold text-slate-500">${escapeHtml(b.bookingId)}</span>
+                                    ${badge}
+                                </div>
+                                <h4 class="font-bold text-slate-800 text-base mt-0.5">🪑 ${escapeHtml(b.tableName)} (${escapeHtml(b.zone || 'โซนทั่วไป')}) • ${Number(b.guests || 1)} ท่าน</h4>
+                                <p class="text-xs text-slate-600">👤 ${escapeHtml(b.customerName)} (${escapeHtml(b.customerPhone)})</p>
+                            </div>
+                            <div class="text-right text-xs">
+                                <div class="font-bold text-rose-800">${escapeHtml(b.bookingDate)}</div>
+                                <div class="text-slate-500">${escapeHtml(b.timeSlot)}</div>
+                            </div>
+                        </div>
+
+                        ${hasDep ? `
+                            <div class="bg-blue-50/70 border border-blue-200 px-3 py-2 rounded-xl text-xs flex justify-between items-center">
+                                <span class="font-bold text-blue-950">💳 มัดจำ: ${Number(b.depositAmount).toLocaleString()} บ. (${depPaid ? 'รับมัดจำแล้ว' : 'รอตรวจ'})</span>
+                                ${b.slipImage ? `<button type="button" onclick="openBookingSlip('${safeKey}')" class="text-blue-700 font-bold underline">🔍 ดูสลิป</button>` : ''}
+                            </div>
+                        ` : ''}
+
+                        ${Array.isArray(b.preorderItems) && b.preorderItems.length > 0 ? `
+                            <div class="bg-amber-50/70 border border-amber-200 p-2.5 rounded-xl text-xs space-y-0.5">
+                                <p class="font-bold text-amber-950">🍽️ สั่งล่วงหน้า (${Number(b.preorderTotal || 0).toLocaleString()} บ.):</p>
+                                ${b.preorderItems.map(it => `<div class="flex justify-between"><span>• ${escapeHtml(it.name)} x${it.qty}</span><span>${Number(it.total).toLocaleString()} บ.</span></div>`).join('')}
+                            </div>
+                        ` : ''}
+
+                        ${b.note ? `<p class="text-xs text-slate-500">📝 ${escapeHtml(b.note)}</p>` : ''}
+
+                        <div class="flex flex-wrap gap-1.5 pt-2 border-t">
+                            ${hasDep && !depPaid ? `<button type="button" onclick="confirmDeposit('${safeKey}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold">✅ ยืนยันมัดจำ & โต๊ะ</button>` : ''}
+                            ${b.status === 'pending_review' ? `<button type="button" onclick="updateBookingStatus('${safeKey}', 'confirmed')" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold">✅ ยืนยันโต๊ะ</button>` : ''}
+                            ${b.status === 'confirmed' ? `<button type="button" onclick="updateBookingStatus('${safeKey}', 'preparing')" class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold">🍽️ เตรียมโต๊ะ</button>` : ''}
+                            ${b.status !== 'checked_in' && b.status !== 'cancelled' && b.status !== 'rejected' ? `<button type="button" onclick="updateBookingStatus('${safeKey}', 'checked_in', { checkedInAt: Date.now() })" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold">🎉 เช็กอินแล้ว</button>` : ''}
+                            ${b.status !== 'cancelled' ? `<button type="button" onclick="updateBookingStatus('${safeKey}', 'cancelled')" class="bg-amber-100 text-amber-900 px-3 py-1.5 rounded-xl text-xs font-bold">คืนโต๊ะ/ยกเลิก</button>` : ''}
+                            <button type="button" onclick="deleteBooking('${safeKey}')" class="bg-red-100 text-red-700 px-2.5 py-1.5 rounded-xl text-xs font-bold ml-auto">ลบ</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ================= จัดการโต๊ะ & รอบเวลา =================
+        function saveTableForm() {
+            const editId = document.getElementById('edit-table-id').value;
+            const tableName = document.getElementById('inp-t-name').value.trim();
+            const zone = document.getElementById('inp-t-zone').value.trim() || 'โซนทั่วไป';
+            const seats = Math.max(1, Number(document.getElementById('inp-t-seats').value) || 2);
+            const deposit = Math.max(0, Number(document.getElementById('inp-t-deposit').value) || 0);
+            const active = document.getElementById('inp-t-active').checked;
+            if (!tableName) return alert('กรุณากรอกชื่อหรือเลขโต๊ะครับ');
+
+            if (editId) {
+                const idx = bookingTables.findIndex(t => String(t.id) === String(editId));
+                if (idx !== -1) bookingTables[idx] = { ...bookingTables[idx], tableName, zone, seats, deposit, active };
+            } else {
+                bookingTables.push({ id: 'tbl-' + Date.now(), tableName, zone, seats, deposit, active });
+            }
+
+            db.ref(`bookings_data/${SHOP_ID}/tables`).set(bookingTables).then(() => {
+                resetTableForm();
+                alert('บันทึกข้อมูลโต๊ะเรียบร้อยแล้วครับ');
+            });
+        }
+
+        function editBookingTable(id) {
+            const t = bookingTables.find(x => String(x.id) === String(id));
+            if (!t) return;
+            document.getElementById('edit-table-id').value = t.id;
+            document.getElementById('inp-t-name').value = t.tableName || '';
+            document.getElementById('inp-t-zone').value = t.zone || '';
+            document.getElementById('inp-t-seats').value = t.seats || 2;
+            document.getElementById('inp-t-deposit').value = t.deposit || 0;
+            document.getElementById('inp-t-active').checked = t.active !== false;
+            document.getElementById('table-form-title').innerText = `✏️ แก้ไขโต๊ะ: ${t.tableName}`;
+            document.getElementById('btn-cancel-table').classList.remove('hidden');
+        }
+
+        function resetTableForm() {
+            document.getElementById('edit-table-id').value = '';
+            document.getElementById('inp-t-name').value = '';
+            document.getElementById('inp-t-zone').value = '';
+            document.getElementById('inp-t-seats').value = '4';
+            document.getElementById('inp-t-deposit').value = '0';
+            document.getElementById('inp-t-active').checked = true;
+            document.getElementById('table-form-title').innerText = '➕ เพิ่มหมายเลขโต๊ะ / ที่นั่ง';
+            document.getElementById('btn-cancel-table').classList.add('hidden');
+        }
+
+        function deleteBookingTable(id) {
+            if (confirm('ยืนยันการลบโต๊ะนี้?')) {
+                bookingTables = bookingTables.filter(t => String(t.id) !== String(id));
+                db.ref(`bookings_data/${SHOP_ID}/tables`).set(bookingTables);
+            }
+        }
+
+        function renderTables() {
+            document.getElementById('table-count').innerText = bookingTables.length;
+            const list = document.getElementById('tables-list');
+            list.innerHTML = bookingTables.map(t => {
+                const safeId = escapeHtml(t.id);
+                return `
+                    <div class="p-3.5 rounded-2xl border bg-white flex flex-col justify-between gap-2 ${t.active === false ? 'opacity-60' : ''}">
+                        <div>
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-slate-800 text-sm">🪑 ${escapeHtml(t.tableName)}</span>
+                                <span class="text-xs font-bold text-slate-600">👥 ${Number(t.seats || 2)} ที่นั่ง</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-0.5">โซน: ${escapeHtml(t.zone || 'โซนทั่วไป')} • มัดจำ ${Number(t.deposit || 0).toLocaleString()} บ.</p>
+                        </div>
+                        <div class="flex gap-1.5 pt-1 border-t">
+                            <button type="button" onclick="editBookingTable('${safeId}')" class="flex-1 bg-amber-100 text-amber-900 py-1 rounded-lg text-xs font-bold">แก้ไข</button>
+                            <button type="button" onclick="deleteBookingTable('${safeId}')" class="bg-red-100 text-red-700 px-2.5 py-1 rounded-lg text-xs font-bold">ลบ</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addTimeSlot() {
+            const val = document.getElementById('inp-new-slot').value.trim();
+            if (!val) return;
+            if (!timeSlots.includes(val)) {
+                timeSlots.push(val);
+                db.ref(`bookings_data/${SHOP_ID}/slots`).set(timeSlots);
+            }
+            document.getElementById('inp-new-slot').value = '';
+        }
+
+        function removeTimeSlot(idx) {
+            timeSlots.splice(idx, 1);
+            db.ref(`bookings_data/${SHOP_ID}/slots`).set(timeSlots);
+        }
+
+        function renderSlots() {
+            document.getElementById('slots-list').innerHTML = timeSlots.map((s, i) => `
+                <span class="bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl text-xs font-bold text-rose-900 flex items-center gap-2">
+                    ⏰ ${escapeHtml(s)} <button type="button" onclick="removeTimeSlot(${i})" class="text-red-500">✕</button>
+                </span>
+            `).join('');
+        }
+
+        // ================= สรุปมัดจำ =================
+        function renderBookingSummary() {
+            let paidDep = 0, pendingDep = 0, checkedInCnt = 0;
+            bookings.forEach(b => {
+                if (b.status === 'cancelled' || b.status === 'rejected') return;
+                const dep = Number(b.depositAmount || 0);
+                if (b.depositStatus === 'paid') paidDep += dep;
+                else if (dep > 0) pendingDep += dep;
+                if (b.status === 'checked_in') checkedInCnt++;
+            });
+            document.getElementById('bsum-paid').innerText = `${paidDep.toLocaleString()} บ.`;
+            document.getElementById('bsum-pending').innerText = `${pendingDep.toLocaleString()} บ.`;
+            document.getElementById('bsum-checkedin').innerText = `${checkedInCnt} รายการ`;
+            document.getElementById('bsum-total-cnt').innerText = `${bookings.length} รายการ`;
+        }
+
+        // ================= ตั้งค่าร้าน =================
+        function applyLogoUI(b64) {
+            const lBox = document.getElementById('login-logo-box'), nLogo = document.getElementById('nav-logo'),
+                  sPrev = document.getElementById('set-logo-preview'), sPh = document.getElementById('set-logo-ph');
+            if (b64) { lBox.innerHTML = `<img src="${b64}" class="w-full h-full object-cover">`; nLogo.src = b64; nLogo.classList.remove('hidden'); sPrev.src = b64; sPrev.classList.remove('hidden'); sPh.classList.add('hidden'); }
+        }
+
+        function handleLogoUpload(e) {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = 200; c.height = 200; c.getContext('2d').drawImage(img, 0, 0, 200, 200); configData.shopLogo = c.toDataURL('image/jpeg', 0.85); applyLogoUI(configData.shopLogo); }; img.src = ev.target.result; };
+            r.readAsDataURL(f);
+        }
+
+        function addContactItem() {
+            const channel = document.getElementById('new-contact-channel').value;
+            const labelInp = document.getElementById('new-contact-label');
+            const valInp = document.getElementById('new-contact-value');
+            const value = valInp.value.trim();
+            if (!value) return alert('กรุณากรอกข้อมูลติดต่อครับ');
+            const meta = CHANNEL_META[channel] || CHANNEL_META.other;
+            const label = labelInp.value.trim() || meta.label;
+            draftContacts.push({ id: 'ct-' + Date.now().toString(36), channel, label, value });
+            labelInp.value = ''; valInp.value = '';
+            renderAdminContacts();
+        }
+
+        function removeContactItem(id) { draftContacts = draftContacts.filter(c => c.id !== id); renderAdminContacts(); }
+
+        function renderAdminContacts() {
+            const box = document.getElementById('admin-contacts-list');
+            if (!draftContacts.length) {
+                box.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-2">ยังไม่มีช่องทางติดต่อ</p>`;
+                return;
+            }
+            box.innerHTML = draftContacts.map(c => {
+                const meta = CHANNEL_META[c.channel] || CHANNEL_META.other;
+                return `<div class="flex justify-between items-center gap-2 bg-white px-3 py-2 rounded-xl border text-xs"><div class="truncate"><span class="font-bold text-slate-800">${meta.icon} ${escapeHtml(c.label)}</span> <span class="text-slate-500 font-mono">${escapeHtml(c.value)}</span></div><button type="button" onclick="removeContactItem('${escapeHtml(c.id)}')" class="text-red-600 font-bold px-2">ลบ</button></div>`;
+            }).join('');
+        }
+
+        function saveBookingSettings() {
+            configData.shopName = document.getElementById('set-shop-name').value.trim() || SHOP_ID;
+            configData.depositPerGuest = Math.max(0, Number(document.getElementById('set-deposit-guest').value) || 0);
+            configData.promptpayId = document.getElementById('set-promptpay').value.trim();
+            configData.accountName = document.getElementById('set-acc-name').value.trim() || configData.shopName;
+            configData.announcement = document.getElementById('set-announcement').value.trim();
+            configData.contacts = draftContacts.map(c => ({ ...c }));
+            db.ref(`bookings_data/${SHOP_ID}/config`).set(configData).then(() => alert('บันทึกการตั้งค่าเรียบร้อยแล้วครับ'));
+        }
+
+        // ================= ต่ออายุแพ็กเกจ =================
+        function crc16(data) {
+            let crc = 0xFFFF;
+            for (let i = 0; i < data.length; i++) { crc ^= data.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) crc = ((crc & 0x8000) !== 0) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF; }
+            return crc.toString(16).toUpperCase().padStart(4, '0');
+        }
+        function tlv(t, v) { return `${t}${v.length.toString().padStart(2,'0')}${v}`; }
+        function buildPromptPayQR(id, amt) {
+            const clean = String(id || '').replace(/[^0-9]/g, '');
+            const target = (clean.length === 10 && clean.startsWith('0')) ? tlv('01', '0066' + clean.substring(1)) : tlv('02', clean);
+            const m = tlv('00', 'A000000677010111') + target;
+            let p = tlv('00','01') + tlv('01', amt>0?'12':'11') + tlv('29', m) + tlv('53','764');
+            if (amt > 0) p += tlv('54', Number(amt).toFixed(2));
+            p += tlv('58','TH') + '6304';
+            return p + crc16(p);
+        }
+
+        function openBookingRenewModal() {
+            brnSlipBase64 = ''; brnSlipRef = '';
+            document.getElementById('brn-slip-input').value = '';
+            document.getElementById('brn-slip-prev').classList.add('hidden');
+            document.getElementById('brn-slip-status').classList.add('hidden');
+            document.getElementById('brn-info').innerText = `${configData.shopName || bookingMeta.name || SHOP_ID} (${SHOP_ID})`;
+            document.getElementById('brn-pp-display').innerText = hubPaymentConfig.promptpayId;
+            document.getElementById('brn-acc-display').innerText = hubPaymentConfig.accountName;
+
+            const sel = document.getElementById('brn-preset');
+            let opts = '';
+            if (bookingMeta && (bookingMeta.allowFree30d === true || bookingMeta.allowFree90d === true)) {
+                opts += `<option value="30|0">🎁 ทดลองฟรี 1 เดือน (30 วัน — 0 บ.)</option>`;
+            }
+            opts += `
+                <option value="30|299">1 เดือน (299 บ.)</option>
+                <option value="180|1649">6 เดือน (1,649 บ.)</option>
+                <option value="365|2990">1 ปี (2,990 บ.)</option>
+            `;
+            sel.innerHTML = opts;
+            onBookingRenewPresetChange();
+            document.getElementById('booking-renew-modal').classList.remove('hidden');
+        }
+
+        function onBookingRenewPresetChange() {
+            const [, amt] = document.getElementById('brn-preset').value.split('|');
+            document.getElementById('brn-amount').value = amt;
+            renderBookingRenewQR();
+        }
+
+        function renderBookingRenewQR() {
+            const amt = Number(document.getElementById('brn-amount').value) || 0;
+            const box = document.getElementById('brn-qr-box');
+            const slipWrap = document.getElementById('brn-slip-wrap');
+            box.innerHTML = '';
+            if (amt > 0) {
+                slipWrap.classList.remove('hidden');
+                new QRCode(box, { text: buildPromptPayQR(hubPaymentConfig.promptpayId, amt), width: 150, height: 150 });
+            } else {
+                slipWrap.classList.add('hidden');
+                box.innerHTML = `<p class="text-xs font-bold text-emerald-700 py-4 px-2">🎁 สิทธิ์ทดลองฟรี 1 เดือน (30 วัน — 0 บาท)</p>`;
+            }
+        }
+
+        function processBookingRenewSlip(e) {
+            const file = e.target.files[0]; if (!file) return;
+            const stBox = document.getElementById('brn-slip-status');
+            stBox.className = 'p-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700';
+            stBox.innerText = '🔍 กำลังสแกน QR สลิป...'; stBox.classList.remove('hidden');
+
+            const r = new FileReader();
+            r.onload = ev => {
+                const img = new Image();
+                img.onload = () => {
+                    const sc = document.createElement('canvas'); const max = 800;
+                    let sw = img.width, sh = img.height;
+                    if (sw > max || sh > max) { if (sw > sh) { sh = Math.round(sh*max/sw); sw = max; } else { sw = Math.round(sw*max/sh); sh = max; } }
+                    sc.width = sw; sc.height = sh;
+                    const ctx = sc.getContext('2d'); ctx.drawImage(img, 0, 0, sw, sh);
+                    const qr = (typeof jsQR === 'function') ? jsQR(ctx.getImageData(0, 0, sw, sh).data, sw, sh) : null;
+
+                    const vc = document.createElement('canvas'); const w = 500, h = Math.round((img.height/img.width)*500) || 500;
+                    vc.width = w; vc.height = h; vc.getContext('2d').drawImage(img, 0, 0, w, h);
+                    brnSlipBase64 = vc.toDataURL('image/jpeg', 0.72);
+                    const prev = document.getElementById('brn-slip-prev'); prev.src = brnSlipBase64; prev.classList.remove('hidden');
+
+                    if (qr && qr.data) {
+                        const m = qr.data.match(/02\d{2}([A-Za-z0-9]{10,})/);
+                        brnSlipRef = m ? m[1] : qr.data.slice(-16);
+                        stBox.className = 'p-2 rounded-lg text-xs font-bold bg-blue-100 text-blue-900';
+                        stBox.innerText = `✅ พบ QR สลิป (Ref: ${brnSlipRef.slice(-8)}) • ส่งแล้วรอ HUB ยืนยัน`;
+                    } else {
+                        brnSlipRef = '';
+                        stBox.className = 'p-2 rounded-lg text-xs font-semibold bg-amber-100 text-amber-800';
+                        stBox.innerText = '⚠️ แนบสลิปแล้ว รอ HUB ตรวจสอบ';
+                    }
+                };
+                img.src = ev.target.result;
+            };
+            r.readAsDataURL(file);
+        }
+
+        function submitBookingRenewRequest() {
+            const [daysStr] = document.getElementById('brn-preset').value.split('|');
+            const days = Number(daysStr) || 30;
+            const amount = Number(document.getElementById('brn-amount').value) || 0;
+            const hasTrial = bookingMeta && (bookingMeta.allowFree30d === true || bookingMeta.allowFree90d === true);
+            if (amount === 0 && !hasTrial) return alert('บัญชีนี้ยังไม่ได้รับสิทธิ์ทดลองฟรี 1 เดือนครับ');
+            if (amount > 0 && !brnSlipBase64) return alert('กรุณาแนบสลิปโอนเงินก่อนครับ');
+
+            db.ref('sapsong_hub_renewals').push({
+                shopId: SHOP_ID,
+                shopName: configData.shopName || bookingMeta.name || SHOP_ID,
+                bizType: 'booking',
+                days, amount,
+                slipImage: brnSlipBase64,
+                slipTransRef: brnSlipRef,
+                status: 'pending',
+                createdAt: Date.now()
+            }).then(() => {
+                document.getElementById('booking-renew-modal').classList.add('hidden');
+                alert('ส่งคำขอต่ออายุให้ Sapsong HUB เรียบร้อยแล้วครับ!');
+            });
+        }
+
+        renderAdminContacts();
+    </script>
+</body>
+</html>
