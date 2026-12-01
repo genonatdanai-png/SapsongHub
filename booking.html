@@ -3,10 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>จองโต๊ะล่วงหน้า - Sapsong HUB</title>
+    <title>จองโต๊ะล่วงหน้า & คิวหน้าร้าน - Sapsong HUB</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -29,17 +30,22 @@
 
     <!-- Header -->
     <header class="bg-rose-900 text-white shadow-md p-3.5 sm:p-4 sticky top-0 z-40">
-        <div class="max-w-5xl mx-auto flex justify-between items-center gap-3">
+        <div class="max-w-5xl mx-auto flex justify-between items-center gap-2">
             <div class="flex items-center gap-3 overflow-hidden">
                 <img id="hdr-logo" src="" class="hidden w-11 h-11 rounded-xl object-cover bg-white border shrink-0">
                 <div class="truncate">
                     <h1 id="hdr-title" class="text-base sm:text-xl font-bold truncate">กำลังโหลดข้อมูลร้าน...</h1>
-                    <p class="text-[11px] text-rose-200">ระบบจองโต๊ะล่วงหน้า & เช็กบัตรยืนยันการจอง</p>
+                    <p class="text-[11px] text-rose-200">ระบบจองโต๊ะล่วงหน้า • คิว Walk-in • เช็กบัตรจอง</p>
                 </div>
             </div>
-            <button type="button" onclick="openStatusModal()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm shrink-0">
-                🎟️ เช็กสถานะ / บัตรจอง
-            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="openWalkinModal()" class="bg-rose-700 hover:bg-rose-800 text-white font-bold text-xs px-3 py-2 rounded-xl border border-rose-500/40 transition">
+                    🚶 รับคิว Walk-in
+                </button>
+                <button type="button" onclick="openStatusModal()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs px-3 py-2 rounded-xl shadow-sm transition">
+                    🎟️ เช็กบัตรจอง
+                </button>
+            </div>
         </div>
     </header>
 
@@ -163,7 +169,7 @@
 
     </main>
 
-    <!-- Modal เช็กสถานะ & บัตรยืนยันการจอง -->
+    <!-- Modal เช็กสถานะ & บัตรยืนยันการจอง (บันทึกรูปได้ + ยกเลิกการจองได้) -->
     <div id="status-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
         <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-2.5">
@@ -176,7 +182,45 @@
                 <button type="submit" class="bg-rose-700 hover:bg-rose-800 text-white px-4 py-2 rounded-xl text-xs font-bold">ค้นหา</button>
             </form>
 
-            <div id="booking-search-results" class="space-y-3"></div>
+            <div id="booking-search-results" class="space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- Modal คิว Walk-in หน้างาน -->
+    <div id="walkin-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-2.5">
+                <div>
+                    <h3 class="font-bold text-slate-800 text-base">🚶 จองคิวเดินเข้าหน้าร้าน (Walk-in)</h3>
+                    <p class="text-[11px] text-slate-500">สำหรับลูกค้าที่มาถึงหน้าร้านหรือรอคิวโต๊ะว่าง</p>
+                </div>
+                <button type="button" onclick="document.getElementById('walkin-modal').classList.add('hidden')" class="text-xl font-bold text-gray-400 px-2">&times;</button>
+            </div>
+
+            <form onsubmit="submitWalkinQueue(event)" class="space-y-3 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div class="sm:col-span-2">
+                        <label class="block font-bold text-slate-700 mb-1">ชื่อผู้รับคิว *</label>
+                        <input type="text" id="inp-walkin-name" required placeholder="เช่น คุณบีม" class="w-full px-3 py-2 border rounded-xl text-sm outline-none focus:border-rose-600">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">จำนวนคน *</label>
+                        <input type="number" id="inp-walkin-guests" required min="1" max="50" value="2" class="w-full px-3 py-2 border rounded-xl text-sm font-bold outline-none focus:border-rose-600">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">เบอร์โทรศัพท์ *</label>
+                    <input type="tel" id="inp-walkin-phone" required placeholder="08x-xxx-xxxx" class="w-full px-3 py-2 border rounded-xl text-sm font-mono font-bold outline-none focus:border-rose-600">
+                </div>
+                <button type="submit" id="btn-submit-walkin" class="w-full bg-rose-700 hover:bg-rose-800 text-white py-3 rounded-xl font-bold text-sm shadow-md">
+                    🎫 กดรับบัตรคิว Walk-in
+                </button>
+            </form>
+
+            <div class="space-y-2 pt-2 border-t">
+                <h4 class="text-xs font-bold text-slate-700">📋 รายการคิว Walk-in วันนี้</h4>
+                <div id="walkin-queue-list" class="space-y-2 max-h-56 overflow-y-auto"></div>
+            </div>
         </div>
     </div>
 
@@ -198,6 +242,7 @@
         const urlParams = new URLSearchParams(window.location.search);
         const SHOP_ID = (urlParams.get('shop') || 'demo-booking').toLowerCase();
         const MY_BOOKINGS_KEY = `sapsong_my_bookings_${SHOP_ID}`;
+        const MY_WALKINS_KEY = `sapsong_my_walkins_${SHOP_ID}`;
 
         function escapeHtml(str) {
             return String(str || '').replace(/[&<>"']/g, m => ({
@@ -223,6 +268,7 @@
         let bookingTables = [];
         let timeSlots = [...DEFAULT_SLOTS];
         let bookings = [];
+        let walkins = [];
         let preorderMenus = [];
         let preorderQtyMap = {};
 
@@ -357,7 +403,12 @@
             }
         });
 
-        // ดึงเมนูจากร้านอาหาร (ถ้ามีเปิดใช้ในร้านเดียวกัน) สำหรับสั่งอาหารล่วงหน้า
+        bookingRef.child('walkins').on('value', snap => {
+            const raw = snap.val() || {};
+            walkins = Object.entries(raw).map(([k, v]) => ({ ...v, key: k }));
+            renderWalkinQueue();
+        });
+
         db.ref(`shops_data/${SHOP_ID}/menus`).on('value', snap => {
             const raw = snap.val() || [];
             const list = Array.isArray(raw) ? raw : Object.values(raw);
@@ -701,7 +752,7 @@
                 renderAvailableTables();
                 updateBookingSummary();
                 document.getElementById('inp-search-booking').value = bookingId;
-                renderBookingSearchList([payload]);
+                renderBookingSearchList(findMatchingBookings(bookingId));
                 document.getElementById('status-modal').classList.remove('hidden');
             }).catch(err => {
                 alert('จองโต๊ะไม่สำเร็จ: ' + err.message);
@@ -730,6 +781,32 @@
             renderBookingSearchList(findMatchingBookings(kw));
         }
 
+        function cancelMyBooking(bookingId) {
+            if (!confirm(`ยืนยันการยกเลิกการจองรหัส ${bookingId} ?`)) return;
+            const target = bookings.find(b => String(b.bookingId) === String(bookingId) && b.key);
+            if (!target) return alert('ไม่พบรายการจองในระบบ');
+            if (target.status === 'checked_in') return alert('รายการนี้เช็กอินแล้ว ไม่สามารถยกเลิกได้ครับ');
+
+            bookingRef.child(`bookings/${target.key}`).update({
+                status: 'cancelled',
+                cancelledAt: Date.now()
+            }).then(() => {
+                alert('ยกเลิกการจองเรียบร้อยแล้วครับ');
+                renderBookingSearchList(findMatchingBookings(document.getElementById('inp-search-booking').value.trim() || bookingId));
+            }).catch(err => alert('ยกเลิกไม่สำเร็จ: ' + err.message));
+        }
+
+        function downloadBookingPassPNG(bookingId) {
+            const cardEl = document.getElementById(`pass-card-${bookingId}`);
+            if (!cardEl) return;
+            html2canvas(cardEl, { scale: 2, backgroundColor: '#ffffff', useCORS: true }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `BookingPass-${bookingId}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            });
+        }
+
         function renderBookingSearchList(list) {
             const box = document.getElementById('booking-search-results');
             if (!list || list.length === 0) {
@@ -746,24 +823,33 @@
             };
             box.innerHTML = list.map(b => {
                 const st = statusMap[b.status] || { label: b.status, cls: 'bg-slate-100 text-slate-700' };
+                const safeId = escapeHtml(b.bookingId);
+                const canCancel = b.status !== 'cancelled' && b.status !== 'rejected' && b.status !== 'checked_in';
                 return `
-                    <div class="bg-rose-50/50 border border-rose-200 p-4 rounded-2xl text-xs space-y-2">
-                        <div class="flex justify-between items-start gap-2">
-                            <div>
-                                <span class="font-mono font-bold text-rose-900 text-sm">${escapeHtml(b.bookingId)}</span>
-                                <p class="font-bold text-slate-800 mt-0.5">🪑 ${escapeHtml(b.tableName)} (${escapeHtml(b.zone || 'โซนทั่วไป')}) • ${Number(b.guests || 1)} ท่าน</p>
+                    <div class="space-y-2">
+                        <div id="pass-card-${safeId}" class="bg-white border-2 border-rose-200 p-4 rounded-2xl text-xs space-y-2 shadow-xs">
+                            <div class="flex justify-between items-start gap-2 border-b border-dashed pb-2">
+                                <div>
+                                    <span class="text-[10px] font-bold text-rose-700 uppercase">บัตรยืนยันการจอง • ${escapeHtml(configData.shopName || SHOP_ID)}</span>
+                                    <div class="font-mono font-bold text-slate-900 text-base mt-0.5">${safeId}</div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full font-bold text-[11px] ${st.cls}">${st.label}</span>
                             </div>
-                            <span class="px-2.5 py-1 rounded-full font-bold text-[11px] ${st.cls}">${st.label}</span>
+                            <p class="font-bold text-slate-800 text-sm">🪑 ${escapeHtml(b.tableName)} (${escapeHtml(b.zone || 'โซนทั่วไป')}) • ${Number(b.guests || 1)} ท่าน</p>
+                            <p class="text-slate-600">📅 วันที่ <strong>${escapeHtml(b.bookingDate)}</strong> • รอบ <strong>${escapeHtml(b.timeSlot)}</strong></p>
+                            <p class="text-slate-600">👤 ผู้จอง: ${escapeHtml(b.customerName)} (${escapeHtml(b.customerPhone)})</p>
+                            ${Number(b.depositAmount || 0) > 0 ? `<p class="text-rose-800 font-semibold">💳 ค่ามัดจำ: ${Number(b.depositAmount).toLocaleString()} บาท (${b.depositStatus === 'paid' ? 'ยืนยันรับมัดจำแล้ว' : 'รอตรวจ'})</p>` : ''}
+                            ${Array.isArray(b.preorderItems) && b.preorderItems.length > 0 ? `
+                                <div class="bg-slate-50 p-2.5 rounded-xl border space-y-0.5">
+                                    <p class="font-bold text-slate-700">🍽️ อาหารสั่งล่วงหน้า:</p>
+                                    ${b.preorderItems.map(it => `<div class="flex justify-between"><span>• ${escapeHtml(it.name)} x${it.qty}</span><span>${Number(it.total).toLocaleString()} บ.</span></div>`).join('')}
+                                </div>
+                            ` : ''}
                         </div>
-                        <p class="text-slate-600">📅 วันที่ <strong>${escapeHtml(b.bookingDate)}</strong> • รอบ <strong>${escapeHtml(b.timeSlot)}</strong></p>
-                        <p class="text-slate-600">👤 ผู้จอง: ${escapeHtml(b.customerName)} (${escapeHtml(b.customerPhone)})</p>
-                        ${Number(b.depositAmount || 0) > 0 ? `<p class="text-rose-800 font-semibold">💳 ค่ามัดจำ: ${Number(b.depositAmount).toLocaleString()} บาท (${b.depositStatus === 'paid' ? 'ยืนยันรับมัดจำแล้ว' : 'รอตรวจ'})</p>` : ''}
-                        ${Array.isArray(b.preorderItems) && b.preorderItems.length > 0 ? `
-                            <div class="bg-white p-2.5 rounded-xl border space-y-0.5">
-                                <p class="font-bold text-slate-700">🍽️ อาหารสั่งล่วงหน้า:</p>
-                                ${b.preorderItems.map(it => `<div class="flex justify-between"><span>• ${escapeHtml(it.name)} x${it.qty}</span><span>${Number(it.total).toLocaleString()} บ.</span></div>`).join('')}
-                            </div>
-                        ` : ''}
+                        <div class="flex gap-2">
+                            <button type="button" onclick="downloadBookingPassPNG('${safeId}')" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white py-2 rounded-xl text-xs font-bold">💾 บันทึกรูปบัตรจอง</button>
+                            ${canCancel ? `<button type="button" onclick="cancelMyBooking('${safeId}')" class="bg-red-100 hover:bg-red-200 text-red-700 px-3.5 py-2 rounded-xl text-xs font-bold">❌ ยกเลิกการจอง</button>` : ''}
+                        </div>
                     </div>
                 `;
             }).join('');
@@ -778,6 +864,79 @@
                 }
             } catch (e) {}
             document.getElementById('status-modal').classList.remove('hidden');
+        }
+
+        // ================= ระบบคิวเดินเข้าหน้าร้าน (Walk-in) =================
+        function openWalkinModal() {
+            renderWalkinQueue();
+            document.getElementById('walkin-modal').classList.remove('hidden');
+        }
+
+        function submitWalkinQueue(e) {
+            e.preventDefault();
+            const name = document.getElementById('inp-walkin-name').value.trim();
+            const phone = document.getElementById('inp-walkin-phone').value.trim();
+            const guests = Math.max(1, Number(document.getElementById('inp-walkin-guests').value) || 1);
+            if (!name || !phone) return;
+
+            const todayStr = new Date().toISOString().slice(0, 10);
+            const todayWalkins = walkins.filter(w => w.queueDate === todayStr);
+            const nextQueueNum = todayWalkins.length + 1;
+            const queueCode = `Q-${String(nextQueueNum).padStart(3, '0')}`;
+
+            const btn = document.getElementById('btn-submit-walkin');
+            btn.disabled = true;
+
+            bookingRef.child('walkins').push({
+                queueCode,
+                queueDate: todayStr,
+                customerName: name,
+                customerPhone: phone,
+                guests,
+                status: 'waiting',
+                createdAt: Date.now()
+            }).then(() => {
+                try {
+                    const saved = JSON.parse(localStorage.getItem(MY_WALKINS_KEY) || '[]');
+                    saved.unshift(queueCode);
+                    localStorage.setItem(MY_WALKINS_KEY, JSON.stringify(saved.slice(0, 5)));
+                } catch (err) {}
+                document.getElementById('inp-walkin-name').value = '';
+                document.getElementById('inp-walkin-phone').value = '';
+                document.getElementById('inp-walkin-guests').value = '2';
+                alert(`รับบัตรคิว Walk-in เรียบร้อยแล้วครับ! หมายเลขคิวของคุณคือ ${queueCode}`);
+            }).catch(err => alert('รับคิวไม่สำเร็จ: ' + err.message))
+              .finally(() => { btn.disabled = false; });
+        }
+
+        function renderWalkinQueue() {
+            const box = document.getElementById('walkin-queue-list');
+            if (!box) return;
+            const todayStr = new Date().toISOString().slice(0, 10);
+            const activeList = walkins
+                .filter(w => w.queueDate === todayStr && w.status !== 'done' && w.status !== 'cancelled')
+                .sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
+
+            if (activeList.length === 0) {
+                box.innerHTML = `<p class="text-center text-xs text-slate-400 py-3">ยังไม่มีคิว Walk-in ที่รอเรียกในขณะนี้</p>`;
+                return;
+            }
+
+            box.innerHTML = activeList.map(w => {
+                const stText = w.status === 'calling'
+                    ? `<span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full font-bold text-[10px]">🔔 กำลังเรียกคิว</span>`
+                    : `<span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-bold text-[10px]">⏳ รอคิว</span>`;
+                return `
+                    <div class="flex justify-between items-center bg-slate-50 px-3 py-2 rounded-xl border text-xs">
+                        <div>
+                            <span class="font-mono font-bold text-rose-800">${escapeHtml(w.queueCode)}</span>
+                            <span class="font-bold text-slate-800 ml-1.5">${escapeHtml(w.customerName)}</span>
+                            <span class="text-slate-500 ml-1">(${Number(w.guests || 1)} ท่าน)</span>
+                        </div>
+                        ${stText}
+                    </div>
+                `;
+            }).join('');
         }
     </script>
 </body>
