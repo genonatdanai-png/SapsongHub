@@ -40,10 +40,10 @@
                 </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-                <button onclick="openMyOrdersModal()" class="bg-orange-700 hover:bg-orange-800 text-white font-bold text-xs px-3 py-2 rounded-xl transition flex items-center gap-1">
+                <button type="button" onclick="openMyOrdersModal()" class="bg-orange-700 hover:bg-orange-800 text-white font-bold text-xs px-3 py-2 rounded-xl transition flex items-center gap-1">
                     🧾 <span class="hidden sm:inline">ออเดอร์ฉัน</span> <span id="hdr-myorder-count" class="bg-amber-400 text-slate-950 px-1.5 py-0.5 rounded-full text-[10px]">0</span>
                 </button>
-                <button onclick="openCartModal()" class="bg-white text-orange-700 font-bold text-xs px-3 py-2 rounded-xl shadow-sm flex items-center gap-1.5">
+                <button type="button" onclick="openCartModal()" class="bg-white text-orange-700 font-bold text-xs px-3 py-2 rounded-xl shadow-sm flex items-center gap-1.5">
                     🛒 <span id="hdr-cart-count" class="bg-orange-600 text-white px-2 py-0.5 rounded-full text-[11px]">0</span>
                 </button>
             </div>
@@ -56,7 +56,7 @@
     </div>
 
     <main class="max-w-4xl mx-auto p-3 sm:p-5 space-y-4">
-        <!-- ช่องทางการติดต่อร้านค้า (เบอร์โทร / LINE / Facebook / IG / อื่นๆ) -->
+        <!-- ช่องทางการติดต่อร้านค้า -->
         <div id="dynamic-contact-bar" class="hidden bg-white p-3.5 rounded-2xl shadow-sm border border-orange-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2.5">
             <div class="text-xs sm:text-sm font-semibold text-slate-700">
                 📞 ติดต่อร้านค้า / สอบถามเพิ่มเติม:
@@ -76,7 +76,7 @@
 
     <!-- แถบตะกร้าด้านล่าง -->
     <div id="floating-cart-bar" class="hidden fixed bottom-3 left-3 right-3 max-w-4xl mx-auto z-40">
-        <button onclick="openCartModal()" class="w-full bg-slate-900 hover:bg-slate-800 text-white p-3.5 rounded-2xl shadow-xl flex justify-between items-center transition">
+        <button type="button" onclick="openCartModal()" class="w-full bg-slate-900 hover:bg-slate-800 text-white p-3.5 rounded-2xl shadow-xl flex justify-between items-center transition">
             <div class="flex items-center gap-2.5">
                 <span id="bar-cart-qty" class="bg-orange-500 text-white font-bold text-xs px-2.5 py-1 rounded-xl">0 รายการ</span>
                 <span class="text-sm font-bold">ดูตะกร้า & สั่งซื้อ</span>
@@ -85,7 +85,7 @@
         </button>
     </div>
 
-    <!-- Modal เลือกขนาด (ที่ร้านเพิ่มเอง) / กลุ่มท็อปปิ้ง / หมายเหตุเมนู -->
+    <!-- Modal เลือกขนาด / กลุ่มท็อปปิ้ง / หมายเหตุเมนู -->
     <div id="item-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/70 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div onclick="event.stopPropagation()" class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[88vh] overflow-y-auto shadow-2xl">
             <div class="flex justify-between items-start gap-2 border-b pb-3">
@@ -93,10 +93,10 @@
                     <h3 id="im-name" class="font-bold text-slate-800 text-base">-</h3>
                     <p id="im-price" class="text-sm font-bold text-orange-600">0 บาท</p>
                 </div>
-                <button onclick="document.getElementById('item-modal').classList.add('hidden')" class="text-2xl font-bold text-slate-400 px-2">&times;</button>
+                <button type="button" onclick="document.getElementById('item-modal').classList.add('hidden')" class="text-2xl font-bold text-slate-400 px-2">&times;</button>
             </div>
 
-            <!-- ขนาดที่ร้านตั้งไว้ (คิดราคาตามขนาดที่เลือกตรงๆ) -->
+            <!-- ขนาดที่ร้านตั้งไว้ -->
             <div id="im-size-wrap" class="hidden space-y-1.5 bg-orange-50/70 p-3 rounded-2xl border border-orange-200">
                 <div class="flex justify-between items-center">
                     <p class="text-xs font-bold text-orange-950">📏 เลือกขนาด</p>
@@ -105,7 +105,7 @@
                 <div id="im-size-buttons" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs"></div>
             </div>
 
-            <!-- กลุ่มท็อปปิ้ง (toppingGroups + toppings) -->
+            <!-- กลุ่มท็อปปิ้ง -->
             <div id="im-toppings-wrap" class="space-y-3 hidden"></div>
 
             <div>
@@ -122,7 +122,7 @@
                 </div>
             </div>
 
-            <button onclick="addSelectedItemToCart()" class="w-full bg-orange-600 hover:bg-orange-700 text-white py-3 rounded-2xl font-bold text-sm shadow-md">
+            <button type="button" onclick="addSelectedItemToCart()" class="w-full bg-orange-600 hover:bg-orange-700 text-white py-3 rounded-2xl font-bold text-sm shadow-md">
                 ➕ เพิ่มลงตะกร้า (<span id="im-subtotal">0</span> บาท)
             </button>
         </div>
@@ -133,7 +133,7 @@
         <div onclick="event.stopPropagation()" class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto shadow-2xl">
             <div class="flex justify-between items-center border-b pb-2.5">
                 <h3 class="font-bold text-slate-800 text-base">🛒 สรุปรายการสั่งซื้อ</h3>
-                <button onclick="document.getElementById('cart-modal').classList.add('hidden')" class="text-2xl font-bold text-slate-400 px-2">&times;</button>
+                <button type="button" onclick="document.getElementById('cart-modal').classList.add('hidden')" class="text-2xl font-bold text-slate-400 px-2">&times;</button>
             </div>
 
             <!-- รายการในตะกร้า -->
@@ -229,7 +229,7 @@
                 </div>
             </div>
 
-            <button id="btn-submit-order" onclick="submitOrder()" class="w-full bg-orange-600 hover:bg-orange-700 text-white py-3.5 rounded-2xl font-bold text-sm shadow-md transition">
+            <button type="button" id="btn-submit-order" onclick="submitOrder()" class="w-full bg-orange-600 hover:bg-orange-700 text-white py-3.5 rounded-2xl font-bold text-sm shadow-md transition">
                 ✅ ยืนยันส่งออเดอร์
             </button>
         </div>
@@ -240,7 +240,7 @@
         <div onclick="event.stopPropagation()" class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[88vh] overflow-y-auto shadow-2xl">
             <div class="flex justify-between items-center border-b pb-2.5">
                 <h3 class="font-bold text-slate-800 text-base">🧾 ประวัติ & ติดตามออเดอร์ของฉัน</h3>
-                <button onclick="document.getElementById('my-orders-modal').classList.add('hidden')" class="text-2xl font-bold text-slate-400 px-2">&times;</button>
+                <button type="button" onclick="document.getElementById('my-orders-modal').classList.add('hidden')" class="text-2xl font-bold text-slate-400 px-2">&times;</button>
             </div>
             <div id="my-orders-list" class="space-y-3"></div>
         </div>
@@ -308,7 +308,13 @@
         let slipBase64 = '';
         let slipTransRef = '';
 
-        // ดึง IP ผู้ใช้งานแบบปลอดภัย (ไม่ค้างหาก timeout)
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        // ดึง IP ผู้ใช้งานแบบปลอดภัย
         fetch('https://api.ipify.org?format=json')
             .then(r => r.json())
             .then(d => {
@@ -361,9 +367,9 @@
                 const ch = item.channel || 'other';
                 const href = buildContactHref(ch, item.value);
                 const st = CHANNEL_STYLE[ch] || CHANNEL_STYLE.other;
-                const text = item.label || item.value;
+                const text = escapeHtml(item.label || item.value);
                 const targetAttr = ch === 'phone' ? '' : `target="_blank" rel="noopener noreferrer"`;
-                return `<a href="${href}" ${targetAttr} class="flex-1 sm:flex-none text-center ${st.cls} active:scale-95 text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-sm">${st.icon} ${text}</a>`;
+                return `<a href="${escapeHtml(href)}" ${targetAttr} class="flex-1 sm:flex-none text-center ${st.cls} active:scale-95 text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-sm">${st.icon} ${text}</a>`;
             }).join('');
             bar.classList.remove('hidden');
         }
@@ -468,7 +474,7 @@
             const sel = document.getElementById('inp-table-no');
             sel.innerHTML = tables.map(t => {
                 const val = typeof t === 'object' ? (t.name || t.id) : t;
-                return `<option value="${val}" ${String(val) === String(INITIAL_TABLE) ? 'selected' : ''}>โต๊ะ ${val}</option>`;
+                return `<option value="${escapeHtml(val)}" ${String(val) === String(INITIAL_TABLE) ? 'selected' : ''}>โต๊ะ ${escapeHtml(val)}</option>`;
             }).join('') || `<option value="1">โต๊ะ 1</option>`;
         });
 
@@ -485,16 +491,21 @@
 
         function renderCategories() {
             const wrap = document.getElementById('category-tabs');
-            let html = `<button onclick="setCategory('ALL')" class="px-4 py-2 rounded-xl text-xs font-bold shrink-0 ${selectedCategory === 'ALL' ? 'bg-orange-600 text-white' : 'bg-white text-slate-600 border'}">ทั้งหมด</button>`;
-            categories.forEach(c => {
+            let html = `<button type="button" onclick="setCategoryByIdx(-1)" class="px-4 py-2 rounded-xl text-xs font-bold shrink-0 ${selectedCategory === 'ALL' ? 'bg-orange-600 text-white' : 'bg-white text-slate-600 border'}">ทั้งหมด</button>`;
+            categories.forEach((c, idx) => {
                 const name = typeof c === 'object' ? (c.name || c.id) : c;
-                html += `<button onclick="setCategory('${name}')" class="px-4 py-2 rounded-xl text-xs font-bold shrink-0 ${selectedCategory === name ? 'bg-orange-600 text-white' : 'bg-white text-slate-600 border'}">${name}</button>`;
+                html += `<button type="button" onclick="setCategoryByIdx(${idx})" class="px-4 py-2 rounded-xl text-xs font-bold shrink-0 ${selectedCategory === name ? 'bg-orange-600 text-white' : 'bg-white text-slate-600 border'}">${escapeHtml(name)}</button>`;
             });
             wrap.innerHTML = html;
         }
 
-        function setCategory(cat) {
-            selectedCategory = cat;
+        function setCategoryByIdx(idx) {
+            if (idx < 0) {
+                selectedCategory = 'ALL';
+            } else {
+                const c = categories[idx];
+                selectedCategory = typeof c === 'object' ? (c.name || c.id) : (c || 'ALL');
+            }
             renderCategories();
             renderMenus();
         }
@@ -524,8 +535,8 @@
                     <div onclick="openItemModal(${menus.indexOf(m)})" class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-3.5 cursor-pointer hover:border-orange-300 transition active:scale-[0.99]">
                         ${m.image ? `<img src="${m.image}" class="w-20 h-20 rounded-xl object-cover bg-slate-100 shrink-0">` : `<div class="w-20 h-20 rounded-xl bg-orange-50 text-orange-400 flex items-center justify-center text-2xl shrink-0">🍽️</div>`}
                         <div class="flex-1 min-w-0">
-                            <h3 class="font-bold text-slate-800 text-sm truncate">${m.name}</h3>
-                            ${m.description ? `<p class="text-[11px] text-slate-400 line-clamp-2 mt-0.5">${m.description}</p>` : ''}
+                            <h3 class="font-bold text-slate-800 text-sm truncate">${escapeHtml(m.name)}</h3>
+                            ${m.description ? `<p class="text-[11px] text-slate-400 line-clamp-2 mt-0.5">${escapeHtml(m.description)}</p>` : ''}
                             <div class="flex justify-between items-center mt-2">
                                 <span class="font-bold text-orange-600 text-sm">${priceLabel}</span>
                                 <span class="bg-orange-100 text-orange-700 text-xs font-bold px-2.5 py-1 rounded-lg">+ เพิ่ม</span>
@@ -565,7 +576,6 @@
         function getUnitItemPrice() {
             if (!activeMenu) return 0;
             const sizes = getMenuSizes(activeMenu);
-            // ถ้าเมนูมีขนาดให้เลือก ให้คิดราคาของขนาดที่เลือกตรงๆ ไม่บวกซ้ำกับราคาหลัก
             const baseOrSizePrice = (sizes.length > 0 && activeSize)
                 ? (Number(activeSize.price || 0) || 0)
                 : (Number(activeMenu.price || 0) || 0);
@@ -598,7 +608,7 @@
             if (sizes.length > 0) {
                 szBtns.innerHTML = sizes.map((s, i) => `
                     <button type="button" onclick="selectItemSizeObj(${i})" class="im-sz-btn py-2 px-2.5 rounded-xl font-bold border border-slate-200 bg-white text-slate-600 text-center">
-                        ${s.name} <span class="block text-[11px] font-bold text-orange-600">${Number(s.price || 0).toLocaleString()} บ.</span>
+                        ${escapeHtml(s.name)} <span class="block text-[11px] font-bold text-orange-600">${Number(s.price || 0).toLocaleString()} บ.</span>
                     </button>
                 `).join('');
                 szWrap.classList.remove('hidden');
@@ -628,14 +638,14 @@
                     html += `
                         <div class="space-y-1.5 bg-slate-50/70 p-3 rounded-2xl border">
                             <div class="flex justify-between items-center">
-                                <p class="text-xs font-bold text-slate-800">✨ ${g.name}</p>
+                                <p class="text-xs font-bold text-slate-800">✨ ${escapeHtml(g.name)}</p>
                                 <span class="text-[10px] text-slate-500">${g.required ? 'จำเป็นต้องเลือก' : (isSingle ? 'เลือกได้ 1 อย่าง' : 'เลือกได้หลายอย่าง')}</span>
                             </div>
                             ${groupItems.map(t => `
                                 <label class="flex justify-between items-center bg-white px-3 py-2 rounded-xl border cursor-pointer text-xs">
                                     <span class="flex items-center gap-2">
-                                        <input type="${inputType}" name="${inputName}" class="im-top-inp accent-orange-600" data-group="${g.name}" data-required="${g.required ? '1' : '0'}" data-name="${t.name}" data-price="${Number(t.price || 0)}" onchange="updateItemModalSubtotal()">
-                                        <span class="font-semibold text-slate-700">${t.name}</span>
+                                        <input type="${inputType}" name="${inputName}" class="im-top-inp accent-orange-600" data-group="${escapeHtml(g.name)}" data-required="${g.required ? '1' : '0'}" data-name="${escapeHtml(t.name)}" data-price="${Number(t.price || 0)}" onchange="updateItemModalSubtotal()">
+                                        <span class="font-semibold text-slate-700">${escapeHtml(t.name)}</span>
                                     </span>
                                     <span class="font-bold text-orange-600">${Number(t.price || 0) > 0 ? `+${Number(t.price)} บ.` : 'ฟรี'}</span>
                                 </label>
@@ -650,8 +660,8 @@
                         ${toppings.map(t => `
                             <label class="flex justify-between items-center bg-slate-50 px-3 py-2 rounded-xl border cursor-pointer text-xs">
                                 <span class="flex items-center gap-2">
-                                    <input type="checkbox" class="im-top-inp accent-orange-600" data-name="${t.name}" data-price="${Number(t.price || 0)}" onchange="updateItemModalSubtotal()">
-                                    <span class="font-semibold text-slate-700">${t.name}</span>
+                                    <input type="checkbox" class="im-top-inp accent-orange-600" data-name="${escapeHtml(t.name)}" data-price="${Number(t.price || 0)}" onchange="updateItemModalSubtotal()">
+                                    <span class="font-semibold text-slate-700">${escapeHtml(t.name)}</span>
                                 </span>
                                 <span class="font-bold text-orange-600">${Number(t.price || 0) > 0 ? `+${Number(t.price)} บ.` : 'ฟรี'}</span>
                             </label>
@@ -694,7 +704,7 @@
             const requiredGroups = new Set();
             document.querySelectorAll('.im-top-inp[data-required="1"]').forEach(el => requiredGroups.add(el.dataset.group));
             for (const gName of requiredGroups) {
-                const checkedInGroup = document.querySelectorAll(`.im-top-inp[data-group="${gName}"]:checked`).length;
+                const checkedInGroup = Array.from(document.querySelectorAll('.im-top-inp:checked')).filter(el => el.dataset.group === gName).length;
                 if (checkedInGroup === 0) return alert(`กรุณาเลือกตัวเลือกในกลุ่ม "${gName}" ก่อนครับ`);
             }
 
@@ -762,12 +772,12 @@
             list.innerHTML = cart.map((it, i) => `
                 <div class="flex justify-between items-center bg-slate-50 p-2.5 rounded-xl border text-xs gap-2">
                     <div class="min-w-0">
-                        <p class="font-bold text-slate-800 truncate">${it.name} x${it.qty}</p>
-                        ${it.note ? `<p class="text-[11px] text-slate-500">📝 ${it.note}</p>` : ''}
+                        <p class="font-bold text-slate-800 truncate">${escapeHtml(it.name)} x${it.qty}</p>
+                        ${it.note ? `<p class="text-[11px] text-slate-500">📝 ${escapeHtml(it.note)}</p>` : ''}
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                         <span class="font-bold text-orange-600">${Number(it.total).toLocaleString()} บ.</span>
-                        <button onclick="removeCartItem(${i})" class="text-red-500 font-bold px-1.5">✕</button>
+                        <button type="button" onclick="removeCartItem(${i})" class="text-red-500 font-bold px-1.5">✕</button>
                     </div>
                 </div>
             `).join('');
@@ -933,9 +943,16 @@
         }
 
         function saveMyOrderLocally(orderRecord) {
-            const list = getMySavedOrders();
-            list.unshift(orderRecord);
-            localStorage.setItem(MY_ORDERS_STORAGE_KEY, JSON.stringify(list.slice(0, 15)));
+            try {
+                const list = getMySavedOrders();
+                list.unshift(orderRecord);
+                localStorage.setItem(MY_ORDERS_STORAGE_KEY, JSON.stringify(list.slice(0, 15)));
+                localStorage.setItem(`my_last_order_data_${SHOP_ID}`, JSON.stringify({
+                    ...orderRecord,
+                    id: orderRecord.orderId,
+                    shopName: paymentConfig.shopName || SHOP_ID
+                }));
+            } catch (e) {}
             updateMyOrdersBadge();
         }
 
@@ -947,10 +964,10 @@
             if (!o) return;
             const shopTitle = paymentConfig.shopName || SHOP_ID;
             const typeText = o.orderType === 'delivery'
-                ? `🛵 จัดส่ง (${o.deliveryAddress || 'ตามหมุด'})`
-                : (o.orderType === 'dinein' ? `🍽️ ทานที่ร้าน โต๊ะ ${o.tableNo || '-'}` : '🛍️ รับเองที่ร้าน');
+                ? `🛵 จัดส่ง (${escapeHtml(o.deliveryAddress || 'ตามหมุด')})`
+                : (o.orderType === 'dinein' ? `🍽️ ทานที่ร้าน โต๊ะ ${escapeHtml(o.tableNo || '-')}` : '🛍️ รับเองที่ร้าน');
             const itemsHtml = Array.isArray(o.items)
-                ? o.items.map(it => `<div class="flex justify-between gap-2"><span>${it.name} x${it.qty || 1}</span><span class="font-semibold">${Number(it.total || 0).toLocaleString()} บ.</span></div>`).join('')
+                ? o.items.map(it => `<div class="flex justify-between gap-2"><span>${escapeHtml(it.name)} x${it.qty || 1}</span><span class="font-semibold">${Number(it.total || 0).toLocaleString()} บ.</span></div>`).join('')
                 : '';
             const logoHtml = paymentConfig.shopLogo
                 ? `<img src="${paymentConfig.shopLogo}" class="w-16 h-16 mx-auto mb-1.5 rounded-xl object-contain bg-white border">`
@@ -959,14 +976,14 @@
             document.getElementById('online-bill-content').innerHTML = `
                 <div class="text-center border-b border-dashed pb-2.5">
                     ${logoHtml}
-                    <h3 class="font-bold text-base text-slate-900">${shopTitle}</h3>
+                    <h3 class="font-bold text-base text-slate-900">${escapeHtml(shopTitle)}</h3>
                     <p class="text-[11px] text-slate-500">บิลออนไลน์ / ใบสรุปรายการสั่งซื้อ</p>
-                    <p class="font-mono text-[11px] text-slate-400 mt-0.5">#${o.orderId || ''} • ${o.createdAt ? new Date(o.createdAt).toLocaleString('th-TH') : ''}</p>
+                    <p class="font-mono text-[11px] text-slate-400 mt-0.5">#${escapeHtml(o.orderId || '')} • ${o.createdAt ? new Date(o.createdAt).toLocaleString('th-TH') : ''}</p>
                 </div>
                 <div class="space-y-1 border-b border-dashed pb-2">
-                    ${o.customerName ? `<div><strong>ผู้สั่ง:</strong> ${o.customerName} ${o.customerPhone ? `(${o.customerPhone})` : ''}</div>` : ''}
+                    ${o.customerName ? `<div><strong>ผู้สั่ง:</strong> ${escapeHtml(o.customerName)} ${o.customerPhone ? `(${escapeHtml(o.customerPhone)})` : ''}</div>` : ''}
                     <div><strong>รับสินค้า:</strong> ${typeText}</div>
-                    ${o.note ? `<div class="text-amber-800"><strong>หมายเหตุ:</strong> ${o.note}</div>` : ''}
+                    ${o.note ? `<div class="text-amber-800"><strong>หมายเหตุ:</strong> ${escapeHtml(o.note)}</div>` : ''}
                 </div>
                 <div class="space-y-1 border-b border-dashed pb-2.5">
                     ${itemsHtml}
@@ -994,13 +1011,13 @@
                 wrap.innerHTML = list.map((o, idx) => `
                     <div class="bg-slate-50 p-3.5 rounded-2xl border space-y-2 text-xs">
                         <div class="flex justify-between items-center">
-                            <span class="font-mono font-bold text-slate-800">#${o.orderId}</span>
+                            <span class="font-mono font-bold text-slate-800">#${escapeHtml(o.orderId)}</span>
                             <span class="bg-orange-100 text-orange-800 font-bold px-2.5 py-0.5 rounded-full">
-                                ${o.orderType === 'delivery' ? '🛵 จัดส่ง' : (o.orderType === 'dinein' ? `🍽️ โต๊ะ ${o.tableNo}` : '🛍️ รับเอง')}
+                                ${o.orderType === 'delivery' ? '🛵 จัดส่ง' : (o.orderType === 'dinein' ? `🍽️ โต๊ะ ${escapeHtml(o.tableNo)}` : '🛍️ รับเอง')}
                             </span>
                         </div>
                         <div class="text-slate-600 space-y-0.5">
-                            ${(o.items || []).map(it => `<div>• ${it.name} x${it.qty} (${Number(it.total).toLocaleString()} บ.)</div>`).join('')}
+                            ${(o.items || []).map(it => `<div>• ${escapeHtml(it.name)} x${it.qty} (${Number(it.total).toLocaleString()} บ.)</div>`).join('')}
                             ${Number(o.deliveryFee || 0) > 0 ? `<div class="text-orange-700 font-semibold">🛵 ค่าส่ง: ${Number(o.deliveryFee).toLocaleString()} บ.</div>` : ''}
                         </div>
                         <div class="flex justify-between items-center pt-1.5 border-t font-bold">
@@ -1060,7 +1077,7 @@
                 deliveryStatus: orderType === 'delivery' ? 'waiting' : '',
                 deliveryFee,
                 note: document.getElementById('inp-order-note').value.trim(),
-                items: cart,
+                items: cart.map(it => ({ ...it })),
                 total: getCartTotal(),
                 payMethod,
                 slipImage: payMethod === 'promptpay' ? slipBase64 : '',
@@ -1091,7 +1108,7 @@
                 document.getElementById('slip-scan-status').classList.add('hidden');
                 document.getElementById('cart-modal').classList.add('hidden');
                 updateCartUI();
-                alert('ส่งออเดอร์เรียบร้อยแล้วครับ! กรุณารอทางร้านตรวจสอบสลิปและจัดเตรียมสินค้า');
+                showOnlineBill(orderPayload);
             }).catch(err => {
                 alert('ส่งออเดอร์ไม่สำเร็จ: ' + err.message);
             }).finally(() => {
