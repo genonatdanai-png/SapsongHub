@@ -25,7 +25,7 @@
             <div class="text-5xl">🔒</div>
             <h2 id="sapsong-lock-title" class="text-xl font-bold text-white">บัญชีถูกระงับการใช้งาน</h2>
             <p id="sapsong-lock-msg" class="text-sm text-slate-400">แพ็กเกจหมดอายุหรือถูกระงับชั่วคราว</p>
-            <button onclick="openDormRenewModal()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-xs">
+            <button type="button" onclick="openDormRenewModal()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-xs">
                 🔄 ต่ออายุแพ็กเกจ & แนบสลิป
             </button>
         </div>
@@ -67,13 +67,13 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap gap-1.5">
-                    <button onclick="switchTab('bills')" id="tab-bills" class="px-3 py-2 bg-amber-400 text-slate-950 font-bold rounded-xl text-xs">🧾 บิล & ตรวจสลิป</button>
-                    <button onclick="switchTab('meter')" id="tab-meter" class="px-3 py-2 bg-teal-800 text-white rounded-xl text-xs">⚡ จดมิเตอร์ & ออกบิล</button>
-                    <button onclick="switchTab('rooms')" id="tab-rooms" class="px-3 py-2 bg-teal-800 text-white rounded-xl text-xs">🚪 ห้องพัก & ผู้เช่า</button>
-                    <button onclick="switchTab('revenue')" id="tab-revenue" class="px-3 py-2 bg-teal-800 text-white rounded-xl text-xs">💰 สรุปรายรับ</button>
-                    <button onclick="switchTab('settings')" id="tab-settings" class="px-3 py-2 bg-teal-800 text-white rounded-xl text-xs">⚙️ ตั้งค่าหอพัก</button>
-                    <button onclick="openDormRenewModal()" class="px-3 py-2 bg-emerald-400 hover:bg-emerald-500 text-slate-950 font-bold rounded-xl text-xs">🔄 ต่ออายุ</button>
-                    <button onclick="logout()" class="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold">ออก</button>
+                    <button type="button" onclick="switchTab('bills')" id="tab-bills" class="px-3 py-2 bg-amber-400 text-slate-950 font-bold rounded-xl text-xs">🧾 บิล & ตรวจสลิป</button>
+                    <button type="button" onclick="switchTab('meter')" id="tab-meter" class="px-3 py-2 bg-teal-800 text-white rounded-xl text-xs">⚡ จดมิเตอร์ & ออกบิล</button>
+                    <button type="button" onclick="switchTab('rooms')" id="tab-rooms" class="px-3 py-2 bg-teal-800 text-white rounded-xl text-xs">🚪 ห้องพัก & ผู้เช่า</button>
+                    <button type="button" onclick="switchTab('revenue')" id="tab-revenue" class="px-3 py-2 bg-teal-800 text-white rounded-xl text-xs">💰 สรุปรายรับ</button>
+                    <button type="button" onclick="switchTab('settings')" id="tab-settings" class="px-3 py-2 bg-teal-800 text-white rounded-xl text-xs">⚙️ ตั้งค่าหอพัก</button>
+                    <button type="button" onclick="openDormRenewModal()" class="px-3 py-2 bg-emerald-400 hover:bg-emerald-500 text-slate-950 font-bold rounded-xl text-xs">🔄 ต่ออายุ</button>
+                    <button type="button" onclick="logout()" class="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold">ออก</button>
                 </div>
             </div>
         </nav>
@@ -86,7 +86,7 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <h2 class="text-base font-bold text-slate-800">🧾 รายการบิลประจำเดือน:</h2>
                         <input type="month" id="filter-bill-month" onchange="renderBills()" class="px-3 py-1.5 border rounded-xl text-sm font-bold text-teal-800 bg-teal-50 outline-none">
-                        <button onclick="document.getElementById('filter-bill-month').value=''; renderBills();" class="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-semibold">ดูทุกเดือน</button>
+                        <button type="button" onclick="document.getElementById('filter-bill-month').value=''; renderBills();" class="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-semibold">ดูทุกเดือน</button>
                     </div>
                     <div class="flex items-center gap-2 text-xs font-bold">
                         <span id="bill-stat-unpaid" class="bg-amber-100 text-amber-900 px-3 py-1 rounded-full">ค้างชำระ/รอตรวจ 0</span>
@@ -113,7 +113,7 @@
                     <div id="meter-rate-banner" class="bg-slate-50 border border-slate-200 p-3 rounded-xl flex flex-wrap gap-4 text-xs text-slate-700">
                         <span>💧 ค่าน้ำ: <strong id="disp-water-rate">0</strong> บาท/หน่วย</span>
                         <span>⚡ ค่าไฟ: <strong id="disp-elec-rate">0</strong> บาท/หน่วย</span>
-                        <button onclick="switchTab('settings')" class="text-teal-700 underline font-bold ml-auto">แก้ไขอัตราค่าน้ำ-ไฟ</button>
+                        <button type="button" onclick="switchTab('settings')" class="text-teal-700 underline font-bold ml-auto">แก้ไขอัตราค่าน้ำ-ไฟ</button>
                     </div>
 
                     <div id="meter-cards-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
@@ -320,8 +320,8 @@
             </div>
             <p id="rm-qr-url" class="text-[11px] text-slate-400 break-all bg-slate-100 p-2 rounded-lg"></p>
             <div class="flex gap-2">
-                <button onclick="copyRoomLink()" class="flex-1 bg-teal-600 text-white py-2.5 rounded-xl text-xs font-bold">📋 คัดลอกลิงก์ห้อง</button>
-                <button onclick="document.getElementById('room-qr-modal').classList.add('hidden')" class="flex-1 bg-slate-200 text-slate-800 py-2.5 rounded-xl text-xs font-bold">ปิด</button>
+                <button type="button" onclick="copyRoomLink()" class="flex-1 bg-teal-600 text-white py-2.5 rounded-xl text-xs font-bold">📋 คัดลอกลิงก์ห้อง</button>
+                <button type="button" onclick="document.getElementById('room-qr-modal').classList.add('hidden')" class="flex-1 bg-slate-200 text-slate-800 py-2.5 rounded-xl text-xs font-bold">ปิด</button>
             </div>
         </div>
     </div>
@@ -334,7 +334,7 @@
                     <h3 class="font-bold text-slate-900 text-base">🔄 ต่ออายุแพ็กเกจระบบหอพัก</h3>
                     <p id="drn-dorm-info" class="text-xs text-slate-500">-</p>
                 </div>
-                <button onclick="document.getElementById('dorm-renew-modal').classList.add('hidden')" class="text-2xl font-bold text-gray-400 px-2">&times;</button>
+                <button type="button" onclick="document.getElementById('dorm-renew-modal').classList.add('hidden')" class="text-2xl font-bold text-gray-400 px-2">&times;</button>
             </div>
 
             <div class="grid grid-cols-2 gap-2.5 text-xs">
@@ -367,7 +367,7 @@
                 </div>
             </div>
 
-            <button onclick="submitDormRenewRequest()" class="w-full bg-teal-600 hover:bg-teal-700 text-white py-3 rounded-xl font-bold text-sm shadow-md">
+            <button type="button" onclick="submitDormRenewRequest()" class="w-full bg-teal-600 hover:bg-teal-700 text-white py-3 rounded-xl font-bold text-sm shadow-md">
                 📤 ส่งคำขอต่ออายุให้ HUB ตรวจสอบ
             </button>
         </div>
@@ -378,7 +378,7 @@
         <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3">
             <h3 class="font-bold text-sm text-slate-800">หลักฐานสลิปโอนเงินค่าเช่า</h3>
             <img id="slip-modal-img" src="" class="w-full max-h-[70vh] object-contain rounded-xl bg-slate-100">
-            <button onclick="document.getElementById('slip-modal').classList.add('hidden')" class="w-full bg-slate-800 text-white py-2 rounded-xl text-xs font-bold">ปิด</button>
+            <button type="button" onclick="document.getElementById('slip-modal').classList.add('hidden')" class="w-full bg-slate-800 text-white py-2 rounded-xl text-xs font-bold">ปิด</button>
         </div>
     </div>
 
@@ -402,6 +402,16 @@
         const SHOP_ID = (urlParams.get('shop') || 'demo-dorm').toLowerCase();
         const SUPER_ADMIN_EMAIL = 'admingeno@ss.com';
         const EXPECTED_EMAIL = `${SHOP_ID}@ss.com`;
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function toSafeKey(val) {
+            return String(val || '').replace(/[.#$\[\]\/]/g, '_');
+        }
 
         let hubPaymentConfig = { promptpayId: '0855750995', accountName: 'Sapsong HUB' };
         db.ref('sapsong_hub_config').on('value', snap => {
@@ -484,6 +494,23 @@
             document.getElementById('sapsong-lock-title').innerText = title;
             document.getElementById('sapsong-lock-msg').innerText = msg;
             document.getElementById('sapsong-lock-overlay').classList.remove('hidden');
+        }
+
+        function syncPublicRoomsAndPins() {
+            const pubList = rooms.map(r => ({
+                roomNo: r.roomNo,
+                hasPin: Boolean(String(r.roomPin || '').trim())
+            }));
+            const pinMap = {};
+            rooms.forEach(r => {
+                const pin = toSafeKey(String(r.roomPin || '').trim());
+                const safeRoomKey = toSafeKey(r.roomNo);
+                if (pin && safeRoomKey) {
+                    pinMap[safeRoomKey] = { [pin]: true };
+                }
+            });
+            db.ref(`dorms_data/${SHOP_ID}/public_rooms`).set(pubList);
+            db.ref(`dorms_data/${SHOP_ID}/room_pins`).set(pinMap);
         }
 
         function startListeners() {
@@ -587,7 +614,7 @@
             }
             box.innerHTML = draftContacts.map(c => {
                 const meta = CHANNEL_META[c.channel] || CHANNEL_META.other;
-                return `<div class="flex justify-between items-center gap-2 bg-white px-3 py-2 rounded-xl border text-xs"><div class="truncate"><span class="font-bold text-slate-800">${meta.icon} ${c.label}</span> <span class="text-slate-500 font-mono">${c.value}</span></div><button type="button" onclick="removeContactItem('${c.id}')" class="text-red-600 font-bold px-2">ลบ</button></div>`;
+                return `<div class="flex justify-between items-center gap-2 bg-white px-3 py-2 rounded-xl border text-xs"><div class="truncate"><span class="font-bold text-slate-800">${meta.icon} ${escapeHtml(c.label)}</span> <span class="text-slate-500 font-mono">${escapeHtml(c.value)}</span></div><button type="button" onclick="removeContactItem('${escapeHtml(c.id)}')" class="text-red-600 font-bold px-2">ลบ</button></div>`;
             }).join('');
         }
 
@@ -630,6 +657,7 @@
             }
 
             db.ref(`dorms_data/${SHOP_ID}/rooms`).set(rooms).then(() => {
+                syncPublicRoomsAndPins();
                 resetRoomForm();
                 alert('บันทึกข้อมูลห้องพักเรียบร้อยแล้วครับ');
             }).catch(err => alert('บันทึกห้องพักไม่สำเร็จ: ' + err.message));
@@ -670,7 +698,7 @@
         function deleteRoom(id) {
             if (confirm('ยืนยันการลบห้องพักนี้?')) {
                 rooms = rooms.filter(r => String(r.id) !== String(id));
-                db.ref(`dorms_data/${SHOP_ID}/rooms`).set(rooms);
+                db.ref(`dorms_data/${SHOP_ID}/rooms`).set(rooms).then(() => syncPublicRoomsAndPins());
             }
         }
 
@@ -704,21 +732,21 @@
                     <div class="p-4 rounded-2xl border-2 ${isOccupied ? 'bg-white border-teal-200' : 'bg-slate-50 border-slate-200'} flex flex-col justify-between gap-3">
                         <div>
                             <div class="flex justify-between items-center">
-                                <span class="text-base font-bold text-slate-800">🚪 ห้อง ${r.roomNo}</span>
+                                <span class="text-base font-bold text-slate-800">🚪 ห้อง ${escapeHtml(r.roomNo)}</span>
                                 <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${isOccupied ? 'bg-teal-100 text-teal-800' : 'bg-slate-200 text-slate-600'}">
                                     ${isOccupied ? '👤 มีผู้เช่า' : '⚪ ห้องว่าง'}
                                 </span>
                             </div>
-                            <p class="text-xs text-slate-700 font-semibold mt-1.5">ผู้เช่า: ${isOccupied ? `${r.tenantName} (${r.tenantPhone || '-'})` : '-'}</p>
-                            <p class="text-xs text-slate-600 mt-0.5">รหัส PIN ดูบิล: <span class="font-mono font-bold text-teal-800">${r.roomPin || '(ไม่ได้ตั้ง)'}</span></p>
-                            <p class="text-xs text-teal-700 font-bold mt-1">ค่าเช่า: ${Number(r.rent || 0).toLocaleString()} บ./เดือน ${r.extraFee > 0 ? `(+อื่นๆ ${r.extraFee}บ.)` : ''}</p>
+                            <p class="text-xs text-slate-700 font-semibold mt-1.5">ผู้เช่า: ${isOccupied ? `${escapeHtml(r.tenantName)} (${escapeHtml(r.tenantPhone || '-')})` : '-'}</p>
+                            <p class="text-xs text-slate-600 mt-0.5">รหัส PIN ดูบิล: <span class="font-mono font-bold text-teal-800">${escapeHtml(r.roomPin || '(ไม่ได้ตั้ง)')}</span></p>
+                            <p class="text-xs text-teal-700 font-bold mt-1">ค่าเช่า: ${Number(r.rent || 0).toLocaleString()} บ./เดือน ${r.extraFee > 0 ? `(+อื่นๆ ${Number(r.extraFee).toLocaleString()}บ.)` : ''}</p>
                             <p class="text-[11px] text-slate-500 mt-1">มิเตอร์ล่าสุด: 💧 ${r.lastWater || 0} | ⚡ ${r.lastElec || 0}</p>
-                            ${r.note ? `<p class="text-[11px] text-slate-400 mt-1">${r.note}</p>` : ''}
+                            ${r.note ? `<p class="text-[11px] text-slate-400 mt-1">${escapeHtml(r.note)}</p>` : ''}
                         </div>
                         <div class="grid grid-cols-3 gap-1.5 pt-2 border-t">
-                            <button onclick="openRoomQRModal('${r.id}')" class="bg-blue-100 hover:bg-blue-200 text-blue-800 py-1.5 rounded-xl text-xs font-bold">📱 QR ห้อง</button>
-                            <button onclick="editRoom('${r.id}')" class="bg-amber-100 hover:bg-amber-200 text-amber-900 py-1.5 rounded-xl text-xs font-bold">แก้ไข</button>
-                            <button onclick="deleteRoom('${r.id}')" class="bg-red-100 hover:bg-red-200 text-red-700 py-1.5 rounded-xl text-xs font-bold">ลบ</button>
+                            <button type="button" onclick="openRoomQRModal('${escapeHtml(r.id)}')" class="bg-blue-100 hover:bg-blue-200 text-blue-800 py-1.5 rounded-xl text-xs font-bold">📱 QR ห้อง</button>
+                            <button type="button" onclick="editRoom('${escapeHtml(r.id)}')" class="bg-amber-100 hover:bg-amber-200 text-amber-900 py-1.5 rounded-xl text-xs font-bold">แก้ไข</button>
+                            <button type="button" onclick="deleteRoom('${escapeHtml(r.id)}')" class="bg-red-100 hover:bg-red-200 text-red-700 py-1.5 rounded-xl text-xs font-bold">ลบ</button>
                         </div>
                     </div>
                 `;
@@ -736,13 +764,14 @@
             }
 
             list.innerHTML = activeRooms.map(r => {
+                const safeId = escapeHtml(r.id);
                 const alreadyBilled = bills.find(b => b.roomNo === r.roomNo && b.billingMonth === month);
                 return `
                     <div class="p-4 rounded-2xl border ${alreadyBilled ? 'bg-emerald-50/60 border-emerald-300' : 'bg-slate-50 border-slate-200'} space-y-3">
                         <div class="flex justify-between items-center">
                             <div>
-                                <h4 class="font-bold text-slate-800 text-sm">🚪 ห้อง ${r.roomNo} — ${r.tenantName}</h4>
-                                <p class="text-[11px] text-slate-500">ค่าเช่า ${Number(r.rent || 0).toLocaleString()} บ. ${r.extraFee > 0 ? `+ อื่นๆ ${r.extraFee} บ.` : ''}</p>
+                                <h4 class="font-bold text-slate-800 text-sm">🚪 ห้อง ${escapeHtml(r.roomNo)} — ${escapeHtml(r.tenantName)}</h4>
+                                <p class="text-[11px] text-slate-500">ค่าเช่า ${Number(r.rent || 0).toLocaleString()} บ. ${r.extraFee > 0 ? `+ อื่นๆ ${Number(r.extraFee).toLocaleString()} บ.` : ''}</p>
                             </div>
                             ${alreadyBilled ? `<span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full">✅ ออกบิลเดือนนี้แล้ว</span>` : ''}
                         </div>
@@ -750,20 +779,20 @@
                         <div class="grid grid-cols-2 gap-2.5 text-xs">
                             <div class="bg-white p-2.5 rounded-xl border">
                                 <p class="font-bold text-blue-800 mb-1">💧 น้ำ (เดิม: ${r.lastWater || 0})</p>
-                                <input type="number" id="mw-${r.id}" oninput="calcRoomMeterPreview('${r.id}')" placeholder="เลขมิเตอร์ใหม่" class="w-full px-2.5 py-1.5 border rounded-lg font-bold outline-none">
-                                <p id="mw-calc-${r.id}" class="text-[11px] text-slate-500 mt-1">0 หน่วย = 0 บ.</p>
+                                <input type="number" id="mw-${safeId}" oninput="calcRoomMeterPreview('${safeId}')" placeholder="เลขมิเตอร์ใหม่" class="w-full px-2.5 py-1.5 border rounded-lg font-bold outline-none">
+                                <p id="mw-calc-${safeId}" class="text-[11px] text-slate-500 mt-1">0 หน่วย = 0 บ.</p>
                             </div>
                             <div class="bg-white p-2.5 rounded-xl border">
                                 <p class="font-bold text-amber-800 mb-1">⚡ ไฟ (เดิม: ${r.lastElec || 0})</p>
-                                <input type="number" id="me-${r.id}" oninput="calcRoomMeterPreview('${r.id}')" placeholder="เลขมิเตอร์ใหม่" class="w-full px-2.5 py-1.5 border rounded-lg font-bold outline-none">
-                                <p id="me-calc-${r.id}" class="text-[11px] text-slate-500 mt-1">0 หน่วย = 0 บ.</p>
+                                <input type="number" id="me-${safeId}" oninput="calcRoomMeterPreview('${safeId}')" placeholder="เลขมิเตอร์ใหม่" class="w-full px-2.5 py-1.5 border rounded-lg font-bold outline-none">
+                                <p id="me-calc-${safeId}" class="text-[11px] text-slate-500 mt-1">0 หน่วย = 0 บ.</p>
                             </div>
                         </div>
 
                         <div class="flex justify-between items-center pt-2 border-t">
-                            <span class="text-xs font-bold text-slate-700">ยอดรวมบิลนี้: <strong id="mtot-${r.id}" class="text-teal-700 text-base">${(Number(r.rent || 0) + Number(r.extraFee || 0)).toLocaleString()}</strong> บาท</span>
-                            <button onclick="issueMonthlyBill('${r.id}')" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-sm">
-                                🧾 ออกบิลห้อง ${r.roomNo}
+                            <span class="text-xs font-bold text-slate-700">ยอดรวมบิลนี้: <strong id="mtot-${safeId}" class="text-teal-700 text-base">${(Number(r.rent || 0) + Number(r.extraFee || 0)).toLocaleString()}</strong> บาท</span>
+                            <button type="button" onclick="issueMonthlyBill('${safeId}')" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-sm">
+                                🧾 ออกบิลห้อง ${escapeHtml(r.roomNo)}
                             </button>
                         </div>
                     </div>
@@ -818,7 +847,7 @@
             db.ref(`dorms_data/${SHOP_ID}/bills`).push(newBill).then(() => {
                 rooms[rIdx].lastWater = currW;
                 rooms[rIdx].lastElec = currE;
-                db.ref(`dorms_data/${SHOP_ID}/rooms`).set(rooms);
+                db.ref(`dorms_data/${SHOP_ID}/rooms`).set(rooms).then(() => syncPublicRoomsAndPins());
                 alert(`ออกบิลห้อง ${r.roomNo} ประจำเดือน ${month} ยอด ${total.toLocaleString()} บาท เรียบร้อยครับ!`);
             });
         }
@@ -831,8 +860,10 @@
             if (confirm('ยืนยันการลบบิลนี้?')) db.ref(`dorms_data/${SHOP_ID}/bills/${billKey}`).remove();
         }
 
-        function openSlip(src) {
-            document.getElementById('slip-modal-img').src = src;
+        function openBillSlip(billKey) {
+            const b = bills.find(x => x.key === billKey);
+            if (!b || !b.slipImage) return;
+            document.getElementById('slip-modal-img').src = b.slipImage;
             document.getElementById('slip-modal').classList.remove('hidden');
         }
 
@@ -859,8 +890,8 @@
                     <div class="bg-white p-4 rounded-2xl shadow-sm border space-y-2.5">
                         <div class="flex justify-between items-start">
                             <div>
-                                <span class="font-mono text-xs text-slate-400">${b.billId} • รอบ ${b.billingMonth}</span>
-                                <h4 class="font-bold text-slate-800 text-base">🚪 ห้อง ${b.roomNo} — ${b.tenantName}</h4>
+                                <span class="font-mono text-xs text-slate-400">${escapeHtml(b.billId)} • รอบ ${escapeHtml(b.billingMonth)}</span>
+                                <h4 class="font-bold text-slate-800 text-base">🚪 ห้อง ${escapeHtml(b.roomNo)} — ${escapeHtml(b.tenantName)}</h4>
                             </div>
                             ${badge}
                         </div>
@@ -874,12 +905,12 @@
                             </div>
                         </div>
                         <div class="flex flex-wrap gap-2 pt-1">
-                            ${b.slipImage ? `<button onclick="openSlip('${b.slipImage}')" class="bg-blue-100 text-blue-800 px-3 py-1.5 rounded-xl text-xs font-bold">🔍 ดูสลิป</button>` : ''}
+                            ${b.slipImage ? `<button type="button" onclick="openBillSlip('${escapeHtml(b.key)}')" class="bg-blue-100 text-blue-800 px-3 py-1.5 rounded-xl text-xs font-bold">🔍 ดูสลิป</button>` : ''}
                             ${b.status !== 'paid'
-                                ? `<button onclick="setBillStatus('${b.key}', 'paid')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 rounded-xl text-xs font-bold">✅ ยืนยันรับเงินแล้ว</button>`
-                                : `<button onclick="setBillStatus('${b.key}', 'unpaid')" class="bg-amber-100 text-amber-900 px-3 py-1.5 rounded-xl text-xs font-bold">ยกเลิกสถานะจ่าย</button>`
+                                ? `<button type="button" onclick="setBillStatus('${escapeHtml(b.key)}', 'paid')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 rounded-xl text-xs font-bold">✅ ยืนยันรับเงินแล้ว</button>`
+                                : `<button type="button" onclick="setBillStatus('${escapeHtml(b.key)}', 'unpaid')" class="bg-amber-100 text-amber-900 px-3 py-1.5 rounded-xl text-xs font-bold">ยกเลิกสถานะจ่าย</button>`
                             }
-                            <button onclick="deleteBill('${b.key}')" class="bg-red-100 text-red-700 px-3 py-1.5 rounded-xl text-xs font-bold">ลบ</button>
+                            <button type="button" onclick="deleteBill('${escapeHtml(b.key)}')" class="bg-red-100 text-red-700 px-3 py-1.5 rounded-xl text-xs font-bold">ลบ</button>
                         </div>
                     </div>
                 `;
@@ -910,13 +941,13 @@
 
             const tbody = document.getElementById('drev-table');
             if (bills.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="text-center py-6 text-gray-400">ยังไม่มีประวัติบิล</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--muted);">ยังไม่มีประวัติบิล</td></tr>`;
                 return;
             }
             tbody.innerHTML = bills.map(b => `
                 <tr>
-                    <td class="p-3 font-mono font-bold">${b.billingMonth}</td>
-                    <td class="p-3 font-semibold">ห้อง ${b.roomNo} (${b.tenantName})</td>
+                    <td class="p-3 font-mono font-bold">${escapeHtml(b.billingMonth)}</td>
+                    <td class="p-3 font-semibold">ห้อง ${escapeHtml(b.roomNo)} (${escapeHtml(b.tenantName)})</td>
                     <td class="p-3">${Number(b.rent || 0).toLocaleString()}</td>
                     <td class="p-3">${Number(b.waterCost || 0).toLocaleString()}</td>
                     <td class="p-3">${Number(b.elecCost || 0).toLocaleString()}</td>
