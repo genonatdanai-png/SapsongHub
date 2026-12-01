@@ -99,6 +99,7 @@
     .badge-lifetime { background: #ede9fe; color: #5b21b6; }
     .badge-free30 { background: #dbeafe; color: #1e40af; font-size: 0.68rem; padding: 2px 8px; border-radius: 10px; font-weight: 600; display: inline-block; margin-top: 3px; }
     .biz-food { background: #ffedd5; color: #9a3412; font-size: 0.7rem; padding: 2px 8px; border-radius: 12px; font-weight: 600; display: inline-block; margin-top: 3px; }
+    .biz-booking { background: #fce7f3; color: #9d174d; font-size: 0.7rem; padding: 2px 8px; border-radius: 12px; font-weight: 600; display: inline-block; margin-top: 3px; }
     .biz-course { background: #e0e7ff; color: #3730a3; font-size: 0.7rem; padding: 2px 8px; border-radius: 12px; font-weight: 600; display: inline-block; margin-top: 3px; }
     .biz-dorm { background: #ccfbf1; color: #115e59; font-size: 0.7rem; padding: 2px 8px; border-radius: 12px; font-weight: 600; display: inline-block; margin-top: 3px; }
 
@@ -162,6 +163,7 @@
     </div>
     <div class="header-actions">
       <button type="button" class="btn btn-primary" onclick="openAddModal()">+ เพิ่มลูกค้า / ธุรกิจใหม่</button>
+      <button type="button" class="btn btn-purple" onclick="copyRegisterPageUrl()">📝 ลิงก์ให้ลูกค้าสมัครเอง</button>
       <button type="button" class="btn btn-danger" onclick="secureLogout()">🚪 ออกจากระบบ</button>
     </div>
   </div>
@@ -197,6 +199,7 @@
       <div class="filter-row">
         <button type="button" class="filter-pill active" id="pill-ALL" onclick="setBizFilter('ALL')">ทั้งหมด</button>
         <button type="button" class="filter-pill" id="pill-food" onclick="setBizFilter('food')">🍜 ร้านอาหาร</button>
+        <button type="button" class="filter-pill" id="pill-booking" onclick="setBizFilter('booking')">🪑 ระบบจองโต๊ะ</button>
         <button type="button" class="filter-pill" id="pill-course" onclick="setBizFilter('course')">🎓 คอร์สเรียนออนไลน์</button>
         <button type="button" class="filter-pill" id="pill-dorm" onclick="setBizFilter('dorm')">🏠 หอพัก / ห้องเช่า</button>
       </div>
@@ -302,17 +305,18 @@
       <label>ประเภทระบบธุรกิจ</label>
       <select id="inp-biztype">
         <option value="food">🍜 ระบบสั่งอาหาร / ร้านค้า (index.html / admin.html / rider.html)</option>
+        <option value="booking">🪑 ระบบจองโต๊ะ & คิวหน้าร้าน (booking.html / booking-admin.html)</option>
         <option value="course">🎓 ระบบเรียนออนไลน์ & ขายไฟล์ชีท (course.html / course-admin.html)</option>
         <option value="dorm">🏠 ระบบบิลหอพัก / ห้องเช่า (dorm.html / dorm-admin.html)</option>
       </select>
     </div>
     <div class="form-group">
       <label>รหัสใช้งาน (ID - ภาษาอังกฤษห้ามเว้นวรรค)</label>
-      <input type="text" id="inp-id" placeholder="เช่น pangnawat, math-geno หรือ dorm-huayyod">
+      <input type="text" id="inp-id" placeholder="เช่น pangnawat, table-geno หรือ dorm-huayyod">
     </div>
     <div class="form-group">
       <label>ชื่อร้าน / ชื่อสถาบัน / ชื่อหอพัก</label>
-      <input type="text" id="inp-name" placeholder="เช่น ปังหน้าวัด, คอร์สพี่จีโน่ หรือ หอพักสุขใจ">
+      <input type="text" id="inp-name" placeholder="เช่น ปังหน้าวัด, ร้านพี่จีโน่ หรือ หอพักสุขใจ">
     </div>
     <div class="form-group">
       <label>เบอร์โทร / LINE ติดต่อ</label>
@@ -364,6 +368,7 @@
       <label>ประเภทธุรกิจ</label>
       <select id="edit-biztype">
         <option value="food">🍜 ระบบสั่งอาหาร / ร้านค้า</option>
+        <option value="booking">🪑 ระบบจองโต๊ะ & คิวหน้าร้าน</option>
         <option value="course">🎓 ระบบเรียนออนไลน์ & ขายไฟล์ชีท</option>
         <option value="dorm">🏠 ระบบบิลหอพัก / ห้องเช่า</option>
       </select>
@@ -618,9 +623,16 @@
     setTimeout(() => t.style.display = 'none', 3000);
   }
 
+  function copyRegisterPageUrl() {
+    const baseDir = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
+    const url = `${baseDir}/booking-admin.html?mode=register`;
+    navigator.clipboard.writeText(url);
+    showToast(`คัดลอกลิงก์หน้าสมัครสมาชิกแล้ว: ${url}`);
+  }
+
   function setBizFilter(type) {
     currentBizFilter = type;
-    ['ALL', 'food', 'course', 'dorm'].forEach(k => {
+    ['ALL', 'food', 'booking', 'course', 'dorm'].forEach(k => {
       document.getElementById('pill-' + k).classList.toggle('active', k === type);
     });
     renderTable();
@@ -638,6 +650,17 @@
 
   function getBizUrls(bizType, id, baseDir) {
     const encId = encodeURIComponent(id);
+    if (bizType === 'booking') {
+      return {
+        frontUrl: `${baseDir}/booking.html?shop=${encId}`,
+        backUrl: `${baseDir}/booking-admin.html?shop=${encId}`,
+        riderUrl: '',
+        frontLabel: '🪑 หน้าจองโต๊ะ',
+        backLabel: '📋 หลังบ้านจอง',
+        bizBadge: `<span class="biz-booking">🪑 ระบบจองโต๊ะ</span>`,
+        bizText: 'ระบบจองโต๊ะ & สั่งอาหารล่วงหน้า'
+      };
+    }
     if (bizType === 'course') {
       return {
         frontUrl: `${baseDir}/course.html?shop=${encId}`,
