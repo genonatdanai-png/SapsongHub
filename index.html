@@ -952,9 +952,13 @@
             const itemsHtml = Array.isArray(o.items)
                 ? o.items.map(it => `<div class="flex justify-between gap-2"><span>${it.name} x${it.qty || 1}</span><span class="font-semibold">${Number(it.total || 0).toLocaleString()} บ.</span></div>`).join('')
                 : '';
+            const logoHtml = paymentConfig.shopLogo
+                ? `<img src="${paymentConfig.shopLogo}" class="w-16 h-16 mx-auto mb-1.5 rounded-xl object-contain bg-white border">`
+                : '';
 
             document.getElementById('online-bill-content').innerHTML = `
                 <div class="text-center border-b border-dashed pb-2.5">
+                    ${logoHtml}
                     <h3 class="font-bold text-base text-slate-900">${shopTitle}</h3>
                     <p class="text-[11px] text-slate-500">บิลออนไลน์ / ใบสรุปรายการสั่งซื้อ</p>
                     <p class="font-mono text-[11px] text-slate-400 mt-0.5">#${o.orderId || ''} • ${o.createdAt ? new Date(o.createdAt).toLocaleString('th-TH') : ''}</p>
