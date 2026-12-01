@@ -37,7 +37,7 @@
                     <p class="text-[11px] text-indigo-300">ระบบคอร์สเรียนออนไลน์ & ไฟล์ชีทสรุป</p>
                 </div>
             </div>
-            <button onclick="openStudentAuthModal()" id="btn-student-profile" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm shrink-0">
+            <button type="button" onclick="openStudentAuthModal()" id="btn-student-profile" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm shrink-0">
                 👤 เข้าสู่ระบบผู้เรียน
             </button>
         </div>
@@ -62,8 +62,8 @@
         <div class="flex flex-col sm:flex-row gap-2.5 justify-between items-stretch sm:items-center">
             <input type="text" id="search-course" oninput="renderCourses()" placeholder="🔍 ค้นหาชื่อคอร์สเรียน หรือไฟล์ชีท..." class="flex-1 px-4 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm outline-none focus:border-indigo-500 shadow-sm">
             <div class="flex gap-1.5 bg-white p-1 rounded-2xl border shadow-sm">
-                <button onclick="setCourseFilter('ALL')" id="cf-ALL" class="flex-1 sm:flex-none px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white">ทั้งหมด</button>
-                <button onclick="setCourseFilter('MY')" id="cf-MY" class="flex-1 sm:flex-none px-4 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">🎓 คอร์สของฉัน</button>
+                <button type="button" onclick="setCourseFilter('ALL')" id="cf-ALL" class="flex-1 sm:flex-none px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white">ทั้งหมด</button>
+                <button type="button" onclick="setCourseFilter('MY')" id="cf-MY" class="flex-1 sm:flex-none px-4 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">🎓 คอร์สของฉัน</button>
             </div>
         </div>
 
@@ -97,12 +97,12 @@
         </div>
     </div>
 
-    <!-- Modal สั่งซื้อคอร์ส & แนบสลิป (รอผู้สอนกดปลดล็อก) -->
+    <!-- Modal สั่งซื้อคอร์ส & แนบสลิป -->
     <div id="buy-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
         <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-2.5">
                 <h3 class="font-bold text-slate-800 text-base">💳 สมัครเรียน / สั่งซื้อไฟล์ชีท</h3>
-                <button onclick="document.getElementById('buy-modal').classList.add('hidden')" class="text-xl font-bold text-gray-400 px-2">&times;</button>
+                <button type="button" onclick="document.getElementById('buy-modal').classList.add('hidden')" class="text-xl font-bold text-gray-400 px-2">&times;</button>
             </div>
 
             <div class="bg-indigo-50 p-3.5 rounded-2xl flex justify-between items-center gap-2">
@@ -137,7 +137,7 @@
                 </div>
             </div>
 
-            <button id="btn-confirm-buy" onclick="confirmCoursePurchase()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-xl font-bold text-sm shadow-md transition">
+            <button type="button" id="btn-confirm-buy" onclick="confirmCoursePurchase()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-xl font-bold text-sm shadow-md transition">
                 📤 ส่งสลิปรอผู้สอนตรวจสอบ & ปลดล็อก
             </button>
         </div>
@@ -148,11 +148,11 @@
         <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-lg w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-2.5">
                 <h3 id="cm-title" class="font-bold text-slate-800 text-base truncate">เนื้อหาบทเรียน</h3>
-                <button onclick="document.getElementById('content-modal').classList.add('hidden')" class="text-xl font-bold text-gray-400 px-2">&times;</button>
+                <button type="button" onclick="document.getElementById('content-modal').classList.add('hidden')" class="text-xl font-bold text-gray-400 px-2">&times;</button>
             </div>
             <p id="cm-desc" class="text-xs text-slate-600 bg-slate-50 p-3 rounded-2xl"></p>
             <div id="cm-links-box" class="space-y-2.5"></div>
-            <button onclick="document.getElementById('content-modal').classList.add('hidden')" class="w-full bg-slate-800 text-white py-2.5 rounded-xl text-xs font-bold">ปิดหน้าต่าง</button>
+            <button type="button" onclick="document.getElementById('content-modal').classList.add('hidden')" class="w-full bg-slate-800 text-white py-2.5 rounded-xl text-xs font-bold">ปิดหน้าต่าง</button>
         </div>
     </div>
 
@@ -174,6 +174,21 @@
         const urlParams = new URLSearchParams(window.location.search);
         const SHOP_ID = (urlParams.get('shop') || 'demo-course').toLowerCase();
         const STU_STORAGE_KEY = `sapsong_student_${SHOP_ID}`;
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function isSafeUrl(rawUrl) {
+            try {
+                const u = new URL(String(rawUrl || '').trim());
+                return u.protocol === 'https:' || u.protocol === 'http:';
+            } catch (e) {
+                return false;
+            }
+        }
 
         const CHANNEL_STYLE = {
             phone: { icon: '📞', cls: 'bg-emerald-600 hover:bg-emerald-700 text-white' },
@@ -228,14 +243,14 @@
             const phone = normalizePhone(document.getElementById('inp-stu-phone').value);
             if (!name || phone.length < 9) return alert('กรุณากรอกชื่อและเบอร์โทรศัพท์ให้ถูกต้องครับ');
             studentProfile = { name, phone };
-            localStorage.setItem(STU_STORAGE_KEY, JSON.stringify(studentProfile));
+            try { localStorage.setItem(STU_STORAGE_KEY, JSON.stringify(studentProfile)); } catch (err) {}
             document.getElementById('student-auth-modal').classList.add('hidden');
             updateStudentHeaderUI();
             renderCourses();
         }
 
         function logoutStudent() {
-            localStorage.removeItem(STU_STORAGE_KEY);
+            try { localStorage.removeItem(STU_STORAGE_KEY); } catch (err) {}
             studentProfile = null;
             document.getElementById('student-auth-modal').classList.add('hidden');
             updateStudentHeaderUI();
@@ -259,12 +274,12 @@
             const val = String(rawVal || '').trim();
             if (!val) return '';
             if (channel === 'phone') return `tel:${val.replace(/[^0-9+]/g, '')}`;
-            if (val.startsWith('http://') || val.startsWith('https://')) return val;
+            if (val.startsWith('http://') || val.startsWith('https://')) return isSafeUrl(val) ? val : '';
             const cleanHandle = val.replace(/^@+/, '');
             if (channel === 'line') return `https://line.me/ti/p/~${cleanHandle}`;
             if (channel === 'ig') return `https://instagram.com/${cleanHandle}`;
             if (channel === 'facebook') return `https://facebook.com/${cleanHandle}`;
-            return `https://${val}`;
+            return isSafeUrl(`https://${val}`) ? `https://${val}` : '';
         }
 
         function renderContacts() {
@@ -278,10 +293,11 @@
             wrap.innerHTML = items.map(item => {
                 const ch = item.channel || 'other';
                 const href = buildContactHref(ch, item.value);
+                if (!href) return '';
                 const st = CHANNEL_STYLE[ch] || CHANNEL_STYLE.other;
-                const text = item.label || item.value;
+                const text = escapeHtml(item.label || item.value);
                 const targetAttr = ch === 'phone' ? '' : `target="_blank" rel="noopener noreferrer"`;
-                return `<a href="${href}" ${targetAttr} class="flex-1 sm:flex-none text-center ${st.cls} active:scale-95 text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-sm">${st.icon} ${text}</a>`;
+                return `<a href="${escapeHtml(href)}" ${targetAttr} class="flex-1 sm:flex-none text-center ${st.cls} active:scale-95 text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-sm">${st.icon} ${text}</a>`;
             }).join('');
             bar.classList.remove('hidden');
         }
@@ -379,14 +395,15 @@
                 const state = getCourseAccessState(c);
                 const price = Number(c.price || 0);
                 const typeLabel = c.type === 'file' ? '📄 ไฟล์ชีท/PDF' : '🎬 คอร์สวิดีโอ';
+                const safeId = escapeHtml(c.id);
 
                 let actionBtn = '';
                 if (state === 'unlocked') {
-                    actionBtn = `<button onclick="openCourseContent('${c.id}')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm">🔓 เข้าเรียน / ดาวน์โหลด</button>`;
+                    actionBtn = `<button type="button" onclick="openCourseContent('${safeId}')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm">🔓 เข้าเรียน / ดาวน์โหลด</button>`;
                 } else if (state === 'pending') {
                     actionBtn = `<div class="w-full bg-amber-100 text-amber-900 py-2.5 rounded-xl text-xs font-bold text-center">🔍 ส่งสลิปแล้ว (รอผู้สอนตรวจสอบ & ปลดล็อก)</div>`;
                 } else {
-                    actionBtn = `<button onclick="openBuyModal('${c.id}')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm">💳 สมัครเรียน (${price.toLocaleString()} บ.)</button>`;
+                    actionBtn = `<button type="button" onclick="openBuyModal('${safeId}')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm">💳 สมัครเรียน (${price.toLocaleString()} บ.)</button>`;
                 }
 
                 return `
@@ -401,8 +418,8 @@
                                     <span class="text-[10px] font-bold bg-indigo-50 text-indigo-800 px-2.5 py-0.5 rounded-full">${typeLabel}</span>
                                     <span class="font-bold text-sm ${price > 0 ? 'text-indigo-700' : 'text-emerald-600'}">${price > 0 ? `${price.toLocaleString()} บาท` : 'ฟรี'}</span>
                                 </div>
-                                <h3 class="font-bold text-slate-800 text-base leading-snug">${c.title}</h3>
-                                ${c.description ? `<p class="text-xs text-slate-500 line-clamp-2">${c.description}</p>` : ''}
+                                <h3 class="font-bold text-slate-800 text-base leading-snug">${escapeHtml(c.title)}</h3>
+                                ${c.description ? `<p class="text-xs text-slate-500 line-clamp-2">${escapeHtml(c.description)}</p>` : ''}
                             </div>
                         </div>
                         <div class="p-4 pt-0">${actionBtn}</div>
@@ -421,11 +438,11 @@
 
             const box = document.getElementById('cm-links-box');
             let html = '';
-            if (c.videoUrl) {
-                html += `<a href="${c.videoUrl}" target="_blank" rel="noopener noreferrer" class="block w-full text-center bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-2xl text-sm font-bold shadow-sm">🎬 เปิดลิงก์วิดีโอคอร์สเรียน</a>`;
+            if (c.videoUrl && isSafeUrl(c.videoUrl)) {
+                html += `<a href="${escapeHtml(c.videoUrl)}" target="_blank" rel="noopener noreferrer" class="block w-full text-center bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-2xl text-sm font-bold shadow-sm">🎬 เปิดลิงก์วิดีโอคอร์สเรียน</a>`;
             }
-            if (c.fileUrl) {
-                html += `<a href="${c.fileUrl}" target="_blank" rel="noopener noreferrer" class="block w-full text-center bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-2xl text-sm font-bold shadow-sm">📄 ดาวน์โหลดไฟล์ชีท / เอกสาร</a>`;
+            if (c.fileUrl && isSafeUrl(c.fileUrl)) {
+                html += `<a href="${escapeHtml(c.fileUrl)}" target="_blank" rel="noopener noreferrer" class="block w-full text-center bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-2xl text-sm font-bold shadow-sm">📄 ดาวน์โหลดไฟล์ชีท / เอกสาร</a>`;
             }
             if (!html) {
                 html = `<p class="text-center text-xs text-slate-400 py-4">ผู้สอนยังไม่ได้แนบลิงก์เนื้อหา</p>`;
@@ -552,7 +569,7 @@
             if (!slipBase64) return alert('กรุณาแนบรูปสลิปโอนเงินก่อนครับ');
 
             studentProfile = { name: stuName, phone: stuPhone };
-            localStorage.setItem(STU_STORAGE_KEY, JSON.stringify(studentProfile));
+            try { localStorage.setItem(STU_STORAGE_KEY, JSON.stringify(studentProfile)); } catch (err) {}
             updateStudentHeaderUI();
 
             const btn = document.getElementById('btn-confirm-buy');
