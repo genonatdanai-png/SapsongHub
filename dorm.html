@@ -94,7 +94,7 @@
                     <h3 id="room-bills-heading" class="text-base font-bold text-slate-800">🧾 รายการใบแจ้งหนี้</h3>
                     <span id="room-bills-count" class="text-xs font-bold bg-teal-100 text-teal-800 px-3 py-1 rounded-full">0 บิล</span>
                 </div>
-                <button id="btn-lock-room" onclick="lockCurrentRoom()" class="hidden text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 rounded-xl">
+                <button type="button" id="btn-lock-room" onclick="lockCurrentRoom()" class="hidden text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 rounded-xl">
                     🔒 ล็อกหน้าจอห้องนี้
                 </button>
             </div>
@@ -108,7 +108,7 @@
         <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-2.5">
                 <h3 class="font-bold text-slate-800 text-base">💳 ชำระค่าเช่า & ค่าน้ำ-ไฟ</h3>
-                <button onclick="document.getElementById('pay-modal').classList.add('hidden')" class="text-xl font-bold text-gray-400 px-2">&times;</button>
+                <button type="button" onclick="document.getElementById('pay-modal').classList.add('hidden')" class="text-xl font-bold text-gray-400 px-2">&times;</button>
             </div>
 
             <div class="bg-teal-50 p-3.5 rounded-2xl flex justify-between items-center">
@@ -132,7 +132,7 @@
                 </div>
             </div>
 
-            <button id="btn-confirm-bill-pay" onclick="confirmBillPayment()" class="w-full bg-teal-600 hover:bg-teal-700 text-white py-3 rounded-xl font-bold text-sm shadow-md transition">
+            <button type="button" id="btn-confirm-bill-pay" onclick="confirmBillPayment()" class="w-full bg-teal-600 hover:bg-teal-700 text-white py-3 rounded-xl font-bold text-sm shadow-md transition">
                 📤 ส่งสลิปรอเจ้าของหอพักตรวจสอบ
             </button>
         </div>
@@ -156,6 +156,16 @@
         const urlParams = new URLSearchParams(window.location.search);
         const SHOP_ID = (urlParams.get('shop') || 'demo-dorm').toLowerCase();
         const INITIAL_ROOM = urlParams.get('room') || '';
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function toSafeKey(val) {
+            return String(val || '').replace(/[.#$\[\]\/]/g, '_');
+        }
 
         const CHANNEL_STYLE = {
             phone: { icon: '📞', cls: 'bg-emerald-600 hover:bg-emerald-700 text-white' },
@@ -231,9 +241,9 @@
                 const ch = item.channel || 'other';
                 const href = buildContactHref(ch, item.value);
                 const st = CHANNEL_STYLE[ch] || CHANNEL_STYLE.other;
-                const text = item.label || item.value;
+                const text = escapeHtml(item.label || item.value);
                 const targetAttr = ch === 'phone' ? '' : `target="_blank" rel="noopener noreferrer"`;
-                return `<a href="${href}" ${targetAttr} class="flex-1 sm:flex-none text-center ${st.cls} active:scale-95 text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-sm">${st.icon} ${text}</a>`;
+                return `<a href="${escapeHtml(href)}" ${targetAttr} class="flex-1 sm:flex-none text-center ${st.cls} active:scale-95 text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-sm">${st.icon} ${text}</a>`;
             }).join('');
             bar.classList.remove('hidden');
         }
@@ -279,7 +289,7 @@
             updateRoomAccessView();
         });
 
-        dormBaseRef.child('rooms').on('value', snap => {
+        dormBaseRef.child('public_rooms').on('value', snap => {
             const raw = snap.val() || [];
             rooms = Array.isArray(raw) ? raw : Object.values(raw);
             renderRoomSelector();
@@ -296,7 +306,7 @@
             const sel = document.getElementById('room-selector');
             let opts = `<option value="">-- กรุณาเลือกห้องพัก --</option>`;
             rooms.forEach(r => {
-                opts += `<option value="${r.roomNo}" ${String(r.roomNo) === String(selectedRoomNo) ? 'selected' : ''}>🚪 ห้อง ${r.roomNo}</option>`;
+                opts += `<option value="${escapeHtml(r.roomNo)}" ${String(r.roomNo) === String(selectedRoomNo) ? 'selected' : ''}>🚪 ห้อง ${escapeHtml(r.roomNo)}</option>`;
             });
             sel.innerHTML = opts;
 
@@ -326,8 +336,7 @@
         function isRoomUnlocked(roomObj) {
             if (!roomObj) return false;
             if (!configData.requireRoomPin) return true;
-            const pin = String(roomObj.roomPin || '').trim();
-            if (!pin) return true;
+            if (roomObj.hasPin === false) return true;
             return Boolean(unlockedRooms[roomObj.roomNo]);
         }
 
@@ -338,6 +347,7 @@
             if (!roomObj) return;
 
             const errEl = document.getElementById('pin-error-msg');
+            const btn = document.getElementById('btn-verify-pin');
             const attempts = failedAttempts[selectedRoomNo] || 0;
             if (attempts >= 5) {
                 errEl.innerText = '❌ กรอกรหัสผิดเกิน 5 ครั้ง กรุณาติดต่อสำนักงานหอพักครับ';
@@ -346,22 +356,42 @@
             }
 
             const inputPin = document.getElementById('inp-verify-pin').value.trim();
-            const expectedPin = String(roomObj.roomPin || '').trim();
+            if (!inputPin) return;
 
-            if (inputPin === expectedPin) {
-                unlockedRooms[selectedRoomNo] = true;
-                failedAttempts[selectedRoomNo] = 0;
-                errEl.classList.add('hidden');
-                document.getElementById('inp-verify-pin').value = '';
-                updateRoomAccessView();
-            } else {
-                failedAttempts[selectedRoomNo] = attempts + 1;
-                const left = 5 - failedAttempts[selectedRoomNo];
-                errEl.innerText = left > 0
-                    ? `❌ รหัส PIN ไม่ถูกต้อง (กรอกผิดได้อีก ${left} ครั้ง)`
-                    : '❌ กรอกรหัสผิดเกิน 5 ครั้ง กรุณาติดต่อสำนักงานหอพักครับ';
-                errEl.classList.remove('hidden');
-            }
+            const safeRoomKey = toSafeKey(selectedRoomNo);
+            const safePinKey = toSafeKey(inputPin);
+            btn.disabled = true;
+            btn.innerText = '⏳ กำลังตรวจสอบ...';
+
+            dormBaseRef.child(`room_pins/${safeRoomKey}/${safePinKey}`).once('value')
+                .then(snap => {
+                    if (snap.exists() && snap.val() === true) {
+                        unlockedRooms[selectedRoomNo] = true;
+                        failedAttempts[selectedRoomNo] = 0;
+                        errEl.classList.add('hidden');
+                        document.getElementById('inp-verify-pin').value = '';
+                        updateRoomAccessView();
+                    } else {
+                        failedAttempts[selectedRoomNo] = attempts + 1;
+                        const left = 5 - failedAttempts[selectedRoomNo];
+                        errEl.innerText = left > 0
+                            ? `❌ รหัส PIN ไม่ถูกต้อง (กรอกผิดได้อีก ${left} ครั้ง)`
+                            : '❌ กรอกรหัสผิดเกิน 5 ครั้ง กรุณาติดต่อสำนักงานหอพักครับ';
+                        errEl.classList.remove('hidden');
+                    }
+                })
+                .catch(() => {
+                    failedAttempts[selectedRoomNo] = attempts + 1;
+                    const left = 5 - failedAttempts[selectedRoomNo];
+                    errEl.innerText = left > 0
+                        ? `❌ รหัส PIN ไม่ถูกต้อง (กรอกผิดได้อีก ${left} ครั้ง)`
+                        : '❌ กรอกรหัสผิดเกิน 5 ครั้ง กรุณาติดต่อสำนักงานหอพักครับ';
+                    errEl.classList.remove('hidden');
+                })
+                .finally(() => {
+                    btn.disabled = false;
+                    btn.innerText = '🔓 ยืนยันเปิดดูใบแจ้งหนี้';
+                });
         }
 
         function lockCurrentRoom() {
@@ -388,7 +418,7 @@
                 return;
             }
 
-            const hasPin = configData.requireRoomPin && Boolean(String(roomObj.roomPin || '').trim());
+            const hasPin = configData.requireRoomPin && roomObj.hasPin !== false;
             if (isRoomUnlocked(roomObj)) {
                 pinSec.classList.add('hidden');
                 billSec.classList.remove('hidden');
@@ -408,7 +438,7 @@
             document.getElementById('room-bills-count').innerText = `${roomBills.length} บิล`;
 
             if (roomBills.length === 0) {
-                list.innerHTML = `<div class="col-span-full bg-white p-8 rounded-3xl border text-center text-slate-400 text-sm">ยังไม่มีใบแจ้งหนี้สำหรับห้อง ${selectedRoomNo}</div>`;
+                list.innerHTML = `<div class="col-span-full bg-white p-8 rounded-3xl border text-center text-slate-400 text-sm">ยังไม่มีใบแจ้งหนี้สำหรับห้อง ${escapeHtml(selectedRoomNo)}</div>`;
                 return;
             }
 
@@ -423,9 +453,9 @@
                     <div class="bg-white p-4 sm:p-5 rounded-3xl shadow-sm border space-y-3">
                         <div class="flex justify-between items-start gap-2">
                             <div>
-                                <span class="font-mono text-xs text-slate-400">${b.billId}</span>
-                                <h4 class="font-bold text-slate-800 text-base">รอบบิลเดือน ${b.billingMonth}</h4>
-                                <p class="text-xs text-slate-500">ผู้เช่า: ${displayTenant}</p>
+                                <span class="font-mono text-xs text-slate-400">${escapeHtml(b.billId)}</span>
+                                <h4 class="font-bold text-slate-800 text-base">รอบบิลเดือน ${escapeHtml(b.billingMonth)}</h4>
+                                <p class="text-xs text-slate-500">ผู้เช่า: ${escapeHtml(displayTenant)}</p>
                             </div>
                             ${badge}
                         </div>
@@ -442,7 +472,7 @@
                         </div>
 
                         ${b.status !== 'paid'
-                            ? `<button onclick="openPayModal('${b.key}')" class="w-full bg-teal-600 hover:bg-teal-700 text-white py-3 rounded-2xl text-xs sm:text-sm font-bold shadow-sm">
+                            ? `<button type="button" onclick="openPayModal('${escapeHtml(b.key)}')" class="w-full bg-teal-600 hover:bg-teal-700 text-white py-3 rounded-2xl text-xs sm:text-sm font-bold shadow-sm">
                                 💳 สแกนจ่ายพร้อมเพย์ & แนบสลิป (${Number(b.total || 0).toLocaleString()} บ.)
                                </button>`
                             : `<div class="text-center text-xs font-bold text-emerald-700 bg-emerald-50 py-2.5 rounded-2xl">ขอบคุณที่ชำระค่าเช่าตรงเวลาครับ</div>`
