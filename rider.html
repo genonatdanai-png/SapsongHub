@@ -66,9 +66,9 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <button onclick="toggleSound()" id="btn-sound" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-xl text-xs font-semibold" title="เปิด/ปิดเสียงแจ้งเตือนงานใหม่">🔔 เสียง</button>
-                    <button onclick="changeRiderName()" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-xl text-xs font-semibold">✏️ ชื่อ</button>
-                    <button onclick="logout()" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 rounded-xl text-xs font-bold">ออก</button>
+                    <button type="button" onclick="toggleSound()" id="btn-sound" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-xl text-xs font-semibold" title="เปิด/ปิดเสียงแจ้งเตือนงานใหม่">🔔 เสียง</button>
+                    <button type="button" onclick="changeRiderName()" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-xl text-xs font-semibold">✏️ ชื่อ</button>
+                    <button type="button" onclick="logout()" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 rounded-xl text-xs font-bold">ออก</button>
                 </div>
             </div>
         </nav>
@@ -76,13 +76,13 @@
         <main class="max-w-3xl mx-auto p-3 sm:p-4 space-y-4">
             <!-- แถบแท็บสถานะงาน -->
             <div class="grid grid-cols-3 gap-2 bg-white p-1.5 rounded-2xl shadow-sm border">
-                <button onclick="setFilter('waiting')" id="tab-waiting" class="py-2.5 rounded-xl text-xs font-bold bg-orange-500 text-white transition shadow-sm">
+                <button type="button" onclick="setFilter('waiting')" id="tab-waiting" class="py-2.5 rounded-xl text-xs font-bold bg-orange-500 text-white transition shadow-sm">
                     📦 รอรับงาน (<span id="cnt-waiting">0</span>)
                 </button>
-                <button onclick="setFilter('delivering')" id="tab-delivering" class="py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+                <button type="button" onclick="setFilter('delivering')" id="tab-delivering" class="py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
                     🛵 กำลังส่ง (<span id="cnt-delivering">0</span>)
                 </button>
-                <button onclick="setFilter('delivered')" id="tab-delivered" class="py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+                <button type="button" onclick="setFilter('delivered')" id="tab-delivered" class="py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
                     ✅ ส่งแล้ว (<span id="cnt-delivered">0</span>)
                 </button>
             </div>
@@ -97,7 +97,7 @@
         <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-sm w-full p-5 text-center space-y-3.5 shadow-2xl">
             <div class="flex justify-between items-center border-b pb-2">
                 <h3 class="font-bold text-slate-800 text-base">📱 QR พร้อมเพย์โอนหน้างาน</h3>
-                <button onclick="document.getElementById('rider-qr-modal').classList.add('hidden')" class="text-xl font-bold text-gray-400 px-2">&times;</button>
+                <button type="button" onclick="document.getElementById('rider-qr-modal').classList.add('hidden')" class="text-xl font-bold text-gray-400 px-2">&times;</button>
             </div>
 
             <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3 space-y-1">
@@ -126,7 +126,7 @@
         <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
             <div class="flex justify-between items-center border-b pb-2.5">
                 <h3 class="font-bold text-slate-800 text-base">✅ ยืนยันส่งสินค้าสำเร็จ</h3>
-                <button onclick="closeCompleteModal()" class="text-xl font-bold text-gray-400 px-2">&times;</button>
+                <button type="button" onclick="closeCompleteModal()" class="text-xl font-bold text-gray-400 px-2">&times;</button>
             </div>
             <p id="comp-order-info" class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl font-medium">-</p>
             <div class="space-y-2">
@@ -135,8 +135,8 @@
                 <img id="proof-preview" src="" class="hidden w-full max-h-44 object-contain rounded-xl border bg-slate-50">
             </div>
             <div class="flex gap-2 pt-1">
-                <button onclick="closeCompleteModal()" class="flex-1 bg-slate-200 text-slate-700 py-2.5 rounded-xl text-xs font-bold">ยกเลิก</button>
-                <button id="btn-confirm-complete" onclick="confirmCompleteDelivery()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm">✅ ยืนยันส่งแล้ว</button>
+                <button type="button" onclick="closeCompleteModal()" class="flex-1 bg-slate-200 text-slate-700 py-2.5 rounded-xl text-xs font-bold">ยกเลิก</button>
+                <button type="button" id="btn-confirm-complete" onclick="confirmCompleteDelivery()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm">✅ ยืนยันส่งแล้ว</button>
             </div>
         </div>
     </div>
@@ -146,7 +146,7 @@
         <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3">
             <h3 class="font-bold text-sm text-slate-800">📸 รูปหลักฐานการจัดส่ง</h3>
             <img id="view-proof-img" src="" class="w-full max-h-[70vh] object-contain rounded-xl bg-slate-100">
-            <button onclick="document.getElementById('view-proof-modal').classList.add('hidden')" class="w-full bg-slate-800 text-white py-2 rounded-xl text-xs font-bold">ปิด</button>
+            <button type="button" onclick="document.getElementById('view-proof-modal').classList.add('hidden')" class="w-full bg-slate-800 text-white py-2 rounded-xl text-xs font-bold">ปิด</button>
         </div>
     </div>
 
@@ -170,6 +170,21 @@
         const SHOP_ID = (urlParams.get('shop') || 'pangnawat').toLowerCase();
         const SUPER_ADMIN_EMAIL = 'admingeno@ss.com';
         const EXPECTED_EMAIL = `${SHOP_ID}@ss.com`;
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function isSafeUrl(rawUrl) {
+            try {
+                const u = new URL(String(rawUrl || '').trim());
+                return u.protocol === 'https:' || u.protocol === 'http:';
+            } catch (e) {
+                return false;
+            }
+        }
 
         document.getElementById('login-email').placeholder = EXPECTED_EMAIL;
         let riderName = localStorage.getItem(`sapsong_rider_name_${SHOP_ID}`) || '';
@@ -238,7 +253,7 @@
             if (!rName) return;
 
             riderName = rName;
-            localStorage.setItem(`sapsong_rider_name_${SHOP_ID}`, riderName);
+            try { localStorage.setItem(`sapsong_rider_name_${SHOP_ID}`, riderName); } catch (ex) {}
             btn.disabled = true;
             btn.innerText = 'กำลังเข้าสู่ระบบ...';
 
@@ -257,7 +272,7 @@
             const next = prompt('กรอกชื่อไรเดอร์ใหม่:', riderName);
             if (next && next.trim()) {
                 riderName = next.trim();
-                localStorage.setItem(`sapsong_rider_name_${SHOP_ID}`, riderName);
+                try { localStorage.setItem(`sapsong_rider_name_${SHOP_ID}`, riderName); } catch (ex) {}
                 document.getElementById('nav-rider-name').innerText = `ไรเดอร์: ${riderName}`;
             }
         }
@@ -380,10 +395,10 @@
         }
 
         function getMapLink(o) {
-            if (o.deliveryLat && o.deliveryLng) {
-                return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.deliveryLat + ',' + o.deliveryLng)}`;
+            if (o.deliveryLat !== null && o.deliveryLat !== undefined && o.deliveryLng !== null && o.deliveryLng !== undefined && !isNaN(Number(o.deliveryLat)) && !isNaN(Number(o.deliveryLng))) {
+                return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(Number(o.deliveryLat) + ',' + Number(o.deliveryLng))}`;
             }
-            if (o.deliveryMapUrl) return o.deliveryMapUrl;
+            if (o.deliveryMapUrl && isSafeUrl(o.deliveryMapUrl)) return o.deliveryMapUrl;
             if (o.deliveryAddress) {
                 return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.deliveryAddress)}`;
             }
@@ -502,9 +517,10 @@
             box.innerHTML = list.map(o => {
                 const state = getDeliveryState(o);
                 const mapUrl = getMapLink(o);
+                const safeKey = escapeHtml(o.key);
                 const itemsHtml = Array.isArray(o.items)
-                    ? o.items.map(it => `<div class="flex justify-between"><span>• ${it.name} x${it.qty || 1}</span><span>${Number(it.total || it.price || 0).toLocaleString()} บ.</span></div>`).join('')
-                    : `<div class="text-slate-500">${o.summary || '-'}</div>`;
+                    ? o.items.map(it => `<div class="flex justify-between"><span>• ${escapeHtml(it.name)} x${it.qty || 1}</span><span>${Number(it.total || it.price || 0).toLocaleString()} บ.</span></div>`).join('')
+                    : `<div class="text-slate-500">${escapeHtml(o.summary || '-')}</div>`;
 
                 const isPaid = o.paymentStatus === 'paid';
                 const payBadge = isPaid
@@ -515,27 +531,28 @@
 
                 const timeTxt = o.createdAt ? new Date(Number(o.createdAt)).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : '';
                 const deliveredTimeTxt = o.deliveredAt ? new Date(Number(o.deliveredAt)).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : '';
+                const cleanPhone = String(o.customerPhone || '').replace(/[^0-9+]/g, '');
 
                 return `
                     <div class="bg-white p-4 rounded-3xl shadow-sm border space-y-3">
                         <div class="flex justify-between items-start gap-2">
                             <div>
-                                <span class="font-mono text-xs text-slate-400">#${o.orderId || o.key.slice(-6)} ${timeTxt ? '• ' + timeTxt + ' น.' : ''}</span>
-                                <h3 class="font-bold text-slate-800 text-base mt-0.5">👤 ${o.customerName || 'ลูกค้า'}</h3>
-                                ${o.customerPhone ? `<p class="text-xs text-slate-600">📞 ${o.customerPhone}</p>` : ''}
+                                <span class="font-mono text-xs text-slate-400">#${escapeHtml(o.orderId || o.key.slice(-6))} ${timeTxt ? '• ' + timeTxt + ' น.' : ''}</span>
+                                <h3 class="font-bold text-slate-800 text-base mt-0.5">👤 ${escapeHtml(o.customerName || 'ลูกค้า')}</h3>
+                                ${o.customerPhone ? `<p class="text-xs text-slate-600">📞 ${escapeHtml(o.customerPhone)}</p>` : ''}
                             </div>
                             <div class="text-right space-y-1">
                                 ${payBadge}
-                                ${o.riderName ? `<div class="text-[11px] text-orange-700 font-semibold">🛵 ${o.riderName}</div>` : ''}
+                                ${o.riderName ? `<div class="text-[11px] text-orange-700 font-semibold">🛵 ${escapeHtml(o.riderName)}</div>` : ''}
                                 ${state === 'delivered' && deliveredTimeTxt ? `<div class="text-[11px] text-emerald-700 font-semibold">ส่งเมื่อ ${deliveredTimeTxt} น.</div>` : ''}
                             </div>
                         </div>
 
                         <div class="bg-orange-50/70 border border-orange-200 p-3 rounded-2xl text-xs space-y-1">
                             <p class="font-bold text-orange-950">📍 ที่อยู่จัดส่งผู้รับ:</p>
-                            <p class="text-slate-800">${o.deliveryAddress || 'ตามหมุดพิกัดแผนที่'}</p>
-                            ${o.deliveryLat && o.deliveryLng ? `<p class="font-mono text-[11px] text-slate-500">พิกัด: ${Number(o.deliveryLat).toFixed(5)}, ${Number(o.deliveryLng).toFixed(5)}</p>` : ''}
-                            ${o.note ? `<p class="text-amber-900 font-medium pt-1">📝 หมายเหตุ: ${o.note}</p>` : ''}
+                            <p class="text-slate-800">${escapeHtml(o.deliveryAddress || 'ตามหมุดพิกัดแผนที่')}</p>
+                            ${o.deliveryLat !== null && o.deliveryLat !== undefined && o.deliveryLng !== null && o.deliveryLng !== undefined ? `<p class="font-mono text-[11px] text-slate-500">พิกัด: ${Number(o.deliveryLat).toFixed(5)}, ${Number(o.deliveryLng).toFixed(5)}</p>` : ''}
+                            ${o.note ? `<p class="text-amber-900 font-medium pt-1">📝 หมายเหตุ: ${escapeHtml(o.note)}</p>` : ''}
                         </div>
 
                         <div class="bg-slate-50 p-3 rounded-2xl text-xs space-y-1 text-slate-700">
@@ -549,15 +566,15 @@
                         </div>
 
                         <div class="flex flex-wrap gap-2 pt-1">
-                            ${o.customerPhone ? `<a href="tel:${String(o.customerPhone).replace(/[^0-9+]/g, '')}" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-3.5 py-2.5 rounded-xl text-xs font-bold">📞 โทรหาผู้รับ</a>` : ''}
-                            ${mapUrl ? `<a href="${mapUrl}" target="_blank" rel="noopener noreferrer" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold">🗺️ นำทาง</a>` : ''}
-                            ${!isPaid ? `<button onclick="openRiderPromptPayQR('${o.key}')" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-900 px-3.5 py-2.5 rounded-xl text-xs font-bold">📱 QR โอนจ่าย</button>` : ''}
-                            ${state === 'waiting' ? `<button onclick="acceptDelivery('${o.key}')" class="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm">🛵 รับงานจัดส่ง</button>` : ''}
+                            ${cleanPhone ? `<a href="tel:${escapeHtml(cleanPhone)}" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-3.5 py-2.5 rounded-xl text-xs font-bold">📞 โทรหาผู้รับ</a>` : ''}
+                            ${mapUrl ? `<a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold">🗺️ นำทาง</a>` : ''}
+                            ${!isPaid ? `<button type="button" onclick="openRiderPromptPayQR('${safeKey}')" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-900 px-3.5 py-2.5 rounded-xl text-xs font-bold">📱 QR โอนจ่าย</button>` : ''}
+                            ${state === 'waiting' ? `<button type="button" onclick="acceptDelivery('${safeKey}')" class="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm">🛵 รับงานจัดส่ง</button>` : ''}
                             ${state === 'delivering' ? `
-                                <button onclick="returnToWaiting('${o.key}')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2.5 rounded-xl text-xs font-bold">คืนงาน</button>
-                                <button onclick="openCompleteModal('${o.key}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm">✅ ส่งสินค้าสำเร็จ</button>
+                                <button type="button" onclick="returnToWaiting('${safeKey}')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2.5 rounded-xl text-xs font-bold">คืนงาน</button>
+                                <button type="button" onclick="openCompleteModal('${safeKey}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm">✅ ส่งสินค้าสำเร็จ</button>
                             ` : ''}
-                            ${state === 'delivered' && o.deliveryProofImage ? `<button onclick="viewProofImage('${o.key}')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-3.5 py-2.5 rounded-xl text-xs font-bold">📸 ดูรูปส่งของ</button>` : ''}
+                            ${state === 'delivered' && o.deliveryProofImage ? `<button type="button" onclick="viewProofImage('${safeKey}')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-3.5 py-2.5 rounded-xl text-xs font-bold">📸 ดูรูปส่งของ</button>` : ''}
                         </div>
                     </div>
                 `;
