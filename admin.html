@@ -7,6 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -18,13 +19,20 @@
             margin: 0 auto; border-radius: 0.75rem;
         }
         @media print {
+            @page { margin: 0; }
             body * { visibility: hidden !important; }
             #receipt-modal, #receipt-modal * { visibility: visible !important; }
             #receipt-modal {
                 position: fixed !important; inset: 0 !important; background: #fff !important;
                 padding: 0 !important; margin: 0 !important; display: block !important;
             }
-            #receipt-card { box-shadow: none !important; border: none !important; max-width: 100% !important; width: 100% !important; padding: 8px !important; }
+            #receipt-card {
+                box-shadow: none !important; border: none !important; margin: 0 auto !important;
+                padding: 4px !important; border-radius: 0 !important;
+            }
+            body.paper-58mm #receipt-card { width: 58mm !important; max-width: 58mm !important; font-size: 10px !important; }
+            body.paper-80mm #receipt-card { width: 80mm !important; max-width: 80mm !important; font-size: 12px !important; }
+            body.paper-a4 #receipt-card { width: 100% !important; max-width: 190mm !important; }
             .no-print { display: none !important; }
         }
     </style>
@@ -82,6 +90,7 @@
                     <button type="button" onclick="toggleStoreOpen()" id="btn-store-status" class="px-3 py-2 bg-emerald-600 text-white font-bold rounded-xl text-xs">🟢 ร้านเปิดอยู่</button>
                     <button type="button" onclick="toggleDeliveryOpen()" id="btn-delivery-status" class="px-3 py-2 bg-orange-600 text-white font-bold rounded-xl text-xs">🛵 จัดส่งเปิด</button>
                     <button type="button" onclick="toggleOrderSound()" id="btn-order-sound" class="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-xl text-xs">🔔 เสียงเข้า</button>
+                    <button type="button" onclick="toggleAutoPrint()" id="btn-auto-print" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs">🖨️ ปริ้นออโต้: ปิด</button>
                     <button type="button" onclick="switchTab('orders')" id="tab-orders" class="px-3 py-2 bg-amber-400 text-slate-950 font-bold rounded-xl text-xs">🧾 ออเดอร์ (<span id="badge-pending-orders">0</span>)</button>
                     <button type="button" onclick="switchTab('menus')" id="tab-menus" class="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs">🍽️ เมนู</button>
                     <button type="button" onclick="switchTab('toppings')" id="tab-toppings" class="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs">✨ ท็อปปิ้ง</button>
@@ -104,16 +113,25 @@
                         <button onclick="setOrderFilter('completed')" id="ofilter-completed" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">✅ เสร็จสิ้นแล้ว</button>
                         <button onclick="setOrderFilter('all')" id="ofilter-all" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">📋 ทั้งหมด</button>
                     </div>
-                    <!-- เลือกเสียงแจ้งเตือน 5 เสียง + ปุ่มทดสอบ -->
+                    <!-- เลือกเสียงแจ้งเตือน + อัปโหลดเสียงเอง + ดังซ้ำ -->
                     <div class="flex flex-wrap items-center gap-2">
                         <label class="text-xs font-bold text-slate-600">🔊 เสียงเตือน:</label>
                         <select id="sel-order-sound" onchange="changeOrderSoundType(this.value)" class="px-2.5 py-1.5 border rounded-xl text-xs font-bold bg-slate-50 text-slate-800 outline-none">
-                            <option value="dingdong">1. 🔔 ติ๊งต่อง (มาตรฐาน)</option>
+                            <option value="dingdong">1. 🔔 ติ๊งต่อง (ดังพิเศษ)</option>
                             <option value="cash">2. 💰 แคชเชียร์ (เงินเข้า)</option>
                             <option value="chime">3. 🎵 เมโลดี้สดใส</option>
                             <option value="bell">4. 🛎️ กระดิ่งร้านอาหาร</option>
                             <option value="alert">5. 🚨 แจ้งเตือนด่วน (ครัวดัง)</option>
+                            <option value="custom">6. 🎧 เสียงของฉันเอง (อัปโหลด)</option>
                         </select>
+                        <label class="bg-purple-100 hover:bg-purple-200 text-purple-900 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">
+                            📁 อัปโหลดเสียง
+                            <input type="file" id="inp-custom-sound" accept="audio/*" onchange="handleCustomSoundUpload(event)" class="hidden">
+                        </label>
+                        <button type="button" id="btn-clear-sound" onclick="clearCustomSound()" class="hidden bg-red-100 hover:bg-red-200 text-red-700 px-2.5 py-1.5 rounded-xl text-xs font-bold">✕ ลบเสียง</button>
+                        <label class="flex items-center gap-1 text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1.5 rounded-xl cursor-pointer">
+                            <input type="checkbox" id="chk-sound-repeat" onchange="toggleSoundRepeat(this.checked)" checked class="accent-orange-600"> ดังซ้ำ 2 รอบ
+                        </label>
                         <button type="button" onclick="playOrderSound(true)" class="bg-blue-100 hover:bg-blue-200 text-blue-800 px-3 py-1.5 rounded-xl text-xs font-bold">▶ ทดสอบ</button>
                     </div>
                 </div>
@@ -296,6 +314,7 @@
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">อัปโหลดโลโก้ร้าน</label>
                             <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="text-xs text-slate-500">
+                            <button type="button" onclick="clearShopLogo()" class="block text-[11px] text-red-600 font-bold underline mt-1">ลบโลโก้ร้าน</button>
                         </div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -346,13 +365,25 @@
                     <button onclick="saveShopSettings()" class="bg-orange-600 hover:bg-orange-700 text-white px-6 py-2.5 rounded-xl text-sm font-bold">💾 บันทึกการตั้งค่าร้าน</button>
                 </div>
 
-                <!-- ตั้งค่าเครื่องปริ้น & ปุ่มเทสพิมพ์ -->
+                <!-- ตั้งค่าเครื่องปริ้นทุกแบบ (Wi-Fi / USB / Bluetooth / iOS) -->
                 <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border max-w-2xl space-y-4">
-                    <div class="flex justify-between items-center">
-                        <h3 class="text-base font-bold text-slate-800">🖨️ เชื่อมต่อเครื่องปริ้นใบเสร็จ & ทดสอบพิมพ์</h3>
-                        <span id="printer-status-badge" class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full text-xs font-bold">พร้อมพิมพ์ (Browser/Thermal)</span>
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <h3 class="text-base font-bold text-slate-800">🖨️ เชื่อมต่อเครื่องปริ้นทุกแบบ (Wi-Fi / USB / Bluetooth / iOS)</h3>
+                        <span id="printer-status-badge" class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full text-xs font-bold">พร้อมพิมพ์ (ระบบเครื่อง)</span>
+                    </div>
+                    <div id="ios-printer-notice" class="hidden bg-blue-50 border border-blue-200 p-3 rounded-xl text-xs text-blue-900">
+                        🍎 <strong>ตรวจพบอุปกรณ์ iOS:</strong> สำหรับเครื่องปริ้น <strong>Wi-Fi (AirPrint)</strong> เลือกโหมด "พิมพ์ผ่านระบบเครื่อง" ได้เลย ส่วนเครื่องปริ้น <strong>Bluetooth</strong> ให้เลือกโหมด "แชร์รูปเข้าแอปปริ้น (iOS)" ครับ
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">โหมดการพิมพ์</label>
+                            <select id="prt-mode" onchange="savePrinterConfig()" class="w-full px-3 py-2 border rounded-xl text-xs font-bold bg-white outline-none">
+                                <option value="system">🖨️ Wi-Fi / USB / iOS AirPrint</option>
+                                <option value="bluetooth">📶 Bluetooth พิมพ์ตรง (Android/PC)</option>
+                                <option value="usb">🔌 USB พิมพ์ตรง (WebUSB)</option>
+                                <option value="ios_share">🍎 แชร์รูปเข้าแอปปริ้น (iOS/มือถือ)</option>
+                            </select>
+                        </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">ขนาดกระดาษ</label>
                             <select id="prt-paper-size" onchange="savePrinterConfig()" class="w-full px-3 py-2 border rounded-xl text-xs font-bold bg-white outline-none">
@@ -363,14 +394,12 @@
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อเครื่องปริ้น / หมายเหตุ</label>
-                            <input type="text" id="prt-name" onchange="savePrinterConfig()" placeholder="เช่น POS-80, Epson" class="w-full px-3 py-2 border rounded-xl text-xs outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">การเชื่อมต่ออุปกรณ์ (ถ้ามี)</label>
-                            <button type="button" onclick="connectBluetoothPrinter()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-xl text-xs font-bold">📶 เชื่อมต่อ Bluetooth</button>
+                            <input type="text" id="prt-name" onchange="savePrinterConfig()" placeholder="เช่น POS-80, AirPrint" class="w-full px-3 py-2 border rounded-xl text-xs outline-none">
                         </div>
                     </div>
                     <div class="flex flex-wrap gap-2 pt-1">
+                        <button type="button" onclick="connectBluetoothPrinter()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold">📶 เชื่อมต่อ Bluetooth</button>
+                        <button type="button" onclick="connectUSBPrinter()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold">🔌 เชื่อมต่อ USB ตรง</button>
                         <button type="button" onclick="testPrintReceipt()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold">🖨️ ทดสอบพิมพ์บิลตัวอย่าง</button>
                     </div>
                 </div>
@@ -394,7 +423,8 @@
                 <div id="rcp-qr-box" class="bg-white p-2 rounded-xl border inline-block"></div>
             </div>
             <div class="flex flex-wrap gap-2 pt-2 border-t no-print">
-                <button type="button" onclick="window.print()" class="flex-1 bg-orange-600 hover:bg-orange-700 text-white py-2.5 rounded-xl text-xs font-bold">🖨️ พิมพ์บิล</button>
+                <button type="button" onclick="smartPrintReceipt()" class="flex-1 bg-orange-600 hover:bg-orange-700 text-white py-2.5 rounded-xl text-xs font-bold">🖨️ พิมพ์บิล</button>
+                <button type="button" onclick="shareReceiptImageForIOS()" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 px-3 py-2.5 rounded-xl text-xs font-bold">🍎 แชร์/ปริ้น iOS</button>
                 <button type="button" onclick="copyOnlineBillLink()" class="bg-blue-100 hover:bg-blue-200 text-blue-900 px-3 py-2.5 rounded-xl text-xs font-bold">🔗 ลิงก์บิล</button>
                 <button type="button" onclick="document.getElementById('receipt-modal').classList.add('hidden')" class="bg-slate-200 text-slate-800 px-3.5 py-2.5 rounded-xl text-xs font-bold">ปิด</button>
             </div>
@@ -536,13 +566,16 @@
         let rnSlipBase64 = '';
         let rnSlipRef = '';
 
-        // ================= ระบบเสียงแจ้งเตือนออเดอร์เข้า 5 เสียง =================
+        // ================= ระบบเสียงแจ้งเตือนออเดอร์เข้า (ดังพิเศษ + อัปโหลดเสียงเอง) =================
         let orderSoundEnabled = true;
         let selectedSoundType = localStorage.getItem(`sapsong_sound_${SHOP_ID}`) || 'dingdong';
-        let knownOrderCount = null;
+        let soundRepeat2x = localStorage.getItem(`sapsong_sound_repeat_${SHOP_ID}`) !== '0';
+        let customSoundData = localStorage.getItem(`sapsong_custom_sound_${SHOP_ID}`) || '';
         let sharedAudioCtx = null;
 
         document.getElementById('sel-order-sound').value = selectedSoundType;
+        document.getElementById('chk-sound-repeat').checked = soundRepeat2x;
+        if (customSoundData) document.getElementById('btn-clear-sound').classList.remove('hidden');
 
         function getAudioCtx() {
             if (!sharedAudioCtx) sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -550,47 +583,114 @@
             return sharedAudioCtx;
         }
 
-        function playTone(ctx, freq, startOffset, duration, type = 'sine', volume = 0.25) {
+        function playTone(ctx, freq, startOffset, duration, type = 'sine', volume = 1.0) {
             const now = ctx.currentTime + startOffset;
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
+            const compressor = ctx.createDynamicsCompressor();
             osc.type = type;
             osc.frequency.setValueAtTime(freq, now);
-            gain.gain.setValueAtTime(volume, now);
+            gain.gain.setValueAtTime(Math.min(volume, 1.5), now);
             gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
             osc.connect(gain);
-            gain.connect(ctx.destination);
+            gain.connect(compressor);
+            compressor.connect(ctx.destination);
             osc.start(now);
             osc.stop(now + duration);
+        }
+
+        function playSynthOnce() {
+            const ctx = getAudioCtx();
+            if (selectedSoundType === 'dingdong') {
+                playTone(ctx, 880, 0, 0.35, 'triangle', 1.2);
+                playTone(ctx, 659.25, 0.25, 0.55, 'triangle', 1.2);
+            } else if (selectedSoundType === 'cash') {
+                playTone(ctx, 1318.5, 0, 0.15, 'sawtooth', 1.0);
+                playTone(ctx, 2637, 0.12, 0.5, 'triangle', 1.2);
+            } else if (selectedSoundType === 'chime') {
+                playTone(ctx, 523.25, 0, 0.2, 'triangle', 1.1);
+                playTone(ctx, 659.25, 0.15, 0.2, 'triangle', 1.1);
+                playTone(ctx, 783.99, 0.3, 0.35, 'triangle', 1.2);
+                playTone(ctx, 1046.5, 0.45, 0.5, 'triangle', 1.2);
+            } else if (selectedSoundType === 'bell') {
+                playTone(ctx, 1567.98, 0, 0.85, 'triangle', 1.3);
+                playTone(ctx, 3135.96, 0, 0.45, 'sine', 0.8);
+            } else if (selectedSoundType === 'alert') {
+                playTone(ctx, 1100, 0, 0.16, 'square', 0.9);
+                playTone(ctx, 1100, 0.2, 0.16, 'square', 0.9);
+                playTone(ctx, 1450, 0.4, 0.35, 'square', 1.0);
+            }
         }
 
         function playOrderSound(forcePlay = false) {
             if (!orderSoundEnabled && !forcePlay) return;
             try {
-                const ctx = getAudioCtx();
-                if (selectedSoundType === 'dingdong') {
-                    playTone(ctx, 880, 0, 0.28, 'sine', 0.28);
-                    playTone(ctx, 659.25, 0.22, 0.45, 'sine', 0.28);
-                } else if (selectedSoundType === 'cash') {
-                    playTone(ctx, 1318.5, 0, 0.12, 'triangle', 0.3);
-                    playTone(ctx, 2637, 0.1, 0.45, 'sine', 0.28);
-                } else if (selectedSoundType === 'chime') {
-                    playTone(ctx, 523.25, 0, 0.18, 'sine', 0.25);
-                    playTone(ctx, 659.25, 0.14, 0.18, 'sine', 0.25);
-                    playTone(ctx, 783.99, 0.28, 0.35, 'sine', 0.28);
-                    playTone(ctx, 1046.5, 0.42, 0.45, 'sine', 0.28);
-                } else if (selectedSoundType === 'bell') {
-                    playTone(ctx, 1567.98, 0, 0.75, 'sine', 0.32);
-                    playTone(ctx, 3135.96, 0, 0.35, 'sine', 0.15);
-                } else if (selectedSoundType === 'alert') {
-                    playTone(ctx, 1100, 0, 0.14, 'square', 0.18);
-                    playTone(ctx, 1100, 0.18, 0.14, 'square', 0.18);
-                    playTone(ctx, 1400, 0.36, 0.28, 'square', 0.2);
+                if (selectedSoundType === 'custom' && customSoundData) {
+                    const audio = new Audio(customSoundData);
+                    audio.volume = 1.0;
+                    audio.play().catch(() => {});
+                    if (soundRepeat2x) {
+                        audio.onended = () => {
+                            const audio2 = new Audio(customSoundData);
+                            audio2.volume = 1.0;
+                            audio2.play().catch(() => {});
+                        };
+                    }
+                    return;
+                }
+                playSynthOnce();
+                if (soundRepeat2x) {
+                    setTimeout(() => playSynthOnce(), 950);
                 }
             } catch (e) {}
         }
 
+        function handleCustomSoundUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) {
+                return alert('ไฟล์เสียงใหญ่เกินไปครับ กรุณาเลือกไฟล์ขนาดไม่เกิน 2MB (แนะนำคลิปสั้น 2–5 วินาที)');
+            }
+            const reader = new FileReader();
+            reader.onload = ev => {
+                try {
+                    customSoundData = ev.target.result;
+                    localStorage.setItem(`sapsong_custom_sound_${SHOP_ID}`, customSoundData);
+                    selectedSoundType = 'custom';
+                    localStorage.setItem(`sapsong_sound_${SHOP_ID}`, 'custom');
+                    document.getElementById('sel-order-sound').value = 'custom';
+                    document.getElementById('btn-clear-sound').classList.remove('hidden');
+                    playOrderSound(true);
+                    alert('บันทึกเสียงแจ้งเตือนของคุณเรียบร้อยแล้วครับ!');
+                } catch (err) {
+                    alert('พื้นที่จัดเก็บในเบราว์เซอร์ไม่พอ กรุณาใช้ไฟล์เสียงที่สั้นลงครับ');
+                }
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        }
+
+        function clearCustomSound() {
+            if (!confirm('ลบไฟล์เสียงที่อัปโหลดไว้?')) return;
+            customSoundData = '';
+            localStorage.removeItem(`sapsong_custom_sound_${SHOP_ID}`);
+            document.getElementById('btn-clear-sound').classList.add('hidden');
+            selectedSoundType = 'dingdong';
+            localStorage.setItem(`sapsong_sound_${SHOP_ID}`, 'dingdong');
+            document.getElementById('sel-order-sound').value = 'dingdong';
+        }
+
+        function toggleSoundRepeat(checked) {
+            soundRepeat2x = checked;
+            localStorage.setItem(`sapsong_sound_repeat_${SHOP_ID}`, checked ? '1' : '0');
+        }
+
         function changeOrderSoundType(val) {
+            if (val === 'custom' && !customSoundData) {
+                alert('ยังไม่ได้อัปโหลดไฟล์เสียงครับ กรุณากดปุ่ม "📁 อัปโหลดเสียง" ก่อน');
+                document.getElementById('sel-order-sound').value = selectedSoundType;
+                return;
+            }
             selectedSoundType = val;
             localStorage.setItem(`sapsong_sound_${SHOP_ID}`, val);
             playOrderSound(true);
@@ -606,46 +706,298 @@
             if (orderSoundEnabled) playOrderSound(true);
         }
 
-        // ================= ตั้งค่าเครื่องปริ้น & ปุ่มเทสพิมพ์ =================
+        // ================= ระบบปริ้นออโต้เมื่อออเดอร์เข้า =================
+        let autoPrintEnabled = localStorage.getItem(`sapsong_autoprint_${SHOP_ID}`) === '1';
+        let knownOrderKeys = new Set();
+        let isFirstOrderLoad = true;
+        let autoPrintQueue = [];
+        let isAutoPrinting = false;
+
+        function renderAutoPrintButton() {
+            const btn = document.getElementById('btn-auto-print');
+            if (!btn) return;
+            if (autoPrintEnabled) {
+                btn.innerText = '🖨️ ปริ้นออโต้: เปิด';
+                btn.className = 'px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs';
+            } else {
+                btn.innerText = '🖨️ ปริ้นออโต้: ปิด';
+                btn.className = 'px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs';
+            }
+        }
+
+        function toggleAutoPrint() {
+            autoPrintEnabled = !autoPrintEnabled;
+            localStorage.setItem(`sapsong_autoprint_${SHOP_ID}`, autoPrintEnabled ? '1' : '0');
+            renderAutoPrintButton();
+            if (autoPrintEnabled) {
+                alert('เปิดระบบปริ้นออโต้แล้วครับ เมื่อมีออเดอร์ใหม่เข้าระบบจะสั่งพิมพ์บิลให้อัตโนมัติ (แนะนำใช้งานบนคอม Windows หรือ Android)');
+            }
+        }
+
+        async function processAutoPrintQueue() {
+            if (isAutoPrinting || autoPrintQueue.length === 0) return;
+            isAutoPrinting = true;
+            while (autoPrintQueue.length > 0) {
+                const orderKey = autoPrintQueue.shift();
+                try {
+                    openReceiptModal(orderKey);
+                    await new Promise(resolve => setTimeout(resolve, 450));
+                    await smartPrintReceipt();
+                    await new Promise(resolve => setTimeout(resolve, 600));
+                } catch (e) {}
+            }
+            isAutoPrinting = false;
+        }
+
+        renderAutoPrintButton();
+
+        // ================= ระบบเครื่องปริ้นทุกแบบ (Wi-Fi / USB / Bluetooth / iOS) =================
+        let btCharacteristic = null;
+        let usbDevice = null;
+        let usbEndpointOut = null;
+        const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+        function applyPaperSizeClass(size) {
+            document.body.classList.remove('paper-58mm', 'paper-80mm', 'paper-a4');
+            document.body.classList.add(`paper-${size || '80mm'}`);
+        }
+
         function loadPrinterConfig() {
+            if (IS_IOS) {
+                const notice = document.getElementById('ios-printer-notice');
+                if (notice) notice.classList.remove('hidden');
+            }
             try {
                 const cfg = JSON.parse(localStorage.getItem(`sapsong_printer_${SHOP_ID}`) || '{}');
-                if (cfg.paperSize) document.getElementById('prt-paper-size').value = cfg.paperSize;
-                if (cfg.name) {
-                    document.getElementById('prt-name').value = cfg.name;
-                    document.getElementById('printer-status-badge').innerText = `🖨️ ${cfg.name} (${cfg.paperSize || '80mm'})`;
-                }
+                const mode = cfg.mode || 'system';
+                const paperSize = cfg.paperSize || '80mm';
+                document.getElementById('prt-mode').value = mode;
+                document.getElementById('prt-paper-size').value = paperSize;
+                if (cfg.name) document.getElementById('prt-name').value = cfg.name;
+                applyPaperSizeClass(paperSize);
+                updatePrinterBadge(mode, paperSize, cfg.name || '');
             } catch (e) {}
         }
 
+        function updatePrinterBadge(mode, paperSize, name) {
+            const labels = {
+                system: 'Wi-Fi / USB / AirPrint',
+                bluetooth: btCharacteristic ? 'Bluetooth เชื่อมต่อแล้ว' : 'Bluetooth (ยังไม่เชื่อมต่อ)',
+                usb: usbDevice ? 'USB เชื่อมต่อแล้ว' : 'USB ตรง (ยังไม่เชื่อมต่อ)',
+                ios_share: 'แชร์รูปเข้าแอปปริ้น (iOS)'
+            };
+            const text = name ? `🖨️ ${name} • ${labels[mode] || mode} (${paperSize})` : `🖨️ ${labels[mode] || mode} (${paperSize})`;
+            document.getElementById('printer-status-badge').innerText = text;
+        }
+
         function savePrinterConfig() {
+            const mode = document.getElementById('prt-mode').value;
             const paperSize = document.getElementById('prt-paper-size').value;
             const name = document.getElementById('prt-name').value.trim();
-            localStorage.setItem(`sapsong_printer_${SHOP_ID}`, JSON.stringify({ paperSize, name }));
-            document.getElementById('printer-status-badge').innerText = name ? `🖨️ ${name} (${paperSize})` : `พร้อมพิมพ์ (${paperSize})`;
+            localStorage.setItem(`sapsong_printer_${SHOP_ID}`, JSON.stringify({ mode, paperSize, name }));
+            applyPaperSizeClass(paperSize);
+            updatePrinterBadge(mode, paperSize, name);
         }
 
         async function connectBluetoothPrinter() {
-            if (!navigator.bluetooth) {
-                return alert('เบราว์เซอร์นี้ไม่รองรับ Web Bluetooth โดยตรง แนะนำให้เลือกเครื่องปริ้นในหน้าต่างตอนกดพิมพ์ (window.print()) ครับ');
+            if (IS_IOS || !navigator.bluetooth) {
+                return alert('อุปกรณ์ iOS หรือเบราว์เซอร์นี้ไม่รองรับ Web Bluetooth โดยตรงครับ\n\nแนะนำ: เลือกโหมด "🍎 แชร์รูปเข้าแอปปริ้น (iOS)" หรือใช้ Wi-Fi AirPrint แทนได้เลยครับ');
             }
             try {
+                const serviceUUIDs = [
+                    '000018f0-0000-1000-8000-00805f9b34fb',
+                    'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+                    '49535343-fe7d-4ae5-8fa9-9fafd205e455'
+                ];
                 const device = await navigator.bluetooth.requestDevice({
-                    acceptAllDevices: true
+                    acceptAllDevices: true,
+                    optionalServices: serviceUUIDs
                 });
+                const server = await device.gatt.connect();
+                let foundChar = null;
+                for (const uuid of serviceUUIDs) {
+                    try {
+                        const service = await server.getPrimaryService(uuid);
+                        const chars = await service.getCharacteristics();
+                        foundChar = chars.find(c => c.properties.write || c.properties.writeWithoutResponse);
+                        if (foundChar) break;
+                    } catch (e) {}
+                }
+                if (!foundChar) {
+                    const services = await server.getPrimaryServices();
+                    for (const s of services) {
+                        const chars = await s.getCharacteristics();
+                        foundChar = chars.find(c => c.properties.write || c.properties.writeWithoutResponse);
+                        if (foundChar) break;
+                    }
+                }
+                if (!foundChar) throw new Error('ไม่พบช่องทางส่งข้อมูลพิมพ์ (Write Characteristic) บนเครื่องปริ้นนี้');
+
+                btCharacteristic = foundChar;
+                document.getElementById('prt-mode').value = 'bluetooth';
                 document.getElementById('prt-name').value = device.name || 'Bluetooth Printer';
                 savePrinterConfig();
-                document.getElementById('printer-status-badge').innerText = `📶 เชื่อมต่อ ${device.name || 'เครื่องปริ้น'} แล้ว`;
-                alert(`เชื่อมต่ออุปกรณ์ ${device.name || 'Bluetooth Printer'} สำเร็จแล้วครับ!`);
+                alert(`เชื่อมต่อเครื่องปริ้น Bluetooth "${device.name || 'Printer'}" สำเร็จแล้วครับ!`);
             } catch (err) {
-                alert('ยกเลิกหรือเชื่อมต่อไม่สำเร็จ: ' + err.message);
+                alert('เชื่อมต่อ Bluetooth ไม่สำเร็จ: ' + err.message);
             }
+        }
+
+        async function connectUSBPrinter() {
+            if (IS_IOS || !navigator.usb) {
+                return alert('เบราว์เซอร์นี้ไม่รองรับ WebUSB โดยตรงครับ\nแนะนำให้เลือกโหมด "🖨️ Wi-Fi / USB / iOS AirPrint" เพื่อพิมพ์ผ่านไดรเวอร์เครื่องแทนครับ');
+            }
+            try {
+                const device = await navigator.usb.requestDevice({ filters: [] });
+                await device.open();
+                if (device.configuration === null) await device.selectConfiguration(1);
+                const iface = device.configuration.interfaces.find(i =>
+                    i.alternates.some(a => a.endpoints.some(ep => ep.direction === 'out'))
+                );
+                if (!iface) throw new Error('ไม่พบช่องทางส่งข้อมูล USB Output');
+                await device.claimInterface(iface.interfaceNumber);
+                const ep = iface.alternates[0].endpoints.find(e => e.direction === 'out');
+                usbDevice = device;
+                usbEndpointOut = ep.endpointNumber;
+                document.getElementById('prt-mode').value = 'usb';
+                document.getElementById('prt-name').value = device.productName || 'USB Printer';
+                savePrinterConfig();
+                alert(`เชื่อมต่อเครื่องปริ้น USB "${device.productName || 'USB Printer'}" สำเร็จแล้วครับ!`);
+            } catch (err) {
+                alert('เชื่อมต่อ USB ไม่สำเร็จ: ' + err.message);
+            }
+        }
+
+        async function buildEscPosRasterFromReceipt() {
+            const paperSize = document.getElementById('prt-paper-size').value;
+            const targetWidth = paperSize === '58mm' ? 384 : 576;
+            const card = document.getElementById('receipt-card');
+            const noPrintEls = card.querySelectorAll('.no-print');
+            noPrintEls.forEach(el => el.style.display = 'none');
+
+            const canvas = await html2canvas(card, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+            noPrintEls.forEach(el => el.style.display = '');
+
+            const scaledCanvas = document.createElement('canvas');
+            const ratio = targetWidth / canvas.width;
+            scaledCanvas.width = targetWidth;
+            scaledCanvas.height = Math.round(canvas.height * ratio);
+            const ctx = scaledCanvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, scaledCanvas.width, scaledCanvas.height);
+            ctx.drawImage(canvas, 0, 0, scaledCanvas.width, scaledCanvas.height);
+
+            const imgData = ctx.getImageData(0, 0, scaledCanvas.width, scaledCanvas.height).data;
+            const widthBytes = Math.ceil(scaledCanvas.width / 8);
+            const height = scaledCanvas.height;
+
+            const commands = [];
+            commands.push(0x1B, 0x40);
+            commands.push(0x1D, 0x76, 0x30, 0x00, widthBytes & 0xFF, (widthBytes >> 8) & 0xFF, height & 0xFF, (height >> 8) & 0xFF);
+
+            for (let y = 0; y < height; y++) {
+                for (let xByte = 0; xByte < widthBytes; xByte++) {
+                    let byteVal = 0;
+                    for (let bit = 0; bit < 8; bit++) {
+                        const x = xByte * 8 + bit;
+                        if (x < scaledCanvas.width) {
+                            const idx = (y * scaledCanvas.width + x) * 4;
+                            const lum = (imgData[idx] * 0.299) + (imgData[idx + 1] * 0.587) + (imgData[idx + 2] * 0.114);
+                            if (lum < 160) byteVal |= (0x80 >> bit);
+                        }
+                    }
+                    commands.push(byteVal);
+                }
+            }
+            commands.push(0x1B, 0x64, 0x04);
+            commands.push(0x1D, 0x56, 0x42, 0x00);
+            return new Uint8Array(commands);
+        }
+
+        async function shareReceiptImageForIOS() {
+            const card = document.getElementById('receipt-card');
+            const noPrintEls = card.querySelectorAll('.no-print');
+            noPrintEls.forEach(el => el.style.display = 'none');
+            try {
+                const canvas = await html2canvas(card, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+                noPrintEls.forEach(el => el.style.display = '');
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                const file = new File([blob], `receipt-${Date.now()}.png`, { type: 'image/png' });
+
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        files: [file],
+                        title: 'ใบเสร็จรับเงิน',
+                        text: 'ส่งบิลไปยังเครื่องปริ้น'
+                    });
+                } else {
+                    const link = document.createElement('a');
+                    link.download = file.name;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                    alert('บันทึกรูปใบเสร็จแล้ว สามารถเปิดพิมพ์จากแอปเครื่องปริ้นได้เลยครับ');
+                }
+            } catch (err) {
+                noPrintEls.forEach(el => el.style.display = '');
+                if (err.name !== 'AbortError') alert('ไม่สามารถสร้างรูปบิลได้: ' + err.message);
+            }
+        }
+
+        async function smartPrintReceipt() {
+            const mode = document.getElementById('prt-mode').value;
+            applyPaperSizeClass(document.getElementById('prt-paper-size').value);
+
+            if (mode === 'ios_share') {
+                return shareReceiptImageForIOS();
+            }
+
+            if (mode === 'bluetooth') {
+                if (!btCharacteristic) {
+                    alert('ยังไม่ได้เชื่อมต่อเครื่องปริ้น Bluetooth กรุณากดปุ่ม "📶 เชื่อมต่อ Bluetooth" ในหน้าตั้งค่าก่อนครับ');
+                    return;
+                }
+                try {
+                    const data = await buildEscPosRasterFromReceipt();
+                    const chunkSize = 180;
+                    for (let i = 0; i < data.length; i += chunkSize) {
+                        const chunk = data.slice(i, i + chunkSize);
+                        if (btCharacteristic.properties.writeWithoutResponse) {
+                            await btCharacteristic.writeValueWithoutResponse(chunk);
+                        } else {
+                            await btCharacteristic.writeValue(chunk);
+                        }
+                    }
+                } catch (err) {
+                    alert('พิมพ์ผ่าน Bluetooth ไม่สำเร็จ: ' + err.message);
+                }
+                return;
+            }
+
+            if (mode === 'usb') {
+                if (!usbDevice || !usbEndpointOut) {
+                    alert('ยังไม่ได้เชื่อมต่อเครื่องปริ้น USB ตรง กรุณากดปุ่ม "🔌 เชื่อมต่อ USB ตรง" ในหน้าตั้งค่าก่อนครับ');
+                    return;
+                }
+                try {
+                    const data = await buildEscPosRasterFromReceipt();
+                    await usbDevice.transferOut(usbEndpointOut, data);
+                } catch (err) {
+                    alert('พิมพ์ผ่าน USB ไม่สำเร็จ: ' + err.message);
+                }
+                return;
+            }
+
+            window.print();
         }
 
         function testPrintReceipt() {
             const shopTitle = paymentConfig.shopName || shopMeta.name || SHOP_ID;
+            const logoHtml = paymentConfig.shopLogo
+                ? `<img src="${paymentConfig.shopLogo}" class="w-16 h-16 mx-auto mb-1.5 rounded-xl object-contain bg-white">`
+                : '';
             document.getElementById('receipt-content').innerHTML = `
                 <div class="text-center border-b border-dashed pb-2.5">
+                    ${logoHtml}
                     <h3 class="font-bold text-base text-slate-900">${shopTitle}</h3>
                     <p class="text-[11px] text-slate-500">*** ใบทดสอบพิมพ์เครื่องปริ้น ***</p>
                 </div>
@@ -661,7 +1013,7 @@
             `;
             document.getElementById('rcp-qr-wrap').classList.add('hidden');
             document.getElementById('receipt-modal').classList.remove('hidden');
-            setTimeout(() => window.print(), 200);
+            setTimeout(() => smartPrintReceipt(), 300);
         }
 
         auth.onAuthStateChanged(user => {
@@ -812,10 +1164,20 @@
                 const raw = snap.val() || {};
                 orders = Object.entries(raw).map(([k, v]) => ({ ...v, key: k })).reverse();
 
-                if (knownOrderCount !== null && orders.length > knownOrderCount) {
-                    playOrderSound();
+                if (isFirstOrderLoad) {
+                    orders.forEach(o => knownOrderKeys.add(o.key));
+                    isFirstOrderLoad = false;
+                } else {
+                    const newlyArrived = orders.filter(o => !knownOrderKeys.has(o.key));
+                    if (newlyArrived.length > 0) {
+                        newlyArrived.forEach(o => knownOrderKeys.add(o.key));
+                        playOrderSound();
+                        if (autoPrintEnabled) {
+                            newlyArrived.reverse().forEach(o => autoPrintQueue.push(o.key));
+                            processAutoPrintQueue();
+                        }
+                    }
                 }
-                knownOrderCount = orders.length;
 
                 renderOrders();
                 renderRevenue();
@@ -913,8 +1275,13 @@
             const baseDir = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
             currentOnlineBillUrl = `${baseDir}/index.html?shop=${SHOP_ID}&bill=${encodeURIComponent(o.orderId || o.key)}`;
 
+            const logoHtml = paymentConfig.shopLogo
+                ? `<img src="${paymentConfig.shopLogo}" class="w-16 h-16 mx-auto mb-1.5 rounded-xl object-contain bg-white">`
+                : '';
+
             document.getElementById('receipt-content').innerHTML = `
                 <div class="text-center border-b border-dashed pb-2.5">
+                    ${logoHtml}
                     <h3 class="font-bold text-base text-slate-900">${shopTitle}</h3>
                     <p class="text-[11px] text-slate-500">ใบเสร็จรับเงิน / ใบสรุปรายการ</p>
                     <p class="font-mono text-[11px] text-slate-400 mt-0.5">#${o.orderId || o.key.slice(-6)} • ${o.createdAt ? new Date(o.createdAt).toLocaleString('th-TH') : ''}</p>
@@ -1365,8 +1732,32 @@
         function handleLogoUpload(e) {
             const f = e.target.files[0]; if (!f) return;
             const r = new FileReader();
-            r.onload = ev => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = 200; c.height = 200; c.getContext('2d').drawImage(img, 0, 0, 200, 200); paymentConfig.shopLogo = c.toDataURL('image/jpeg', 0.85); applyLogoUI(paymentConfig.shopLogo); }; img.src = ev.target.result; };
+            r.onload = ev => {
+                const img = new Image();
+                img.onload = () => {
+                    const c = document.createElement('canvas');
+                    c.width = 240; c.height = 240;
+                    const ctx = c.getContext('2d');
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, 240, 240);
+                    const scale = Math.min(240 / img.width, 240 / img.height);
+                    const w = img.width * scale;
+                    const h = img.height * scale;
+                    ctx.drawImage(img, (240 - w) / 2, (240 - h) / 2, w, h);
+                    paymentConfig.shopLogo = c.toDataURL('image/jpeg', 0.9);
+                    applyLogoUI(paymentConfig.shopLogo);
+                };
+                img.src = ev.target.result;
+            };
             r.readAsDataURL(f);
+        }
+
+        function clearShopLogo() {
+            paymentConfig.shopLogo = '';
+            document.getElementById('set-logo-preview').classList.add('hidden');
+            document.getElementById('set-logo-ph').classList.remove('hidden');
+            document.getElementById('nav-logo').classList.add('hidden');
+            document.getElementById('login-logo-box').innerHTML = '🍜';
         }
 
         function addContactItem() {
