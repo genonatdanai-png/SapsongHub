@@ -6,7 +6,7 @@
     <title>ระบบหลังบ้านจองโต๊ะ - Sapsong HUB</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -101,6 +101,7 @@
                     <button type="button" onclick="toggleBookingOpen()" id="btn-booking-open" class="px-3 py-2 bg-emerald-600 text-white font-bold rounded-xl text-xs">🟢 เปิดรับจอง</button>
                     <button type="button" onclick="toggleAlertSound()" id="btn-alert-sound" class="px-3 py-2 bg-rose-800 text-white font-bold rounded-xl text-xs">🔔 เสียงจองเข้า</button>
                     <button type="button" onclick="switchTab('bookings')" id="tab-bookings" class="px-3 py-2 bg-amber-400 text-slate-950 font-bold rounded-xl text-xs">🎟️ รายการจอง (<span id="badge-pending">0</span>)</button>
+                    <button type="button" onclick="switchTab('walkins')" id="tab-walkins" class="px-3 py-2 bg-rose-800 text-white rounded-xl text-xs">🚶 คิว Walk-in (<span id="badge-walkins">0</span>)</button>
                     <button type="button" onclick="switchTab('tables')" id="tab-tables" class="px-3 py-2 bg-rose-800 text-white rounded-xl text-xs">🪑 โต๊ะ & รอบเวลา</button>
                     <button type="button" onclick="switchTab('summary')" id="tab-summary" class="px-3 py-2 bg-rose-800 text-white rounded-xl text-xs">💰 สรุปมัดจำ</button>
                     <button type="button" onclick="switchTab('settings')" id="tab-settings" class="px-3 py-2 bg-rose-800 text-white rounded-xl text-xs">⚙️ ตั้งค่าร้าน</button>
@@ -120,9 +121,37 @@
                         <button type="button" onclick="setBookingFilter('checked_in')" id="bf-checked_in" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">🎉 เช็กอินแล้ว</button>
                         <button type="button" onclick="setBookingFilter('all')" id="bf-all" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">📋 ทั้งหมด</button>
                     </div>
-                    <input type="date" id="filter-book-date" onchange="renderBookings()" class="px-3 py-1.5 border rounded-xl text-xs font-bold bg-rose-50 text-rose-900 outline-none">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="text-xs font-bold text-slate-600">🔊 เสียงจองใหม่:</label>
+                        <select id="sel-book-sound" onchange="changeAlertSoundType(this.value)" class="px-2.5 py-1.5 border rounded-xl text-xs font-bold bg-slate-50 outline-none">
+                            <option value="dingdong">ติ๊งต่อง</option>
+                            <option value="cash">แคชเชียร์</option>
+                            <option value="chime">เมโลดี้</option>
+                            <option value="alert">แจ้งเตือนด่วน</option>
+                        </select>
+                        <label class="flex items-center gap-1 text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1.5 rounded-xl cursor-pointer">
+                            <input type="checkbox" id="chk-sound-repeat" onchange="toggleSoundRepeat(this.checked)" checked class="accent-rose-600"> ซ้ำ 2 รอบ
+                        </label>
+                        <button type="button" onclick="playBookingAlertSound(true)" class="bg-blue-100 hover:bg-blue-200 text-blue-800 px-3 py-1.5 rounded-xl text-xs font-bold">▶ ทดสอบ</button>
+                        <input type="date" id="filter-book-date" onchange="renderBookings()" class="px-3 py-1.5 border rounded-xl text-xs font-bold bg-rose-50 text-rose-900 outline-none">
+                    </div>
                 </div>
                 <div id="bookings-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- 1.5 แท็บคิว Walk-in & จับคู่โต๊ะว่างจริง -->
+            <div id="view-walkins" class="hidden space-y-4">
+                <div class="bg-white p-4 rounded-2xl shadow-sm border flex flex-wrap justify-between items-center gap-3">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-800">🚶 คิวเดินเข้าหน้าร้าน (Walk-in) & จับคู่โต๊ะว่าง</h2>
+                        <p class="text-xs text-slate-500">เลือกโต๊ะที่ว่างในวันที่และรอบที่เลือก แล้วกดจับคู่เข้าโต๊ะได้ทันที</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <input type="date" id="walkin-date" onchange="renderWalkinsAdmin()" class="px-3 py-1.5 border rounded-xl font-bold bg-rose-50 text-rose-900 outline-none">
+                        <select id="walkin-slot" onchange="renderWalkinsAdmin()" class="px-3 py-1.5 border rounded-xl font-bold bg-white outline-none"></select>
+                    </div>
+                </div>
+                <div id="walkins-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
             </div>
 
             <!-- 2. แท็บจัดการโต๊ะ & รอบเวลา -->
@@ -167,7 +196,7 @@
                 </div>
 
                 <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-3">
-                    <h3 class="text-base font-bold text-slate-800">⏰ จัดการรอบเวลาเปิดให้จอง</h3>
+                    <h3 class="text-base font-bold text-slate-800">⏰ จัดการรอบเวลา & เปิด-ปิดรับจองรายรอบ</h3>
                     <div class="flex gap-2 max-w-md">
                         <input type="text" id="inp-new-slot" placeholder="เช่น 21:00 - 23:00" class="flex-1 px-3 py-2 border rounded-xl text-sm outline-none">
                         <button type="button" onclick="addTimeSlot()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold">+ เพิ่มรอบ</button>
@@ -178,7 +207,13 @@
 
             <!-- 3. แท็บสรุปมัดจำ & ยอดจอง -->
             <div id="view-summary" class="hidden space-y-5">
-                <h2 class="text-lg font-bold text-slate-800">💰 สรุปยอดมัดจำ & สถานะการจอง</h2>
+                <div class="flex flex-wrap justify-between items-center gap-3">
+                    <h2 class="text-lg font-bold text-slate-800">💰 สรุปยอดมัดจำ & สถานะการจอง</h2>
+                    <div class="flex items-center gap-2">
+                        <input type="date" id="summary-book-date" onchange="renderBookingSummary()" class="px-3 py-1.5 border rounded-xl text-xs font-bold bg-white outline-none">
+                        <button type="button" onclick="document.getElementById('summary-book-date').value=''; renderBookingSummary();" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold">ทุกวัน</button>
+                    </div>
+                </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
                     <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-emerald-500">
                         <p class="text-slate-500 text-xs">ยืนยันรับมัดจำแล้ว</p>
@@ -354,6 +389,9 @@
         }
         updateShopContextUI();
 
+        const todayIso = new Date().toISOString().slice(0, 10);
+        document.getElementById('walkin-date').value = todayIso;
+
         document.getElementById('reg-shop-id').addEventListener('input', (e) => {
             const clean = e.target.value.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '');
             document.getElementById('reg-email-preview').innerText = `${clean || '-' }@ss.com`;
@@ -397,38 +435,103 @@
         };
         let draftContacts = [];
         let bookingTables = [];
-        let timeSlots = ['11:00 - 13:00', '13:00 - 15:00', '17:00 - 19:00', '19:00 - 21:00'];
+        let timeSlots = [
+            { label: '11:00 - 13:00', enabled: true },
+            { label: '13:00 - 15:00', enabled: true },
+            { label: '17:00 - 19:00', enabled: true },
+            { label: '19:00 - 21:00', enabled: true }
+        ];
         let bookings = [];
+        let walkins = [];
         let bookingFilter = 'active';
         let listenersStarted = false;
         let brnSlipBase64 = '';
         let brnSlipRef = '';
 
-        let alertSoundEnabled = true;
+        // ================= เสียงแจ้งเตือนตอนมีการจองใหม่ =================
+        let alertSoundEnabled = localStorage.getItem(`sapsong_b_sound_on_${SHOP_ID}`) !== '0';
+        let selectedSoundType = localStorage.getItem(`sapsong_b_sound_type_${SHOP_ID}`) || 'dingdong';
+        let soundRepeat2x = localStorage.getItem(`sapsong_b_sound_rep_${SHOP_ID}`) !== '0';
         let knownBookingKeys = new Set();
         let isFirstBookingLoad = true;
+        let sharedAudioCtx = null;
 
-        function playBookingAlertSound() {
-            if (!alertSoundEnabled) return;
+        document.getElementById('sel-book-sound').value = selectedSoundType;
+        document.getElementById('chk-sound-repeat').checked = soundRepeat2x;
+
+        function getAudioCtx() {
+            if (!sharedAudioCtx) sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+            return sharedAudioCtx;
+        }
+
+        function playTone(ctx, freq, startOffset, duration, type = 'triangle', volume = 0.8) {
+            const now = ctx.currentTime + startOffset;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(volume, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+        }
+
+        function playSingleAlertPattern() {
+            const ctx = getAudioCtx();
+            if (selectedSoundType === 'cash') {
+                playTone(ctx, 1318.5, 0, 0.14, 'sawtooth', 0.7);
+                playTone(ctx, 2637, 0.12, 0.4, 'triangle', 0.85);
+            } else if (selectedSoundType === 'chime') {
+                playTone(ctx, 523.25, 0, 0.18, 'triangle', 0.75);
+                playTone(ctx, 659.25, 0.14, 0.18, 'triangle', 0.75);
+                playTone(ctx, 783.99, 0.28, 0.35, 'triangle', 0.85);
+            } else if (selectedSoundType === 'alert') {
+                playTone(ctx, 1100, 0, 0.15, 'square', 0.65);
+                playTone(ctx, 1100, 0.18, 0.15, 'square', 0.65);
+                playTone(ctx, 1450, 0.36, 0.3, 'square', 0.75);
+            } else {
+                playTone(ctx, 880, 0, 0.3, 'triangle', 0.85);
+                playTone(ctx, 659.25, 0.22, 0.45, 'triangle', 0.85);
+            }
+        }
+
+        function playBookingAlertSound(force = false) {
+            if (!alertSoundEnabled && !force) return;
             try {
-                const ctx = new (window.AudioContext || window.webkitAudioContext)();
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(784, ctx.currentTime);
-                gain.gain.setValueAtTime(0.4, ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                osc.stop(ctx.currentTime + 0.5);
+                playSingleAlertPattern();
+                if (soundRepeat2x) setTimeout(() => playSingleAlertPattern(), 850);
             } catch (e) {}
         }
 
         function toggleAlertSound() {
             alertSoundEnabled = !alertSoundEnabled;
+            try { localStorage.setItem(`sapsong_b_sound_on_${SHOP_ID}`, alertSoundEnabled ? '1' : '0'); } catch (e) {}
             const btn = document.getElementById('btn-alert-sound');
             btn.innerText = alertSoundEnabled ? '🔔 เสียงจองเข้า' : '🔕 ปิดเสียง';
+            if (alertSoundEnabled) playBookingAlertSound(true);
+        }
+
+        function changeAlertSoundType(val) {
+            selectedSoundType = val;
+            try { localStorage.setItem(`sapsong_b_sound_type_${SHOP_ID}`, val); } catch (e) {}
+            playBookingAlertSound(true);
+        }
+
+        function toggleSoundRepeat(checked) {
+            soundRepeat2x = checked;
+            try { localStorage.setItem(`sapsong_b_sound_rep_${SHOP_ID}`, checked ? '1' : '0'); } catch (e) {}
+        }
+
+        function normalizeSlots(raw) {
+            const list = Array.isArray(raw) ? raw : (raw ? Object.values(raw) : []);
+            if (!list.length) return [];
+            return list.map(s => (typeof s === 'object' && s !== null)
+                ? { label: String(s.label || s.name || '').trim(), enabled: s.enabled !== false }
+                : { label: String(s || '').trim(), enabled: true }
+            ).filter(s => s.label);
         }
 
         auth.onAuthStateChanged(user => {
@@ -528,7 +631,10 @@
                 });
 
                 await db.ref(`bookings_data/${shopId}/slots`).set([
-                    '11:00 - 13:00', '13:00 - 15:00', '17:00 - 19:00', '19:00 - 21:00'
+                    { label: '11:00 - 13:00', enabled: true },
+                    { label: '13:00 - 15:00', enabled: true },
+                    { label: '17:00 - 19:00', enabled: true },
+                    { label: '19:00 - 21:00', enabled: true }
                 ]);
 
                 await db.ref(`bookings_data/${shopId}/tables`).set([
@@ -610,13 +716,15 @@
                 const raw = snap.val() || [];
                 bookingTables = Array.isArray(raw) ? raw : Object.values(raw);
                 renderTables();
+                renderWalkinsAdmin();
             });
 
             bRef.child('slots').on('value', snap => {
-                const raw = snap.val();
-                const list = Array.isArray(raw) ? raw : (raw ? Object.values(raw) : []);
-                timeSlots = list.length > 0 ? list : ['11:00 - 13:00', '13:00 - 15:00', '17:00 - 19:00', '19:00 - 21:00'];
+                const parsed = normalizeSlots(snap.val());
+                if (parsed.length > 0) timeSlots = parsed;
                 renderSlots();
+                renderWalkinSlotSelect();
+                renderWalkinsAdmin();
             });
 
             bRef.child('bookings').on('value', snap => {
@@ -636,6 +744,13 @@
 
                 renderBookings();
                 renderBookingSummary();
+                renderWalkinsAdmin();
+            });
+
+            bRef.child('walkins').on('value', snap => {
+                const raw = snap.val() || {};
+                walkins = Object.entries(raw).map(([k, v]) => ({ ...v, key: k })).reverse();
+                renderWalkinsAdmin();
             });
         }
 
@@ -659,7 +774,7 @@
         }
 
         function switchTab(tab) {
-            ['bookings', 'tables', 'summary', 'settings'].forEach(t => {
+            ['bookings', 'walkins', 'tables', 'summary', 'settings'].forEach(t => {
                 document.getElementById('view-' + t).classList.add('hidden');
                 document.getElementById('tab-' + t).className = "px-3 py-2 bg-rose-800 text-white rounded-xl text-xs";
             });
@@ -781,6 +896,127 @@
             }).join('');
         }
 
+        // ================= จัดการคิว Walk-in & จับคู่โต๊ะว่าง =================
+        function renderWalkinSlotSelect() {
+            const sel = document.getElementById('walkin-slot');
+            if (!sel) return;
+            const prev = sel.value;
+            sel.innerHTML = timeSlots.map(s => `<option value="${escapeHtml(s.label)}">${escapeHtml(s.label)}</option>`).join('');
+            if (prev && timeSlots.some(s => s.label === prev)) sel.value = prev;
+        }
+
+        function getFreeTablesForSlot(dateStr, slotStr) {
+            return bookingTables.filter(t => {
+                if (t.active === false) return false;
+                const taken = bookings.some(b =>
+                    String(b.tableId) === String(t.id) &&
+                    b.bookingDate === dateStr &&
+                    b.timeSlot === slotStr &&
+                    b.status !== 'cancelled' &&
+                    b.status !== 'rejected'
+                );
+                return !taken;
+            });
+        }
+
+        function updateWalkinStatus(key, status, extra = {}) {
+            db.ref(`bookings_data/${SHOP_ID}/walkins/${key}`).update({ status, ...extra });
+        }
+
+        function assignWalkinToTable(walkinKey) {
+            const w = walkins.find(x => x.key === walkinKey);
+            if (!w) return;
+            const dateStr = document.getElementById('walkin-date').value || todayIso;
+            const slotStr = document.getElementById('walkin-slot').value || (timeSlots[0] ? timeSlots[0].label : 'ทั่วไป');
+            const selEl = document.getElementById(`w-tbl-${walkinKey}`);
+            const tableId = selEl ? selEl.value : '';
+            const tableObj = bookingTables.find(t => String(t.id) === String(tableId));
+            if (!tableObj) return alert('กรุณาเลือกโต๊ะที่ว่างก่อนครับ');
+
+            const bookingId = 'WK-' + Date.now().toString().slice(-6);
+            db.ref(`bookings_data/${SHOP_ID}/bookings`).push({
+                bookingId,
+                bookingDate: dateStr,
+                timeSlot: slotStr,
+                guests: Number(w.guests || 1),
+                tableId: tableObj.id,
+                tableName: tableObj.tableName,
+                zone: tableObj.zone || 'โซนทั่วไป',
+                customerName: w.customerName,
+                customerPhone: w.customerPhone,
+                note: `จับคู่จากคิว Walk-in ${w.queueCode}`,
+                preorderItems: [],
+                preorderTotal: 0,
+                depositAmount: 0,
+                depositStatus: 'none',
+                status: 'checked_in',
+                checkedInAt: Date.now(),
+                createdAt: Date.now()
+            }).then(() => {
+                updateWalkinStatus(walkinKey, 'seated', { assignedTable: tableObj.tableName, seatedAt: Date.now() });
+                alert(`จับคู่คิว ${w.queueCode} เข้าโต๊ะ ${tableObj.tableName} และเช็กอินเรียบร้อยแล้วครับ`);
+            });
+        }
+
+        function renderWalkinsAdmin() {
+            const dateStr = document.getElementById('walkin-date').value || todayIso;
+            const slotStr = document.getElementById('walkin-slot').value || (timeSlots[0] ? timeSlots[0].label : '');
+            const list = walkins.filter(w => w.queueDate === dateStr);
+            const activeCount = list.filter(w => w.status === 'waiting' || w.status === 'calling').length;
+            const badgeEl = document.getElementById('badge-walkins');
+            if (badgeEl) badgeEl.innerText = activeCount;
+
+            const grid = document.getElementById('walkins-grid');
+            if (!grid) return;
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded-2xl border text-center text-slate-400 text-sm">ยังไม่มีคิว Walk-in ในวันที่เลือก</div>`;
+                return;
+            }
+
+            const freeTables = getFreeTablesForSlot(dateStr, slotStr);
+            grid.innerHTML = list.map(w => {
+                const safeKey = escapeHtml(w.key);
+                const isDone = w.status === 'seated' || w.status === 'cancelled';
+                const stBadge = w.status === 'seated'
+                    ? `<span class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">✅ เข้าโต๊ะ ${escapeHtml(w.assignedTable || '')} แล้ว</span>`
+                    : (w.status === 'cancelled'
+                        ? `<span class="bg-red-100 text-red-700 px-2.5 py-0.5 rounded-full text-[11px] font-bold">❌ ยกเลิกคิว</span>`
+                        : (w.status === 'calling'
+                            ? `<span class="bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🔔 กำลังเรียกคิว</span>`
+                            : `<span class="bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">⏳ รอคิว</span>`));
+
+                const tableOpts = freeTables.map(t =>
+                    `<option value="${escapeHtml(t.id)}">${escapeHtml(t.tableName)} (${escapeHtml(t.zone || 'ทั่วไป')} • ${Number(t.seats || 2)} ที่นั่ง)</option>`
+                ).join('');
+
+                return `
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border space-y-2.5">
+                        <div class="flex justify-between items-start gap-2">
+                            <div>
+                                <span class="font-mono text-base font-bold text-rose-800">${escapeHtml(w.queueCode)}</span>
+                                <h4 class="font-bold text-slate-800 text-sm mt-0.5">👤 ${escapeHtml(w.customerName)} (${escapeHtml(w.customerPhone)})</h4>
+                                <p class="text-xs text-slate-500">👥 ${Number(w.guests || 1)} ท่าน</p>
+                            </div>
+                            ${stBadge}
+                        </div>
+
+                        ${!isDone ? `
+                            <div class="flex gap-2 pt-1">
+                                <select id="w-tbl-${safeKey}" class="flex-1 px-2.5 py-1.5 border rounded-xl text-xs font-bold bg-slate-50 outline-none">
+                                    ${tableOpts || `<option value="">-- ไม่มีโต๊ะว่างในรอบนี้ --</option>`}
+                                </select>
+                                <button type="button" onclick="assignWalkinToTable('${safeKey}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold">🪑 จับคู่โต๊ะ</button>
+                            </div>
+                            <div class="flex gap-1.5 pt-1 border-t">
+                                <button type="button" onclick="updateWalkinStatus('${safeKey}', 'calling')" class="bg-amber-100 text-amber-900 px-3 py-1.5 rounded-xl text-xs font-bold">🔔 เรียกคิว</button>
+                                <button type="button" onclick="updateWalkinStatus('${safeKey}', 'cancelled')" class="bg-red-100 text-red-700 px-3 py-1.5 rounded-xl text-xs font-bold">ยกเลิกคิว</button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
         // ================= จัดการโต๊ะ & รอบเวลา =================
         function saveTableForm() {
             const editId = document.getElementById('edit-table-id').value;
@@ -861,11 +1097,17 @@
         function addTimeSlot() {
             const val = document.getElementById('inp-new-slot').value.trim();
             if (!val) return;
-            if (!timeSlots.includes(val)) {
-                timeSlots.push(val);
+            if (!timeSlots.some(s => s.label === val)) {
+                timeSlots.push({ label: val, enabled: true });
                 db.ref(`bookings_data/${SHOP_ID}/slots`).set(timeSlots);
             }
             document.getElementById('inp-new-slot').value = '';
+        }
+
+        function toggleTimeSlotEnabled(idx) {
+            if (!timeSlots[idx]) return;
+            timeSlots[idx].enabled = !timeSlots[idx].enabled;
+            db.ref(`bookings_data/${SHOP_ID}/slots`).set(timeSlots);
         }
 
         function removeTimeSlot(idx) {
@@ -875,16 +1117,21 @@
 
         function renderSlots() {
             document.getElementById('slots-list').innerHTML = timeSlots.map((s, i) => `
-                <span class="bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl text-xs font-bold text-rose-900 flex items-center gap-2">
-                    ⏰ ${escapeHtml(s)} <button type="button" onclick="removeTimeSlot(${i})" class="text-red-500">✕</button>
+                <span class="border px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-2 ${s.enabled !== false ? 'bg-rose-50 border-rose-200 text-rose-900' : 'bg-slate-100 border-slate-300 text-slate-500 opacity-75'}">
+                    ⏰ ${escapeHtml(s.label)}
+                    <button type="button" onclick="toggleTimeSlotEnabled(${i})" class="px-2 py-0.5 rounded-md text-[10px] ${s.enabled !== false ? 'bg-emerald-600 text-white' : 'bg-slate-400 text-white'}">${s.enabled !== false ? 'เปิด' : 'ปิด'}</button>
+                    <button type="button" onclick="removeTimeSlot(${i})" class="text-red-500">✕</button>
                 </span>
             `).join('');
         }
 
         // ================= สรุปมัดจำ =================
         function renderBookingSummary() {
+            const dateFilter = document.getElementById('summary-book-date').value;
+            const filtered = dateFilter ? bookings.filter(b => b.bookingDate === dateFilter) : bookings;
+
             let paidDep = 0, pendingDep = 0, checkedInCnt = 0;
-            bookings.forEach(b => {
+            filtered.forEach(b => {
                 if (b.status === 'cancelled' || b.status === 'rejected') return;
                 const dep = Number(b.depositAmount || 0);
                 if (b.depositStatus === 'paid') paidDep += dep;
@@ -894,7 +1141,7 @@
             document.getElementById('bsum-paid').innerText = `${paidDep.toLocaleString()} บ.`;
             document.getElementById('bsum-pending').innerText = `${pendingDep.toLocaleString()} บ.`;
             document.getElementById('bsum-checkedin').innerText = `${checkedInCnt} รายการ`;
-            document.getElementById('bsum-total-cnt').innerText = `${bookings.length} รายการ`;
+            document.getElementById('bsum-total-cnt').innerText = `${filtered.length} รายการ`;
         }
 
         // ================= ตั้งค่าร้าน =================
