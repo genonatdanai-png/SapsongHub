@@ -38,10 +38,10 @@
                 ← กลับหน้าร้าน
             </a>
             <div class="flex gap-1.5">
-                <button onclick="downloadReceiptPNG()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-2xs transition">
+                <button type="button" onclick="downloadReceiptPNG()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-2xs transition">
                     💾 บันทึกรูป
                 </button>
-                <button onclick="window.print()" class="bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-2xs transition">
+                <button type="button" onclick="window.print()" class="bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-2xs transition">
                     🖨️ พิมพ์
                 </button>
             </div>
@@ -138,6 +138,12 @@
         const SHOP_ID = (urlParams.get('shop') || 'pangnawat').toLowerCase();
         const IS_NEW_ORDER = urlParams.get('new') === '1';
 
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
         document.getElementById('back-shop-btn').href = `index.html?shop=${SHOP_ID}`;
         if (IS_NEW_ORDER) {
             document.getElementById('new-order-banner').classList.remove('hidden');
@@ -161,10 +167,34 @@
             document.getElementById('sapsong-lock-overlay').classList.remove('hidden');
         }
 
-        // โหลดประวัติออเดอร์ที่สั่งจากเครื่องนี้
+        function normalizeReceiptRecord(item) {
+            if (!item || typeof item !== 'object') return null;
+            const normItems = Array.isArray(item.items)
+                ? item.items.map(it => ({
+                    ...it,
+                    name: it.name || '',
+                    qty: Number(it.qty || 1),
+                    price: Number(it.price || (Number(it.total || 0) / Math.max(1, Number(it.qty || 1))) || 0),
+                    total: it.total !== undefined ? Number(it.total) : (Number(it.price || 0) * Number(it.qty || 1))
+                }))
+                : [];
+            const calcSum = normItems.reduce((s, it) => s + Number(it.total || 0), 0) + Number(item.deliveryFee || 0);
+            return {
+                ...item,
+                id: item.id || item.orderId || '',
+                tableName: item.tableName || (item.tableNo ? `โต๊ะ ${item.tableNo}` : ''),
+                address: item.address || item.deliveryAddress || '',
+                paymentMethod: item.paymentMethod || item.payMethod || 'cash',
+                items: normItems,
+                total: item.total !== undefined ? Number(item.total) : calcSum
+            };
+        }
+
         function loadLocalReceipts() {
             const historyKey = `my_orders_history_${SHOP_ID}`;
+            const altHistoryKey = `sapsong_my_orders_${SHOP_ID}`;
             const lastKey = `my_last_order_data_${SHOP_ID}`;
+
             let history = [];
             try {
                 history = JSON.parse(localStorage.getItem(historyKey) || '[]');
@@ -172,15 +202,29 @@
             } catch (e) { history = []; }
 
             try {
+                const altList = JSON.parse(localStorage.getItem(altHistoryKey) || '[]');
+                if (Array.isArray(altList)) {
+                    altList.forEach(rawItem => {
+                        const rec = normalizeReceiptRecord(rawItem);
+                        if (rec && rec.id && !history.some(h => (h.id || h.orderId) === rec.id && h.createdAt === rec.createdAt)) {
+                            history.push(rec);
+                        }
+                    });
+                }
+            } catch (e) {}
+
+            try {
                 const lastRaw = localStorage.getItem(lastKey);
                 if (lastRaw) {
-                    const lastObj = JSON.parse(lastRaw);
-                    if (lastObj && lastObj.id && !history.some(h => h.id === lastObj.id && h.createdAt === lastObj.createdAt)) {
+                    const lastObj = normalizeReceiptRecord(JSON.parse(lastRaw));
+                    if (lastObj && lastObj.id && !history.some(h => (h.id || h.orderId) === lastObj.id && h.createdAt === lastObj.createdAt)) {
                         history.unshift(lastObj);
-                        localStorage.setItem(historyKey, JSON.stringify(history.slice(0, 20)));
                     }
                 }
             } catch (e) {}
+
+            history.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+            try { localStorage.setItem(historyKey, JSON.stringify(history.slice(0, 20))); } catch (e) {}
 
             localOrders = history;
             const historyBar = document.getElementById('history-bar');
@@ -188,7 +232,7 @@
             if (localOrders.length > 1) {
                 historyBar.classList.remove('hidden');
                 sel.innerHTML = localOrders.map((o, idx) =>
-                    `<option value="${idx}">${o.id} • ${o.date || ''} ${o.time || ''} (${Number(o.total || 0).toLocaleString()} บ.)</option>`
+                    `<option value="${idx}">${escapeHtml(o.id)} • ${escapeHtml(o.date || '')} ${escapeHtml(o.time || '')} (${Number(o.total || 0).toLocaleString()} บ.)</option>`
                 ).join('');
             } else {
                 historyBar.classList.add('hidden');
@@ -200,7 +244,6 @@
             renderReceipt();
         }
 
-        // ตรวจสอบสถานะร้านจาก Sapsong HUB
         db.ref('sapsong_hub_shops/' + SHOP_ID).on('value', snap => {
             const m = snap.val();
             if (!m && SHOP_ID === 'pangnawat') {
@@ -217,7 +260,6 @@
             renderReceipt();
         });
 
-        // อ่านเฉพาะ paymentConfig ที่เปิดสิทธิ์ให้อ่านสาธารณะ
         db.ref(`shops_data/${SHOP_ID}/paymentConfig`).on('value', snap => {
             const cfg = snap.val() || {};
             paymentConfig = {
@@ -258,7 +300,7 @@
             document.getElementById('rc-order-id').innerText = `เลขที่บิล: ${target.id || '-'}`;
             const dateTimeText = (target.date || target.time)
                 ? `${target.date || ''} ${target.time || ''}`.trim()
-                : (target.createdAt ? new Date(target.createdAt).toLocaleString('th-TH') : '-');
+                : (target.createdAt ? new Date(Number(target.createdAt)).toLocaleString('th-TH') : '-');
             document.getElementById('rc-time').innerText = dateTimeText;
 
             const customerLabel = target.tableName && !String(target.customerName || '').includes(target.tableName)
@@ -269,6 +311,7 @@
             const typeMap = {
                 dinein: `🍽️ ทานที่ร้าน${target.tableName ? ' (' + target.tableName + ')' : ''}`,
                 delivery: '🛵 ขับรถไปส่ง',
+                pickup: '🛍️ รับเองที่ร้าน',
                 takeaway: '🛍️ รับหน้าร้าน'
             };
             document.getElementById('rc-type').innerText = typeMap[target.orderType] || target.orderType || 'รับหน้าร้าน';
@@ -282,6 +325,7 @@
             }
 
             const payMap = {
+                promptpay: 'โอนเงินพร้อมเพย์ (แนบสลิปแล้ว)',
                 transfer: 'โอนเงินพร้อมเพย์ (แนบสลิปแล้ว)',
                 cash: target.orderType === 'dinein' ? 'ชำระที่โต๊ะ / เคาน์เตอร์' : 'จ่ายเงินหน้าร้าน'
             };
@@ -291,31 +335,34 @@
             const statusMap = {
                 pending: 'ส่งออเดอร์เข้าร้านแล้ว',
                 cooking: 'กำลังทำอาหาร',
+                delivering: 'กำลังจัดส่ง',
+                completed: 'เสร็จสมบูรณ์',
                 done: 'เสร็จสมบูรณ์'
             };
             stEl.innerText = statusMap[target.status] || target.status || 'ส่งออเดอร์แล้ว';
-            stEl.className = target.status === 'done'
+            stEl.className = (target.status === 'done' || target.status === 'completed')
                 ? 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700'
                 : 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
 
             const itemsHtml = (target.items || []).map(it => {
                 const qty = Number(it.qty || 1);
                 const price = Number(it.price || 0);
+                const lineTotal = it.total !== undefined ? Number(it.total) : (price * qty);
                 const toppingsHtml = (Array.isArray(it.toppings) && it.toppings.length > 0)
-                    ? `<p class="text-[11px] text-emerald-700">+ ${it.toppings.map(t => t.name).join(', ')}</p>`
+                    ? `<p class="text-[11px] text-emerald-700">+ ${it.toppings.map(t => escapeHtml(t.name)).join(', ')}</p>`
                     : '';
                 const noteHtml = it.note
-                    ? `<p class="text-[11px] text-amber-700">* ${it.note}</p>`
+                    ? `<p class="text-[11px] text-amber-700">* ${escapeHtml(it.note)}</p>`
                     : '';
                 return `
                 <div class="flex justify-between items-start gap-2">
                     <div>
-                        <p class="font-bold text-slate-800">${it.name}</p>
+                        <p class="font-bold text-slate-800">${escapeHtml(it.name)}</p>
                         ${toppingsHtml}
                         ${noteHtml}
                         <p class="text-[11px] text-gray-400">${price.toLocaleString()} x ${qty}</p>
                     </div>
-                    <span class="font-bold text-slate-800 shrink-0">${(price * qty).toLocaleString()} บ.</span>
+                    <span class="font-bold text-slate-800 shrink-0">${lineTotal.toLocaleString()} บ.</span>
                 </div>
             `;
             }).join('');
@@ -331,7 +378,7 @@
                 delivRow.classList.add('hidden');
             }
 
-            const calcTotal = (target.items || []).reduce((s, it) => s + (Number(it.price || 0) * Number(it.qty || 1)), 0) + delivFee;
+            const calcTotal = (target.items || []).reduce((s, it) => s + (it.total !== undefined ? Number(it.total) : (Number(it.price || 0) * Number(it.qty || 1))), 0) + delivFee;
             const totalVal = target.total !== undefined ? Number(target.total) : calcTotal;
             document.getElementById('rc-total').innerText = `${totalVal.toLocaleString()} บาท`;
         }
