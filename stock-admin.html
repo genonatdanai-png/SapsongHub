@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ระบบจัดเก็บสินค้า & สต็อก - Sapsong HUB</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        body { font-family: 'Prompt', sans-serif; }
+        #srn-qr-box img, #srn-qr-box canvas { margin: 0 auto; border-radius: 0.75rem; }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen pb-16">
+
+    <!-- Lock Gate (Sapsong HUB) -->
+    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950 text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
+        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-3xl shadow-2xl space-y-4">
+            <div class="text-5xl">🔒</div>
+            <h2 id="sapsong-lock-title" class="text-xl font-bold text-white">บัญชีถูกระงับการใช้งาน</h2>
+            <p id="sapsong-lock-msg" class="text-sm text-slate-400">แพ็กเกจหมดอายุหรือถูกระงับชั่วคราว</p>
+            <button onclick="openStockRenewModal()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-xs">
+                🔄 ต่ออายุแพ็กเกจ & แนบสลิป
+            </button>
+        </div>
+    </div>
+
+    <!-- หน้าล็อกอินระบบคลังสินค้า -->
+    <div id="login-screen" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-7 shadow-2xl space-y-5 text-center">
+            <div id="login-logo-box" class="w-16 h-16 bg-emerald-100 text-emerald-700 rounded-2xl flex items-center justify-center text-3xl mx-auto overflow-hidden">📦</div>
+            <div>
+                <h1 class="text-xl font-bold text-slate-800">ระบบจัดเก็บสินค้า & สต็อก</h1>
+                <p class="text-xs text-slate-500 mt-1">เข้าสู่ระบบด้วยบัญชีที่ลงทะเบียนกับ Sapsong HUB</p>
+            </div>
+            <form onsubmit="handleLogin(event)" class="space-y-3 text-left">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">อีเมลร้านค้า / คลังสินค้า</label>
+                    <input type="email" id="login-email" required class="w-full px-3.5 py-2.5 border-2 rounded-xl text-sm font-semibold outline-none focus:border-emerald-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน</label>
+                    <input type="password" id="login-pass" required placeholder="••••••••" class="w-full px-3.5 py-2.5 border-2 rounded-xl text-sm font-semibold outline-none focus:border-emerald-600">
+                </div>
+                <p id="login-err" class="hidden text-xs text-red-600 font-semibold text-center"></p>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow-md">เข้าสู่ระบบคลังสินค้า</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- เนื้อหาหลักระบบคลังสินค้า -->
+    <div id="main-app" class="hidden">
+        <nav class="bg-emerald-950 text-white shadow-md p-3.5 sticky top-0 z-40">
+            <div class="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-3">
+                <div class="flex items-center gap-2.5">
+                    <img id="nav-logo" src="" class="hidden w-10 h-10 rounded-xl object-cover bg-white border">
+                    <div>
+                        <h1 id="nav-title" class="font-bold text-base sm:text-lg">ระบบคลังสินค้า</h1>
+                        <p id="nav-expire" class="text-[11px] text-emerald-300"></p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                    <button onclick="switchTab('stock')" id="tab-stock" class="px-3 py-2 bg-amber-400 text-slate-950 font-bold rounded-xl text-xs">📦 สต็อกสินค้า (<span id="badge-low-stock">0</span>)</button>
+                    <button onclick="switchTab('manage')" id="tab-manage" class="px-3 py-2 bg-emerald-800 text-white rounded-xl text-xs">➕ เพิ่ม/จัดการสินค้า</button>
+                    <button onclick="switchTab('logs')" id="tab-logs" class="px-3 py-2 bg-emerald-800 text-white rounded-xl text-xs">🧾 ประวัติรับเข้า-เบิกออก</button>
+                    <button onclick="switchTab('settings')" id="tab-settings" class="px-3 py-2 bg-emerald-800 text-white rounded-xl text-xs">⚙️ ตั้งค่าคลัง</button>
+                    <button onclick="openStockRenewModal()" class="px-3 py-2 bg-emerald-400 hover:bg-emerald-500 text-slate-950 font-bold rounded-xl text-xs">🔄 ต่ออายุ</button>
+                    <button onclick="logout()" class="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold">ออก</button>
+                </div>
+            </div>
+        </nav>
+
+        <main class="max-w-6xl mx-auto p-3 sm:p-5 space-y-5">
+
+            <!-- 1. แท็บสต็อกสินค้า & Dashboard -->
+            <div id="view-stock" class="space-y-4">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-emerald-500">
+                        <p class="text-slate-500 text-xs">รายการสินค้าทั้งหมด</p>
+                        <h3 id="stat-total-items" class="text-xl font-bold text-slate-800 mt-1">0 รายการ</h3>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-red-500">
+                        <p class="text-slate-500 text-xs">สินค้าใกล้หมด / หมด</p>
+                        <h3 id="stat-low-items" class="text-xl font-bold text-red-600 mt-1">0 รายการ</h3>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-blue-500">
+                        <p class="text-slate-500 text-xs">มูลค่าสต็อก (ราคาทุน)</p>
+                        <h3 id="stat-cost-val" class="text-xl font-bold text-blue-600 mt-1">0 บ.</h3>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-amber-500">
+                        <p class="text-slate-500 text-xs">มูลค่าขายคาดการณ์</p>
+                        <h3 id="stat-price-val" class="text-xl font-bold text-amber-600 mt-1">0 บ.</h3>
+                    </div>
+                </div>
+
+                <!-- แถบค้นหาและกรอง -->
+                <div class="bg-white p-3.5 rounded-2xl shadow-sm border flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+                    <input type="text" id="search-stock" oninput="renderStockGrid()" placeholder="🔍 ค้นหาชื่อสินค้า หรือรหัส SKU..." class="flex-1 px-3.5 py-2 border rounded-xl text-sm outline-none focus:border-emerald-500">
+                    <select id="filter-stock-cat" onchange="renderStockGrid()" class="px-3 py-2 border rounded-xl text-xs font-bold bg-slate-50 outline-none">
+                        <option value="ALL">📂 ทุกหมวดหมู่</option>
+                    </select>
+                    <label class="flex items-center gap-2 text-xs font-bold text-red-700 bg-red-50 border border-red-200 px-3 py-2 rounded-xl cursor-pointer shrink-0">
+                        <input type="checkbox" id="filter-low-only" onchange="renderStockGrid()" class="w-4 h-4 accent-red-600"> เฉพาะใกล้หมด
+                    </label>
+                </div>
+
+                <div id="stock-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+            </div>
+
+            <!-- 2. แท็บเพิ่ม / จัดการสินค้า & หมวดหมู่ -->
+            <div id="view-manage" class="hidden space-y-5">
+                <div class="bg-white p-4 rounded-2xl shadow-sm border space-y-3">
+                    <h2 class="text-sm font-bold text-slate-800">📂 หมวดหมู่สินค้า</h2>
+                    <div class="flex gap-2">
+                        <input type="text" id="inp-new-cat" placeholder="เช่น วัตถุดิบ, เครื่องดื่ม, บรรจุภัณฑ์, อะไหล่" onkeyup="if(event.key==='Enter') addCategory()" class="flex-1 px-3 py-2 border rounded-xl text-sm outline-none">
+                        <button onclick="addCategory()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold">+ เพิ่มหมวด</button>
+                    </div>
+                    <div id="cat-list" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-4">
+                    <h2 id="item-form-title" class="text-base font-bold text-slate-800">➕ เพิ่มสินค้าใหม่เข้าคลัง</h2>
+                    <input type="hidden" id="edit-item-id" value="">
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสสินค้า / SKU</label>
+                            <input type="text" id="inp-sku" placeholder="เช่น STK-001" class="w-full px-3 py-2 border rounded-xl text-sm font-mono font-bold outline-none">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อสินค้า *</label>
+                            <input type="text" id="inp-name" placeholder="เช่น นมข้นหวาน, แก้วพลาสติก 16 ออนซ์" class="w-full px-3 py-2 border rounded-xl text-sm font-bold outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">หมวดหมู่</label>
+                            <select id="inp-cat" class="w-full px-3 py-2 border rounded-xl text-sm bg-white outline-none"></select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">จำนวนเริ่มต้น *</label>
+                            <input type="number" id="inp-qty" value="0" min="0" class="w-full px-3 py-2 border rounded-xl text-sm font-bold text-emerald-700 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">แจ้งเตือนเมื่อต่ำกว่า</label>
+                            <input type="number" id="inp-min-qty" value="5" min="0" class="w-full px-3 py-2 border rounded-xl text-sm font-bold text-red-600 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">หน่วยนับ *</label>
+                            <input type="text" id="inp-unit" value="ชิ้น" placeholder="ชิ้น/แพ็ค/กล่อง/กก." class="w-full px-3 py-2 border rounded-xl text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ราคาทุน/หน่วย (บ.)</label>
+                            <input type="number" id="inp-cost" value="0" min="0" step="0.01" class="w-full px-3 py-2 border rounded-xl text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ราคาขาย/หน่วย (บ.)</label>
+                            <input type="number" id="inp-price" value="0" min="0" step="0.01" class="w-full px-3 py-2 border rounded-xl text-sm outline-none">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-4">
+                        <div class="flex items-center gap-3">
+                            <img id="item-img-preview" src="" class="hidden w-14 h-14 rounded-xl object-cover border">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">รูปภาพสินค้า (ไม่บังคับ)</label>
+                                <input type="file" accept="image/*" onchange="handleItemImgUpload(event)" class="text-xs text-slate-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2 pt-1">
+                        <button type="button" onclick="saveItemForm()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-sm">💾 บันทึกสินค้า</button>
+                        <button type="button" onclick="resetItemForm()" id="btn-cancel-item" class="hidden bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-sm font-bold">ยกเลิกแก้ไข</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. แท็บประวัติความเคลื่อนไหว (รับเข้า-เบิกออก) -->
+            <div id="view-logs" class="hidden space-y-4">
+                <div class="bg-white p-4 rounded-2xl shadow-sm border flex flex-wrap justify-between items-center gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="text-xs font-bold text-slate-600">📅 วันที่:</label>
+                        <input type="date" id="log-filter-date" onchange="renderLogs()" class="px-2.5 py-1.5 border rounded-xl text-xs font-bold text-emerald-800 outline-none">
+                        <button onclick="document.getElementById('log-filter-date').value=''; renderLogs();" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">ทุกวัน</button>
+                        <select id="log-filter-type" onchange="renderLogs()" class="px-2.5 py-1.5 border rounded-xl text-xs font-bold bg-slate-50 outline-none">
+                            <option value="ALL">ทุกประเภท</option>
+                            <option value="in">📥 รับเข้า (+)</option>
+                            <option value="out">📤 เบิกออก (-)</option>
+                            <option value="adjust">⚖️ ปรับยอด (=)</option>
+                        </select>
+                    </div>
+                    <button onclick="exportLogsCSV()" class="bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 rounded-xl text-xs font-bold">📥 ส่งออก CSV</button>
+                </div>
+
+                <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border overflow-x-auto">
+                    <table class="w-full text-left text-xs min-w-[650px]">
+                        <thead>
+                            <tr class="border-b bg-slate-50 text-slate-600">
+                                <th class="p-2.5">วัน-เวลา (ไทย)</th>
+                                <th class="p-2.5">สินค้า / SKU</th>
+                                <th class="p-2.5">ประเภท</th>
+                                <th class="p-2.5 text-right">จำนวน</th>
+                                <th class="p-2.5 text-center">คงเหลือ (ก่อน → หลัง)</th>
+                                <th class="p-2.5">หมายเหตุ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logs-table-body" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 4. แท็บตั้งค่าคลังสินค้า -->
+            <div id="view-settings" class="hidden">
+                <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border max-w-xl space-y-4">
+                    <h2 class="text-base font-bold text-slate-800">⚙️ ตั้งค่าคลังสินค้า / ร้านค้า</h2>
+                    <div class="flex items-center gap-4 bg-slate-50 p-3.5 rounded-2xl border">
+                        <div class="w-16 h-16 rounded-2xl bg-white border flex items-center justify-center overflow-hidden shrink-0">
+                            <img id="set-logo-preview" src="" class="hidden w-full h-full object-cover">
+                            <span id="set-logo-ph" class="text-[11px] text-slate-400">โลโก้</span>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">อัปโหลดโลโก้คลังสินค้า</label>
+                            <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="text-xs text-slate-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อคลังสินค้า / ร้านค้า</label>
+                        <input type="text" id="set-shop-name" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none">
+                    </div>
+                    <button type="button" onclick="saveStockSettings()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-xl text-sm font-bold">💾 บันทึกการตั้งค่า</button>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modal รับเข้า / เบิกออก / ปรับยอดสต็อก -->
+    <div id="adjust-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-center border-b pb-2.5">
+                <h3 class="font-bold text-slate-800 text-base">📦 ปรับยอดสต็อกสินค้า</h3>
+                <button onclick="document.getElementById('adjust-modal').classList.add('hidden')" class="text-2xl font-bold text-slate-400 px-2">&times;</button>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-2xl border space-y-1">
+                <p id="adj-item-name" class="font-bold text-slate-800 text-sm">-</p>
+                <p class="text-xs text-slate-500">คงเหลือปัจจุบัน: <strong id="adj-curr-qty" class="text-emerald-700 text-sm">0</strong> <span id="adj-unit">ชิ้น</span></p>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-xs">
+                <button type="button" onclick="setAdjustType('in')" id="adj-btn-in" class="py-2 rounded-xl font-bold border-2 border-emerald-500 bg-emerald-50 text-emerald-800">📥 รับเข้า (+)</button>
+                <button type="button" onclick="setAdjustType('out')" id="adj-btn-out" class="py-2 rounded-xl font-bold border border-slate-200 bg-white text-slate-600">📤 เบิกออก (-)</button>
+                <button type="button" onclick="setAdjustType('adjust')" id="adj-btn-adjust" class="py-2 rounded-xl font-bold border border-slate-200 bg-white text-slate-600">⚖️ ตั้งยอด (=)</button>
+            </div>
+            <div>
+                <label id="adj-qty-label" class="block text-xs font-bold text-slate-700 mb-1">จำนวนที่รับเข้า *</label>
+                <input type="number" id="adj-qty" min="0" value="1" class="w-full px-3.5 py-2.5 border-2 rounded-xl text-lg font-bold text-center outline-none focus:border-emerald-600">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">หมายเหตุ (เช่น ซื้อเข้า, ขายหน้าร้าน, ของเสีย)</label>
+                <input type="text" id="adj-note" placeholder="ระบุสาเหตุ..." class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none">
+            </div>
+            <button type="button" onclick="confirmStockAdjust()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-bold text-sm shadow-md">✅ ยืนยันบันทึกยอด</button>
+        </div>
+    </div>
+
+    <!-- Modal ต่ออายุแพ็กเกจกับ Sapsong HUB -->
+    <div id="stock-renew-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 z-[100000] flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-2.5">
+                <div>
+                    <h3 class="font-bold text-slate-900 text-base">🔄 ต่ออายุแพ็กเกจระบบคลังสินค้า</h3>
+                    <p id="srn-info" class="text-xs text-slate-500">-</p>
+                </div>
+                <button onclick="document.getElementById('stock-renew-modal').classList.add('hidden')" class="text-2xl font-bold text-gray-400 px-2">&times;</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">แพ็กเกจต่ออายุ</label>
+                    <select id="srn-preset" onchange="onStockRenewPresetChange()" class="w-full px-3 py-2 border rounded-xl font-bold bg-slate-50 outline-none">
+                        <option value="30|299">1 เดือน (299 บ.)</option>
+                        <option value="180|1649">6 เดือน (1,649 บ.)</option>
+                        <option value="365|2990">1 ปี (2,990 บ.)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ยอดชำระ (บาท)</label>
+                    <input type="number" id="srn-amount" readonly value="299" class="w-full px-3 py-2 border rounded-xl font-bold text-emerald-800 bg-slate-100 outline-none">
+                </div>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-center space-y-2.5">
+                <div class="space-y-0.5">
+                    <p class="text-xs font-bold text-emerald-950">สแกนจ่ายพร้อมเพย์ (<span id="srn-pp-display" class="font-mono">-</span>)</p>
+                    <p class="text-[11px] text-emerald-900">ชื่อบัญชี: <strong id="srn-acc-display">Sapsong HUB</strong></p>
+                </div>
+                <div id="srn-qr-box" class="bg-white p-2 rounded-xl border inline-block"></div>
+                <div id="srn-slip-wrap" class="text-left bg-white p-3 rounded-xl border space-y-2">
+                    <label class="block text-xs font-bold text-slate-700">📎 แนบสลิปโอนเงิน (ส่งให้ HUB ตรวจ) *</label>
+                    <input type="file" id="srn-slip-input" accept="image/*" onchange="processStockRenewSlip(event)" class="block w-full text-xs text-slate-500">
+                    <div id="srn-slip-status" class="hidden p-2 rounded-lg text-xs font-semibold"></div>
+                    <img id="srn-slip-prev" src="" class="hidden w-full max-h-32 object-contain rounded-lg border">
+                </div>
+            </div>
+            <button onclick="submitStockRenewRequest()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-bold text-sm shadow-md">
+                📤 ส่งคำขอต่ออายุให้ HUB ตรวจสอบ
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+            authDomain: "sapsonghub.firebaseapp.com",
+            databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "sapsonghub",
+            storageBucket: "sapsonghub.firebasestorage.app",
+            messagingSenderId: "448301529212",
+            appId: "1:448301529212:web:7366898a663dcbd556f1f9",
+            measurementId: "G-0SPWW0K3WD"
+        };
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.database();
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const SHOP_ID = (urlParams.get('shop') || 'demo-stock').toLowerCase();
+        const SUPER_ADMIN_EMAIL = 'admingeno@ss.com';
+        const EXPECTED_EMAIL = `${SHOP_ID}@ss.com`;
+
+        document.getElementById('login-email').placeholder = EXPECTED_EMAIL;
+
+        let hubPaymentConfig = { promptpayId: '0855750995', accountName: 'Sapsong HUB' };
+        db.ref('sapsong_hub_config').on('value', snap => {
+            const cfg = snap.val() || {};
+            hubPaymentConfig = {
+                promptpayId: cfg.promptpayId || '0855750995',
+                accountName: cfg.accountName || 'Sapsong HUB'
+            };
+            if (!document.getElementById('stock-renew-modal').classList.contains('hidden')) renderStockRenewQR();
+        });
+
+        let shopMeta = { id: SHOP_ID, name: SHOP_ID, allowFree30d: false };
+        let configData = { shopName: SHOP_ID, shopLogo: '' };
+        let categories = [];
+        let items = [];
+        let logs = [];
+        let listenersStarted = false;
+        let draftItemImg = '';
+        let activeAdjustItem = null;
+        let activeAdjustType = 'in';
+        let srnSlipBase64 = '';
+        let srnSlipRef = '';
+
+        function getLocalDateStr(ts) {
+            const d = ts ? new Date(Number(ts)) : new Date();
+            if (isNaN(d.getTime())) return '';
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        auth.onAuthStateChanged(user => {
+            const email = user && user.email ? user.email.toLowerCase() : '';
+            if (user && (email === SUPER_ADMIN_EMAIL || email === EXPECTED_EMAIL)) {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                startListeners();
+            } else {
+                if (user) auth.signOut();
+                document.getElementById('login-screen').classList.remove('hidden');
+                document.getElementById('main-app').classList.add('hidden');
+            }
+        });
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const pass = document.getElementById('login-pass').value;
+            const err = document.getElementById('login-err');
+            err.classList.add('hidden');
+            auth.signInWithEmailAndPassword(email, pass).catch(() => {
+                err.innerText = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+                err.classList.remove('hidden');
+            });
+        }
+
+        function logout() { auth.signOut(); }
+
+        function isExpired(d) {
+            if (!d || d === '9999-12-31') return false;
+            const t = new Date(); t.setHours(0, 0, 0, 0);
+            const e = new Date(d); e.setHours(0, 0, 0, 0);
+            return t > e;
+        }
+
+        function showLock(title, msg) {
+            document.getElementById('sapsong-lock-title').innerText = title;
+            document.getElementById('sapsong-lock-msg').innerText = msg;
+            document.getElementById('sapsong-lock-overlay').classList.remove('hidden');
+        }
+
+        const stockBaseRef = db.ref(`stocks_data/${SHOP_ID}`);
+
+        function startListeners() {
+            if (listenersStarted) return;
+            listenersStarted = true;
+
+            db.ref('sapsong_hub_shops/' + SHOP_ID).on('value', snap => {
+                const m = snap.val();
+                if (!m) return showLock('ไม่พบข้อมูลคลังสินค้าในระบบ', `รหัส "${SHOP_ID}" ยังไม่ได้ลงทะเบียนใน Sapsong HUB`);
+                shopMeta = m;
+                if (m.isSuspended) return showLock('บัญชีถูกระงับชั่วคราว', `ระบบของ "${m.name}" ถูกระงับการใช้งาน`);
+                if (m.planKey !== 'lifetime' && isExpired(m.expireDate)) return showLock('แพ็กเกจหมดอายุแล้ว', `หมดอายุเมื่อวันที่ ${m.expireDate}`);
+                document.getElementById('sapsong-lock-overlay').classList.add('hidden');
+                document.getElementById('nav-title').innerText = `${m.name} (คลังสินค้า)`;
+                document.getElementById('nav-expire').innerText = m.planKey === 'lifetime' ? '♾️ ตลอดชีพ' : `หมดอายุ: ${m.expireDate}`;
+            });
+
+            stockBaseRef.child('config').on('value', snap => {
+                const cfg = snap.val() || {};
+                configData = {
+                    shopName: cfg.shopName || shopMeta.name || SHOP_ID,
+                    shopLogo: cfg.shopLogo || ''
+                };
+                applyLogoUI(configData.shopLogo);
+                document.getElementById('set-shop-name').value = configData.shopName;
+            });
+
+            stockBaseRef.child('categories').on('value', snap => {
+                const raw = snap.val() || [];
+                categories = Array.isArray(raw) ? raw : Object.values(raw);
+                renderCategories();
+            });
+
+            stockBaseRef.child('items').on('value', snap => {
+                const raw = snap.val() || {};
+                items = Object.entries(raw).map(([k, v]) => ({ ...v, id: k }));
+                renderStockGrid();
+            });
+
+            stockBaseRef.child('logs').on('value', snap => {
+                const raw = snap.val() || {};
+                logs = Object.entries(raw).map(([k, v]) => ({ ...v, key: k })).reverse();
+                renderLogs();
+            });
+        }
+
+        function switchTab(tab) {
+            ['stock', 'manage', 'logs', 'settings'].forEach(t => {
+                document.getElementById('view-' + t).classList.add('hidden');
+                document.getElementById('tab-' + t).className = "px-3 py-2 bg-emerald-800 text-white rounded-xl text-xs";
+            });
+            document.getElementById('view-' + tab).classList.remove('hidden');
+            document.getElementById('tab-' + tab).className = "px-3 py-2 bg-amber-400 text-slate-950 font-bold rounded-xl text-xs";
+        }
+
+        // ================= หมวดหมู่ =================
+        function addCategory() {
+            const val = document.getElementById('inp-new-cat').value.trim();
+            if (!val) return;
+            if (!categories.includes(val)) {
+                categories.push(val);
+                stockBaseRef.child('categories').set(categories);
+            }
+            document.getElementById('inp-new-cat').value = '';
+        }
+
+        function removeCategory(idx) {
+            categories.splice(idx, 1);
+            stockBaseRef.child('categories').set(categories);
+        }
+
+        function renderCategories() {
+            document.getElementById('cat-list').innerHTML = categories.map((c, i) => `
+                <span class="bg-slate-100 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 flex items-center gap-2">
+                    ${c} <button onclick="removeCategory(${i})" class="text-red-500">✕</button>
+                </span>
+            `).join('');
+
+            const opts = categories.map(c => `<option value="${c}">${c}</option>`).join('');
+            document.getElementById('inp-cat').innerHTML = `<option value="">-- ไม่ระบุหมวด --</option>` + opts;
+            const filterSel = document.getElementById('filter-stock-cat');
+            const prevVal = filterSel.value;
+            filterSel.innerHTML = `<option value="ALL">📂 ทุกหมวดหมู่</option>` + opts;
+            if (categories.includes(prevVal)) filterSel.value = prevVal;
+        }
+
+        // ================= จัดการสินค้า =================
+        function handleItemImgUpload(e) {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => {
+                const img = new Image();
+                img.onload = () => {
+                    const c = document.createElement('canvas'); c.width = 240; c.height = 240;
+                    c.getContext('2d').drawImage(img, 0, 0, 240, 240);
+                    draftItemImg = c.toDataURL('image/jpeg', 0.8);
+                    const p = document.getElementById('item-img-preview'); p.src = draftItemImg; p.classList.remove('hidden');
+                };
+                img.src = ev.target.result;
+            };
+            r.readAsDataURL(f);
+        }
+
+        function saveItemForm() {
+            const editId = document.getElementById('edit-item-id').value;
+            const sku = document.getElementById('inp-sku').value.trim();
+            const name = document.getElementById('inp-name').value.trim();
+            const category = document.getElementById('inp-cat').value;
+            const qty = Math.max(0, Number(document.getElementById('inp-qty').value) || 0);
+            const minQty = Math.max(0, Number(document.getElementById('inp-min-qty').value) || 0);
+            const unit = document.getElementById('inp-unit').value.trim() || 'ชิ้น';
+            const cost = Math.max(0, Number(document.getElementById('inp-cost').value) || 0);
+            const price = Math.max(0, Number(document.getElementById('inp-price').value) || 0);
+
+            if (!name) return alert('กรุณากรอกชื่อสินค้าครับ');
+
+            const id = editId || ('itm-' + Date.now());
+            const existing = items.find(x => x.id === id);
+            const payload = {
+                id, sku: sku || id.slice(-6).toUpperCase(), name, category, qty, minQty, unit, cost, price,
+                image: draftItemImg || (existing ? existing.image || '' : ''),
+                updatedAt: Date.now()
+            };
+
+            stockBaseRef.child(`items/${id}`).set(payload).then(() => {
+                if (!editId && qty > 0) {
+                    stockBaseRef.child('logs').push({
+                        itemId: id, itemName: name, sku: payload.sku,
+                        type: 'in', change: qty, beforeQty: 0, afterQty: qty, unit, cost,
+                        note: 'เพิ่มสินค้าใหม่เข้าคลัง', createdAt: Date.now()
+                    });
+                }
+                resetItemForm();
+                alert('บันทึกข้อมูลสินค้าเรียบร้อยแล้วครับ');
+                switchTab('stock');
+            });
+        }
+
+        function editItem(id) {
+            const it = items.find(x => x.id === id);
+            if (!it) return;
+            document.getElementById('edit-item-id').value = it.id;
+            document.getElementById('inp-sku').value = it.sku || '';
+            document.getElementById('inp-name').value = it.name || '';
+            document.getElementById('inp-cat').value = it.category || '';
+            document.getElementById('inp-qty').value = it.qty || 0;
+            document.getElementById('inp-min-qty').value = it.minQty || 0;
+            document.getElementById('inp-unit').value = it.unit || 'ชิ้น';
+            document.getElementById('inp-cost').value = it.cost || 0;
+            document.getElementById('inp-price').value = it.price || 0;
+            draftItemImg = it.image || '';
+            const p = document.getElementById('item-img-preview');
+            if (draftItemImg) { p.src = draftItemImg; p.classList.remove('hidden'); } else p.classList.add('hidden');
+            document.getElementById('item-form-title').innerText = `✏️ แก้ไขสินค้า: ${it.name}`;
+            document.getElementById('btn-cancel-item').classList.remove('hidden');
+            switchTab('manage');
+        }
+
+        function resetItemForm() {
+            document.getElementById('edit-item-id').value = '';
+            document.getElementById('inp-sku').value = '';
+            document.getElementById('inp-name').value = '';
+            document.getElementById('inp-qty').value = '0';
+            document.getElementById('inp-min-qty').value = '5';
+            document.getElementById('inp-unit').value = 'ชิ้น';
+            document.getElementById('inp-cost').value = '0';
+            document.getElementById('inp-price').value = '0';
+            draftItemImg = '';
+            document.getElementById('item-img-preview').classList.add('hidden');
+            document.getElementById('item-form-title').innerText = '➕ เพิ่มสินค้าใหม่เข้าคลัง';
+            document.getElementById('btn-cancel-item').classList.add('hidden');
+        }
+
+        function deleteItem(id) {
+            if (confirm('ยืนยันการลบสินค้ารายการนี้ออกจากคลัง?')) {
+                stockBaseRef.child(`items/${id}`).remove();
+            }
+        }
+
+        // ================= แสดงสต็อก & Dashboard =================
+        function renderStockGrid() {
+            const kw = document.getElementById('search-stock').value.trim().toLowerCase();
+            const cat = document.getElementById('filter-stock-cat').value;
+            const lowOnly = document.getElementById('filter-low-only').checked;
+
+            let lowCount = 0, totalCost = 0, totalPrice = 0;
+            items.forEach(it => {
+                const q = Number(it.qty || 0);
+                if (q <= Number(it.minQty || 0)) lowCount++;
+                totalCost += q * Number(it.cost || 0);
+                totalPrice += q * Number(it.price || 0);
+            });
+
+            document.getElementById('badge-low-stock').innerText = lowCount;
+            document.getElementById('stat-total-items').innerText = `${items.length} รายการ`;
+            document.getElementById('stat-low-items').innerText = `${lowCount} รายการ`;
+            document.getElementById('stat-cost-val').innerText = `${totalCost.toLocaleString()} บ.`;
+            document.getElementById('stat-price-val').innerText = `${totalPrice.toLocaleString()} บ.`;
+
+            const list = items.filter(it => {
+                if (cat !== 'ALL' && it.category !== cat) return false;
+                if (lowOnly && Number(it.qty || 0) > Number(it.minQty || 0)) return false;
+                if (kw && !(it.name || '').toLowerCase().includes(kw) && !(it.sku || '').toLowerCase().includes(kw)) return false;
+                return true;
+            });
+
+            const grid = document.getElementById('stock-grid');
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded-2xl border text-center text-slate-400 text-sm">ไม่พบรายการสินค้าในคลัง</div>`;
+                return;
+            }
+
+            grid.innerHTML = list.map(it => {
+                const q = Number(it.qty || 0);
+                const minQ = Number(it.minQty || 0);
+                const isLow = q <= minQ;
+                const badge = q === 0
+                    ? `<span class="bg-red-600 text-white px-2 py-0.5 rounded-full text-[10px] font-bold">สินค้าหมด</span>`
+                    : (isLow
+                        ? `<span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full text-[10px] font-bold">⚠️ ใกล้หมด</span>`
+                        : `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[10px] font-bold">ปกติ</span>`);
+
+                return `
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border ${isLow ? 'border-red-300' : 'border-slate-200'} flex flex-col justify-between gap-3">
+                        <div class="flex gap-3">
+                            ${it.image
+                                ? `<img src="${it.image}" class="w-16 h-16 rounded-xl object-cover bg-slate-100 shrink-0">`
+                                : `<div class="w-16 h-16 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl shrink-0">📦</div>`
+                            }
+                            <div class="flex-1 min-w-0">
+                                <div class="flex justify-between items-start gap-1">
+                                    <span class="font-mono text-[11px] text-slate-400">${it.sku || '-'}</span>
+                                    ${badge}
+                                </div>
+                                <h4 class="font-bold text-slate-800 text-sm truncate mt-0.5">${it.name}</h4>
+                                <p class="text-[11px] text-slate-500">${it.category || 'ทั่วไป'} • ทุน ${Number(it.cost || 0).toLocaleString()} / ขาย ${Number(it.price || 0).toLocaleString()} บ.</p>
+                                <p class="text-sm font-bold mt-1 ${isLow ? 'text-red-600' : 'text-emerald-700'}">คงเหลือ: ${q.toLocaleString()} ${it.unit || 'ชิ้น'}</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-1.5 pt-2 border-t">
+                            <button onclick="openAdjustModal('${it.id}', 'in')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 rounded-xl text-xs font-bold">+ รับเข้า</button>
+                            <button onclick="openAdjustModal('${it.id}', 'out')" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white py-1.5 rounded-xl text-xs font-bold">- เบิกออก</button>
+                            <button onclick="editItem('${it.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-xl text-xs font-bold">แก้ไข</button>
+                            <button onclick="deleteItem('${it.id}')" class="bg-red-50 hover:bg-red-100 text-red-700 px-2.5 py-1.5 rounded-xl text-xs font-bold">ลบ</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ================= ปรับยอดสต็อก (รับเข้า / เบิกออก / ตั้งยอด) =================
+        function openAdjustModal(id, type = 'in') {
+            const it = items.find(x => x.id === id);
+            if (!it) return;
+            activeAdjustItem = it;
+            document.getElementById('adj-item-name').innerText = `${it.name} (${it.sku || '-'})`;
+            document.getElementById('adj-curr-qty').innerText = Number(it.qty || 0).toLocaleString();
+            document.getElementById('adj-unit').innerText = it.unit || 'ชิ้น';
+            document.getElementById('adj-qty').value = '1';
+            document.getElementById('adj-note').value = '';
+            setAdjustType(type);
+            document.getElementById('adjust-modal').classList.remove('hidden');
+        }
+
+        function setAdjustType(type) {
+            activeAdjustType = type;
+            ['in', 'out', 'adjust'].forEach(k => {
+                const btn = document.getElementById('adj-btn-' + k);
+                btn.className = (k === type)
+                    ? 'py-2 rounded-xl font-bold border-2 border-emerald-500 bg-emerald-50 text-emerald-800'
+                    : 'py-2 rounded-xl font-bold border border-slate-200 bg-white text-slate-600';
+            });
+            const labels = { in: 'จำนวนที่รับเข้า (+)', out: 'จำนวนที่เบิกออก (-)', adjust: 'ตั้งยอดคงเหลือใหม่ (=)' };
+            document.getElementById('adj-qty-label').innerText = labels[type];
+        }
+
+        function confirmStockAdjust() {
+            if (!activeAdjustItem) return;
+            const val = Number(document.getElementById('adj-qty').value);
+            if (isNaN(val) || val < 0) return alert('กรุณากรอกจำนวนให้ถูกต้องครับ');
+            if ((activeAdjustType === 'in' || activeAdjustType === 'out') && val <= 0) return alert('จำนวนต้องมากกว่า 0 ครับ');
+
+            const beforeQty = Number(activeAdjustItem.qty || 0);
+            let afterQty = beforeQty;
+            let change = val;
+
+            if (activeAdjustType === 'in') {
+                afterQty = beforeQty + val;
+            } else if (activeAdjustType === 'out') {
+                afterQty = Math.max(0, beforeQty - val);
+                change = beforeQty - afterQty;
+            } else {
+                afterQty = val;
+                change = afterQty - beforeQty;
+            }
+
+            const note = document.getElementById('adj-note').value.trim();
+            stockBaseRef.child(`items/${activeAdjustItem.id}`).update({
+                qty: afterQty,
+                updatedAt: Date.now()
+            }).then(() => {
+                stockBaseRef.child('logs').push({
+                    itemId: activeAdjustItem.id,
+                    itemName: activeAdjustItem.name,
+                    sku: activeAdjustItem.sku || '',
+                    type: activeAdjustType,
+                    change,
+                    beforeQty,
+                    afterQty,
+                    unit: activeAdjustItem.unit || 'ชิ้น',
+                    cost: Number(activeAdjustItem.cost || 0),
+                    note: note || (activeAdjustType === 'in' ? 'รับสินค้าเข้าคลัง' : (activeAdjustType === 'out' ? 'เบิกสินค้าออก' : 'ปรับยอดสต็อก')),
+                    createdAt: Date.now()
+                });
+                document.getElementById('adjust-modal').classList.add('hidden');
+            });
+        }
+
+        // ================= ประวัติความเคลื่อนไหว & Export CSV =================
+        function renderLogs() {
+            const filterDate = document.getElementById('log-filter-date').value;
+            const filterType = document.getElementById('log-filter-type').value;
+
+            const list = logs.filter(l => {
+                if (filterType !== 'ALL' && l.type !== filterType) return false;
+                if (filterDate && getLocalDateStr(l.createdAt) !== filterDate) return false;
+                return true;
+            });
+
+            const tbody = document.getElementById('logs-table-body');
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">ยังไม่มีประวัติการเคลื่อนไหวสินค้า</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(l => {
+                const badge = l.type === 'in'
+                    ? `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">📥 รับเข้า</span>`
+                    : (l.type === 'out'
+                        ? `<span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full font-bold">📤 เบิกออก</span>`
+                        : `<span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-bold">⚖️ ปรับยอด</span>`);
+                const sign = l.type === 'in' ? '+' : (l.type === 'out' ? '-' : (l.change >= 0 ? '+' : ''));
+                return `
+                    <tr>
+                        <td class="p-2.5 text-slate-500">${l.createdAt ? new Date(Number(l.createdAt)).toLocaleString('th-TH') : '-'}</td>
+                        <td class="p-2.5 font-semibold text-slate-800">${l.itemName || '-'} <span class="text-slate-400 font-mono text-[11px]">${l.sku || ''}</span></td>
+                        <td class="p-2.5">${badge}</td>
+                        <td class="p-2.5 text-right font-bold ${l.type === 'out' ? 'text-red-600' : 'text-emerald-700'}">${sign}${Number(l.change || 0).toLocaleString()} ${l.unit || ''}</td>
+                        <td class="p-2.5 text-center font-mono text-slate-600">${l.beforeQty} → <strong>${l.afterQty}</strong></td>
+                        <td class="p-2.5 text-slate-600">${l.note || '-'}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function exportLogsCSV() {
+            if (logs.length === 0) return alert('ยังไม่มีข้อมูลสำหรับส่งออกครับ');
+            const rows = [['วัน-เวลา', 'รหัส SKU', 'ชื่อสินค้า', 'ประเภท', 'จำนวน', 'ก่อนหน้า', 'คงเหลือ', 'หน่วย', 'หมายเหตุ']];
+            logs.forEach(l => {
+                rows.push([
+                    l.createdAt ? new Date(Number(l.createdAt)).toLocaleString('th-TH') : '',
+                    l.sku || '', l.itemName || '', l.type || '', l.change || 0, l.beforeQty || 0, l.afterQty || 0, l.unit || '', (l.note || '').replace(/,/g, ' ')
+                ]);
+            });
+            const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `stock-logs-${SHOP_ID}-${getLocalDateStr()}.csv`;
+            a.click();
+        }
+
+        // ================= ตั้งค่าคลังสินค้า =================
+        function applyLogoUI(b64) {
+            const lBox = document.getElementById('login-logo-box'), nLogo = document.getElementById('nav-logo'),
+                  sPrev = document.getElementById('set-logo-preview'), sPh = document.getElementById('set-logo-ph');
+            if (b64) { lBox.innerHTML = `<img src="${b64}" class="w-full h-full object-cover">`; nLogo.src = b64; nLogo.classList.remove('hidden'); sPrev.src = b64; sPrev.classList.remove('hidden'); sPh.classList.add('hidden'); }
+        }
+
+        function handleLogoUpload(e) {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = 200; c.height = 200; c.getContext('2d').drawImage(img, 0, 0, 200, 200); configData.shopLogo = c.toDataURL('image/jpeg', 0.85); applyLogoUI(configData.shopLogo); }; img.src = ev.target.result; };
+            r.readAsDataURL(f);
+        }
+
+        function saveStockSettings() {
+            configData.shopName = document.getElementById('set-shop-name').value.trim() || SHOP_ID;
+            stockBaseRef.child('config').set(configData).then(() => alert('บันทึกการตั้งค่าคลังสินค้าเรียบร้อยแล้วครับ'));
+        }
+
+        // ================= ต่ออายุแพ็กเกจ =================
+        function crc16(data) {
+            let crc = 0xFFFF;
+            for (let i = 0; i < data.length; i++) { crc ^= data.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) crc = ((crc & 0x8000) !== 0) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF; }
+            return crc.toString(16).toUpperCase().padStart(4, '0');
+        }
+        function tlv(t, v) { return `${t}${v.length.toString().padStart(2,'0')}${v}`; }
+        function buildPromptPayQR(id, amt) {
+            const clean = String(id || '').replace(/[^0-9]/g, '');
+            const target = (clean.length === 10 && clean.startsWith('0')) ? tlv('01', '0066' + clean.substring(1)) : tlv('02', clean);
+            const m = tlv('00', 'A000000677010111') + target;
+            let p = tlv('00','01') + tlv('01', amt>0?'12':'11') + tlv('29', m) + tlv('53','764');
+            if (amt > 0) p += tlv('54', Number(amt).toFixed(2));
+            p += tlv('58','TH') + '6304';
+            return p + crc16(p);
+        }
+
+        function openStockRenewModal() {
+            srnSlipBase64 = ''; srnSlipRef = '';
+            document.getElementById('srn-slip-input').value = '';
+            document.getElementById('srn-slip-prev').classList.add('hidden');
+            document.getElementById('srn-slip-status').classList.add('hidden');
+            document.getElementById('srn-info').innerText = `${configData.shopName || shopMeta.name || SHOP_ID} (${SHOP_ID})`;
+            document.getElementById('srn-pp-display').innerText = hubPaymentConfig.promptpayId;
+            document.getElementById('srn-acc-display').innerText = hubPaymentConfig.accountName;
+
+            const sel = document.getElementById('srn-preset');
+            let opts = '';
+            if (shopMeta && (shopMeta.allowFree30d === true || shopMeta.allowFree90d === true)) {
+                opts += `<option value="30|0">🎁 ทดลองฟรี 1 เดือน (30 วัน — 0 บ.)</option>`;
+            }
+            opts += `
+                <option value="30|299">1 เดือน (299 บ.)</option>
+                <option value="180|1649">6 เดือน (1,649 บ.)</option>
+                <option value="365|2990">1 ปี (2,990 บ.)</option>
+            `;
+            sel.innerHTML = opts;
+            onStockRenewPresetChange();
+            document.getElementById('stock-renew-modal').classList.remove('hidden');
+        }
+
+        function onStockRenewPresetChange() {
+            const [, amt] = document.getElementById('srn-preset').value.split('|');
+            document.getElementById('srn-amount').value = amt;
+            renderStockRenewQR();
+        }
+
+        function renderStockRenewQR() {
+            const amt = Number(document.getElementById('srn-amount').value) || 0;
+            const box = document.getElementById('srn-qr-box');
+            const slipWrap = document.getElementById('srn-slip-wrap');
+            box.innerHTML = '';
+            if (amt > 0) {
+                slipWrap.classList.remove('hidden');
+                new QRCode(box, { text: buildPromptPayQR(hubPaymentConfig.promptpayId, amt), width: 150, height: 150 });
+            } else {
+                slipWrap.classList.add('hidden');
+                box.innerHTML = `<p class="text-xs font-bold text-emerald-700 py-4 px-2">🎁 สิทธิ์ทดลองฟรี 1 เดือน (30 วัน — 0 บาท)</p>`;
+            }
+        }
+
+        function processStockRenewSlip(e) {
+            const file = e.target.files[0]; if (!file) return;
+            const stBox = document.getElementById('srn-slip-status');
+            stBox.className = 'p-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700';
+            stBox.innerText = '🔍 กำลังสแกน QR สลิป...'; stBox.classList.remove('hidden');
+
+            const r = new FileReader();
+            r.onload = ev => {
+                const img = new Image();
+                img.onload = () => {
+                    const sc = document.createElement('canvas'); const max = 800;
+                    let sw = img.width, sh = img.height;
+                    if (sw > max || sh > max) { if (sw > sh) { sh = Math.round(sh*max/sw); sw = max; } else { sw = Math.round(sw*max/sh); sh = max; } }
+                    sc.width = sw; sc.height = sh;
+                    const ctx = sc.getContext('2d'); ctx.drawImage(img, 0, 0, sw, sh);
+                    const qr = (typeof jsQR === 'function') ? jsQR(ctx.getImageData(0, 0, sw, sh).data, sw, sh) : null;
+
+                    const vc = document.createElement('canvas'); const w = 500, h = Math.round((img.height/img.width)*500) || 500;
+                    vc.width = w; vc.height = h; vc.getContext('2d').drawImage(img, 0, 0, w, h);
+                    srnSlipBase64 = vc.toDataURL('image/jpeg', 0.72);
+                    const prev = document.getElementById('srn-slip-prev'); prev.src = srnSlipBase64; prev.classList.remove('hidden');
+
+                    if (qr && qr.data) {
+                        const m = qr.data.match(/02\d{2}([A-Za-z0-9]{10,})/);
+                        srnSlipRef = m ? m[1] : qr.data.slice(-16);
+                        stBox.className = 'p-2 rounded-lg text-xs font-bold bg-blue-100 text-blue-900';
+                        stBox.innerText = `✅ พบ QR สลิป (Ref: ${srnSlipRef.slice(-8)}) • ส่งแล้วรอ HUB ยืนยัน`;
+                    } else {
+                        srnSlipRef = '';
+                        stBox.className = 'p-2 rounded-lg text-xs font-semibold bg-amber-100 text-amber-800';
+                        stBox.innerText = '⚠️ แนบสลิปแล้ว รอ HUB ตรวจสอบ';
+                    }
+                };
+                img.src = ev.target.result;
+            };
+            r.readAsDataURL(file);
+        }
+
+        function submitStockRenewRequest() {
+            const [daysStr] = document.getElementById('srn-preset').value.split('|');
+            const days = Number(daysStr) || 30;
+            const amount = Number(document.getElementById('srn-amount').value) || 0;
+            const hasTrial = shopMeta && (shopMeta.allowFree30d === true || shopMeta.allowFree90d === true);
+            if (amount === 0 && !hasTrial) return alert('บัญชีนี้ยังไม่ได้รับสิทธิ์ทดลองฟรี 1 เดือนครับ');
+            if (amount > 0 && !srnSlipBase64) return alert('กรุณาแนบสลิปโอนเงินก่อนครับ');
+
+            db.ref('sapsong_hub_renewals').push({
+                shopId: SHOP_ID,
+                shopName: configData.shopName || shopMeta.name || SHOP_ID,
+                bizType: 'stock',
+                days, amount,
+                slipImage: srnSlipBase64,
+                slipTransRef: srnSlipRef,
+                status: 'pending',
+                createdAt: Date.now()
+            }).then(() => {
+                document.getElementById('stock-renew-modal').classList.add('hidden');
+                alert('ส่งคำขอต่ออายุให้ Sapsong HUB เรียบร้อยแล้วครับ!');
+            });
+        }
+    </script>
+</body>
+</html>
