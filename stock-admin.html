@@ -90,10 +90,11 @@
 
                 <!-- เมนูบนคอม (ซ่อนบนมือถือเพราะใช้แถบล่างแทน) -->
                 <div class="hidden md:flex flex-wrap gap-1.5 items-center">
-                    <button onclick="switchTab('stock')" id="tab-stock" class="px-3 py-2 bg-amber-400 text-slate-950 font-bold rounded-xl text-xs">📦 สต็อกสินค้า (<span id="badge-low-stock">0</span>)</button>
-                    <button onclick="switchTab('manage')" id="tab-manage" class="px-3 py-2 bg-emerald-800 text-white rounded-xl text-xs">➕ เพิ่ม/จัดการสินค้า</button>
-                    <button onclick="switchTab('logs')" id="tab-logs" class="px-3 py-2 bg-emerald-800 text-white rounded-xl text-xs">🧾 ประวัติรับเข้า-เบิกออก</button>
-                    <button onclick="switchTab('settings')" id="tab-settings" class="px-3 py-2 bg-emerald-800 text-white rounded-xl text-xs">⚙️ ตั้งค่าคลัง</button>
+                    <button onclick="switchTab('stock')" id="tab-stock" class="px-3 py-2 bg-amber-400 text-slate-950 font-bold rounded-xl text-xs">📦 สต็อก (<span id="badge-low-stock">0</span>)</button>
+                    <button onclick="switchTab('borrows')" id="tab-borrows" class="px-3 py-2 bg-emerald-800 text-white rounded-xl text-xs">🔄 ค้างคืน (<span id="badge-pending-borrows">0</span>)</button>
+                    <button onclick="switchTab('manage')" id="tab-manage" class="px-3 py-2 bg-emerald-800 text-white rounded-xl text-xs">➕ เพิ่มสินค้า</button>
+                    <button onclick="switchTab('logs')" id="tab-logs" class="px-3 py-2 bg-emerald-800 text-white rounded-xl text-xs">🧾 ประวัติ</button>
+                    <button onclick="switchTab('settings')" id="tab-settings" class="px-3 py-2 bg-emerald-800 text-white rounded-xl text-xs">⚙️ ตั้งค่า</button>
                     <button onclick="openStockRenewModal()" class="px-3 py-2 bg-emerald-400 hover:bg-emerald-500 text-slate-950 font-bold rounded-xl text-xs">🔄 ต่ออายุ</button>
                     <button onclick="logout()" class="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold">ออก</button>
                 </div>
@@ -124,8 +125,8 @@
                         <h3 id="stat-cost-val" class="text-lg sm:text-xl font-bold text-blue-600 mt-0.5">0 บ.</h3>
                     </div>
                     <div class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-sm border-l-4 border-amber-500">
-                        <p class="text-slate-500 text-[11px] sm:text-xs">มูลค่าขายคาดการณ์</p>
-                        <h3 id="stat-price-val" class="text-lg sm:text-xl font-bold text-amber-600 mt-0.5">0 บ.</h3>
+                        <p class="text-slate-500 text-[11px] sm:text-xs">เงินรับคืนสะสม</p>
+                        <h3 id="stat-cash-returned" class="text-lg sm:text-xl font-bold text-amber-600 mt-0.5">0 บ.</h3>
                     </div>
                 </div>
 
@@ -145,7 +146,36 @@
                 <div id="stock-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
             </div>
 
-            <!-- 2. แท็บเพิ่ม / จัดการสินค้า & หมวดหมู่ -->
+            <!-- 2. แท็บรายการเบิกค้างคืน (รอคืนสินค้า / คืนเงิน) -->
+            <div id="view-borrows" class="hidden space-y-4">
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                    <div class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-sm border-l-4 border-amber-500">
+                        <p class="text-slate-500 text-[11px] sm:text-xs">รายการค้างคืน</p>
+                        <h3 id="stat-borrow-open" class="text-lg sm:text-xl font-bold text-amber-600 mt-0.5">0 รายการ</h3>
+                    </div>
+                    <div class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-sm border-l-4 border-purple-500">
+                        <p class="text-slate-500 text-[11px] sm:text-xs">มูลค่าค้างคืนรวม</p>
+                        <h3 id="stat-borrow-val" class="text-lg sm:text-xl font-bold text-purple-600 mt-0.5">0 บ.</h3>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1 bg-white p-3.5 sm:p-4 rounded-2xl shadow-sm border-l-4 border-emerald-500">
+                        <p class="text-slate-500 text-[11px] sm:text-xs">ยอดรับคืนเป็นเงินแล้ว</p>
+                        <h3 id="stat-borrow-cash" class="text-lg sm:text-xl font-bold text-emerald-600 mt-0.5">0 บ.</h3>
+                    </div>
+                </div>
+
+                <div class="bg-white p-3 rounded-2xl shadow-sm border flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+                    <input type="search" id="search-borrow" oninput="renderBorrows()" placeholder="🔍 ค้นหาชื่อผู้เบิก หรือชื่อสินค้า..." class="flex-1 px-3.5 py-2.5 border rounded-xl text-sm outline-none focus:border-emerald-500">
+                    <div class="flex gap-1.5">
+                        <button onclick="setBorrowFilter('open')" id="bf-open" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-white">⏳ ค้างคืน</button>
+                        <button onclick="setBorrowFilter('settled')" id="bf-settled" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">✅ เคลียร์แล้ว</button>
+                        <button onclick="setBorrowFilter('all')" id="bf-all" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">ทั้งหมด</button>
+                    </div>
+                </div>
+
+                <div id="borrows-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
+
+            <!-- 3. แท็บเพิ่ม / จัดการสินค้า & หมวดหมู่ -->
             <div id="view-manage" class="hidden space-y-4">
                 <div class="bg-white p-4 rounded-2xl shadow-sm border space-y-3">
                     <h2 class="text-sm font-bold text-slate-800">📂 หมวดหมู่สินค้า</h2>
@@ -213,7 +243,7 @@
                 </div>
             </div>
 
-            <!-- 3. แท็บประวัติความเคลื่อนไหว (รับเข้า-เบิกออก) -->
+            <!-- 4. แท็บประวัติความเคลื่อนไหว (รับเข้า-เบิกออก-รับคืน) -->
             <div id="view-logs" class="hidden space-y-4">
                 <div class="bg-white p-3.5 rounded-2xl shadow-sm border flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2.5">
                     <div class="flex flex-wrap items-center gap-2">
@@ -223,25 +253,28 @@
                             <option value="ALL">ทุกประเภท</option>
                             <option value="in">📥 รับเข้า (+)</option>
                             <option value="out">📤 เบิกออก (-)</option>
+                            <option value="return_item">↩️ คืนสินค้า (+)</option>
+                            <option value="return_cash">💵 คืนเป็นเงิน</option>
                             <option value="adjust">⚖️ ปรับยอด (=)</option>
                         </select>
                     </div>
                     <button onclick="exportLogsCSV()" class="bg-slate-800 hover:bg-slate-900 active:scale-95 text-white px-4 py-2.5 rounded-xl text-xs font-bold">📥 ส่งออก CSV</button>
                 </div>
 
-                <!-- มุมมองการ์ดสำหรับมือถือ (อ่านง่าย ไม่ต้องเลื่อนซ้ายขวา) -->
+                <!-- มุมมองการ์ดสำหรับมือถือ -->
                 <div id="logs-mobile-list" class="md:hidden space-y-2.5"></div>
 
                 <!-- มุมมองตารางสำหรับคอม/แท็บเล็ต -->
                 <div class="hidden md:block bg-white p-5 rounded-2xl shadow-sm border overflow-x-auto">
-                    <table class="w-full text-left text-xs min-w-[650px]">
+                    <table class="w-full text-left text-xs min-w-[760px]">
                         <thead>
                             <tr class="border-b bg-slate-50 text-slate-600">
                                 <th class="p-2.5">วัน-เวลา (ไทย)</th>
                                 <th class="p-2.5">สินค้า / SKU</th>
+                                <th class="p-2.5">ผู้เบิก / ผู้คืน</th>
                                 <th class="p-2.5">ประเภท</th>
-                                <th class="p-2.5 text-right">จำนวน</th>
-                                <th class="p-2.5 text-center">คงเหลือ (ก่อน → หลัง)</th>
+                                <th class="p-2.5 text-right">จำนวน / เงิน</th>
+                                <th class="p-2.5 text-center">คงเหลือ</th>
                                 <th class="p-2.5">หมายเหตุ</th>
                             </tr>
                         </thead>
@@ -250,7 +283,7 @@
                 </div>
             </div>
 
-            <!-- 4. แท็บตั้งค่าคลังสินค้า -->
+            <!-- 5. แท็บตั้งค่าคลังสินค้า -->
             <div id="view-settings" class="hidden">
                 <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border max-w-xl space-y-4">
                     <h2 class="text-base font-bold text-slate-800">⚙️ ตั้งค่าคลังสินค้า / ร้านค้า</h2>
@@ -276,30 +309,34 @@
 
         <!-- แถบเมนูด้านล่างสำหรับมือถือ (Android & iOS) -->
         <div class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-40 safe-bottom shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
-            <div class="grid grid-cols-4 gap-1 px-2 pt-1.5 pb-1">
+            <div class="grid grid-cols-5 gap-0.5 px-1.5 pt-1.5 pb-1">
                 <button onclick="switchTab('stock')" id="mtab-stock" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-emerald-700 bg-emerald-50 font-bold">
-                    <span class="text-lg leading-none">📦</span>
-                    <span class="text-[10px] mt-1">สต็อก (<span id="mbadge-low-stock">0</span>)</span>
+                    <span class="text-base leading-none">📦</span>
+                    <span class="text-[10px] mt-1">สต็อก</span>
+                </button>
+                <button onclick="switchTab('borrows')" id="mtab-borrows" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500">
+                    <span class="text-base leading-none">🔄</span>
+                    <span class="text-[10px] mt-1">ค้างคืน(<span id="mbadge-pending-borrows">0</span>)</span>
                 </button>
                 <button onclick="switchTab('manage')" id="mtab-manage" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500">
-                    <span class="text-lg leading-none">➕</span>
+                    <span class="text-base leading-none">➕</span>
                     <span class="text-[10px] mt-1">เพิ่มสินค้า</span>
                 </button>
                 <button onclick="switchTab('logs')" id="mtab-logs" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500">
-                    <span class="text-lg leading-none">🧾</span>
+                    <span class="text-base leading-none">🧾</span>
                     <span class="text-[10px] mt-1">ประวัติ</span>
                 </button>
                 <button onclick="switchTab('settings')" id="mtab-settings" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500">
-                    <span class="text-lg leading-none">⚙️</span>
+                    <span class="text-base leading-none">⚙️</span>
                     <span class="text-[10px] mt-1">ตั้งค่า</span>
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- Modal รับเข้า / เบิกออก / ปรับยอดสต็อก (Bottom Sheet บนมือถือ) -->
+    <!-- Modal รับเข้า / เบิกออก / ปรับยอดสต็อก -->
     <div id="adjust-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div onclick="event.stopPropagation()" class="bg-white rounded-t-3xl sm:rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl safe-bottom">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-t-3xl sm:rounded-3xl max-w-sm w-full p-5 space-y-3.5 shadow-2xl safe-bottom max-h-[92vh] overflow-y-auto">
             <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto sm:hidden"></div>
             <div class="flex justify-between items-center border-b pb-2.5">
                 <h3 class="font-bold text-slate-800 text-base">📦 ปรับยอดสต็อกสินค้า</h3>
@@ -314,15 +351,68 @@
                 <button type="button" onclick="setAdjustType('out')" id="adj-btn-out" class="py-2.5 rounded-xl font-bold border border-slate-200 bg-white text-slate-600">📤 เบิกออก (-)</button>
                 <button type="button" onclick="setAdjustType('adjust')" id="adj-btn-adjust" class="py-2.5 rounded-xl font-bold border border-slate-200 bg-white text-slate-600">⚖️ ตั้งยอด (=)</button>
             </div>
+
+            <!-- ช่องชื่อผู้เบิก & ตัวเลือกเบิกค้างคืน (แสดงเมื่อเลือกเบิกออก) -->
+            <div id="adj-borrower-wrap" class="hidden space-y-2.5 bg-amber-50/80 border border-amber-200 p-3 rounded-2xl">
+                <div>
+                    <label class="block text-xs font-bold text-amber-950 mb-1">👤 ชื่อผู้มาเบิกสินค้า</label>
+                    <input type="text" id="adj-person-name" placeholder="เช่น ช่างบอย, พี่เอ, สาขา 2" class="w-full px-3 py-2 border rounded-xl text-sm bg-white outline-none focus:border-amber-500">
+                </div>
+                <label class="flex items-start gap-2 text-xs font-bold text-amber-900 cursor-pointer">
+                    <input type="checkbox" id="adj-track-return" checked class="w-4 h-4 mt-0.5 accent-amber-600">
+                    <span>บันทึกเป็น "รายการค้างคืน" (เพื่อให้กลับมาคืนเป็นสินค้าเดิม หรือคืนเป็นเงินได้ภายหลัง)</span>
+                </label>
+            </div>
+
             <div>
                 <label id="adj-qty-label" class="block text-xs font-bold text-slate-700 mb-1">จำนวนที่รับเข้า *</label>
-                <input type="number" inputmode="numeric" id="adj-qty" min="0" value="1" class="w-full px-3.5 py-3 border-2 rounded-xl text-lg font-bold text-center outline-none focus:border-emerald-600">
+                <input type="number" inputmode="numeric" id="adj-qty" min="0" value="1" class="w-full px-3.5 py-2.5 border-2 rounded-xl text-lg font-bold text-center outline-none focus:border-emerald-600">
             </div>
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">หมายเหตุ (เช่น ซื้อเข้า, ขายหน้าร้าน, ของเสีย)</label>
                 <input type="text" id="adj-note" placeholder="ระบุสาเหตุ..." class="w-full px-3.5 py-2.5 border rounded-xl text-sm outline-none">
             </div>
             <button type="button" onclick="confirmStockAdjust()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white py-3.5 rounded-xl font-bold text-sm shadow-md">✅ ยืนยันบันทึกยอด</button>
+        </div>
+    </div>
+
+    <!-- Modal รับคืนสินค้า / คืนเป็นเงิน (จากรายการค้างคืน) -->
+    <div id="return-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-t-3xl sm:rounded-3xl max-w-sm w-full p-5 space-y-3.5 shadow-2xl safe-bottom max-h-[92vh] overflow-y-auto">
+            <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto sm:hidden"></div>
+            <div class="flex justify-between items-center border-b pb-2.5">
+                <h3 class="font-bold text-slate-800 text-base">↩️ รับคืน / เคลียร์ยอดเบิก</h3>
+                <button onclick="document.getElementById('return-modal').classList.add('hidden')" class="text-2xl font-bold text-slate-400 px-2">&times;</button>
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-2xl border space-y-1 text-xs">
+                <p id="ret-person" class="font-bold text-slate-800 text-sm">👤 -</p>
+                <p id="ret-item-info" class="text-slate-600">-</p>
+                <p class="text-amber-800 font-bold">ค้างคืนอยู่: <span id="ret-rem-qty">0</span> <span id="ret-unit">ชิ้น</span></p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-xs">
+                <button type="button" onclick="setReturnMode('item')" id="ret-btn-item" class="py-2.5 rounded-xl font-bold border-2 border-emerald-500 bg-emerald-50 text-emerald-800">📦 คืนเป็นสินค้าเดิม</button>
+                <button type="button" onclick="setReturnMode('cash')" id="ret-btn-cash" class="py-2.5 rounded-xl font-bold border border-slate-200 bg-white text-slate-600">💵 คืนเป็นเงิน</button>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">จำนวนที่นำมาเคลียร์ *</label>
+                <input type="number" inputmode="numeric" id="ret-qty" min="1" value="1" oninput="updateReturnCashEstimate()" class="w-full px-3.5 py-2.5 border-2 rounded-xl text-lg font-bold text-center outline-none focus:border-emerald-600">
+            </div>
+
+            <div id="ret-cash-wrap" class="hidden bg-emerald-50 border border-emerald-200 p-3 rounded-2xl space-y-1.5">
+                <label class="block text-xs font-bold text-emerald-950">💵 ยอดเงินที่รับคืน (บาท) *</label>
+                <input type="number" inputmode="decimal" id="ret-cash-amount" min="0" step="0.01" value="0" class="w-full px-3 py-2 border-2 border-emerald-300 rounded-xl text-base font-bold text-emerald-800 bg-white text-center outline-none">
+                <p id="ret-cash-hint" class="text-[11px] text-emerald-700 text-center">คำนวณอัตโนมัติจากราคาสินค้า (แก้ไขได้)</p>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">หมายเหตุการคืน</label>
+                <input type="text" id="ret-note" placeholder="เช่น คืนสภาพสมบูรณ์, โอนจ่ายแล้ว" class="w-full px-3.5 py-2.5 border rounded-xl text-sm outline-none">
+            </div>
+
+            <button type="button" onclick="confirmReturnAction()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white py-3.5 rounded-xl font-bold text-sm shadow-md">✅ ยืนยันรับคืน / เคลียร์ยอด</button>
         </div>
     </div>
 
@@ -407,11 +497,15 @@
         let configData = { shopName: SHOP_ID, shopLogo: '' };
         let categories = [];
         let items = [];
+        let borrows = [];
         let logs = [];
+        let borrowFilter = 'open';
         let listenersStarted = false;
         let draftItemImg = '';
         let activeAdjustItem = null;
         let activeAdjustType = 'in';
+        let activeReturnBorrow = null;
+        let activeReturnMode = 'item';
         let srnSlipBase64 = '';
         let srnSlipRef = '';
 
@@ -503,15 +597,22 @@
                 renderStockGrid();
             });
 
+            stockBaseRef.child('borrows').on('value', snap => {
+                const raw = snap.val() || {};
+                borrows = Object.entries(raw).map(([k, v]) => ({ ...v, key: k })).reverse();
+                renderBorrows();
+            });
+
             stockBaseRef.child('logs').on('value', snap => {
                 const raw = snap.val() || {};
                 logs = Object.entries(raw).map(([k, v]) => ({ ...v, key: k })).reverse();
                 renderLogs();
+                renderStockGrid();
             });
         }
 
         function switchTab(tab) {
-            ['stock', 'manage', 'logs', 'settings'].forEach(t => {
+            ['stock', 'borrows', 'manage', 'logs', 'settings'].forEach(t => {
                 document.getElementById('view-' + t).classList.add('hidden');
                 const dBtn = document.getElementById('tab-' + t);
                 if (dBtn) dBtn.className = "px-3 py-2 bg-emerald-800 text-white rounded-xl text-xs";
@@ -598,8 +699,8 @@
             stockBaseRef.child(`items/${id}`).set(payload).then(() => {
                 if (!editId && qty > 0) {
                     stockBaseRef.child('logs').push({
-                        itemId: id, itemName: name, sku: payload.sku,
-                        type: 'in', change: qty, beforeQty: 0, afterQty: qty, unit, cost,
+                        itemId: id, itemName: name, sku: payload.sku, personName: '',
+                        type: 'in', change: qty, beforeQty: 0, afterQty: qty, unit, cost, cashAmount: 0,
                         note: 'เพิ่มสินค้าใหม่เข้าคลัง', createdAt: Date.now()
                     });
                 }
@@ -656,20 +757,22 @@
             const cat = document.getElementById('filter-stock-cat').value;
             const lowOnly = document.getElementById('filter-low-only').checked;
 
-            let lowCount = 0, totalCost = 0, totalPrice = 0;
+            let lowCount = 0, totalCost = 0;
             items.forEach(it => {
                 const q = Number(it.qty || 0);
                 if (q <= Number(it.minQty || 0)) lowCount++;
                 totalCost += q * Number(it.cost || 0);
-                totalPrice += q * Number(it.price || 0);
             });
 
+            const totalCashReturned = logs
+                .filter(l => l.type === 'return_cash')
+                .reduce((s, l) => s + Number(l.cashAmount || 0), 0);
+
             document.getElementById('badge-low-stock').innerText = lowCount;
-            document.getElementById('mbadge-low-stock').innerText = lowCount;
             document.getElementById('stat-total-items').innerText = `${items.length} รายการ`;
             document.getElementById('stat-low-items').innerText = `${lowCount} รายการ`;
             document.getElementById('stat-cost-val').innerText = `${totalCost.toLocaleString()} บ.`;
-            document.getElementById('stat-price-val').innerText = `${totalPrice.toLocaleString()} บ.`;
+            document.getElementById('stat-cash-returned').innerText = `${totalCashReturned.toLocaleString()} บ.`;
 
             const list = items.filter(it => {
                 if (cat !== 'ALL' && it.category !== cat) return false;
@@ -722,7 +825,7 @@
             }).join('');
         }
 
-        // ================= ปรับยอดสต็อก (รับเข้า / เบิกออก / ตั้งยอด) =================
+        // ================= ปรับยอดสต็อก (รับเข้า / เบิกออกพร้อมชื่อผู้เบิก / ตั้งยอด) =================
         function openAdjustModal(id, type = 'in') {
             const it = items.find(x => x.id === id);
             if (!it) return;
@@ -732,6 +835,8 @@
             document.getElementById('adj-unit').innerText = it.unit || 'ชิ้น';
             document.getElementById('adj-qty').value = '1';
             document.getElementById('adj-note').value = '';
+            document.getElementById('adj-person-name').value = '';
+            document.getElementById('adj-track-return').checked = true;
             setAdjustType(type);
             document.getElementById('adjust-modal').classList.remove('hidden');
         }
@@ -746,6 +851,7 @@
             });
             const labels = { in: 'จำนวนที่รับเข้า (+)', out: 'จำนวนที่เบิกออก (-)', adjust: 'ตั้งยอดคงเหลือใหม่ (=)' };
             document.getElementById('adj-qty-label').innerText = labels[type];
+            document.getElementById('adj-borrower-wrap').classList.toggle('hidden', type !== 'out');
         }
 
         function confirmStockAdjust() {
@@ -754,7 +860,17 @@
             if (isNaN(val) || val < 0) return alert('กรุณากรอกจำนวนให้ถูกต้องครับ');
             if ((activeAdjustType === 'in' || activeAdjustType === 'out') && val <= 0) return alert('จำนวนต้องมากกว่า 0 ครับ');
 
+            const personName = activeAdjustType === 'out' ? document.getElementById('adj-person-name').value.trim() : '';
+            const trackReturn = activeAdjustType === 'out' && document.getElementById('adj-track-return').checked;
+            if (trackReturn && !personName) {
+                return alert('กรุณากรอกชื่อผู้มาเบิกสินค้า (เพื่อติดตามการคืน) หรือเอาติ๊ก "รายการค้างคืน" ออกครับ');
+            }
+
             const beforeQty = Number(activeAdjustItem.qty || 0);
+            if (activeAdjustType === 'out' && val > beforeQty) {
+                return alert(`สต็อกไม่พอครับ (คงเหลือ ${beforeQty} ${activeAdjustItem.unit || 'ชิ้น'})`);
+            }
+
             let afterQty = beforeQty;
             let change = val;
 
@@ -769,28 +885,256 @@
             }
 
             const note = document.getElementById('adj-note').value.trim();
+            const nowTs = Date.now();
+
             stockBaseRef.child(`items/${activeAdjustItem.id}`).update({
                 qty: afterQty,
-                updatedAt: Date.now()
+                updatedAt: nowTs
             }).then(() => {
                 stockBaseRef.child('logs').push({
                     itemId: activeAdjustItem.id,
                     itemName: activeAdjustItem.name,
                     sku: activeAdjustItem.sku || '',
+                    personName,
                     type: activeAdjustType,
                     change,
                     beforeQty,
                     afterQty,
                     unit: activeAdjustItem.unit || 'ชิ้น',
                     cost: Number(activeAdjustItem.cost || 0),
-                    note: note || (activeAdjustType === 'in' ? 'รับสินค้าเข้าคลัง' : (activeAdjustType === 'out' ? 'เบิกสินค้าออก' : 'ปรับยอดสต็อก')),
-                    createdAt: Date.now()
+                    cashAmount: 0,
+                    note: note || (activeAdjustType === 'in' ? 'รับสินค้าเข้าคลัง' : (activeAdjustType === 'out' ? (trackReturn ? 'เบิกค้างคืน' : 'เบิกออก') : 'ปรับยอดสต็อก')),
+                    createdAt: nowTs
                 });
+
+                if (trackReturn && change > 0) {
+                    const unitRefPrice = Number(activeAdjustItem.price || 0) > 0
+                        ? Number(activeAdjustItem.price)
+                        : Number(activeAdjustItem.cost || 0);
+                    stockBaseRef.child('borrows').push({
+                        itemId: activeAdjustItem.id,
+                        itemName: activeAdjustItem.name,
+                        sku: activeAdjustItem.sku || '',
+                        unit: activeAdjustItem.unit || 'ชิ้น',
+                        unitPrice: unitRefPrice,
+                        personName,
+                        totalQty: change,
+                        returnedItemQty: 0,
+                        returnedCashQty: 0,
+                        returnedCashAmount: 0,
+                        remainingQty: change,
+                        status: 'open',
+                        note,
+                        createdAt: nowTs
+                    });
+                }
+
                 document.getElementById('adjust-modal').classList.add('hidden');
             });
         }
 
+        // ================= รายการค้างคืน & ระบบรับคืน (สินค้าเดิม / เงิน) =================
+        function setBorrowFilter(f) {
+            borrowFilter = f;
+            ['open', 'settled', 'all'].forEach(k => {
+                const btn = document.getElementById('bf-' + k);
+                btn.className = (k === f)
+                    ? 'flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-white'
+                    : 'flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700';
+            });
+            renderBorrows();
+        }
+
+        function renderBorrows() {
+            const kw = document.getElementById('search-borrow').value.trim().toLowerCase();
+            const openList = borrows.filter(b => b.status !== 'settled' && Number(b.remainingQty || 0) > 0);
+            const openVal = openList.reduce((s, b) => s + (Number(b.remainingQty || 0) * Number(b.unitPrice || 0)), 0);
+            const totalCash = borrows.reduce((s, b) => s + Number(b.returnedCashAmount || 0), 0);
+
+            document.getElementById('badge-pending-borrows').innerText = openList.length;
+            document.getElementById('mbadge-pending-borrows').innerText = openList.length;
+            document.getElementById('stat-borrow-open').innerText = `${openList.length} รายการ`;
+            document.getElementById('stat-borrow-val').innerText = `${openVal.toLocaleString()} บ.`;
+            document.getElementById('stat-borrow-cash').innerText = `${totalCash.toLocaleString()} บ.`;
+
+            const list = borrows.filter(b => {
+                const isOpen = b.status !== 'settled' && Number(b.remainingQty || 0) > 0;
+                if (borrowFilter === 'open' && !isOpen) return false;
+                if (borrowFilter === 'settled' && isOpen) return false;
+                if (kw && !(b.personName || '').toLowerCase().includes(kw) && !(b.itemName || '').toLowerCase().includes(kw)) return false;
+                return true;
+            });
+
+            const grid = document.getElementById('borrows-grid');
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded-2xl border text-center text-slate-400 text-sm">ไม่มีรายการค้างคืนในหมวดนี้</div>`;
+                return;
+            }
+
+            grid.innerHTML = list.map(b => {
+                const rem = Number(b.remainingQty || 0);
+                const isOpen = b.status !== 'settled' && rem > 0;
+                const estVal = rem * Number(b.unitPrice || 0);
+                const badge = isOpen
+                    ? `<span class="bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full text-[11px] font-bold">⏳ ค้างคืน ${rem} ${b.unit || ''}</span>`
+                    : `<span class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">✅ เคลียร์ครบแล้ว</span>`;
+
+                return `
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border ${isOpen ? 'border-amber-300' : 'border-slate-200'} space-y-2.5">
+                        <div class="flex justify-between items-start gap-2">
+                            <div class="min-w-0">
+                                <p class="text-[11px] text-slate-400">${b.createdAt ? new Date(Number(b.createdAt)).toLocaleString('th-TH') : '-'}</p>
+                                <h4 class="font-bold text-slate-800 text-base truncate mt-0.5">👤 ${b.personName || '-'}</h4>
+                                <p class="text-xs font-semibold text-emerald-800">${b.itemName || '-'} <span class="text-slate-400 font-mono">(${b.sku || '-'})</span></p>
+                            </div>
+                            ${badge}
+                        </div>
+
+                        <div class="bg-slate-50 p-3 rounded-xl text-xs space-y-1 text-slate-700">
+                            <div class="flex justify-between"><span>เบิกไปทั้งหมด:</span><strong>${Number(b.totalQty || 0).toLocaleString()} ${b.unit || ''}</strong></div>
+                            ${Number(b.returnedItemQty || 0) > 0 ? `<div class="flex justify-between text-emerald-700"><span>คืนเป็นสินค้าแล้ว:</span><strong>${Number(b.returnedItemQty).toLocaleString()} ${b.unit || ''}</strong></div>` : ''}
+                            ${Number(b.returnedCashQty || 0) > 0 ? `<div class="flex justify-between text-blue-700"><span>คืนเป็นเงินแล้ว (${b.returnedCashQty} ${b.unit || ''}):</span><strong>${Number(b.returnedCashAmount || 0).toLocaleString()} บ.</strong></div>` : ''}
+                            ${isOpen && estVal > 0 ? `<div class="flex justify-between text-amber-800 pt-1 border-t"><span>มูลค่าค้างคืนประมาณ:</span><strong>${estVal.toLocaleString()} บาท</strong></div>` : ''}
+                            ${b.note ? `<p class="text-slate-500 pt-1 border-t">📝 ${b.note}</p>` : ''}
+                        </div>
+
+                        <div class="flex gap-2 pt-1">
+                            ${isOpen ? `
+                                <button onclick="openReturnModal('${b.key}', 'item')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white py-2.5 rounded-xl text-xs font-bold">📦 คืนสินค้า</button>
+                                <button onclick="openReturnModal('${b.key}', 'cash')" class="flex-1 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white py-2.5 rounded-xl text-xs font-bold">💵 คืนเป็นเงิน</button>
+                            ` : ''}
+                            <button onclick="deleteBorrowRecord('${b.key}')" class="bg-red-50 hover:bg-red-100 text-red-700 px-3 py-2.5 rounded-xl text-xs font-bold">ลบ</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openReturnModal(borrowKey, mode = 'item') {
+            const b = borrows.find(x => x.key === borrowKey);
+            if (!b) return;
+            activeReturnBorrow = b;
+            document.getElementById('ret-person').innerText = `👤 ผู้เบิก: ${b.personName || '-'}`;
+            document.getElementById('ret-item-info').innerText = `สินค้า: ${b.itemName || '-'} (${b.sku || '-'})`;
+            document.getElementById('ret-rem-qty').innerText = Number(b.remainingQty || 0);
+            document.getElementById('ret-unit').innerText = b.unit || 'ชิ้น';
+            document.getElementById('ret-qty').max = Number(b.remainingQty || 1);
+            document.getElementById('ret-qty').value = Number(b.remainingQty || 1);
+            document.getElementById('ret-note').value = '';
+            setReturnMode(mode);
+            updateReturnCashEstimate();
+            document.getElementById('return-modal').classList.remove('hidden');
+        }
+
+        function setReturnMode(mode) {
+            activeReturnMode = mode;
+            document.getElementById('ret-btn-item').className = mode === 'item'
+                ? 'py-2.5 rounded-xl font-bold border-2 border-emerald-500 bg-emerald-50 text-emerald-800'
+                : 'py-2.5 rounded-xl font-bold border border-slate-200 bg-white text-slate-600';
+            document.getElementById('ret-btn-cash').className = mode === 'cash'
+                ? 'py-2.5 rounded-xl font-bold border-2 border-blue-500 bg-blue-50 text-blue-800'
+                : 'py-2.5 rounded-xl font-bold border border-slate-200 bg-white text-slate-600';
+            document.getElementById('ret-cash-wrap').classList.toggle('hidden', mode !== 'cash');
+            if (mode === 'cash') updateReturnCashEstimate();
+        }
+
+        function updateReturnCashEstimate() {
+            if (!activeReturnBorrow) return;
+            const qty = Math.max(0, Number(document.getElementById('ret-qty').value) || 0);
+            const unitPrice = Number(activeReturnBorrow.unitPrice || 0);
+            document.getElementById('ret-cash-amount').value = (qty * unitPrice).toFixed(2).replace(/\.00$/, '');
+        }
+
+        function confirmReturnAction() {
+            if (!activeReturnBorrow) return;
+            const b = activeReturnBorrow;
+            const rem = Number(b.remainingQty || 0);
+            const qty = Number(document.getElementById('ret-qty').value);
+            if (isNaN(qty) || qty <= 0 || qty > rem) {
+                return alert(`กรุณากรอกจำนวนระหว่าง 1 ถึง ${rem} ครับ`);
+            }
+
+            const cashAmt = activeReturnMode === 'cash' ? Math.max(0, Number(document.getElementById('ret-cash-amount').value) || 0) : 0;
+            const note = document.getElementById('ret-note').value.trim();
+            const nowTs = Date.now();
+            const newRem = rem - qty;
+            const newStatus = newRem <= 0 ? 'settled' : 'open';
+
+            const borrowUpdate = {
+                remainingQty: newRem,
+                status: newStatus,
+                updatedAt: nowTs
+            };
+
+            const itemObj = items.find(x => x.id === b.itemId);
+            const currStockQty = itemObj ? Number(itemObj.qty || 0) : 0;
+
+            if (activeReturnMode === 'item') {
+                borrowUpdate.returnedItemQty = Number(b.returnedItemQty || 0) + qty;
+                const afterStockQty = currStockQty + qty;
+
+                const updateStockPromise = itemObj
+                    ? stockBaseRef.child(`items/${b.itemId}`).update({ qty: afterStockQty, updatedAt: nowTs })
+                    : Promise.resolve();
+
+                updateStockPromise.then(() => {
+                    stockBaseRef.child(`borrows/${b.key}`).update(borrowUpdate);
+                    stockBaseRef.child('logs').push({
+                        itemId: b.itemId,
+                        itemName: b.itemName,
+                        sku: b.sku || '',
+                        personName: b.personName || '',
+                        type: 'return_item',
+                        change: qty,
+                        beforeQty: currStockQty,
+                        afterQty: afterStockQty,
+                        unit: b.unit || 'ชิ้น',
+                        cashAmount: 0,
+                        note: note || `รับคืนเป็นสินค้าเดิมจาก ${b.personName}`,
+                        createdAt: nowTs
+                    });
+                    document.getElementById('return-modal').classList.add('hidden');
+                });
+            } else {
+                borrowUpdate.returnedCashQty = Number(b.returnedCashQty || 0) + qty;
+                borrowUpdate.returnedCashAmount = Number(b.returnedCashAmount || 0) + cashAmt;
+
+                stockBaseRef.child(`borrows/${b.key}`).update(borrowUpdate).then(() => {
+                    stockBaseRef.child('logs').push({
+                        itemId: b.itemId,
+                        itemName: b.itemName,
+                        sku: b.sku || '',
+                        personName: b.personName || '',
+                        type: 'return_cash',
+                        change: qty,
+                        beforeQty: currStockQty,
+                        afterQty: currStockQty,
+                        unit: b.unit || 'ชิ้น',
+                        cashAmount: cashAmt,
+                        note: note || `รับคืนเป็นเงิน ${cashAmt.toLocaleString()} บ. จาก ${b.personName}`,
+                        createdAt: nowTs
+                    });
+                    document.getElementById('return-modal').classList.add('hidden');
+                });
+            }
+        }
+
+        function deleteBorrowRecord(key) {
+            if (confirm('ยืนยันการลบประวัติรายการค้างคืนนี้?')) {
+                stockBaseRef.child(`borrows/${key}`).remove();
+            }
+        }
+
         // ================= ประวัติความเคลื่อนไหว & Export CSV =================
+        function getLogBadgeAndText(l) {
+            if (l.type === 'in') return { badge: '<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">📥 รับเข้า</span>', text: `+${Number(l.change || 0).toLocaleString()} ${l.unit || ''}`, cls: 'text-emerald-700' };
+            if (l.type === 'out') return { badge: '<span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full font-bold">📤 เบิกออก</span>', text: `-${Number(l.change || 0).toLocaleString()} ${l.unit || ''}`, cls: 'text-red-600' };
+            if (l.type === 'return_item') return { badge: '<span class="bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full font-bold">↩️ คืนสินค้า</span>', text: `+${Number(l.change || 0).toLocaleString()} ${l.unit || ''}`, cls: 'text-teal-700' };
+            if (l.type === 'return_cash') return { badge: '<span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-bold">💵 คืนเป็นเงิน</span>', text: `${Number(l.cashAmount || 0).toLocaleString()} บ. (${l.change} ${l.unit || ''})`, cls: 'text-blue-700' };
+            const sign = Number(l.change || 0) >= 0 ? '+' : '';
+            return { badge: '<span class="bg-slate-200 text-slate-800 px-2 py-0.5 rounded-full font-bold">⚖️ ปรับยอด</span>', text: `${sign}${Number(l.change || 0).toLocaleString()} ${l.unit || ''}`, cls: 'text-slate-700' };
+        }
+
         function renderLogs() {
             const filterDate = document.getElementById('log-filter-date').value;
             const filterType = document.getElementById('log-filter-type').value;
@@ -805,24 +1149,20 @@
             const mList = document.getElementById('logs-mobile-list');
 
             if (list.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">ยังไม่มีประวัติการเคลื่อนไหวสินค้า</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-400">ยังไม่มีประวัติการเคลื่อนไหวสินค้า</td></tr>`;
                 mList.innerHTML = `<div class="bg-white p-8 rounded-2xl border text-center text-slate-400 text-sm">ยังไม่มีประวัติการเคลื่อนไหวสินค้า</div>`;
                 return;
             }
 
             tbody.innerHTML = list.map(l => {
-                const badge = l.type === 'in'
-                    ? `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">📥 รับเข้า</span>`
-                    : (l.type === 'out'
-                        ? `<span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full font-bold">📤 เบิกออก</span>`
-                        : `<span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-bold">⚖️ ปรับยอด</span>`);
-                const sign = l.type === 'in' ? '+' : (l.type === 'out' ? '-' : (l.change >= 0 ? '+' : ''));
+                const info = getLogBadgeAndText(l);
                 return `
                     <tr>
                         <td class="p-2.5 text-slate-500">${l.createdAt ? new Date(Number(l.createdAt)).toLocaleString('th-TH') : '-'}</td>
                         <td class="p-2.5 font-semibold text-slate-800">${l.itemName || '-'} <span class="text-slate-400 font-mono text-[11px]">${l.sku || ''}</span></td>
-                        <td class="p-2.5">${badge}</td>
-                        <td class="p-2.5 text-right font-bold ${l.type === 'out' ? 'text-red-600' : 'text-emerald-700'}">${sign}${Number(l.change || 0).toLocaleString()} ${l.unit || ''}</td>
+                        <td class="p-2.5 font-semibold text-slate-700">${l.personName ? `👤 ${l.personName}` : '-'}</td>
+                        <td class="p-2.5">${info.badge}</td>
+                        <td class="p-2.5 text-right font-bold ${info.cls}">${info.text}</td>
                         <td class="p-2.5 text-center font-mono text-slate-600">${l.beforeQty} → <strong>${l.afterQty}</strong></td>
                         <td class="p-2.5 text-slate-600">${l.note || '-'}</td>
                     </tr>
@@ -830,22 +1170,18 @@
             }).join('');
 
             mList.innerHTML = list.map(l => {
-                const badge = l.type === 'in'
-                    ? `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[11px] font-bold">📥 รับเข้า</span>`
-                    : (l.type === 'out'
-                        ? `<span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full text-[11px] font-bold">📤 เบิกออก</span>`
-                        : `<span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full text-[11px] font-bold">⚖️ ปรับยอด</span>`);
-                const sign = l.type === 'in' ? '+' : (l.type === 'out' ? '-' : (l.change >= 0 ? '+' : ''));
+                const info = getLogBadgeAndText(l);
                 return `
                     <div class="bg-white p-3.5 rounded-2xl shadow-sm border space-y-1.5 text-xs">
                         <div class="flex justify-between items-center gap-2">
                             <span class="text-[11px] text-slate-400">${l.createdAt ? new Date(Number(l.createdAt)).toLocaleString('th-TH') : '-'}</span>
-                            ${badge}
+                            ${info.badge}
                         </div>
                         <div class="flex justify-between items-baseline gap-2">
                             <p class="font-bold text-slate-800 text-sm truncate">${l.itemName || '-'}</p>
-                            <span class="font-bold text-sm shrink-0 ${l.type === 'out' ? 'text-red-600' : 'text-emerald-700'}">${sign}${Number(l.change || 0).toLocaleString()} ${l.unit || ''}</span>
+                            <span class="font-bold text-sm shrink-0 ${info.cls}">${info.text}</span>
                         </div>
+                        ${l.personName ? `<p class="text-[11px] font-bold text-slate-700">👤 ผู้เบิก/ผู้คืน: ${l.personName}</p>` : ''}
                         <div class="flex justify-between items-center text-[11px] text-slate-500 pt-1 border-t">
                             <span>คงเหลือ: <strong class="font-mono text-slate-700">${l.beforeQty} → ${l.afterQty}</strong></span>
                             <span class="truncate max-w-[55%]">${l.note || '-'}</span>
@@ -857,11 +1193,11 @@
 
         function exportLogsCSV() {
             if (logs.length === 0) return alert('ยังไม่มีข้อมูลสำหรับส่งออกครับ');
-            const rows = [['วัน-เวลา', 'รหัส SKU', 'ชื่อสินค้า', 'ประเภท', 'จำนวน', 'ก่อนหน้า', 'คงเหลือ', 'หน่วย', 'หมายเหตุ']];
+            const rows = [['วัน-เวลา', 'รหัส SKU', 'ชื่อสินค้า', 'ผู้เบิก/ผู้คืน', 'ประเภท', 'จำนวน', 'ยอดเงินรับคืน(บาท)', 'ก่อนหน้า', 'คงเหลือ', 'หน่วย', 'หมายเหตุ']];
             logs.forEach(l => {
                 rows.push([
                     l.createdAt ? new Date(Number(l.createdAt)).toLocaleString('th-TH') : '',
-                    l.sku || '', l.itemName || '', l.type || '', l.change || 0, l.beforeQty || 0, l.afterQty || 0, l.unit || '', (l.note || '').replace(/,/g, ' ')
+                    l.sku || '', l.itemName || '', (l.personName || '').replace(/,/g, ' '), l.type || '', l.change || 0, l.cashAmount || 0, l.beforeQty || 0, l.afterQty || 0, l.unit || '', (l.note || '').replace(/,/g, ' ')
                 ]);
             });
             const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
