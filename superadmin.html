@@ -99,7 +99,6 @@
     .badge-lifetime { background: #ede9fe; color: #5b21b6; }
     .badge-free30 { background: #dbeafe; color: #1e40af; font-size: 0.68rem; padding: 2px 8px; border-radius: 10px; font-weight: 600; display: inline-block; margin-top: 3px; }
     .biz-food { background: #ffedd5; color: #9a3412; font-size: 0.7rem; padding: 2px 8px; border-radius: 12px; font-weight: 600; display: inline-block; margin-top: 3px; }
-    .biz-booking { background: #fce7f3; color: #9d174d; font-size: 0.7rem; padding: 2px 8px; border-radius: 12px; font-weight: 600; display: inline-block; margin-top: 3px; }
     .biz-course { background: #e0e7ff; color: #3730a3; font-size: 0.7rem; padding: 2px 8px; border-radius: 12px; font-weight: 600; display: inline-block; margin-top: 3px; }
     .biz-dorm { background: #ccfbf1; color: #115e59; font-size: 0.7rem; padding: 2px 8px; border-radius: 12px; font-weight: 600; display: inline-block; margin-top: 3px; }
 
@@ -162,9 +161,8 @@
       </div>
     </div>
     <div class="header-actions">
-      <button type="button" class="btn btn-primary" onclick="openAddModal()">+ เพิ่มลูกค้า / ธุรกิจใหม่</button>
-      <button type="button" class="btn btn-purple" onclick="copyRegisterPageUrl()">📝 ลิงก์ให้ลูกค้าสมัครเอง</button>
-      <button type="button" class="btn btn-danger" onclick="secureLogout()">🚪 ออกจากระบบ</button>
+      <button class="btn btn-primary" onclick="openAddModal()">+ เพิ่มลูกค้า / ธุรกิจใหม่</button>
+      <button class="btn btn-danger" onclick="secureLogout()">🚪 ออกจากระบบ</button>
     </div>
   </div>
 
@@ -188,20 +186,19 @@
   </div>
 
   <div class="hub-tabs">
-    <button type="button" class="hub-tab active" id="htab-shops" onclick="switchHubSection('shops')">📋 รายชื่อธุรกิจ & ต่ออายุเอง</button>
-    <button type="button" class="hub-tab" id="htab-renewals" onclick="switchHubSection('renewals')">🧾 ตรวจสลิปต่ออายุ (<span id="pending-renew-count">0</span>)</button>
-    <button type="button" class="hub-tab" id="htab-ledger" onclick="switchHubSection('ledger')">💰 บัญชีเงินเข้า - เงินออก</button>
-    <button type="button" class="hub-tab" id="htab-settings" onclick="switchHubSection('settings')">⚙️ ตั้งค่าพร้อมเพย์ HUB</button>
+    <button class="hub-tab active" id="htab-shops" onclick="switchHubSection('shops')">📋 รายชื่อธุรกิจ & ต่ออายุเอง</button>
+    <button class="hub-tab" id="htab-renewals" onclick="switchHubSection('renewals')">🧾 ตรวจสลิปต่ออายุ (<span id="pending-renew-count">0</span>)</button>
+    <button class="hub-tab" id="htab-ledger" onclick="switchHubSection('ledger')">💰 บัญชีเงินเข้า - เงินออก</button>
+    <button class="hub-tab" id="htab-settings" onclick="switchHubSection('settings')">⚙️ ตั้งค่าพร้อมเพย์ HUB</button>
   </div>
 
   <div id="sec-shops" class="card">
     <div class="card-header">
       <div class="filter-row">
-        <button type="button" class="filter-pill active" id="pill-ALL" onclick="setBizFilter('ALL')">ทั้งหมด</button>
-        <button type="button" class="filter-pill" id="pill-food" onclick="setBizFilter('food')">🍜 ร้านอาหาร</button>
-        <button type="button" class="filter-pill" id="pill-booking" onclick="setBizFilter('booking')">🪑 ระบบจองโต๊ะ</button>
-        <button type="button" class="filter-pill" id="pill-course" onclick="setBizFilter('course')">🎓 คอร์สเรียนออนไลน์</button>
-        <button type="button" class="filter-pill" id="pill-dorm" onclick="setBizFilter('dorm')">🏠 หอพัก / ห้องเช่า</button>
+        <button class="filter-pill active" id="pill-ALL" onclick="setBizFilter('ALL')">ทั้งหมด</button>
+        <button class="filter-pill" id="pill-food" onclick="setBizFilter('food')">🍜 ร้านอาหาร</button>
+        <button class="filter-pill" id="pill-course" onclick="setBizFilter('course')">🎓 คอร์สเรียนออนไลน์</button>
+        <button class="filter-pill" id="pill-dorm" onclick="setBizFilter('dorm')">🏠 หอพัก / ห้องเช่า</button>
       </div>
       <input type="text" class="search-box" id="searchInput" placeholder="ค้นหาชื่อ หรือ ID..." onkeyup="renderTable()">
     </div>
@@ -256,7 +253,7 @@
         <label>จำนวนเงิน (บาท)</label>
         <input type="number" id="led-amount" placeholder="299">
       </div>
-      <button type="button" class="btn btn-primary" onclick="addManualLedger()">+ บันทึกรายการ</button>
+      <button class="btn btn-primary" onclick="addManualLedger()">+ บันทึกรายการ</button>
     </div>
 
     <div class="table-responsive">
@@ -292,7 +289,7 @@
         <label>ชื่อบัญชีรับเงิน (แสดงให้ลูกค้าเห็นตอนสแกนจ่าย)</label>
         <input type="text" id="hub-account-name" placeholder="เช่น ณัฐดนัย ทรัพย์ส่ง (Sapsong HUB)">
       </div>
-      <button type="button" class="btn btn-primary" onclick="saveHubPaymentConfig()">💾 บันทึกข้อมูลพร้อมเพย์ HUB</button>
+      <button class="btn btn-primary" onclick="saveHubPaymentConfig()">💾 บันทึกข้อมูลพร้อมเพย์ HUB</button>
     </div>
   </div>
 </div>
@@ -305,18 +302,17 @@
       <label>ประเภทระบบธุรกิจ</label>
       <select id="inp-biztype">
         <option value="food">🍜 ระบบสั่งอาหาร / ร้านค้า (index.html / admin.html / rider.html)</option>
-        <option value="booking">🪑 ระบบจองโต๊ะ & คิวหน้าร้าน (booking.html / booking-admin.html)</option>
         <option value="course">🎓 ระบบเรียนออนไลน์ & ขายไฟล์ชีท (course.html / course-admin.html)</option>
         <option value="dorm">🏠 ระบบบิลหอพัก / ห้องเช่า (dorm.html / dorm-admin.html)</option>
       </select>
     </div>
     <div class="form-group">
       <label>รหัสใช้งาน (ID - ภาษาอังกฤษห้ามเว้นวรรค)</label>
-      <input type="text" id="inp-id" placeholder="เช่น pangnawat, table-geno หรือ dorm-huayyod">
+      <input type="text" id="inp-id" placeholder="เช่น pangnawat, math-geno หรือ dorm-huayyod">
     </div>
     <div class="form-group">
       <label>ชื่อร้าน / ชื่อสถาบัน / ชื่อหอพัก</label>
-      <input type="text" id="inp-name" placeholder="เช่น ปังหน้าวัด, ร้านพี่จีโน่ หรือ หอพักสุขใจ">
+      <input type="text" id="inp-name" placeholder="เช่น ปังหน้าวัด, คอร์สพี่จีโน่ หรือ หอพักสุขใจ">
     </div>
     <div class="form-group">
       <label>เบอร์โทร / LINE ติดต่อ</label>
@@ -350,8 +346,8 @@
       </div>
     </div>
     <div class="modal-footer">
-      <button type="button" class="btn btn-outline" onclick="closeModal('addModal')">ยกเลิก</button>
-      <button type="button" class="btn btn-primary" onclick="addShop()">สร้างรายการ</button>
+      <button class="btn btn-outline" onclick="closeModal('addModal')">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="addShop()">สร้างรายการ</button>
     </div>
   </div>
 </div>
@@ -368,7 +364,6 @@
       <label>ประเภทธุรกิจ</label>
       <select id="edit-biztype">
         <option value="food">🍜 ระบบสั่งอาหาร / ร้านค้า</option>
-        <option value="booking">🪑 ระบบจองโต๊ะ & คิวหน้าร้าน</option>
         <option value="course">🎓 ระบบเรียนออนไลน์ & ขายไฟล์ชีท</option>
         <option value="dorm">🏠 ระบบบิลหอพัก / ห้องเช่า</option>
       </select>
@@ -411,8 +406,8 @@
       </div>
     </div>
     <div class="modal-footer">
-      <button type="button" class="btn btn-outline" onclick="closeModal('editModal')">ยกเลิก</button>
-      <button type="button" class="btn btn-primary" onclick="saveEditShop()">บันทึกการแก้ไข</button>
+      <button class="btn btn-outline" onclick="closeModal('editModal')">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="saveEditShop()">บันทึกการแก้ไข</button>
     </div>
   </div>
 </div>
@@ -447,8 +442,8 @@
       <button type="button" class="btn btn-sm btn-purple" style="width:100%;" onclick="confirmLifetimeRenew()">♾️ เปลี่ยนเป็น ฟรีตลอดชีพ (Lifetime)</button>
     </div>
     <div class="modal-footer">
-      <button type="button" class="btn btn-outline" onclick="closeModal('renewModal')">ยกเลิก</button>
-      <button type="button" class="btn btn-primary" onclick="confirmCustomRenew()">✅ ยืนยันต่ออายุ</button>
+      <button class="btn btn-outline" onclick="closeModal('renewModal')">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="confirmCustomRenew()">✅ ยืนยันต่ออายุ</button>
     </div>
   </div>
 </div>
@@ -459,7 +454,7 @@
     <h2>สลิปโอนเงินต่ออายุ</h2>
     <img id="slipViewImg" src="" style="width:100%; max-height:65vh; object-fit:contain; border-radius:10px; background:#f8fafc;">
     <div class="modal-footer">
-      <button type="button" class="btn btn-outline" onclick="closeModal('slipViewModal')">ปิด</button>
+      <button class="btn btn-outline" onclick="closeModal('slipViewModal')">ปิด</button>
     </div>
   </div>
 </div>
@@ -490,16 +485,6 @@
   let currentRenewIndex = null;
   let currentEditIndex = null;
   let dataLoaded = false;
-
-  function escapeHtml(str) {
-    return String(str || '').replace(/[&<>"']/g, m => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[m]));
-  }
-
-  function toSafeKey(val) {
-    return String(val || '').replace(/[.#$\[\]\/]/g, '_');
-  }
 
   auth.onAuthStateChanged((user) => {
     const email = user && user.email ? user.email.toLowerCase() : '';
@@ -598,10 +583,7 @@
 
   function saveShops() {
     const obj = {};
-    shops.forEach(s => {
-      const safeKey = toSafeKey(s.id);
-      if (safeKey) obj[safeKey] = s;
-    });
+    shops.forEach(s => { obj[s.id] = s; });
     db.ref('sapsong_hub_shops').set(obj).catch(err => alert('บันทึกไม่สำเร็จ: ' + err.message));
   }
 
@@ -623,16 +605,9 @@
     setTimeout(() => t.style.display = 'none', 3000);
   }
 
-  function copyRegisterPageUrl() {
-    const baseDir = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
-    const url = `${baseDir}/booking-admin.html?mode=register`;
-    navigator.clipboard.writeText(url);
-    showToast(`คัดลอกลิงก์หน้าสมัครสมาชิกแล้ว: ${url}`);
-  }
-
   function setBizFilter(type) {
     currentBizFilter = type;
-    ['ALL', 'food', 'booking', 'course', 'dorm'].forEach(k => {
+    ['ALL', 'food', 'course', 'dorm'].forEach(k => {
       document.getElementById('pill-' + k).classList.toggle('active', k === type);
     });
     renderTable();
@@ -649,22 +624,10 @@
   }
 
   function getBizUrls(bizType, id, baseDir) {
-    const encId = encodeURIComponent(id);
-    if (bizType === 'booking') {
-      return {
-        frontUrl: `${baseDir}/booking.html?shop=${encId}`,
-        backUrl: `${baseDir}/booking-admin.html?shop=${encId}`,
-        riderUrl: '',
-        frontLabel: '🪑 หน้าจองโต๊ะ',
-        backLabel: '📋 หลังบ้านจอง',
-        bizBadge: `<span class="biz-booking">🪑 ระบบจองโต๊ะ</span>`,
-        bizText: 'ระบบจองโต๊ะ & สั่งอาหารล่วงหน้า'
-      };
-    }
     if (bizType === 'course') {
       return {
-        frontUrl: `${baseDir}/course.html?shop=${encId}`,
-        backUrl: `${baseDir}/course-admin.html?shop=${encId}`,
+        frontUrl: `${baseDir}/course.html?shop=${id}`,
+        backUrl: `${baseDir}/course-admin.html?shop=${id}`,
         riderUrl: '',
         frontLabel: '🎓 หน้าเรียน',
         backLabel: '🎬 ผู้สอน',
@@ -674,8 +637,8 @@
     }
     if (bizType === 'dorm') {
       return {
-        frontUrl: `${baseDir}/dorm.html?shop=${encId}`,
-        backUrl: `${baseDir}/dorm-admin.html?shop=${encId}`,
+        frontUrl: `${baseDir}/dorm.html?shop=${id}`,
+        backUrl: `${baseDir}/dorm-admin.html?shop=${id}`,
         riderUrl: '',
         frontLabel: '🏠 หน้าเช็กบิล',
         backLabel: '🏢 หลังบ้านหอ',
@@ -684,9 +647,9 @@
       };
     }
     return {
-      frontUrl: `${baseDir}/index.html?shop=${encId}`,
-      backUrl: `${baseDir}/admin.html?shop=${encId}`,
-      riderUrl: `${baseDir}/rider.html?shop=${encId}`,
+      frontUrl: `${baseDir}/index.html?shop=${id}`,
+      backUrl: `${baseDir}/admin.html?shop=${id}`,
+      riderUrl: `${baseDir}/rider.html?shop=${id}`,
       frontLabel: '🛒 หน้าร้าน',
       backLabel: '⚙️ หลังบ้าน',
       bizBadge: `<span class="biz-food">🍜 ร้านอาหาร</span>`,
@@ -717,16 +680,6 @@
 
     navigator.clipboard.writeText(lines.join('\n'));
     showToast(`คัดลอกข้อความส่งงาน "${shop.name}" แล้วครับ`);
-  }
-
-  function copyShopUrlByIdx(index, which) {
-    const shop = shops[index];
-    if (!shop) return;
-    const baseDir = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
-    const info = getBizUrls(shop.bizType || 'food', shop.id, baseDir);
-    if (which === 'front') copyLink(info.frontUrl, info.frontLabel);
-    else if (which === 'back') copyLink(info.backUrl, info.backLabel);
-    else if (which === 'rider' && info.riderUrl) copyLink(info.riderUrl, '🛵 ลิงก์ไรเดอร์');
   }
 
   function renderTable() {
@@ -762,7 +715,7 @@
       }
 
       if (currentBizFilter !== 'ALL' && bizType !== currentBizFilter) return;
-      if (!String(shop.name || '').toLowerCase().includes(keyword) && !String(shop.id || '').toLowerCase().includes(keyword)) return;
+      if (!shop.name.toLowerCase().includes(keyword) && !shop.id.toLowerCase().includes(keyword)) return;
 
       const info = getBizUrls(bizType, shop.id, baseDir);
       const free30Badge = allowFree30 ? `<span class="badge-free30">🎁 สิทธิ์ฟรี 1 เดือน</span>` : '';
@@ -770,39 +723,39 @@
 
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td><strong>${escapeHtml(shop.id)}</strong></td>
+        <td><strong>${shop.id}</strong></td>
         <td>
           <div class="shop-cell">
-            <div class="shop-avatar">${escapeHtml(String(shop.name || '').substring(0, 2).toUpperCase())}</div>
+            <div class="shop-avatar">${shop.name.substring(0, 2).toUpperCase()}</div>
             <div>
-              <div style="font-weight:600;">${escapeHtml(shop.name)}</div>
-              <div style="font-size:0.8rem; color:var(--muted);">${escapeHtml(shop.contact)}</div>
+              <div style="font-weight:600;">${shop.name}</div>
+              <div style="font-size:0.8rem; color:var(--muted);">${shop.contact}</div>
               ${info.bizBadge} ${free30Badge}
             </div>
           </div>
         </td>
-        <td>${escapeHtml(pkgText)}</td>
-        <td>${isLifetime ? '<span style="color:var(--purple); font-weight:500;">ไม่มีวันหมดอายุ</span>' : escapeHtml(shop.expireDate)}</td>
+        <td>${pkgText}</td>
+        <td>${isLifetime ? '<span style="color:var(--purple); font-weight:500;">ไม่มีวันหมดอายุ</span>' : shop.expireDate}</td>
         <td>${statusBadge}</td>
         <td>
           <div style="display:flex; gap:4px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-sm btn-outline" onclick="copyShopUrlByIdx(${index}, 'front')">${info.frontLabel}</button>
-            <button type="button" class="btn btn-sm btn-outline" onclick="copyShopUrlByIdx(${index}, 'back')">${info.backLabel}</button>
-            ${info.riderUrl ? `<button type="button" class="btn btn-sm btn-info" onclick="copyShopUrlByIdx(${index}, 'rider')">🛵 ไรเดอร์</button>` : ''}
-            <button type="button" class="btn btn-sm btn-purple" onclick="copyHandoverText(${index})">📋 ส่งงาน</button>
+            <button class="btn btn-sm btn-outline" onclick="copyLink('${info.frontUrl}', '${info.frontLabel}')">${info.frontLabel}</button>
+            <button class="btn btn-sm btn-outline" onclick="copyLink('${info.backUrl}', '${info.backLabel}')">${info.backLabel}</button>
+            ${info.riderUrl ? `<button class="btn btn-sm btn-info" onclick="copyLink('${info.riderUrl}', '🛵 ลิงก์ไรเดอร์')">🛵 ไรเดอร์</button>` : ''}
+            <button class="btn btn-sm btn-purple" onclick="copyHandoverText(${index})">📋 ส่งงาน</button>
           </div>
         </td>
         <td>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-sm btn-success" onclick="openRenewModal(${index})">🔄 ต่ออายุ</button>
-            <button type="button" class="btn btn-sm ${allowFree30 ? 'btn-primary' : 'btn-outline'}" onclick="toggleFree30Permission(${index})">
+            <button class="btn btn-sm btn-success" onclick="openRenewModal(${index})">🔄 ต่ออายุ</button>
+            <button class="btn btn-sm ${allowFree30 ? 'btn-primary' : 'btn-outline'}" onclick="toggleFree30Permission(${index})">
               ${allowFree30 ? '🎁 ปิดฟรี 1 ด.' : '🎁 ให้ฟรี 1 ด.'}
             </button>
-            <button type="button" class="btn btn-sm btn-info" onclick="openEditModal(${index})">✏️ แก้ไข</button>
-            <button type="button" class="btn btn-sm ${shop.isSuspended ? 'btn-primary' : 'btn-warning'}" onclick="toggleSuspend(${index})">
+            <button class="btn btn-sm btn-info" onclick="openEditModal(${index})">✏️ แก้ไข</button>
+            <button class="btn btn-sm ${shop.isSuspended ? 'btn-primary' : 'btn-warning'}" onclick="toggleSuspend(${index})">
               ${shop.isSuspended ? 'เปิดใช้งาน' : 'ระงับ'}
             </button>
-            <button type="button" class="btn btn-sm btn-danger" onclick="deleteShop(${index})">ลบ</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteShop(${index})">ลบ</button>
           </div>
         </td>
       `;
@@ -995,17 +948,15 @@
   function copyLink(url, label) { navigator.clipboard.writeText(url); showToast(`คัดลอก${label}แล้ว: ${url}`); }
   function closeModal(id) { document.getElementById(id).style.display = 'none'; }
 
-  function openSlipViewByKey(reqKey) {
-    const req = renewals.find(r => r.key === reqKey);
-    if (!req || !req.slipImage) return;
-    document.getElementById('slipViewImg').src = req.slipImage;
+  function openSlipView(src) {
+    document.getElementById('slipViewImg').src = src;
     document.getElementById('slipViewModal').style.display = 'flex';
   }
 
   function approveRenewalRequest(reqKey) {
     const req = renewals.find(r => r.key === reqKey);
     if (!req) return;
-    const shopIdx = shops.findIndex(s => String(s.id).toLowerCase() === String(req.shopId || '').toLowerCase());
+    const shopIdx = shops.findIndex(s => s.id === req.shopId);
     if (shopIdx !== -1) applyRenewalToShop(shopIdx, req.days, req.amount, true);
     db.ref(`sapsong_hub_renewals/${reqKey}/status`).set('approved');
     showToast(`อนุมัติต่ออายุ ${req.shopName} +${req.days} วัน และบันทึกรายรับแล้วครับ`);
@@ -1037,11 +988,10 @@
     box.innerHTML = renewals.map(r => {
       const isPending = r.status === 'pending';
       const isDup = r.slipTransRef && approvedRefs.has(r.slipTransRef) && isPending;
-      const safeKey = escapeHtml(r.key);
       const qrInfo = r.slipTransRef
         ? (isDup
             ? `<span class="badge badge-expired">⚠️ สลิป Ref ซ้ำกับบิลที่อนุมัติแล้ว</span>`
-            : `<span class="badge badge-active">🤖 อ่าน QR สลิปผ่าน (Ref: ${escapeHtml(r.slipTransRef.slice(-8))})</span>`)
+            : `<span class="badge badge-active">🤖 อ่าน QR สลิปผ่าน (Ref: ${r.slipTransRef.slice(-8)})</span>`)
         : `<span class="badge badge-near">⚠️ ไม่พบ QR สลิปบนรูป (ตรวจด้วยตา)</span>`;
 
       const stBadge = r.status === 'approved'
@@ -1054,23 +1004,23 @@
         <div class="renewal-card">
           <div style="display:flex; justify-content:space-between; align-items:start; gap:8px;">
             <div>
-              <div style="font-weight:700; font-size:0.95rem;">${escapeHtml(r.shopName)} <span style="color:var(--muted); font-size:0.8rem;">(${escapeHtml(r.shopId)})</span></div>
+              <div style="font-weight:700; font-size:0.95rem;">${r.shopName} <span style="color:var(--muted); font-size:0.8rem;">(${r.shopId})</span></div>
               <div style="font-size:0.82rem; color:var(--primary); font-weight:600; margin-top:2px;">
-                ต่ออายุ +${Number(r.days || 0)} วัน • ยอด ${Number(r.amount || 0).toLocaleString()} บาท
+                ต่ออายุ +${r.days} วัน • ยอด ${Number(r.amount || 0).toLocaleString()} บาท
               </div>
             </div>
             ${stBadge}
           </div>
           <div>${qrInfo}</div>
-          ${r.slipImage ? `<img src="${r.slipImage}" class="slip-thumb" onclick="openSlipViewByKey('${safeKey}')" title="คลิกเพื่อขยายดูสลิป">` : ''}
+          ${r.slipImage ? `<img src="${r.slipImage}" class="slip-thumb" onclick="openSlipView('${r.slipImage}')" title="คลิกเพื่อขยายดูสลิป">` : ''}
           ${isPending ? `
             <div style="display:flex; gap:8px; margin-top:auto;">
-              <button type="button" class="btn btn-sm btn-success" style="flex:1;" onclick="approveRenewalRequest('${safeKey}')">✅ อนุมัติ & บวกวัน</button>
-              <button type="button" class="btn btn-sm btn-danger" onclick="rejectRenewalRequest('${safeKey}')">❌ ปฏิเสธ</button>
+              <button class="btn btn-sm btn-success" style="flex:1;" onclick="approveRenewalRequest('${r.key}')">✅ อนุมัติ & บวกวัน</button>
+              <button class="btn btn-sm btn-danger" onclick="rejectRenewalRequest('${r.key}')">❌ ปฏิเสธ</button>
             </div>
           ` : `
             <div style="display:flex; justify-content:flex-end; margin-top:auto;">
-              <button type="button" class="btn btn-sm btn-outline" onclick="deleteRenewalRequest('${safeKey}')">🗑️ ลบรายการ</button>
+              <button class="btn btn-sm btn-outline" onclick="deleteRenewalRequest('${r.key}')">🗑️ ลบรายการ</button>
             </div>
           `}
         </div>
@@ -1121,14 +1071,13 @@
 
     tbody.innerHTML = ledgerItems.map(item => {
       const isExp = item.type === 'expense';
-      const safeKey = escapeHtml(item.key);
       return `
         <tr>
           <td style="font-size:0.8rem; color:var(--muted);">${item.createdAt ? new Date(item.createdAt).toLocaleString('th-TH') : '-'}</td>
           <td><span class="badge ${isExp ? 'badge-expired' : 'badge-active'}">${isExp ? '❤️ เงินออก' : '💚 เงินเข้า'}</span></td>
-          <td style="font-weight:500;">${escapeHtml(item.desc)}</td>
+          <td style="font-weight:500;">${item.desc}</td>
           <td style="font-weight:700; color:${isExp ? 'var(--danger)' : 'var(--success)'};">${isExp ? '-' : '+'}${Number(item.amount || 0).toLocaleString()} ฿</td>
-          <td><button type="button" class="btn btn-sm btn-danger" onclick="deleteLedgerItem('${safeKey}')">ลบ</button></td>
+          <td><button class="btn btn-sm btn-danger" onclick="deleteLedgerItem('${item.key}')">ลบ</button></td>
         </tr>
       `;
     }).join('');

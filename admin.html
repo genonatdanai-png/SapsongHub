@@ -45,7 +45,7 @@
             <div class="text-5xl">🔒</div>
             <h2 id="sapsong-lock-title" class="text-xl font-bold text-white">บัญชีถูกระงับการใช้งาน</h2>
             <p id="sapsong-lock-msg" class="text-sm text-slate-400">แพ็กเกจหมดอายุหรือถูกระงับชั่วคราว</p>
-            <button type="button" onclick="openRenewModal()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-xs">
+            <button onclick="openRenewModal()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-xs">
                 🔄 ต่ออายุแพ็กเกจ & แนบสลิป
             </button>
         </div>
@@ -109,9 +109,9 @@
             <div id="view-orders" class="space-y-4">
                 <div class="bg-white p-3.5 rounded-2xl shadow-sm border flex flex-wrap justify-between items-center gap-3">
                     <div class="flex flex-wrap gap-1.5">
-                        <button type="button" onclick="setOrderFilter('active')" id="ofilter-active" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-orange-600 text-white">🔥 กำลังดำเนินการ</button>
-                        <button type="button" onclick="setOrderFilter('completed')" id="ofilter-completed" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">✅ เสร็จสิ้นแล้ว</button>
-                        <button type="button" onclick="setOrderFilter('all')" id="ofilter-all" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">📋 ทั้งหมด</button>
+                        <button onclick="setOrderFilter('active')" id="ofilter-active" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-orange-600 text-white">🔥 กำลังดำเนินการ</button>
+                        <button onclick="setOrderFilter('completed')" id="ofilter-completed" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">✅ เสร็จสิ้นแล้ว</button>
+                        <button onclick="setOrderFilter('all')" id="ofilter-all" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">📋 ทั้งหมด</button>
                     </div>
                     <!-- เลือกเสียงแจ้งเตือน + อัปโหลดเสียงเอง + ดังซ้ำ -->
                     <div class="flex flex-wrap items-center gap-2">
@@ -144,7 +144,7 @@
                     <h2 class="text-sm font-bold text-slate-800">📂 หมวดหมู่เมนู</h2>
                     <div class="flex gap-2">
                         <input type="text" id="inp-new-cat" placeholder="เช่น อาหารจานเดียว, เครื่องดื่ม, ของหวาน" class="flex-1 px-3 py-2 border rounded-xl text-sm outline-none">
-                        <button type="button" onclick="addCategory()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold">+ เพิ่มหมวด</button>
+                        <button onclick="addCategory()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold">+ เพิ่มหมวด</button>
                     </div>
                     <div id="cat-list" class="flex flex-wrap gap-2"></div>
                 </div>
@@ -171,7 +171,7 @@
                         </div>
                     </div>
 
-                    <!-- เพิ่ม/ลบขนาดได้เองตามต้องการ -->
+                    <!-- เพิ่ม/ลบขนาดได้เองตามต้องการ (คิดราคาตามขนาดที่เลือกตรงๆ) -->
                     <div class="bg-orange-50/60 border border-orange-200 p-3.5 rounded-2xl space-y-2.5">
                         <div class="flex justify-between items-center gap-2 flex-wrap">
                             <label class="text-xs font-bold text-orange-950">📏 ตัวเลือกขนาด (เพิ่ม/ลบได้เอง • คิดราคาตามขนาดตรงๆ)</label>
@@ -198,8 +198,8 @@
                         </div>
                     </div>
                     <div class="flex gap-2">
-                        <button type="button" onclick="saveMenuForm()" class="bg-orange-600 hover:bg-orange-700 text-white px-6 py-2.5 rounded-xl text-sm font-bold">💾 บันทึกเมนู</button>
-                        <button type="button" onclick="resetMenuForm()" id="btn-cancel-menu" class="hidden bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-sm font-bold">ยกเลิก</button>
+                        <button onclick="saveMenuForm()" class="bg-orange-600 hover:bg-orange-700 text-white px-6 py-2.5 rounded-xl text-sm font-bold">💾 บันทึกเมนู</button>
+                        <button onclick="resetMenuForm()" id="btn-cancel-menu" class="hidden bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-sm font-bold">ยกเลิก</button>
                     </div>
                 </div>
 
@@ -228,7 +228,7 @@
                         <label class="flex items-center gap-2 text-xs font-bold text-slate-700 pb-2 cursor-pointer">
                             <input type="checkbox" id="inp-tg-req" class="w-4 h-4 accent-orange-600"> บังคับเลือก
                         </label>
-                        <button type="button" onclick="addToppingGroup()" class="bg-slate-800 hover:bg-slate-900 text-white py-2.5 rounded-xl text-xs font-bold">+ เพิ่มกลุ่มท็อปปิ้ง</button>
+                        <button onclick="addToppingGroup()" class="bg-slate-800 hover:bg-slate-900 text-white py-2.5 rounded-xl text-xs font-bold">+ เพิ่มกลุ่มท็อปปิ้ง</button>
                     </div>
                     <div id="tg-list" class="flex flex-wrap gap-2"></div>
                 </div>
@@ -248,7 +248,7 @@
                             <label class="block text-xs font-semibold text-slate-600 mb-1">อยู่ในกลุ่ม</label>
                             <select id="inp-top-group" class="w-full px-3 py-2 border rounded-xl text-sm bg-white outline-none"></select>
                         </div>
-                        <button type="button" onclick="addTopping()" class="bg-orange-600 hover:bg-orange-700 text-white py-2.5 rounded-xl text-xs font-bold">+ เพิ่มท็อปปิ้ง</button>
+                        <button onclick="addTopping()" class="bg-orange-600 hover:bg-orange-700 text-white py-2.5 rounded-xl text-xs font-bold">+ เพิ่มท็อปปิ้ง</button>
                     </div>
                     <div id="toppings-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
                 </div>
@@ -261,7 +261,7 @@
                         <h3 class="font-bold text-orange-950 text-base">🛵 ลิงก์ระบบสำหรับไรเดอร์ (Rider App)</h3>
                         <p class="text-xs text-orange-800 mt-0.5">ส่งลิงก์นี้ให้ไรเดอร์เพื่อดูออเดอร์จัดส่ง เปิดแผนที่นำทางไปหมุดผู้รับ และกดส่งสินค้า (มีปุ่มสแกนจ่ายพร้อมเพย์หน้างานให้ลูกค้าด้วย)</p>
                     </div>
-                    <button type="button" onclick="copyRiderUrl()" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-sm">📋 คัดลอกลิงก์ไรเดอร์</button>
+                    <button onclick="copyRiderUrl()" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-sm">📋 คัดลอกลิงก์ไรเดอร์</button>
                 </div>
 
                 <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-4">
@@ -273,7 +273,7 @@
                     </div>
                     <div class="flex gap-2 max-w-md">
                         <input type="text" id="inp-new-table" placeholder="เช่น 1, 2, A1, VIP" class="flex-1 px-3 py-2 border rounded-xl text-sm outline-none">
-                        <button type="button" onclick="addTable()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold">+ เพิ่มโต๊ะ</button>
+                        <button onclick="addTable()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold">+ เพิ่มโต๊ะ</button>
                     </div>
                     <div id="tables-list" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3"></div>
                 </div>
@@ -338,7 +338,7 @@
                         </div>
                     </div>
 
-                    <!-- ช่องทางการติดต่อร้านค้า -->
+                    <!-- ช่องทางการติดต่อร้านค้า (เบอร์โทร / LINE / Facebook / IG / อื่นๆ) -->
                     <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-3">
                         <div class="flex justify-between items-center">
                             <label class="text-xs font-bold text-slate-800">📞 ช่องทางการติดต่อร้าน (เพิ่มเองได้หลายช่องทาง)</label>
@@ -362,10 +362,10 @@
                     <div class="bg-amber-50 border border-amber-200 p-3.5 rounded-2xl text-xs text-amber-950 font-semibold">
                         🛡️ ระบบตรวจสลิปทำงานแบบ <strong>เจ้าของร้านกดยืนยันรับเงินเอง</strong> เพื่อป้องกันยอดโอนไม่ตรงหรือสลิปปลอม
                     </div>
-                    <button type="button" onclick="saveShopSettings()" class="bg-orange-600 hover:bg-orange-700 text-white px-6 py-2.5 rounded-xl text-sm font-bold">💾 บันทึกการตั้งค่าร้าน</button>
+                    <button onclick="saveShopSettings()" class="bg-orange-600 hover:bg-orange-700 text-white px-6 py-2.5 rounded-xl text-sm font-bold">💾 บันทึกการตั้งค่าร้าน</button>
                 </div>
 
-                <!-- ตั้งค่าเครื่องปริ้นทุกแบบ -->
+                <!-- ตั้งค่าเครื่องปริ้นทุกแบบ (Wi-Fi / USB / Bluetooth / iOS) -->
                 <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border max-w-2xl space-y-4">
                     <div class="flex flex-wrap justify-between items-center gap-2">
                         <h3 class="text-base font-bold text-slate-800">🖨️ เชื่อมต่อเครื่องปริ้นทุกแบบ (Wi-Fi / USB / Bluetooth / iOS)</h3>
@@ -436,7 +436,7 @@
         <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3">
             <h3 id="img-modal-title" class="font-bold text-sm text-slate-800">รูปภาพ</h3>
             <img id="img-modal-src" src="" class="w-full max-h-[70vh] object-contain rounded-xl bg-slate-100">
-            <button type="button" onclick="document.getElementById('img-modal').classList.add('hidden')" class="w-full bg-slate-800 text-white py-2 rounded-xl text-xs font-bold">ปิด</button>
+            <button onclick="document.getElementById('img-modal').classList.add('hidden')" class="w-full bg-slate-800 text-white py-2 rounded-xl text-xs font-bold">ปิด</button>
         </div>
     </div>
 
@@ -449,8 +449,8 @@
             </div>
             <p id="tbl-qr-url" class="text-[11px] text-slate-400 break-all bg-slate-100 p-2 rounded-lg"></p>
             <div class="flex gap-2">
-                <button type="button" onclick="copyTableLink()" class="flex-1 bg-orange-600 text-white py-2.5 rounded-xl text-xs font-bold">📋 คัดลอกลิงก์</button>
-                <button type="button" onclick="document.getElementById('tbl-qr-modal').classList.add('hidden')" class="flex-1 bg-slate-200 text-slate-800 py-2.5 rounded-xl text-xs font-bold">ปิด</button>
+                <button onclick="copyTableLink()" class="flex-1 bg-orange-600 text-white py-2.5 rounded-xl text-xs font-bold">📋 คัดลอกลิงก์</button>
+                <button onclick="document.getElementById('tbl-qr-modal').classList.add('hidden')" class="flex-1 bg-slate-200 text-slate-800 py-2.5 rounded-xl text-xs font-bold">ปิด</button>
             </div>
         </div>
     </div>
@@ -463,7 +463,7 @@
                     <h3 class="font-bold text-slate-900 text-base">🔄 ต่ออายุแพ็กเกจร้านค้า</h3>
                     <p id="rn-shop-info" class="text-xs text-slate-500">-</p>
                 </div>
-                <button type="button" onclick="document.getElementById('renew-modal').classList.add('hidden')" class="text-2xl font-bold text-gray-400 px-2">&times;</button>
+                <button onclick="document.getElementById('renew-modal').classList.add('hidden')" class="text-2xl font-bold text-gray-400 px-2">&times;</button>
             </div>
 
             <div class="grid grid-cols-2 gap-2.5 text-xs">
@@ -496,7 +496,7 @@
                 </div>
             </div>
 
-            <button type="button" onclick="submitRenewRequest()" class="w-full bg-orange-600 hover:bg-orange-700 text-white py-3 rounded-xl font-bold text-sm shadow-md">
+            <button onclick="submitRenewRequest()" class="w-full bg-orange-600 hover:bg-orange-700 text-white py-3 rounded-xl font-bold text-sm shadow-md">
                 📤 ส่งคำขอต่ออายุให้ HUB ตรวจสอบ
             </button>
         </div>
@@ -525,12 +525,6 @@
 
         document.getElementById('link-front').href = `index.html?shop=${SHOP_ID}`;
         document.getElementById('login-email').placeholder = EXPECTED_EMAIL;
-
-        function escapeHtml(str) {
-            return String(str || '').replace(/[&<>"']/g, m => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            }[m]));
-        }
 
         const CHANNEL_META = {
             phone: { icon: '📞', label: 'เบอร์โทร' },
@@ -572,7 +566,7 @@
         let rnSlipBase64 = '';
         let rnSlipRef = '';
 
-        // ================= ระบบเสียงแจ้งเตือนออเดอร์เข้า =================
+        // ================= ระบบเสียงแจ้งเตือนออเดอร์เข้า (ดังพิเศษ + อัปโหลดเสียงเอง) =================
         let orderSoundEnabled = true;
         let selectedSoundType = localStorage.getItem(`sapsong_sound_${SHOP_ID}`) || 'dingdong';
         let soundRepeat2x = localStorage.getItem(`sapsong_sound_repeat_${SHOP_ID}`) !== '0';
@@ -757,7 +751,7 @@
 
         renderAutoPrintButton();
 
-        // ================= ระบบเครื่องปริ้นทุกแบบ =================
+        // ================= ระบบเครื่องปริ้นทุกแบบ (Wi-Fi / USB / Bluetooth / iOS) =================
         let btCharacteristic = null;
         let usbDevice = null;
         let usbEndpointOut = null;
@@ -1004,11 +998,11 @@
             document.getElementById('receipt-content').innerHTML = `
                 <div class="text-center border-b border-dashed pb-2.5">
                     ${logoHtml}
-                    <h3 class="font-bold text-base text-slate-900">${escapeHtml(shopTitle)}</h3>
+                    <h3 class="font-bold text-base text-slate-900">${shopTitle}</h3>
                     <p class="text-[11px] text-slate-500">*** ใบทดสอบพิมพ์เครื่องปริ้น ***</p>
                 </div>
                 <div class="space-y-1 border-b border-dashed pb-2">
-                    <div><strong>สถานะเครื่องปริ้น:</strong> ${escapeHtml(document.getElementById('printer-status-badge').innerText)}</div>
+                    <div><strong>สถานะเครื่องปริ้น:</strong> ${document.getElementById('printer-status-badge').innerText}</div>
                     <div><strong>เวลาทดสอบ:</strong> ${new Date().toLocaleString('th-TH')}</div>
                 </div>
                 <div class="flex justify-between"><span>รายการทดสอบ x1</span><span class="font-bold">50 บ.</span></div>
@@ -1251,9 +1245,7 @@
             if (confirm('ยืนยันการลบออเดอร์นี้?')) shopRef.child(`orders/${key}`).remove();
         }
 
-        function banOrderIPByKey(key) {
-            const o = orders.find(x => x.key === key);
-            const ip = o ? o.clientIP : '';
+        function banOrderIP(ip) {
             if (!ip) return alert('ออเดอร์นี้ไม่ได้บันทึก IP ไว้');
             if (!confirm(`ยืนยันการแบน IP: ${ip} ไม่ให้สั่งซื้อจากร้านนี้?`)) return;
             if (!bannedIPs.includes(ip)) {
@@ -1263,14 +1255,7 @@
             }
         }
 
-        function openOrderImageModal(key, field) {
-            const o = orders.find(x => x.key === key);
-            if (!o) return;
-            const src = field === 'proof' ? o.deliveryProofImage : o.slipImage;
-            if (!src) return;
-            const title = field === 'proof'
-                ? 'รูปหลักฐานส่งของโดยไรเดอร์'
-                : `สลิปโอนเงิน #${o.orderId || o.key.slice(-6)}`;
+        function openImageModal(title, src) {
             document.getElementById('img-modal-title').innerText = title;
             document.getElementById('img-modal-src').src = src;
             document.getElementById('img-modal').classList.remove('hidden');
@@ -1281,10 +1266,10 @@
             if (!o) return;
             const shopTitle = paymentConfig.shopName || shopMeta.name || SHOP_ID;
             const typeText = o.orderType === 'delivery'
-                ? `🛵 จัดส่ง (${escapeHtml(o.deliveryAddress || 'ตามหมุด')})`
-                : (o.orderType === 'dinein' ? `🍽️ ทานที่ร้าน โต๊ะ ${escapeHtml(o.tableNo || '-')}` : '🛍️ รับเองที่ร้าน');
+                ? `🛵 จัดส่ง (${o.deliveryAddress || 'ตามหมุด'})`
+                : (o.orderType === 'dinein' ? `🍽️ ทานที่ร้าน โต๊ะ ${o.tableNo || '-'}` : '🛍️ รับเองที่ร้าน');
             const itemsHtml = Array.isArray(o.items)
-                ? o.items.map(it => `<div class="flex justify-between gap-2"><span>${escapeHtml(it.name)} x${it.qty || 1}</span><span class="font-semibold">${Number(it.total || 0).toLocaleString()} บ.</span></div>`).join('')
+                ? o.items.map(it => `<div class="flex justify-between gap-2"><span>${it.name} x${it.qty || 1}</span><span class="font-semibold">${Number(it.total || 0).toLocaleString()} บ.</span></div>`).join('')
                 : '';
 
             const baseDir = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
@@ -1297,14 +1282,14 @@
             document.getElementById('receipt-content').innerHTML = `
                 <div class="text-center border-b border-dashed pb-2.5">
                     ${logoHtml}
-                    <h3 class="font-bold text-base text-slate-900">${escapeHtml(shopTitle)}</h3>
+                    <h3 class="font-bold text-base text-slate-900">${shopTitle}</h3>
                     <p class="text-[11px] text-slate-500">ใบเสร็จรับเงิน / ใบสรุปรายการ</p>
-                    <p class="font-mono text-[11px] text-slate-400 mt-0.5">#${escapeHtml(o.orderId || o.key.slice(-6))} • ${o.createdAt ? new Date(o.createdAt).toLocaleString('th-TH') : ''}</p>
+                    <p class="font-mono text-[11px] text-slate-400 mt-0.5">#${o.orderId || o.key.slice(-6)} • ${o.createdAt ? new Date(o.createdAt).toLocaleString('th-TH') : ''}</p>
                 </div>
                 <div class="space-y-1 border-b border-dashed pb-2">
-                    <div><strong>ลูกค้า:</strong> ${escapeHtml(o.customerName || '-')} (${escapeHtml(o.customerPhone || '-')})</div>
+                    <div><strong>ลูกค้า:</strong> ${o.customerName || '-'} (${o.customerPhone || '-'})</div>
                     <div><strong>รับสินค้า:</strong> ${typeText}</div>
-                    ${o.note ? `<div class="text-amber-800"><strong>หมายเหตุ:</strong> ${escapeHtml(o.note)}</div>` : ''}
+                    ${o.note ? `<div class="text-amber-800"><strong>หมายเหตุ:</strong> ${o.note}</div>` : ''}
                 </div>
                 <div class="space-y-1 border-b border-dashed pb-2.5">
                     ${itemsHtml}
@@ -1372,28 +1357,28 @@
                 const typeBadge = o.orderType === 'delivery'
                     ? `<span class="bg-orange-100 text-orange-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🛵 จัดส่ง</span>`
                     : (o.orderType === 'dinein'
-                        ? `<span class="bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🍽️ โต๊ะ ${escapeHtml(o.tableNo || '-')}</span>`
+                        ? `<span class="bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🍽️ โต๊ะ ${o.tableNo || '-'}</span>`
                         : `<span class="bg-purple-100 text-purple-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🛍️ รับเอง</span>`);
 
                 const isDel = o.orderType === 'delivery';
                 let nextStepBtn = '';
                 if (st === 'pending') {
-                    nextStepBtn = `<button type="button" onclick="setOrderStatus('${o.key}', 'cooking', ${isDel})" class="bg-orange-500 hover:bg-orange-600 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold">👨‍🍳 รับออเดอร์</button>`;
+                    nextStepBtn = `<button onclick="setOrderStatus('${o.key}', 'cooking', ${isDel})" class="bg-orange-500 hover:bg-orange-600 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold">👨‍🍳 รับออเดอร์</button>`;
                 } else if (st === 'cooking') {
                     nextStepBtn = isDel
-                        ? `<button type="button" onclick="setOrderStatus('${o.key}', 'delivering', true)" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold">🛵 กำลังจัดส่ง</button>`
-                        : `<button type="button" onclick="setOrderStatus('${o.key}', 'completed', false)" class="bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold">🏁 สำเร็จ</button>`;
+                        ? `<button onclick="setOrderStatus('${o.key}', 'delivering', true)" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold">🛵 กำลังจัดส่ง</button>`
+                        : `<button onclick="setOrderStatus('${o.key}', 'completed', false)" class="bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold">🏁 สำเร็จ</button>`;
                 } else if (st === 'delivering') {
-                    nextStepBtn = `<button type="button" onclick="setOrderStatus('${o.key}', 'completed', true)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold">🏁 ส่งสำเร็จ</button>`;
+                    nextStepBtn = `<button onclick="setOrderStatus('${o.key}', 'completed', true)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold">🏁 ส่งสำเร็จ</button>`;
                 }
 
                 const mapUrl = getMapLink(o);
                 const deliveryStateText = o.deliveryStatus === 'delivered'
                     ? '✅ ไรเดอร์ส่งสำเร็จแล้ว'
-                    : (o.deliveryStatus === 'delivering' ? `🛵 ${escapeHtml(o.riderName || 'ไรเดอร์')} กำลังไปส่ง` : '📦 รอไรเดอร์รับงาน');
+                    : (o.deliveryStatus === 'delivering' ? `🛵 ${o.riderName || 'ไรเดอร์'} กำลังไปส่ง` : '📦 รอไรเดอร์รับงาน');
 
                 const itemsHtml = Array.isArray(o.items)
-                    ? o.items.map(it => `<div class="flex justify-between"><span>• ${escapeHtml(it.name)} x${it.qty || 1} ${it.note ? `<em class="text-slate-400">(${escapeHtml(it.note)})</em>` : ''}</span><span>${Number(it.total || 0).toLocaleString()} บ.</span></div>`).join('')
+                    ? o.items.map(it => `<div class="flex justify-between"><span>• ${it.name} x${it.qty || 1} ${it.note ? `<em class="text-slate-400">(${it.note})</em>` : ''}</span><span>${Number(it.total || 0).toLocaleString()} บ.</span></div>`).join('')
                     : '-';
 
                 return `
@@ -1401,10 +1386,10 @@
                         <div class="flex justify-between items-start gap-2">
                             <div>
                                 <div class="flex items-center gap-1.5 flex-wrap">
-                                    <span class="font-mono text-xs font-bold text-slate-500">#${escapeHtml(o.orderId || o.key.slice(-6))}</span>
+                                    <span class="font-mono text-xs font-bold text-slate-500">#${o.orderId || o.key.slice(-6)}</span>
                                     ${typeBadge} ${stepBadge} ${payBadge}
                                 </div>
-                                <h4 class="font-bold text-slate-800 text-base mt-1">👤 ${escapeHtml(o.customerName || 'ลูกค้า')} <span class="text-xs font-normal text-slate-500">${escapeHtml(o.customerPhone || '')}</span></h4>
+                                <h4 class="font-bold text-slate-800 text-base mt-1">👤 ${o.customerName || 'ลูกค้า'} <span class="text-xs font-normal text-slate-500">${o.customerPhone || ''}</span></h4>
                                 <p class="text-[11px] text-slate-400">${o.createdAt ? new Date(o.createdAt).toLocaleString('th-TH') : ''}</p>
                             </div>
                             <span class="font-bold text-lg text-orange-600 shrink-0">${Number(o.total || 0).toLocaleString()} ฿</span>
@@ -1414,26 +1399,26 @@
                             <div class="bg-orange-50/80 border border-orange-200 p-3 rounded-xl text-xs space-y-1">
                                 <div class="flex justify-between items-center">
                                     <span class="font-bold text-orange-950">📍 จัดส่ง: ${deliveryStateText}</span>
-                                    ${mapUrl ? `<a href="${escapeHtml(mapUrl)}" target="_blank" class="text-blue-600 font-bold underline">🗺️ เปิดแผนที่</a>` : ''}
+                                    ${mapUrl ? `<a href="${mapUrl}" target="_blank" class="text-blue-600 font-bold underline">🗺️ เปิดแผนที่</a>` : ''}
                                 </div>
-                                <p class="text-slate-700">${escapeHtml(o.deliveryAddress || 'ตามหมุดพิกัด')}</p>
-                                ${o.deliveryProofImage ? `<button type="button" onclick="openOrderImageModal('${o.key}', 'proof')" class="mt-1 bg-white border border-orange-300 text-orange-800 px-2.5 py-1 rounded-lg text-[11px] font-bold">📸 ดูรูปส่งของ</button>` : ''}
+                                <p class="text-slate-700">${o.deliveryAddress || 'ตามหมุดพิกัด'}</p>
+                                ${o.deliveryProofImage ? `<button onclick="openImageModal('รูปหลักฐานส่งของโดยไรเดอร์', '${o.deliveryProofImage}')" class="mt-1 bg-white border border-orange-300 text-orange-800 px-2.5 py-1 rounded-lg text-[11px] font-bold">📸 ดูรูปส่งของ</button>` : ''}
                             </div>
                         ` : ''}
 
                         <div class="bg-slate-50 p-3 rounded-xl text-xs space-y-1 text-slate-700">
                             ${itemsHtml}
                             ${Number(o.deliveryFee || 0) > 0 ? `<div class="flex justify-between text-orange-700"><span>• ค่าส่งไรเดอร์</span><span>${Number(o.deliveryFee).toLocaleString()} บ.</span></div>` : ''}
-                            ${o.note ? `<p class="text-amber-800 font-semibold pt-1 border-t">📝 หมายเหตุ: ${escapeHtml(o.note)}</p>` : ''}
+                            ${o.note ? `<p class="text-amber-800 font-semibold pt-1 border-t">📝 หมายเหตุ: ${o.note}</p>` : ''}
                         </div>
 
                         <div class="flex flex-wrap gap-1.5 pt-1">
-                            ${o.slipImage ? `<button type="button" onclick="openOrderImageModal('${o.key}', 'slip')" class="bg-blue-100 text-blue-800 px-3 py-1.5 rounded-xl text-xs font-bold">🔍 ดูสลิป</button>` : ''}
-                            ${!isPaid ? `<button type="button" onclick="approveOrderPayment('${o.key}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold">✅ ยืนยันรับเงิน</button>` : ''}
+                            ${o.slipImage ? `<button onclick="openImageModal('สลิปโอนเงิน #${o.orderId || ''}', '${o.slipImage}')" class="bg-blue-100 text-blue-800 px-3 py-1.5 rounded-xl text-xs font-bold">🔍 ดูสลิป</button>` : ''}
+                            ${!isPaid ? `<button onclick="approveOrderPayment('${o.key}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold">✅ ยืนยันรับเงิน</button>` : ''}
                             ${nextStepBtn}
-                            <button type="button" onclick="openReceiptModal('${o.key}')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-1.5 rounded-xl text-xs font-bold">🧾 บิล</button>
-                            ${o.clientIP ? `<button type="button" onclick="banOrderIPByKey('${o.key}')" class="bg-red-50 text-red-700 px-2.5 py-1.5 rounded-xl text-xs font-bold">🚫 แบน IP</button>` : ''}
-                            <button type="button" onclick="deleteOrder('${o.key}')" class="bg-red-100 text-red-700 px-2.5 py-1.5 rounded-xl text-xs font-bold ml-auto">ลบ</button>
+                            <button onclick="openReceiptModal('${o.key}')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-1.5 rounded-xl text-xs font-bold">🧾 บิล</button>
+                            ${o.clientIP ? `<button onclick="banOrderIP('${o.clientIP}')" class="bg-red-50 text-red-700 px-2.5 py-1.5 rounded-xl text-xs font-bold">🚫 แบน IP</button>` : ''}
+                            <button onclick="deleteOrder('${o.key}')" class="bg-red-100 text-red-700 px-2.5 py-1.5 rounded-xl text-xs font-bold ml-auto">ลบ</button>
                         </div>
                     </div>
                 `;
@@ -1459,13 +1444,13 @@
         function renderCategories() {
             document.getElementById('cat-list').innerHTML = categories.map((c, i) => {
                 const name = typeof c === 'object' ? c.name : c;
-                return `<span class="bg-slate-100 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 flex items-center gap-2">${escapeHtml(name)} <button type="button" onclick="removeCategory(${i})" class="text-red-500">✕</button></span>`;
+                return `<span class="bg-slate-100 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 flex items-center gap-2">${name} <button onclick="removeCategory(${i})" class="text-red-500">✕</button></span>`;
             }).join('');
 
             const sel = document.getElementById('inp-menu-cat');
             sel.innerHTML = `<option value="">-- ไม่ระบุหมวด --</option>` + categories.map(c => {
                 const name = typeof c === 'object' ? c.name : c;
-                return `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`;
+                return `<option value="${name}">${name}</option>`;
             }).join('');
         }
 
@@ -1477,7 +1462,7 @@
             }
             box.innerHTML = draftMenuSizes.map((s, idx) => `
                 <span class="bg-white border border-orange-300 px-3 py-1 rounded-xl text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                    ${escapeHtml(s.name)} <span class="text-orange-600">${Number(s.price || 0).toLocaleString()} บ.</span>
+                    ${s.name} <span class="text-orange-600">${Number(s.price || 0).toLocaleString()} บ.</span>
                     <button type="button" onclick="removeDraftSize(${idx})" class="text-red-500 font-bold ml-1">✕</button>
                 </span>
             `).join('');
@@ -1506,17 +1491,9 @@
             r.onload = ev => {
                 const img = new Image();
                 img.onload = () => {
-                    const size = 320;
-                    const c = document.createElement('canvas');
-                    c.width = size; c.height = size;
-                    const ctx = c.getContext('2d');
-                    ctx.fillStyle = '#ffffff';
-                    ctx.fillRect(0, 0, size, size);
-                    const scale = Math.min(size / img.width, size / img.height);
-                    const w = img.width * scale;
-                    const h = img.height * scale;
-                    ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
-                    draftMenuImg = c.toDataURL('image/jpeg', 0.82);
+                    const c = document.createElement('canvas'); c.width = 300; c.height = 300;
+                    c.getContext('2d').drawImage(img, 0, 0, 300, 300);
+                    draftMenuImg = c.toDataURL('image/jpeg', 0.8);
                     const p = document.getElementById('menu-img-preview'); p.src = draftMenuImg; p.classList.remove('hidden');
                 };
                 img.src = ev.target.result;
@@ -1590,12 +1567,12 @@
                     <div class="p-3 rounded-2xl border flex items-center gap-3 ${m.available === false ? 'bg-slate-50 opacity-60' : 'bg-white'}">
                         ${m.image ? `<img src="${m.image}" class="w-14 h-14 rounded-xl object-cover shrink-0">` : `<div class="w-14 h-14 rounded-xl bg-orange-50 flex items-center justify-center text-xl shrink-0">🍽️</div>`}
                         <div class="flex-1 min-w-0">
-                            <h4 class="font-bold text-slate-800 text-sm truncate">${escapeHtml(m.name)}</h4>
-                            <p class="text-xs text-orange-600 font-bold">${Number(m.price || 0).toLocaleString()} บ. <span class="text-slate-400 font-normal">${escapeHtml(m.category || '')}</span></p>
-                            ${szText ? `<p class="text-[10px] text-slate-500 truncate">${escapeHtml(szText)}</p>` : ''}
+                            <h4 class="font-bold text-slate-800 text-sm truncate">${m.name}</h4>
+                            <p class="text-xs text-orange-600 font-bold">${Number(m.price || 0).toLocaleString()} บ. <span class="text-slate-400 font-normal">${m.category || ''}</span></p>
+                            ${szText ? `<p class="text-[10px] text-slate-500 truncate">${szText}</p>` : ''}
                             <div class="flex gap-1.5 mt-1.5">
-                                <button type="button" onclick="editMenu(${i})" class="bg-amber-100 text-amber-900 px-2.5 py-1 rounded-lg text-[11px] font-bold">แก้ไข</button>
-                                <button type="button" onclick="deleteMenu(${i})" class="bg-red-100 text-red-700 px-2.5 py-1 rounded-lg text-[11px] font-bold">ลบ</button>
+                                <button onclick="editMenu(${i})" class="bg-amber-100 text-amber-900 px-2.5 py-1 rounded-lg text-[11px] font-bold">แก้ไข</button>
+                                <button onclick="deleteMenu(${i})" class="bg-red-100 text-red-700 px-2.5 py-1 rounded-lg text-[11px] font-bold">ลบ</button>
                             </div>
                         </div>
                     </div>
@@ -1626,12 +1603,12 @@
         function renderToppingGroups() {
             document.getElementById('tg-list').innerHTML = toppingGroups.map((g, i) => `
                 <span class="bg-orange-50 border border-orange-200 px-3 py-1.5 rounded-xl text-xs font-bold text-orange-900 flex items-center gap-2">
-                    ${escapeHtml(g.name)} (${g.type === 'single' ? 'เลือก 1' : 'หลายอย่าง'}${g.required ? ', บังคับ' : ''})
-                    <button type="button" onclick="removeToppingGroup(${i})" class="text-red-500">✕</button>
+                    ${g.name} (${g.type === 'single' ? 'เลือก 1' : 'หลายอย่าง'}${g.required ? ', บังคับ' : ''})
+                    <button onclick="removeToppingGroup(${i})" class="text-red-500">✕</button>
                 </span>
             `).join('');
 
-            document.getElementById('inp-top-group').innerHTML = `<option value="">-- ทั่วไป --</option>` + toppingGroups.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.name)}</option>`).join('');
+            document.getElementById('inp-top-group').innerHTML = `<option value="">-- ทั่วไป --</option>` + toppingGroups.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
         }
 
         function addTopping() {
@@ -1656,11 +1633,11 @@
                 return `
                     <div class="flex justify-between items-center bg-slate-50 px-3 py-2 rounded-xl border text-xs">
                         <div>
-                            <span class="font-bold text-slate-800">${escapeHtml(t.name)}</span>
+                            <span class="font-bold text-slate-800">${t.name}</span>
                             <span class="text-orange-600 font-bold ml-1">+${Number(t.price || 0)} บ.</span>
-                            ${g ? `<span class="text-[10px] text-slate-400 block">${escapeHtml(g.name)}</span>` : ''}
+                            ${g ? `<span class="text-[10px] text-slate-400 block">${g.name}</span>` : ''}
                         </div>
-                        <button type="button" onclick="removeTopping(${i})" class="text-red-600 font-bold px-2">ลบ</button>
+                        <button onclick="removeTopping(${i})" class="text-red-600 font-bold px-2">ลบ</button>
                     </div>
                 `;
             }).join('');
@@ -1690,10 +1667,7 @@
             shopRef.child('tables').set(tables);
         }
 
-        function openTableQRByIdx(idx) {
-            const t = tables[idx];
-            if (t === undefined) return;
-            const tableVal = typeof t === 'object' ? (t.name || t.id) : t;
+        function openTableQR(tableVal) {
             const baseDir = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
             currentTableShareUrl = `${baseDir}/index.html?shop=${SHOP_ID}&table=${encodeURIComponent(tableVal)}`;
             document.getElementById('tbl-qr-title').innerText = `QR สั่งอาหาร โต๊ะ ${tableVal}`;
@@ -1713,10 +1687,10 @@
                 const val = typeof t === 'object' ? (t.name || t.id) : t;
                 return `
                     <div class="bg-slate-50 border p-3 rounded-2xl text-center space-y-2">
-                        <p class="font-bold text-slate-800 text-sm">🪑 โต๊ะ ${escapeHtml(val)}</p>
+                        <p class="font-bold text-slate-800 text-sm">🪑 โต๊ะ ${val}</p>
                         <div class="flex gap-1">
-                            <button type="button" onclick="openTableQRByIdx(${i})" class="flex-1 bg-blue-100 text-blue-800 py-1 rounded-lg text-[11px] font-bold">QR</button>
-                            <button type="button" onclick="removeTable(${i})" class="bg-red-100 text-red-700 px-2 py-1 rounded-lg text-[11px] font-bold">ลบ</button>
+                            <button onclick="openTableQR('${val}')" class="flex-1 bg-blue-100 text-blue-800 py-1 rounded-lg text-[11px] font-bold">QR</button>
+                            <button onclick="removeTable(${i})" class="bg-red-100 text-red-700 px-2 py-1 rounded-lg text-[11px] font-bold">ลบ</button>
                         </div>
                     </div>
                 `;
@@ -1812,7 +1786,7 @@
             }
             box.innerHTML = draftContacts.map(c => {
                 const meta = CHANNEL_META[c.channel] || CHANNEL_META.other;
-                return `<div class="flex justify-between items-center gap-2 bg-white px-3 py-2 rounded-xl border text-xs"><div class="truncate"><span class="font-bold text-slate-800">${meta.icon} ${escapeHtml(c.label)}</span> <span class="text-slate-500 font-mono">${escapeHtml(c.value)}</span></div><button type="button" onclick="removeContactItem('${c.id}')" class="text-red-600 font-bold px-2">ลบ</button></div>`;
+                return `<div class="flex justify-between items-center gap-2 bg-white px-3 py-2 rounded-xl border text-xs"><div class="truncate"><span class="font-bold text-slate-800">${meta.icon} ${c.label}</span> <span class="text-slate-500 font-mono">${c.value}</span></div><button type="button" onclick="removeContactItem('${c.id}')" class="text-red-600 font-bold px-2">ลบ</button></div>`;
             }).join('');
         }
 
@@ -1839,8 +1813,8 @@
             }
             box.innerHTML = bannedIPs.map((ip, i) => `
                 <div class="flex justify-between items-center bg-slate-50 px-3 py-2 rounded-xl border text-xs">
-                    <span class="font-mono font-bold text-slate-700">${escapeHtml(ip)}</span>
-                    <button type="button" onclick="unbanIP(${i})" class="text-emerald-700 font-bold">ปลดแบน</button>
+                    <span class="font-mono font-bold text-slate-700">${ip}</span>
+                    <button onclick="unbanIP(${i})" class="text-emerald-700 font-bold">ปลดแบน</button>
                 </div>
             `).join('');
         }
