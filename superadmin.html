@@ -101,6 +101,7 @@
     .biz-food { background: #ffedd5; color: #9a3412; font-size: 0.7rem; padding: 2px 8px; border-radius: 12px; font-weight: 600; display: inline-block; margin-top: 3px; }
     .biz-course { background: #e0e7ff; color: #3730a3; font-size: 0.7rem; padding: 2px 8px; border-radius: 12px; font-weight: 600; display: inline-block; margin-top: 3px; }
     .biz-dorm { background: #ccfbf1; color: #115e59; font-size: 0.7rem; padding: 2px 8px; border-radius: 12px; font-weight: 600; display: inline-block; margin-top: 3px; }
+    .biz-stock { background: #d1fae5; color: #065f46; font-size: 0.7rem; padding: 2px 8px; border-radius: 12px; font-weight: 600; display: inline-block; margin-top: 3px; }
 
     /* Renewals Grid */
     .renewals-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; padding: 20px; }
@@ -199,6 +200,7 @@
         <button class="filter-pill" id="pill-food" onclick="setBizFilter('food')">🍜 ร้านอาหาร</button>
         <button class="filter-pill" id="pill-course" onclick="setBizFilter('course')">🎓 คอร์สเรียนออนไลน์</button>
         <button class="filter-pill" id="pill-dorm" onclick="setBizFilter('dorm')">🏠 หอพัก / ห้องเช่า</button>
+        <button class="filter-pill" id="pill-stock" onclick="setBizFilter('stock')">📦 คลังสินค้า</button>
       </div>
       <input type="text" class="search-box" id="searchInput" placeholder="ค้นหาชื่อ หรือ ID..." onkeyup="renderTable()">
     </div>
@@ -304,6 +306,7 @@
         <option value="food">🍜 ระบบสั่งอาหาร / ร้านค้า (index.html / admin.html / rider.html)</option>
         <option value="course">🎓 ระบบเรียนออนไลน์ & ขายไฟล์ชีท (course.html / course-admin.html)</option>
         <option value="dorm">🏠 ระบบบิลหอพัก / ห้องเช่า (dorm.html / dorm-admin.html)</option>
+        <option value="stock">📦 ระบบจัดเก็บสินค้า & สต็อก (stock-admin.html)</option>
       </select>
     </div>
     <div class="form-group">
@@ -366,6 +369,7 @@
         <option value="food">🍜 ระบบสั่งอาหาร / ร้านค้า</option>
         <option value="course">🎓 ระบบเรียนออนไลน์ & ขายไฟล์ชีท</option>
         <option value="dorm">🏠 ระบบบิลหอพัก / ห้องเช่า</option>
+        <option value="stock">📦 ระบบจัดเก็บสินค้า & สต็อก</option>
       </select>
     </div>
     <div class="form-group">
@@ -607,7 +611,7 @@
 
   function setBizFilter(type) {
     currentBizFilter = type;
-    ['ALL', 'food', 'course', 'dorm'].forEach(k => {
+    ['ALL', 'food', 'course', 'dorm', 'stock'].forEach(k => {
       document.getElementById('pill-' + k).classList.toggle('active', k === type);
     });
     renderTable();
@@ -646,6 +650,17 @@
         bizText: 'ระบบบิลหอพัก / ห้องเช่า'
       };
     }
+    if (bizType === 'stock') {
+      return {
+        frontUrl: '',
+        backUrl: `${baseDir}/stock-admin.html?shop=${id}`,
+        riderUrl: '',
+        frontLabel: '',
+        backLabel: '📦 คลังสินค้า',
+        bizBadge: `<span class="biz-stock">📦 คลังสินค้า & สต็อก</span>`,
+        bizText: 'ระบบจัดเก็บสินค้า & สต็อก'
+      };
+    }
     return {
       frontUrl: `${baseDir}/index.html?shop=${id}`,
       backUrl: `${baseDir}/admin.html?shop=${id}`,
@@ -668,10 +683,10 @@
 
     const lines = [
       `📌 ข้อมูลระบบ: ${shop.name} (${shop.id})`,
-      `• ประเภท: ${info.bizText}`,
-      `• ลิงก์หน้าใช้งาน: ${info.frontUrl}`,
-      `• ลิงก์หลังบ้าน: ${info.backUrl}`
+      `• ประเภท: ${info.bizText}`
     ];
+    if (info.frontUrl) lines.push(`• ลิงก์หน้าใช้งาน: ${info.frontUrl}`);
+    lines.push(`• ลิงก์หลังบ้าน: ${info.backUrl}`);
     if (info.riderUrl) lines.push(`• ลิงก์สำหรับไรเดอร์: ${info.riderUrl}`);
     lines.push(
       `• อีเมลล็อกอินหลังบ้าน: ${shop.id}@ss.com`,
@@ -739,7 +754,7 @@
         <td>${statusBadge}</td>
         <td>
           <div style="display:flex; gap:4px; flex-wrap:wrap;">
-            <button class="btn btn-sm btn-outline" onclick="copyLink('${info.frontUrl}', '${info.frontLabel}')">${info.frontLabel}</button>
+            ${info.frontUrl ? `<button class="btn btn-sm btn-outline" onclick="copyLink('${info.frontUrl}', '${info.frontLabel}')">${info.frontLabel}</button>` : ''}
             <button class="btn btn-sm btn-outline" onclick="copyLink('${info.backUrl}', '${info.backLabel}')">${info.backLabel}</button>
             ${info.riderUrl ? `<button class="btn btn-sm btn-info" onclick="copyLink('${info.riderUrl}', '🛵 ลิงก์ไรเดอร์')">🛵 ไรเดอร์</button>` : ''}
             <button class="btn btn-sm btn-purple" onclick="copyHandoverText(${index})">📋 ส่งงาน</button>
