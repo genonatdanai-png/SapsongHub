@@ -16,6 +16,14 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style type="text/tailwindcss">
+        @layer components {
+            .stk-tab { @apply px-3.5 py-2 rounded-full text-xs font-semibold transition bg-emerald-900/80 hover:bg-emerald-800 text-emerald-100 whitespace-nowrap; }
+            .stk-tab-active { @apply px-3.5 py-2 rounded-full text-xs font-bold transition bg-gradient-to-r from-amber-300 to-amber-400 text-slate-950 shadow-md whitespace-nowrap; }
+            .stk-subtab { @apply px-3.5 py-2.5 rounded-2xl text-xs font-semibold transition bg-emerald-900/80 hover:bg-emerald-800 text-emerald-100 flex items-center justify-center gap-1.5; }
+            .stk-subtab-active { @apply px-3.5 py-2.5 rounded-2xl text-xs font-bold transition bg-gradient-to-r from-amber-300 to-amber-400 text-slate-950 shadow-md flex items-center justify-center gap-1.5; }
+        }
+    </style>
     <style>
         body {
             font-family: 'Prompt', sans-serif;
@@ -35,74 +43,81 @@
         .safe-bottom {
             padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
         }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-slide-down { animation: slideDown .22s cubic-bezier(.2,.8,.2,1) both; }
         #srn-qr-box img, #srn-qr-box canvas { margin: 0 auto; border-radius: 0.75rem; }
     </style>
 </head>
-<body class="bg-slate-100 min-h-screen pb-24 md:pb-16">
+<body class="bg-slate-50 min-h-screen pb-24 md:pb-16 text-slate-800 antialiased">
 
     <!-- Lock Gate (Sapsong HUB) -->
-    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950 text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
-        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-3xl shadow-2xl space-y-4">
+    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
+        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-[2rem] shadow-2xl space-y-4">
             <div class="text-5xl">🔒</div>
             <h2 id="sapsong-lock-title" class="text-xl font-bold text-white">บัญชีถูกระงับการใช้งาน</h2>
             <p id="sapsong-lock-msg" class="text-sm text-slate-400">แพ็กเกจหมดอายุหรือถูกระงับชั่วคราว</p>
-            <button onclick="openStockRenewModal()" class="w-full sm:w-auto bg-amber-400 hover:bg-amber-500 active:scale-95 text-slate-950 font-bold px-5 py-3 rounded-xl text-sm transition">
+            <button onclick="openStockRenewModal()" class="w-full sm:w-auto bg-gradient-to-r from-amber-400 to-orange-500 active:scale-95 text-slate-950 font-bold px-6 py-3 rounded-full text-sm shadow-lg transition">
                 🔄 ต่ออายุแพ็กเกจ & แนบสลิป
             </button>
         </div>
     </div>
 
     <!-- หน้าล็อกอินระบบคลังสินค้า -->
-    <div id="login-screen" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 shadow-2xl space-y-5 text-center">
-            <div id="login-logo-box" class="w-16 h-16 bg-emerald-100 text-emerald-700 rounded-2xl flex items-center justify-center text-3xl mx-auto overflow-hidden">📦</div>
+    <div id="login-screen" class="fixed inset-0 bg-gradient-to-br from-emerald-950 via-slate-900 to-teal-950 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-[2rem] max-w-sm w-full p-6 sm:p-7 shadow-2xl space-y-5 text-center border border-slate-100">
+            <div id="login-logo-box" class="w-16 h-16 bg-gradient-to-br from-emerald-100 to-teal-100 text-emerald-700 rounded-2xl flex items-center justify-center text-3xl mx-auto overflow-hidden shadow-inner">📦</div>
             <div>
-                <h1 class="text-xl font-bold text-slate-800">ระบบจัดเก็บสินค้า & สต็อก</h1>
+                <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full mb-1">Sapsong Stock</span>
+                <h1 class="text-xl font-extrabold text-slate-900">ระบบจัดเก็บสินค้า & สต็อก</h1>
                 <p class="text-xs text-slate-500 mt-1">เข้าสู่ระบบด้วยบัญชีที่ลงทะเบียนกับ Sapsong HUB</p>
             </div>
             <form onsubmit="handleLogin(event)" class="space-y-3 text-left">
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">อีเมลร้านค้า / คลังสินค้า</label>
-                    <input type="email" id="login-email" autocomplete="username" required class="w-full px-3.5 py-3 border-2 rounded-xl text-sm font-semibold outline-none focus:border-emerald-600">
+                    <input type="email" id="login-email" autocomplete="username" required class="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold outline-none focus:bg-white focus:border-emerald-600 focus:ring-4 focus:ring-emerald-100">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน</label>
-                    <input type="password" id="login-pass" autocomplete="current-password" required placeholder="••••••••" class="w-full px-3.5 py-3 border-2 rounded-xl text-sm font-semibold outline-none focus:border-emerald-600">
+                    <input type="password" id="login-pass" autocomplete="current-password" required placeholder="••••••••" class="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold outline-none focus:bg-white focus:border-emerald-600 focus:ring-4 focus:ring-emerald-100">
                 </div>
                 <p id="login-err" class="hidden text-xs text-red-600 font-semibold text-center"></p>
-                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold py-3.5 rounded-xl text-sm shadow-md transition">เข้าสู่ระบบคลังสินค้า</button>
+                <button type="submit" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 active:scale-[0.98] text-white font-bold py-3.5 rounded-full text-sm shadow-lg shadow-emerald-500/30 transition">เข้าสู่ระบบคลังสินค้า</button>
             </form>
         </div>
     </div>
 
     <!-- เนื้อหาหลักระบบคลังสินค้า -->
     <div id="main-app" class="hidden">
-        <!-- Top Header (รองรับทั้งมือถือและคอม) -->
-        <nav class="bg-emerald-950 text-white shadow-md px-3.5 pb-3 safe-top sticky top-0 z-40">
+        <!-- Top Header (กะทัดรัด + ปุ่ม + ขยายฟังก์ชัน) -->
+        <nav class="bg-emerald-950/95 backdrop-blur-xl text-white shadow-lg px-3.5 pb-3 safe-top sticky top-0 z-40 border-b border-emerald-900">
             <div class="max-w-6xl mx-auto flex justify-between items-center gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <img id="nav-logo" src="" class="hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover bg-white border shrink-0">
+                    <img id="nav-logo" src="" class="hidden w-9 h-9 sm:w-10 sm:h-10 rounded-2xl object-cover bg-white ring-2 ring-white/20 shrink-0">
                     <div class="min-w-0">
-                        <h1 id="nav-title" class="font-bold text-sm sm:text-lg truncate">ระบบคลังสินค้า</h1>
+                        <h1 id="nav-title" class="font-bold text-sm sm:text-base truncate">ระบบคลังสินค้า</h1>
                         <p id="nav-expire" class="text-[11px] text-emerald-300 truncate"></p>
                     </div>
                 </div>
 
-                <!-- เมนูบนคอม (ซ่อนบนมือถือเพราะใช้แถบล่างแทน) -->
-                <div class="hidden md:flex flex-wrap gap-1.5 items-center">
-                    <button onclick="switchTab('stock')" id="tab-stock" class="px-3 py-2 bg-amber-400 text-slate-950 font-bold rounded-xl text-xs">📦 สต็อก (<span id="badge-low-stock">0</span>)</button>
-                    <button onclick="switchTab('borrows')" id="tab-borrows" class="px-3 py-2 bg-emerald-800 text-white rounded-xl text-xs">🔄 ค้างคืน (<span id="badge-pending-borrows">0</span>)</button>
-                    <button onclick="switchTab('manage')" id="tab-manage" class="px-3 py-2 bg-emerald-800 text-white rounded-xl text-xs">➕ เพิ่มสินค้า</button>
-                    <button onclick="switchTab('logs')" id="tab-logs" class="px-3 py-2 bg-emerald-800 text-white rounded-xl text-xs">🧾 ประวัติ</button>
-                    <button onclick="switchTab('settings')" id="tab-settings" class="px-3 py-2 bg-emerald-800 text-white rounded-xl text-xs">⚙️ ตั้งค่า</button>
-                    <button onclick="openStockRenewModal()" class="px-3 py-2 bg-emerald-400 hover:bg-emerald-500 text-slate-950 font-bold rounded-xl text-xs">🔄 ต่ออายุ</button>
-                    <button onclick="logout()" class="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold">ออก</button>
+                <!-- แท็บหลัก + ปุ่ม + ขยายฟังก์ชัน -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="switchTab('stock')" id="tab-stock" class="hidden md:inline-flex stk-tab-active">📦 สต็อก (<span id="badge-low-stock">0</span>)</button>
+                    <button onclick="switchTab('borrows')" id="tab-borrows" class="hidden md:inline-flex stk-tab">🔄 ค้างคืน (<span id="badge-pending-borrows">0</span>)</button>
+                    <button type="button" onclick="toggleStockTools()" id="btn-stock-tools" class="flex items-center gap-1 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 transition">
+                        <span id="stock-tools-icon" class="inline-block text-base leading-none transition-transform duration-200">+</span>
+                        <span>ฟังก์ชัน</span>
+                    </button>
                 </div>
+            </div>
 
-                <!-- ปุ่มลัดบนมือถือ -->
-                <div class="flex md:hidden items-center gap-1.5 shrink-0">
-                    <button onclick="openStockRenewModal()" class="px-2.5 py-2 bg-emerald-400 active:scale-95 text-slate-950 font-bold rounded-xl text-xs">🔄 ต่ออายุ</button>
-                    <button onclick="logout()" class="px-2.5 py-2 bg-red-600 active:scale-95 text-white rounded-xl text-xs font-bold">ออก</button>
+            <!-- แผงฟังก์ชันเพิ่มเติม (กด + เพื่อขยาย / กดอีกครั้งเพื่อพับเก็บ) -->
+            <div id="stock-tools-panel" class="hidden border-t border-emerald-900 bg-emerald-950/98 mt-3 pt-3 animate-slide-down">
+                <div class="max-w-6xl mx-auto grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    <button onclick="switchTab('manage')" id="tab-manage" class="stk-subtab">➕ เพิ่มสินค้า</button>
+                    <button onclick="switchTab('logs')" id="tab-logs" class="stk-subtab">🧾 ประวัติ</button>
+                    <button onclick="switchTab('settings')" id="tab-settings" class="stk-subtab">⚙️ ตั้งค่า</button>
+                    <button onclick="openStockRenewModal(); closeStockTools();" class="stk-subtab !bg-emerald-500/20 !text-emerald-300 hover:!bg-emerald-500/30">🔄 ต่ออายุ</button>
+                    <button onclick="logout()" class="stk-subtab !bg-red-600/90 hover:!bg-red-600 !text-white col-span-2 sm:col-span-1">🚪 ออกจากระบบ</button>
                 </div>
             </div>
         </nav>
@@ -177,13 +192,18 @@
 
             <!-- 3. แท็บเพิ่ม / จัดการสินค้า & หมวดหมู่ -->
             <div id="view-manage" class="hidden space-y-4">
-                <div class="bg-white p-4 rounded-2xl shadow-sm border space-y-3">
-                    <h2 class="text-sm font-bold text-slate-800">📂 หมวดหมู่สินค้า</h2>
-                    <div class="flex gap-2">
-                        <input type="text" id="inp-new-cat" placeholder="เช่น วัตถุดิบ, เครื่องดื่ม, อะไหล่" onkeyup="if(event.key==='Enter') addCategory()" class="flex-1 px-3 py-2.5 border rounded-xl text-sm outline-none">
-                        <button onclick="addCategory()" class="bg-slate-800 hover:bg-slate-900 active:scale-95 text-white px-4 py-2.5 rounded-xl text-xs font-bold shrink-0">+ เพิ่มหมวด</button>
+                <div class="bg-white p-4 rounded-3xl shadow-sm border border-slate-100 space-y-3">
+                    <button type="button" onclick="toggleStockCatPanel()" class="w-full flex justify-between items-center text-left">
+                        <h2 class="text-sm font-bold text-slate-800">📂 จัดการหมวดหมู่สินค้า</h2>
+                        <span id="stk-cat-icon" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center transition-transform duration-200">+</span>
+                    </button>
+                    <div id="stk-cat-panel" class="hidden pt-2 border-t border-slate-100 space-y-3 animate-slide-down">
+                        <div class="flex gap-2">
+                            <input type="text" id="inp-new-cat" placeholder="เช่น วัตถุดิบ, เครื่องดื่ม, อะไหล่" onkeyup="if(event.key==='Enter') addCategory()" class="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm outline-none focus:bg-white focus:border-emerald-500">
+                            <button onclick="addCategory()" class="bg-slate-900 hover:bg-slate-800 active:scale-95 text-white px-5 py-2.5 rounded-full text-xs font-bold shrink-0">+ เพิ่มหมวด</button>
+                        </div>
+                        <div id="cat-list" class="flex flex-wrap gap-2"></div>
                     </div>
-                    <div id="cat-list" class="flex flex-wrap gap-2"></div>
                 </div>
 
                 <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border space-y-4">
@@ -545,11 +565,18 @@
 
         function logout() { auth.signOut(); }
 
+        function parseLocalDate(d) {
+            const parts = String(d || '').split('-').map(Number);
+            if (parts.length === 3 && !parts.some(isNaN)) return new Date(parts[0], parts[1] - 1, parts[2]);
+            const dt = new Date(d);
+            dt.setHours(0, 0, 0, 0);
+            return dt;
+        }
+
         function isExpired(d) {
             if (!d || d === '9999-12-31') return false;
             const t = new Date(); t.setHours(0, 0, 0, 0);
-            const e = new Date(d); e.setHours(0, 0, 0, 0);
-            return t > e;
+            return t > parseLocalDate(d);
         }
 
         function showLock(title, msg) {
@@ -587,7 +614,7 @@
 
             stockBaseRef.child('categories').on('value', snap => {
                 const raw = snap.val() || [];
-                categories = Array.isArray(raw) ? raw : Object.values(raw);
+                categories = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
                 renderCategories();
             });
 
@@ -611,19 +638,56 @@
             });
         }
 
+        function toggleStockTools() {
+            const panel = document.getElementById('stock-tools-panel');
+            const icon = document.getElementById('stock-tools-icon');
+            const btn = document.getElementById('btn-stock-tools');
+            const open = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !open);
+            if (icon) icon.style.transform = open ? 'rotate(45deg)' : 'rotate(0deg)';
+            if (btn) {
+                btn.classList.toggle('bg-amber-400', open);
+                btn.classList.toggle('text-slate-950', open);
+                btn.classList.toggle('bg-white/10', !open);
+                btn.classList.toggle('text-white', !open);
+            }
+        }
+
+        function closeStockTools() {
+            const panel = document.getElementById('stock-tools-panel');
+            const icon = document.getElementById('stock-tools-icon');
+            const btn = document.getElementById('btn-stock-tools');
+            if (panel) panel.classList.add('hidden');
+            if (icon) icon.style.transform = 'rotate(0deg)';
+            if (btn) {
+                btn.classList.remove('bg-amber-400', 'text-slate-950');
+                btn.classList.add('bg-white/10', 'text-white');
+            }
+        }
+
+        function toggleStockCatPanel() {
+            const panel = document.getElementById('stk-cat-panel');
+            const icon = document.getElementById('stk-cat-icon');
+            const open = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !open);
+            if (icon) icon.style.transform = open ? 'rotate(45deg)' : 'rotate(0deg)';
+        }
+
         function switchTab(tab) {
+            const primary = ['stock', 'borrows'];
             ['stock', 'borrows', 'manage', 'logs', 'settings'].forEach(t => {
                 document.getElementById('view-' + t).classList.add('hidden');
                 const dBtn = document.getElementById('tab-' + t);
-                if (dBtn) dBtn.className = "px-3 py-2 bg-emerald-800 text-white rounded-xl text-xs";
+                if (dBtn) dBtn.className = primary.includes(t) ? 'hidden md:inline-flex stk-tab' : 'stk-subtab';
                 const mBtn = document.getElementById('mtab-' + t);
                 if (mBtn) mBtn.className = "flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500";
             });
             document.getElementById('view-' + tab).classList.remove('hidden');
             const activeD = document.getElementById('tab-' + tab);
-            if (activeD) activeD.className = "px-3 py-2 bg-amber-400 text-slate-950 font-bold rounded-xl text-xs";
+            if (activeD) activeD.className = primary.includes(tab) ? 'hidden md:inline-flex stk-tab-active' : 'stk-subtab-active';
             const activeM = document.getElementById('mtab-' + tab);
             if (activeM) activeM.className = "flex flex-col items-center justify-center py-1.5 rounded-xl text-emerald-700 bg-emerald-50 font-bold";
+            closeStockTools();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -1212,7 +1276,15 @@
         function applyLogoUI(b64) {
             const lBox = document.getElementById('login-logo-box'), nLogo = document.getElementById('nav-logo'),
                   sPrev = document.getElementById('set-logo-preview'), sPh = document.getElementById('set-logo-ph');
-            if (b64) { lBox.innerHTML = `<img src="${b64}" class="w-full h-full object-cover">`; nLogo.src = b64; nLogo.classList.remove('hidden'); sPrev.src = b64; sPrev.classList.remove('hidden'); sPh.classList.add('hidden'); }
+            if (b64) {
+                lBox.innerHTML = `<img src="${b64}" class="w-full h-full object-cover">`;
+                nLogo.src = b64; nLogo.classList.remove('hidden');
+                sPrev.src = b64; sPrev.classList.remove('hidden'); sPh.classList.add('hidden');
+            } else {
+                lBox.innerHTML = '📦';
+                nLogo.classList.add('hidden');
+                sPrev.classList.add('hidden'); sPh.classList.remove('hidden');
+            }
         }
 
         function handleLogoUpload(e) {
@@ -1224,7 +1296,9 @@
 
         function saveStockSettings() {
             configData.shopName = document.getElementById('set-shop-name').value.trim() || SHOP_ID;
-            stockBaseRef.child('config').set(configData).then(() => alert('บันทึกการตั้งค่าคลังสินค้าเรียบร้อยแล้วครับ'));
+            stockBaseRef.child('config').update(configData)
+                .then(() => alert('บันทึกการตั้งค่าคลังสินค้าเรียบร้อยแล้วครับ'))
+                .catch(err => alert('บันทึกไม่สำเร็จ: ' + err.message));
         }
 
         // ================= ต่ออายุแพ็กเกจ =================

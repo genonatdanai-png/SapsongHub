@@ -12,68 +12,92 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style type="text/tailwindcss">
+        @layer components {
+            .drm-tab { @apply px-3.5 py-2 rounded-full text-xs font-semibold transition bg-teal-900/80 hover:bg-teal-800 text-teal-100 whitespace-nowrap; }
+            .drm-tab-active { @apply px-3.5 py-2 rounded-full text-xs font-bold transition bg-gradient-to-r from-amber-300 to-amber-400 text-slate-950 shadow-md whitespace-nowrap; }
+            .drm-subtab { @apply px-3.5 py-2.5 rounded-2xl text-xs font-semibold transition bg-teal-900/80 hover:bg-teal-800 text-teal-100 flex items-center justify-center gap-1.5; }
+            .drm-subtab-active { @apply px-3.5 py-2.5 rounded-2xl text-xs font-bold transition bg-gradient-to-r from-amber-300 to-amber-400 text-slate-950 shadow-md flex items-center justify-center gap-1.5; }
+        }
+    </style>
     <style>
-        body { font-family: 'Prompt', sans-serif; }
+        body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; }
         #drn-qr-box img, #drn-qr-box canvas, #room-qr-box img, #room-qr-box canvas { margin: 0 auto; border-radius: 0.75rem; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-slide-down { animation: slideDown .22s cubic-bezier(.2,.8,.2,1) both; }
     </style>
 </head>
-<body class="bg-slate-100 min-h-screen pb-16">
+<body class="bg-slate-50 min-h-screen pb-16 text-slate-800 antialiased">
 
     <!-- Lock Gate (Sapsong HUB) -->
-    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950 text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
-        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-3xl shadow-2xl space-y-4">
+    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
+        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-[2rem] shadow-2xl space-y-4">
             <div class="text-5xl">🔒</div>
             <h2 id="sapsong-lock-title" class="text-xl font-bold text-white">บัญชีถูกระงับการใช้งาน</h2>
             <p id="sapsong-lock-msg" class="text-sm text-slate-400">แพ็กเกจหมดอายุหรือถูกระงับชั่วคราว</p>
-            <button onclick="openDormRenewModal()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-xs">
+            <button onclick="openDormRenewModal()" class="bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-bold px-6 py-3 rounded-full text-xs shadow-lg">
                 🔄 ต่ออายุแพ็กเกจ & แนบสลิป
             </button>
         </div>
     </div>
 
     <!-- หน้าล็อกอินเจ้าของหอพัก -->
-    <div id="login-screen" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-7 shadow-2xl space-y-5 text-center">
-            <div id="login-logo-box" class="w-16 h-16 bg-teal-100 text-teal-700 rounded-2xl flex items-center justify-center text-3xl mx-auto overflow-hidden">🏢</div>
+    <div id="login-screen" class="fixed inset-0 bg-gradient-to-br from-teal-950 via-slate-900 to-emerald-950 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-[2rem] max-w-sm w-full p-7 shadow-2xl space-y-5 text-center border border-slate-100">
+            <div id="login-logo-box" class="w-16 h-16 bg-gradient-to-br from-teal-100 to-emerald-100 text-teal-700 rounded-2xl flex items-center justify-center text-3xl mx-auto overflow-hidden shadow-inner">🏢</div>
             <div>
-                <h1 id="login-title" class="text-xl font-bold text-slate-800">ระบบจัดการหอพัก / ห้องเช่า</h1>
+                <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-teal-600 bg-teal-50 px-2.5 py-0.5 rounded-full mb-1">Sapsong Dorm</span>
+                <h1 id="login-title" class="text-xl font-extrabold text-slate-900">ระบบจัดการหอพัก / ห้องเช่า</h1>
                 <p class="text-xs text-slate-500 mt-1">เข้าสู่ระบบด้วยบัญชีที่ลงทะเบียนกับ Sapsong HUB</p>
             </div>
             <form onsubmit="handleLogin(event)" class="space-y-3 text-left">
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">อีเมลเจ้าของหอพัก</label>
-                    <input type="email" id="login-email" required class="w-full px-3.5 py-2.5 border-2 rounded-xl text-sm font-semibold outline-none focus:border-teal-600">
+                    <input type="email" id="login-email" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold outline-none focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-100">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน</label>
-                    <input type="password" id="login-pass" required placeholder="••••••••" class="w-full px-3.5 py-2.5 border-2 rounded-xl text-sm font-semibold outline-none focus:border-teal-600">
+                    <input type="password" id="login-pass" required placeholder="••••••••" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold outline-none focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-100">
                 </div>
                 <p id="login-err" class="hidden text-xs text-red-600 font-semibold text-center"></p>
-                <button type="submit" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 rounded-xl text-sm shadow-md">เข้าสู่ระบบจัดการหอพัก</button>
+                <button type="submit" class="w-full bg-gradient-to-r from-teal-600 to-emerald-600 hover:brightness-110 text-white font-bold py-3.5 rounded-full text-sm shadow-lg shadow-teal-500/30 transition">เข้าสู่ระบบจัดการหอพัก</button>
             </form>
-            <a id="link-tenant" href="dorm.html" class="inline-block text-xs text-slate-400 hover:text-slate-600 underline">← ไปยังหน้าแจ้งบิลสำหรับผู้เช่า</a>
+            <a id="link-tenant" href="dorm.html" class="inline-block text-xs text-slate-400 hover:text-teal-600 font-medium transition">← ไปยังหน้าแจ้งบิลสำหรับผู้เช่า</a>
         </div>
     </div>
 
     <!-- เนื้อหาหลังบ้านหอพัก -->
     <div id="main-app" class="hidden">
-        <nav class="bg-teal-950 text-white shadow-md p-3.5 sticky top-0 z-40">
-            <div class="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-3">
-                <div class="flex items-center gap-2.5">
-                    <img id="nav-logo" src="" class="hidden w-10 h-10 rounded-xl object-cover bg-white border">
-                    <div>
-                        <h1 id="nav-title" class="font-bold text-base sm:text-lg">หลังบ้านหอพัก</h1>
-                        <p id="nav-expire" class="text-[11px] text-teal-300"></p>
+        <nav class="bg-teal-950/95 backdrop-blur-xl text-white shadow-lg sticky top-0 z-40 border-b border-teal-900">
+            <div class="max-w-6xl mx-auto px-3.5 py-3 flex justify-between items-center gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <img id="nav-logo" src="" class="hidden w-10 h-10 rounded-2xl object-cover bg-white ring-2 ring-white/20 shrink-0">
+                    <div class="min-w-0">
+                        <h1 id="nav-title" class="font-bold text-sm sm:text-base truncate">หลังบ้านหอพัก</h1>
+                        <p id="nav-expire" class="text-[11px] text-teal-300 truncate"></p>
                     </div>
                 </div>
-                <div class="flex flex-wrap gap-1.5">
-                    <button onclick="switchTab('bills')" id="tab-bills" class="px-3 py-2 bg-amber-400 text-slate-950 font-bold rounded-xl text-xs">🧾 บิล & ตรวจสลิป</button>
-                    <button onclick="switchTab('meter')" id="tab-meter" class="px-3 py-2 bg-teal-800 text-white rounded-xl text-xs">⚡ จดมิเตอร์ & ออกบิล</button>
-                    <button onclick="switchTab('rooms')" id="tab-rooms" class="px-3 py-2 bg-teal-800 text-white rounded-xl text-xs">🚪 ห้องพัก & ผู้เช่า</button>
-                    <button onclick="switchTab('revenue')" id="tab-revenue" class="px-3 py-2 bg-teal-800 text-white rounded-xl text-xs">💰 สรุปรายรับ</button>
-                    <button onclick="switchTab('settings')" id="tab-settings" class="px-3 py-2 bg-teal-800 text-white rounded-xl text-xs">⚙️ ตั้งค่าหอพัก</button>
-                    <button onclick="openDormRenewModal()" class="px-3 py-2 bg-emerald-400 hover:bg-emerald-500 text-slate-950 font-bold rounded-xl text-xs">🔄 ต่ออายุ</button>
-                    <button onclick="logout()" class="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold">ออก</button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="switchTab('bills')" id="tab-bills" class="drm-tab-active">🧾 <span class="hidden sm:inline">บิล & สลิป</span></button>
+                    <button onclick="switchTab('meter')" id="tab-meter" class="drm-tab">⚡ <span class="hidden sm:inline">จดมิเตอร์</span></button>
+                    <button type="button" onclick="toggleDormTools()" id="btn-dorm-tools" class="flex items-center gap-1 px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 transition">
+                        <span id="dorm-tools-icon" class="inline-block text-base leading-none transition-transform duration-200">+</span>
+                        <span class="hidden sm:inline">ฟังก์ชัน</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- แผงฟังก์ชันเพิ่มเติม (กด + เพื่อขยาย / พับเก็บ) -->
+            <div id="dorm-tools-panel" class="hidden border-t border-teal-900 bg-teal-950/98 animate-slide-down">
+                <div class="max-w-6xl mx-auto p-3.5">
+                    <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+                        <button onclick="switchTab('rooms')" id="tab-rooms" class="drm-subtab">🚪 ห้องพัก</button>
+                        <button onclick="switchTab('revenue')" id="tab-revenue" class="drm-subtab">💰 สรุปรายรับ</button>
+                        <button onclick="switchTab('settings')" id="tab-settings" class="drm-subtab">⚙️ ตั้งค่าหอพัก</button>
+                        <a id="nav-link-tenant" href="dorm.html" target="_blank" class="drm-subtab !bg-sky-600 hover:!bg-sky-700 !text-white">🏠 หน้าผู้เช่า</a>
+                        <button onclick="openDormRenewModal(); closeDormTools();" class="drm-subtab !bg-emerald-500/20 !text-emerald-300 hover:!bg-emerald-500/30">🔄 ต่ออายุ</button>
+                        <button onclick="logout()" class="drm-subtab !bg-red-600/90 hover:!bg-red-600 !text-white">🚪 ออก</button>
+                    </div>
                 </div>
             </div>
         </nav>
@@ -121,9 +145,17 @@
             </div>
 
             <!-- 3. แท็บจัดการห้องพัก & ผู้เช่า -->
-            <div id="view-rooms" class="hidden space-y-5">
-                <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-4">
-                    <h2 id="room-form-title" class="text-base font-bold text-slate-800">➕ เพิ่มห้องพัก / ข้อมูลผู้เช่า</h2>
+            <div id="view-rooms" class="hidden space-y-4">
+                <div class="flex flex-wrap justify-between items-center gap-2 bg-white p-3.5 rounded-3xl shadow-sm border border-slate-100">
+                    <h2 class="text-base font-bold text-slate-800 px-1">🚪 รายการห้องพักทั้งหมด (<span id="room-count">0</span> ห้อง)</h2>
+                    <button type="button" onclick="toggleRoomForm()" id="btn-toggle-room-form" class="px-4 py-2 rounded-full text-xs font-bold bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-sm transition">+ 🚪 เพิ่มห้องพักใหม่</button>
+                </div>
+
+                <div id="room-form-panel" class="hidden bg-white p-5 rounded-3xl shadow-sm border border-slate-100 space-y-4 animate-slide-down">
+                    <div class="flex justify-between items-center">
+                        <h2 id="room-form-title" class="text-base font-bold text-slate-800">➕ เพิ่มห้องพัก / ข้อมูลผู้เช่า</h2>
+                        <button type="button" onclick="toggleRoomForm(false)" class="text-slate-400 hover:text-slate-600 text-lg font-bold px-2">&times;</button>
+                    </div>
                     <input type="hidden" id="edit-room-id" value="">
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-7 gap-3">
@@ -174,8 +206,7 @@
                     </div>
                 </div>
 
-                <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-3">
-                    <h3 class="text-base font-bold text-slate-800">🚪 รายการห้องพักทั้งหมด (<span id="room-count">0</span> ห้อง)</h3>
+                <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 space-y-3">
                     <div id="rooms-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
                 </div>
             </div>
@@ -417,10 +448,14 @@
             if (!document.getElementById('dorm-renew-modal').classList.contains('hidden')) renderDormRenewQR();
         });
 
-        document.getElementById('link-tenant').href = `dorm.html?shop=${SHOP_ID}`;
+        document.getElementById('link-tenant').href = `dorm.html?shop=${encodeURIComponent(SHOP_ID)}`;
+        document.getElementById('nav-link-tenant').href = `dorm.html?shop=${encodeURIComponent(SHOP_ID)}`;
         document.getElementById('login-email').placeholder = EXPECTED_EMAIL;
 
-        const nowMonth = new Date().toISOString().slice(0, 7);
+        function getLocalMonthStr(d = new Date()) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        }
+        const nowMonth = getLocalMonthStr();
         document.getElementById('filter-bill-month').value = nowMonth;
         document.getElementById('meter-billing-month').value = nowMonth;
 
@@ -473,11 +508,18 @@
 
         function logout() { auth.signOut(); }
 
+        function parseLocalDate(d) {
+            const parts = String(d || '').split('-').map(Number);
+            if (parts.length === 3 && !parts.some(isNaN)) return new Date(parts[0], parts[1] - 1, parts[2]);
+            const dt = new Date(d);
+            dt.setHours(0, 0, 0, 0);
+            return dt;
+        }
+
         function isExpired(d) {
             if (!d || d === '9999-12-31') return false;
             const t = new Date(); t.setHours(0,0,0,0);
-            const e = new Date(d); e.setHours(0,0,0,0);
-            return t > e;
+            return t > parseLocalDate(d);
         }
 
         function showLock(title, msg) {
@@ -537,7 +579,7 @@
 
             dormRef.child('rooms').on('value', snap => {
                 const raw = snap.val() || [];
-                rooms = Array.isArray(raw) ? raw : Object.values(raw);
+                rooms = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
                 renderRooms();
                 renderMeterTable();
             });
@@ -554,7 +596,15 @@
         function applyLogoUI(b64) {
             const lBox = document.getElementById('login-logo-box'), nLogo = document.getElementById('nav-logo'),
                   sPrev = document.getElementById('set-logo-preview'), sPh = document.getElementById('set-logo-ph');
-            if (b64) { lBox.innerHTML = `<img src="${b64}" class="w-full h-full object-cover">`; nLogo.src = b64; nLogo.classList.remove('hidden'); sPrev.src = b64; sPrev.classList.remove('hidden'); sPh.classList.add('hidden'); }
+            if (b64) {
+                lBox.innerHTML = `<img src="${b64}" class="w-full h-full object-cover">`;
+                nLogo.src = b64; nLogo.classList.remove('hidden');
+                sPrev.src = b64; sPrev.classList.remove('hidden'); sPh.classList.add('hidden');
+            } else {
+                lBox.innerHTML = '🏢';
+                nLogo.classList.add('hidden');
+                sPrev.classList.add('hidden'); sPh.classList.remove('hidden');
+            }
         }
 
         function handleLogoUpload(e) {
@@ -602,7 +652,7 @@
             configData.autoApproveSlip = false;
             configData.requireRoomPin = document.getElementById('set-require-room-pin').checked;
             configData.maskTenantName = document.getElementById('set-mask-tenant-name').checked;
-            db.ref(`dorms_data/${SHOP_ID}/config`).set(configData)
+            db.ref(`dorms_data/${SHOP_ID}/config`).update(configData)
                 .then(() => alert('บันทึกการตั้งค่าหอพักเรียบร้อยแล้วครับ'))
                 .catch(err => alert('บันทึกไม่สำเร็จ: ' + err.message));
         }
@@ -650,6 +700,8 @@
             document.getElementById('inp-room-note').value = r.note || '';
             document.getElementById('room-form-title').innerText = `✏️ แก้ไขห้อง ${r.roomNo}`;
             document.getElementById('btn-cancel-room').classList.remove('hidden');
+            toggleRoomForm(true);
+            document.getElementById('room-form-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         function resetRoomForm() {
@@ -794,6 +846,10 @@
             const rIdx = rooms.findIndex(x => String(x.id) === String(roomId));
             if (rIdx === -1) return;
             const r = rooms[rIdx];
+            const alreadyBilled = bills.find(b => String(b.roomNo) === String(r.roomNo) && b.billingMonth === month);
+            if (alreadyBilled && !confirm(`ห้อง ${r.roomNo} ออกบิลประจำเดือน ${month} ไปแล้ว ต้องการออกบิลซ้ำหรือไม่?`)) {
+                return;
+            }
             const prevW = Number(r.lastWater || 0);
             const prevE = Number(r.lastElec || 0);
             const rawW = document.getElementById(`mw-${r.id}`).value;
@@ -831,8 +887,10 @@
             if (confirm('ยืนยันการลบบิลนี้?')) db.ref(`dorms_data/${SHOP_ID}/bills/${billKey}`).remove();
         }
 
-        function openSlip(src) {
-            document.getElementById('slip-modal-img').src = src;
+        function openSlipByKey(billKey) {
+            const b = bills.find(x => x.key === billKey);
+            if (!b || !b.slipImage) return;
+            document.getElementById('slip-modal-img').src = b.slipImage;
             document.getElementById('slip-modal').classList.remove('hidden');
         }
 
@@ -874,7 +932,7 @@
                             </div>
                         </div>
                         <div class="flex flex-wrap gap-2 pt-1">
-                            ${b.slipImage ? `<button onclick="openSlip('${b.slipImage}')" class="bg-blue-100 text-blue-800 px-3 py-1.5 rounded-xl text-xs font-bold">🔍 ดูสลิป</button>` : ''}
+                            ${b.slipImage ? `<button onclick="openSlipByKey('${b.key}')" class="bg-blue-100 text-blue-800 px-3 py-1.5 rounded-xl text-xs font-bold">🔍 ดูสลิป</button>` : ''}
                             ${b.status !== 'paid'
                                 ? `<button onclick="setBillStatus('${b.key}', 'paid')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 rounded-xl text-xs font-bold">✅ ยืนยันรับเงินแล้ว</button>`
                                 : `<button onclick="setBillStatus('${b.key}', 'unpaid')" class="bg-amber-100 text-amber-900 px-3 py-1.5 rounded-xl text-xs font-bold">ยกเลิกสถานะจ่าย</button>`
@@ -887,9 +945,8 @@
         }
 
         function renderDormRevenue() {
-            const now = new Date();
-            const monthStr = now.toISOString().slice(0, 7);
-            const yearStr = now.toISOString().slice(0, 4);
+            const monthStr = getLocalMonthStr();
+            const yearStr = monthStr.slice(0, 4);
             let sumMonth = 0, sumYear = 0, sumUnpaid = 0, paidCount = 0;
 
             bills.forEach(b => {
@@ -927,13 +984,51 @@
             `).join('');
         }
 
+        function toggleDormTools() {
+            const panel = document.getElementById('dorm-tools-panel');
+            const icon = document.getElementById('dorm-tools-icon');
+            const btn = document.getElementById('btn-dorm-tools');
+            const open = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !open);
+            if (icon) icon.style.transform = open ? 'rotate(45deg)' : 'rotate(0deg)';
+            if (btn) {
+                btn.classList.toggle('bg-amber-400', open);
+                btn.classList.toggle('text-slate-950', open);
+                btn.classList.toggle('bg-white/10', !open);
+                btn.classList.toggle('text-white', !open);
+            }
+        }
+
+        function closeDormTools() {
+            const panel = document.getElementById('dorm-tools-panel');
+            const icon = document.getElementById('dorm-tools-icon');
+            const btn = document.getElementById('btn-dorm-tools');
+            if (panel) panel.classList.add('hidden');
+            if (icon) icon.style.transform = 'rotate(0deg)';
+            if (btn) {
+                btn.classList.remove('bg-amber-400', 'text-slate-950');
+                btn.classList.add('bg-white/10', 'text-white');
+            }
+        }
+
+        function toggleRoomForm(forceState) {
+            const panel = document.getElementById('room-form-panel');
+            if (!panel) return;
+            const open = (typeof forceState === 'boolean') ? forceState : panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !open);
+        }
+
         function switchTab(tab) {
+            const primary = ['bills', 'meter'];
             ['bills', 'meter', 'rooms', 'revenue', 'settings'].forEach(t => {
                 document.getElementById('view-' + t).classList.add('hidden');
-                document.getElementById('tab-' + t).className = "px-3 py-2 bg-teal-800 text-white rounded-xl text-xs";
+                const el = document.getElementById('tab-' + t);
+                if (el) el.className = primary.includes(t) ? 'drm-tab' : 'drm-subtab';
             });
             document.getElementById('view-' + tab).classList.remove('hidden');
-            document.getElementById('tab-' + tab).className = "px-3 py-2 bg-amber-400 text-slate-950 font-bold rounded-xl text-xs";
+            const activeEl = document.getElementById('tab-' + tab);
+            if (activeEl) activeEl.className = primary.includes(tab) ? 'drm-tab-active' : 'drm-subtab-active';
+            closeDormTools();
         }
 
         function crc16(data) {

@@ -12,67 +12,91 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style type="text/tailwindcss">
+        @layer components {
+            .crs-tab { @apply px-3.5 py-2 rounded-full text-xs font-semibold transition bg-indigo-900/80 hover:bg-indigo-800 text-indigo-100 whitespace-nowrap; }
+            .crs-tab-active { @apply px-3.5 py-2 rounded-full text-xs font-bold transition bg-gradient-to-r from-amber-300 to-amber-400 text-slate-950 shadow-md whitespace-nowrap; }
+            .crs-subtab { @apply px-3.5 py-2.5 rounded-2xl text-xs font-semibold transition bg-indigo-900/80 hover:bg-indigo-800 text-indigo-100 flex items-center justify-center gap-1.5; }
+            .crs-subtab-active { @apply px-3.5 py-2.5 rounded-2xl text-xs font-bold transition bg-gradient-to-r from-amber-300 to-amber-400 text-slate-950 shadow-md flex items-center justify-center gap-1.5; }
+        }
+    </style>
     <style>
-        body { font-family: 'Prompt', sans-serif; }
+        body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; }
         #crn-qr-box img, #crn-qr-box canvas { margin: 0 auto; border-radius: 0.75rem; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-slide-down { animation: slideDown .22s cubic-bezier(.2,.8,.2,1) both; }
     </style>
 </head>
-<body class="bg-slate-100 min-h-screen pb-16">
+<body class="bg-slate-50 min-h-screen pb-16 text-slate-800 antialiased">
 
     <!-- Lock Gate (Sapsong HUB) -->
-    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950 text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
-        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-3xl shadow-2xl space-y-4">
+    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
+        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-[2rem] shadow-2xl space-y-4">
             <div class="text-5xl">🔒</div>
             <h2 id="sapsong-lock-title" class="text-xl font-bold text-white">บัญชีถูกระงับการใช้งาน</h2>
             <p id="sapsong-lock-msg" class="text-sm text-slate-400">แพ็กเกจหมดอายุหรือถูกระงับชั่วคราว</p>
-            <button onclick="openCourseRenewModal()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-xs">
+            <button onclick="openCourseRenewModal()" class="bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-bold px-6 py-3 rounded-full text-xs shadow-lg">
                 🔄 ต่ออายุแพ็กเกจ & แนบสลิป
             </button>
         </div>
     </div>
 
     <!-- หน้าล็อกอินผู้สอน -->
-    <div id="login-screen" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-7 shadow-2xl space-y-5 text-center">
-            <div id="login-logo-box" class="w-16 h-16 bg-indigo-100 text-indigo-700 rounded-2xl flex items-center justify-center text-3xl mx-auto overflow-hidden">🎓</div>
+    <div id="login-screen" class="fixed inset-0 bg-gradient-to-br from-indigo-950 via-slate-900 to-violet-950 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-[2rem] max-w-sm w-full p-7 shadow-2xl space-y-5 text-center border border-slate-100">
+            <div id="login-logo-box" class="w-16 h-16 bg-gradient-to-br from-indigo-100 to-violet-100 text-indigo-700 rounded-2xl flex items-center justify-center text-3xl mx-auto overflow-hidden shadow-inner">🎓</div>
             <div>
-                <h1 class="text-xl font-bold text-slate-800">ระบบหลังบ้านผู้สอน</h1>
+                <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full mb-1">Sapsong Academy</span>
+                <h1 class="text-xl font-extrabold text-slate-900">ระบบหลังบ้านผู้สอน</h1>
                 <p class="text-xs text-slate-500 mt-1">เข้าสู่ระบบด้วยบัญชีที่ลงทะเบียนกับ Sapsong HUB</p>
             </div>
             <form onsubmit="handleLogin(event)" class="space-y-3 text-left">
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">อีเมลผู้สอน / สถาบัน</label>
-                    <input type="email" id="login-email" required class="w-full px-3.5 py-2.5 border-2 rounded-xl text-sm font-semibold outline-none focus:border-indigo-600">
+                    <input type="email" id="login-email" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold outline-none focus:bg-white focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน</label>
-                    <input type="password" id="login-pass" required placeholder="••••••••" class="w-full px-3.5 py-2.5 border-2 rounded-xl text-sm font-semibold outline-none focus:border-indigo-600">
+                    <input type="password" id="login-pass" required placeholder="••••••••" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold outline-none focus:bg-white focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100">
                 </div>
                 <p id="login-err" class="hidden text-xs text-red-600 font-semibold text-center"></p>
-                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-sm shadow-md">เข้าสู่ระบบหลังบ้านผู้สอน</button>
+                <button type="submit" class="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:brightness-110 text-white font-bold py-3.5 rounded-full text-sm shadow-lg shadow-indigo-500/30 transition">เข้าสู่ระบบหลังบ้านผู้สอน</button>
             </form>
-            <a id="link-student" href="course.html" class="inline-block text-xs text-slate-400 hover:text-slate-600 underline">← ไปยังหน้าเรียนสำหรับผู้เรียน</a>
+            <a id="link-student" href="course.html" class="inline-block text-xs text-slate-400 hover:text-indigo-600 font-medium transition">← ไปยังหน้าเรียนสำหรับผู้เรียน</a>
         </div>
     </div>
 
     <!-- เนื้อหาหลังบ้านผู้สอน -->
     <div id="main-app" class="hidden">
-        <nav class="bg-indigo-950 text-white shadow-md p-3.5 sticky top-0 z-40">
-            <div class="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-3">
-                <div class="flex items-center gap-2.5">
-                    <img id="nav-logo" src="" class="hidden w-10 h-10 rounded-xl object-cover bg-white border">
-                    <div>
-                        <h1 id="nav-title" class="font-bold text-base sm:text-lg">หลังบ้านผู้สอน</h1>
-                        <p id="nav-expire" class="text-[11px] text-indigo-300"></p>
+        <nav class="bg-indigo-950/95 backdrop-blur-xl text-white shadow-lg sticky top-0 z-40 border-b border-indigo-900">
+            <div class="max-w-6xl mx-auto px-3.5 py-3 flex justify-between items-center gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <img id="nav-logo" src="" class="hidden w-10 h-10 rounded-2xl object-cover bg-white ring-2 ring-white/20 shrink-0">
+                    <div class="min-w-0">
+                        <h1 id="nav-title" class="font-bold text-sm sm:text-base truncate">หลังบ้านผู้สอน</h1>
+                        <p id="nav-expire" class="text-[11px] text-indigo-300 truncate"></p>
                     </div>
                 </div>
-                <div class="flex flex-wrap gap-1.5">
-                    <button onclick="switchTab('orders')" id="tab-orders" class="px-3 py-2 bg-amber-400 text-slate-950 font-bold rounded-xl text-xs">🧾 ตรวจสลิป & ปลดล็อก (<span id="badge-pending">0</span>)</button>
-                    <button onclick="switchTab('courses')" id="tab-courses" class="px-3 py-2 bg-indigo-800 text-white rounded-xl text-xs">🎬 คอร์ส & ไฟล์ชีท</button>
-                    <button onclick="switchTab('revenue')" id="tab-revenue" class="px-3 py-2 bg-indigo-800 text-white rounded-xl text-xs">💰 สรุปรายรับ</button>
-                    <button onclick="switchTab('settings')" id="tab-settings" class="px-3 py-2 bg-indigo-800 text-white rounded-xl text-xs">⚙️ ตั้งค่าสถาบัน</button>
-                    <button onclick="openCourseRenewModal()" class="px-3 py-2 bg-emerald-400 hover:bg-emerald-500 text-slate-950 font-bold rounded-xl text-xs">🔄 ต่ออายุ</button>
-                    <button onclick="logout()" class="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold">ออก</button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="switchTab('orders')" id="tab-orders" class="crs-tab-active">🧾 <span class="hidden sm:inline">ตรวจสลิป</span> (<span id="badge-pending">0</span>)</button>
+                    <button onclick="switchTab('courses')" id="tab-courses" class="crs-tab">🎬 <span class="hidden sm:inline">คอร์ส</span></button>
+                    <button type="button" onclick="toggleCourseTools()" id="btn-course-tools" class="flex items-center gap-1 px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 transition">
+                        <span id="course-tools-icon" class="inline-block text-base leading-none transition-transform duration-200">+</span>
+                        <span class="hidden sm:inline">ฟังก์ชัน</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- แผงฟังก์ชันเพิ่มเติม (กด + เพื่อขยาย / พับเก็บ) -->
+            <div id="course-tools-panel" class="hidden border-t border-indigo-900 bg-indigo-950/98 animate-slide-down">
+                <div class="max-w-6xl mx-auto p-3.5 space-y-3">
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                        <button onclick="switchTab('revenue')" id="tab-revenue" class="crs-subtab">💰 สรุปรายรับ</button>
+                        <button onclick="switchTab('settings')" id="tab-settings" class="crs-subtab">⚙️ ตั้งค่าสถาบัน</button>
+                        <a id="nav-link-student" href="course.html" target="_blank" class="crs-subtab !bg-sky-600 hover:!bg-sky-700 !text-white">🎓 หน้าเรียน</a>
+                        <button onclick="openCourseRenewModal(); closeCourseTools();" class="crs-subtab !bg-emerald-500/20 !text-emerald-300 hover:!bg-emerald-500/30">🔄 ต่ออายุ</button>
+                        <button onclick="logout()" class="crs-subtab !bg-red-600/90 hover:!bg-red-600 !text-white col-span-2 sm:col-span-1">🚪 ออกจากระบบ</button>
+                    </div>
                 </div>
             </div>
         </nav>
@@ -93,9 +117,17 @@
             </div>
 
             <!-- 2. แท็บจัดการคอร์สเรียน & ไฟล์ชีท -->
-            <div id="view-courses" class="hidden space-y-5">
-                <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-4">
-                    <h2 id="course-form-title" class="text-base font-bold text-slate-800">➕ เพิ่มคอร์สเรียน / ไฟล์ชีทใหม่</h2>
+            <div id="view-courses" class="hidden space-y-4">
+                <div class="flex flex-wrap justify-between items-center gap-2 bg-white p-3.5 rounded-3xl shadow-sm border border-slate-100">
+                    <h2 class="text-base font-bold text-slate-800 px-1">📚 คอร์สเรียนและไฟล์ชีททั้งหมด (<span id="course-count">0</span>)</h2>
+                    <button type="button" onclick="toggleCourseForm()" id="btn-toggle-course-form" class="px-4 py-2 rounded-full text-xs font-bold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm transition">+ 🎬 เพิ่มคอร์สเรียนใหม่</button>
+                </div>
+
+                <div id="course-form-panel" class="hidden bg-white p-5 rounded-3xl shadow-sm border border-slate-100 space-y-4 animate-slide-down">
+                    <div class="flex justify-between items-center">
+                        <h2 id="course-form-title" class="text-base font-bold text-slate-800">➕ เพิ่มคอร์สเรียน / ไฟล์ชีทใหม่</h2>
+                        <button type="button" onclick="toggleCourseForm(false)" class="text-slate-400 hover:text-slate-600 text-lg font-bold px-2">&times;</button>
+                    </div>
                     <input type="hidden" id="edit-course-id" value="">
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -150,8 +182,7 @@
                     </div>
                 </div>
 
-                <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-3">
-                    <h3 class="text-base font-bold text-slate-800">📚 คอร์สเรียนและไฟล์ชีททั้งหมด (<span id="course-count">0</span>)</h3>
+                <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 space-y-3">
                     <div id="courses-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
                 </div>
             </div>
@@ -340,7 +371,8 @@
         const SUPER_ADMIN_EMAIL = 'admingeno@ss.com';
         const EXPECTED_EMAIL = `${SHOP_ID}@ss.com`;
 
-        document.getElementById('link-student').href = `course.html?shop=${SHOP_ID}`;
+        document.getElementById('link-student').href = `course.html?shop=${encodeURIComponent(SHOP_ID)}`;
+        document.getElementById('nav-link-student').href = `course.html?shop=${encodeURIComponent(SHOP_ID)}`;
         document.getElementById('login-email').placeholder = EXPECTED_EMAIL;
 
         const CHANNEL_META = {
@@ -402,11 +434,23 @@
 
         function logout() { auth.signOut(); }
 
+        function parseLocalDate(d) {
+            const parts = String(d || '').split('-').map(Number);
+            if (parts.length === 3 && !parts.some(isNaN)) return new Date(parts[0], parts[1] - 1, parts[2]);
+            const dt = new Date(d);
+            dt.setHours(0, 0, 0, 0);
+            return dt;
+        }
+
         function isExpired(d) {
             if (!d || d === '9999-12-31') return false;
             const t = new Date(); t.setHours(0,0,0,0);
-            const e = new Date(d); e.setHours(0,0,0,0);
-            return t > e;
+            return t > parseLocalDate(d);
+        }
+
+        function formatLocalDateStr(ts) {
+            const d = new Date(ts);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         }
 
         function showLock(title, msg) {
@@ -455,7 +499,7 @@
 
             courseBaseRef.child('courses').on('value', snap => {
                 const raw = snap.val() || [];
-                courses = Array.isArray(raw) ? raw : Object.values(raw);
+                courses = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
                 renderCourses();
             });
 
@@ -467,13 +511,51 @@
             });
         }
 
+        function toggleCourseTools() {
+            const panel = document.getElementById('course-tools-panel');
+            const icon = document.getElementById('course-tools-icon');
+            const btn = document.getElementById('btn-course-tools');
+            const open = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !open);
+            if (icon) icon.style.transform = open ? 'rotate(45deg)' : 'rotate(0deg)';
+            if (btn) {
+                btn.classList.toggle('bg-amber-400', open);
+                btn.classList.toggle('text-slate-950', open);
+                btn.classList.toggle('bg-white/10', !open);
+                btn.classList.toggle('text-white', !open);
+            }
+        }
+
+        function closeCourseTools() {
+            const panel = document.getElementById('course-tools-panel');
+            const icon = document.getElementById('course-tools-icon');
+            const btn = document.getElementById('btn-course-tools');
+            if (panel) panel.classList.add('hidden');
+            if (icon) icon.style.transform = 'rotate(0deg)';
+            if (btn) {
+                btn.classList.remove('bg-amber-400', 'text-slate-950');
+                btn.classList.add('bg-white/10', 'text-white');
+            }
+        }
+
+        function toggleCourseForm(forceState) {
+            const panel = document.getElementById('course-form-panel');
+            if (!panel) return;
+            const open = (typeof forceState === 'boolean') ? forceState : panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !open);
+        }
+
         function switchTab(tab) {
+            const primary = ['orders', 'courses'];
             ['orders', 'courses', 'revenue', 'settings'].forEach(t => {
                 document.getElementById('view-' + t).classList.add('hidden');
-                document.getElementById('tab-' + t).className = "px-3 py-2 bg-indigo-800 text-white rounded-xl text-xs";
+                const el = document.getElementById('tab-' + t);
+                if (el) el.className = primary.includes(t) ? 'crs-tab' : 'crs-subtab';
             });
             document.getElementById('view-' + tab).classList.remove('hidden');
-            document.getElementById('tab-' + tab).className = "px-3 py-2 bg-amber-400 text-slate-950 font-bold rounded-xl text-xs";
+            const activeEl = document.getElementById('tab-' + tab);
+            if (activeEl) activeEl.className = primary.includes(tab) ? 'crs-tab-active' : 'crs-subtab-active';
+            closeCourseTools();
         }
 
         // ================= ตรวจสลิป & ปลดล็อกคอร์ส =================
@@ -495,8 +577,10 @@
             if (confirm('ยืนยันการลบคำสั่งซื้อนี้?')) courseBaseRef.child(`orders/${key}`).remove();
         }
 
-        function openSlip(src) {
-            document.getElementById('slip-modal-img').src = src;
+        function openSlipByKey(key) {
+            const o = orders.find(x => x.key === key);
+            if (!o || !o.slipImage) return;
+            document.getElementById('slip-modal-img').src = o.slipImage;
             document.getElementById('slip-modal').classList.remove('hidden');
         }
 
@@ -542,7 +626,7 @@
                         ${o.slipTransRef ? `<p class="text-[11px] text-blue-700 font-semibold">🤖 QR Ref: ${o.slipTransRef.slice(-10)}</p>` : ''}
 
                         <div class="flex flex-wrap gap-2 pt-2 border-t">
-                            ${o.slipImage ? `<button onclick="openSlip('${o.slipImage}')" class="bg-blue-100 text-blue-800 px-3 py-1.5 rounded-xl text-xs font-bold">🔍 ดูสลิป</button>` : ''}
+                            ${o.slipImage ? `<button onclick="openSlipByKey('${o.key}')" class="bg-blue-100 text-blue-800 px-3 py-1.5 rounded-xl text-xs font-bold">🔍 ดูสลิป</button>` : ''}
                             ${!isApproved
                                 ? `<button onclick="setOrderStatus('${o.key}', 'approved')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 rounded-xl text-xs font-bold">✅ ยืนยัน & ปลดล็อกคอร์ส</button>`
                                 : `<button onclick="setOrderStatus('${o.key}', 'pending_review')" class="bg-amber-100 text-amber-900 px-3 py-1.5 rounded-xl text-xs font-bold">🔒 ยกเลิกสิทธิ์</button>`
@@ -620,6 +704,8 @@
             if (draftCoverImg) { p.src = draftCoverImg; p.classList.remove('hidden'); } else p.classList.add('hidden');
             document.getElementById('course-form-title').innerText = `✏️ แก้ไขคอร์ส: ${c.title}`;
             document.getElementById('btn-cancel-course').classList.remove('hidden');
+            toggleCourseForm(true);
+            document.getElementById('course-form-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         function resetCourseForm() {
@@ -676,9 +762,9 @@
 
         // ================= สรุปรายรับ =================
         function renderRevenue() {
-            const now = new Date();
-            const monthStr = now.toISOString().slice(0, 7);
-            const yearStr = now.toISOString().slice(0, 4);
+            const todayStr = formatLocalDateStr(Date.now());
+            const monthStr = todayStr.slice(0, 7);
+            const yearStr = todayStr.slice(0, 4);
             let sumMonth = 0, sumYear = 0, sumTotal = 0, cnt = 0;
 
             orders.forEach(o => {
@@ -687,7 +773,7 @@
                     sumTotal += amt;
                     cnt++;
                     if (o.createdAt) {
-                        const dStr = new Date(o.createdAt).toISOString();
+                        const dStr = formatLocalDateStr(Number(o.createdAt));
                         if (dStr.startsWith(monthStr)) sumMonth += amt;
                         if (dStr.startsWith(yearStr)) sumYear += amt;
                     }
@@ -722,7 +808,15 @@
         function applyLogoUI(b64) {
             const lBox = document.getElementById('login-logo-box'), nLogo = document.getElementById('nav-logo'),
                   sPrev = document.getElementById('set-logo-preview'), sPh = document.getElementById('set-logo-ph');
-            if (b64) { lBox.innerHTML = `<img src="${b64}" class="w-full h-full object-cover">`; nLogo.src = b64; nLogo.classList.remove('hidden'); sPrev.src = b64; sPrev.classList.remove('hidden'); sPh.classList.add('hidden'); }
+            if (b64) {
+                lBox.innerHTML = `<img src="${b64}" class="w-full h-full object-cover">`;
+                nLogo.src = b64; nLogo.classList.remove('hidden');
+                sPrev.src = b64; sPrev.classList.remove('hidden'); sPh.classList.add('hidden');
+            } else {
+                lBox.innerHTML = '🎓';
+                nLogo.classList.add('hidden');
+                sPrev.classList.add('hidden'); sPh.classList.remove('hidden');
+            }
         }
 
         function handleLogoUpload(e) {
@@ -766,7 +860,7 @@
             configData.announcement = document.getElementById('set-announcement').value.trim();
             configData.contacts = draftContacts.map(c => ({ ...c }));
             configData.autoUnlockSlip = false;
-            courseBaseRef.child('config').set(configData)
+            courseBaseRef.child('config').update(configData)
                 .then(() => alert('บันทึกการตั้งค่าสถาบันเรียบร้อยแล้วครับ'))
                 .catch(err => alert('บันทึกไม่สำเร็จ: ' + err.message));
         }

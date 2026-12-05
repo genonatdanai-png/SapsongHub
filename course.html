@@ -12,58 +12,72 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <style>
-        body { font-family: 'Prompt', sans-serif; }
+        body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; }
         #pay-qr-box img, #pay-qr-box canvas { margin: 0 auto; border-radius: 0.75rem; }
+        .hero-pattern { background-image: radial-gradient(rgba(255,255,255,.15) 1px, transparent 1px); background-size: 18px 18px; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-slide-down { animation: slideDown .22s cubic-bezier(.2,.8,.2,1) both; }
     </style>
 </head>
-<body class="bg-slate-50 min-h-screen pb-16">
+<body class="bg-slate-50 min-h-screen pb-16 text-slate-800 antialiased">
 
     <!-- Lock Gate (Sapsong HUB) -->
-    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950 text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
-        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-3xl shadow-2xl space-y-3">
+    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
+        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-[2rem] shadow-2xl space-y-3">
             <div class="text-5xl">🔒</div>
             <h2 id="sapsong-lock-title" class="text-xl font-bold">ปิดให้บริการชั่วคราว</h2>
             <p id="sapsong-lock-msg" class="text-sm text-slate-400">ระบบคอร์สเรียนปิดให้บริการชั่วคราว</p>
         </div>
     </div>
 
-    <!-- Header -->
-    <header class="bg-indigo-950 text-white shadow-md p-3.5 sm:p-4 sticky top-0 z-40">
-        <div class="max-w-5xl mx-auto flex justify-between items-center gap-3">
-            <div class="flex items-center gap-3 overflow-hidden">
-                <img id="hdr-logo" src="" class="hidden w-11 h-11 rounded-xl object-cover bg-white border shrink-0">
-                <div class="truncate">
-                    <h1 id="hdr-title" class="text-base sm:text-xl font-bold truncate">กำลังโหลดสถาบัน...</h1>
-                    <p class="text-[11px] text-indigo-300">ระบบคอร์สเรียนออนไลน์ & ไฟล์ชีทสรุป</p>
+    <!-- Hero Header -->
+    <header class="relative overflow-hidden text-white">
+        <div class="absolute inset-0 bg-gradient-to-br from-indigo-700 via-violet-700 to-purple-800"></div>
+        <div class="absolute inset-0 hero-pattern opacity-60"></div>
+        <div class="absolute -top-24 -right-16 w-72 h-72 bg-white/10 rounded-full blur-3xl"></div>
+        <div class="relative max-w-5xl mx-auto px-4 pt-6 pb-14 sm:pt-9 sm:pb-16 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div class="flex items-center gap-4 overflow-hidden">
+                <div class="relative w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-white/95 shadow-xl ring-4 ring-white/30 flex items-center justify-center text-3xl overflow-hidden shrink-0">
+                    <span>🎓</span>
+                    <img id="hdr-logo" src="" class="hidden absolute inset-0 w-full h-full object-cover bg-white">
+                </div>
+                <div class="truncate space-y-1">
+                    <span class="inline-flex items-center text-[10px] font-semibold uppercase tracking-wider bg-white/20 backdrop-blur px-2.5 py-0.5 rounded-full">✨ Online Learning</span>
+                    <h1 id="hdr-title" class="text-xl sm:text-3xl font-extrabold truncate">กำลังโหลดสถาบัน...</h1>
+                    <p class="text-xs text-indigo-200">ระบบคอร์สเรียนออนไลน์ & ไฟล์ชีทสรุป</p>
                 </div>
             </div>
-            <button onclick="openStudentAuthModal()" id="btn-student-profile" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm shrink-0">
+            <button onclick="openStudentAuthModal()" id="btn-student-profile" class="bg-gradient-to-r from-amber-300 to-amber-400 hover:brightness-105 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-full shadow-lg shrink-0 transition">
                 👤 เข้าสู่ระบบผู้เรียน
             </button>
         </div>
     </header>
 
-    <main class="max-w-5xl mx-auto p-3 sm:p-5 space-y-5">
+    <main class="relative max-w-5xl mx-auto px-4 -mt-8 space-y-4">
 
         <!-- ประกาศจากผู้สอน -->
-        <div id="announcement-bar" class="hidden bg-amber-50 border border-amber-200 text-amber-950 px-4 py-3 rounded-2xl text-xs sm:text-sm font-medium">
+        <div id="announcement-bar" class="hidden bg-amber-50 border border-amber-200 text-amber-950 px-4 py-3 rounded-2xl text-xs sm:text-sm font-medium shadow-sm">
             📢 <span id="announcement-text"></span>
         </div>
 
-        <!-- ช่องทางการติดต่อผู้สอน / สถาบัน -->
-        <div id="dynamic-contact-bar" class="hidden bg-white p-3.5 rounded-2xl shadow-sm border border-indigo-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2.5">
-            <div class="text-xs sm:text-sm font-semibold text-slate-700">
-                📞 ติดต่อผู้สอน / สอบถามคอร์สเรียน:
-            </div>
-            <div id="contact-buttons-wrap" class="flex flex-wrap gap-2 w-full sm:w-auto"></div>
+        <!-- ช่องทางการติดต่อผู้สอน (พับเก็บได้ด้วยปุ่ม +) -->
+        <div id="dynamic-contact-bar" class="hidden bg-white p-3.5 rounded-3xl shadow-sm border border-indigo-100 space-y-2.5">
+            <button type="button" onclick="toggleCourseContacts()" class="w-full flex justify-between items-center text-xs sm:text-sm font-bold text-slate-700">
+                <span>📞 ติดต่อผู้สอน / สอบถามคอร์สเรียน</span>
+                <span id="course-contact-icon" class="w-7 h-7 rounded-full bg-indigo-50 text-indigo-700 flex items-center justify-center text-base font-bold transition-transform duration-200">+</span>
+            </button>
+            <div id="contact-buttons-wrap" class="hidden flex flex-wrap gap-2 w-full pt-1 animate-slide-down"></div>
         </div>
 
         <!-- แถบค้นหา + ตัวกรอง -->
-        <div class="flex flex-col sm:flex-row gap-2.5 justify-between items-stretch sm:items-center">
-            <input type="text" id="search-course" oninput="renderCourses()" placeholder="🔍 ค้นหาชื่อคอร์สเรียน หรือไฟล์ชีท..." class="flex-1 px-4 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm outline-none focus:border-indigo-500 shadow-sm">
-            <div class="flex gap-1.5 bg-white p-1 rounded-2xl border shadow-sm">
-                <button onclick="setCourseFilter('ALL')" id="cf-ALL" class="flex-1 sm:flex-none px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white">ทั้งหมด</button>
-                <button onclick="setCourseFilter('MY')" id="cf-MY" class="flex-1 sm:flex-none px-4 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">🎓 คอร์สของฉัน</button>
+        <div class="sticky top-0 z-30 -mx-4 px-4 py-2.5 bg-slate-50/85 backdrop-blur-xl flex flex-col sm:flex-row gap-2.5 justify-between items-stretch sm:items-center">
+            <div class="relative flex-1">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+                <input type="text" id="search-course" oninput="renderCourses()" placeholder="ค้นหาชื่อคอร์สเรียน หรือไฟล์ชีท..." class="w-full pl-11 pr-4 py-2.5 bg-white border border-slate-200 rounded-full text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 shadow-sm">
+            </div>
+            <div class="flex gap-1.5 bg-white p-1 rounded-full border border-slate-200 shadow-sm">
+                <button onclick="setCourseFilter('ALL')" id="cf-ALL" class="flex-1 sm:flex-none px-4 py-1.5 rounded-full text-xs font-bold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm">ทั้งหมด</button>
+                <button onclick="setCourseFilter('MY')" id="cf-MY" class="flex-1 sm:flex-none px-4 py-1.5 rounded-full text-xs font-bold text-slate-600 hover:bg-slate-100">🎓 คอร์สของฉัน</button>
             </div>
         </div>
 
@@ -242,11 +256,18 @@
             renderCourses();
         }
 
+        function parseLocalDate(d) {
+            const parts = String(d || '').split('-').map(Number);
+            if (parts.length === 3 && !parts.some(isNaN)) return new Date(parts[0], parts[1] - 1, parts[2]);
+            const dt = new Date(d);
+            dt.setHours(0, 0, 0, 0);
+            return dt;
+        }
+
         function isExpired(d) {
             if (!d || d === '9999-12-31') return false;
             const t = new Date(); t.setHours(0, 0, 0, 0);
-            const e = new Date(d); e.setHours(0, 0, 0, 0);
-            return t > e;
+            return t > parseLocalDate(d);
         }
 
         function showLock(title, msg) {
@@ -292,6 +313,10 @@
             if (m.isSuspended) return showLock('ปิดให้บริการชั่วคราว', `ระบบของ "${m.name}" ถูกระงับการใช้งาน`);
             if (m.planKey !== 'lifetime' && isExpired(m.expireDate)) return showLock('หมดอายุการใช้งาน', `แพ็กเกจหมดอายุเมื่อ ${m.expireDate}`);
             document.getElementById('sapsong-lock-overlay').classList.add('hidden');
+            if (!configData.academyName || configData.academyName === SHOP_ID) {
+                document.getElementById('hdr-title').innerText = m.name || SHOP_ID;
+                document.title = `${m.name || SHOP_ID} - คอร์สเรียนออนไลน์`;
+            }
         });
 
         const courseBaseRef = db.ref(`courses_data/${SHOP_ID}`);
@@ -308,10 +333,12 @@
             };
             document.title = `${configData.academyName} - คอร์สเรียนออนไลน์`;
             document.getElementById('hdr-title').innerText = configData.academyName;
+            const logoEl = document.getElementById('hdr-logo');
             if (configData.shopLogo) {
-                const el = document.getElementById('hdr-logo');
-                el.src = configData.shopLogo;
-                el.classList.remove('hidden');
+                logoEl.src = configData.shopLogo;
+                logoEl.classList.remove('hidden');
+            } else {
+                logoEl.classList.add('hidden');
             }
             const annBar = document.getElementById('announcement-bar');
             if (configData.announcement) {
@@ -325,7 +352,7 @@
 
         courseBaseRef.child('courses').on('value', snap => {
             const raw = snap.val() || [];
-            courses = Array.isArray(raw) ? raw : Object.values(raw);
+            courses = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
             renderCourses();
         });
 
@@ -335,14 +362,22 @@
             renderCourses();
         });
 
+        function toggleCourseContacts() {
+            const wrap = document.getElementById('contact-buttons-wrap');
+            const icon = document.getElementById('course-contact-icon');
+            const open = wrap.classList.contains('hidden');
+            wrap.classList.toggle('hidden', !open);
+            if (icon) icon.style.transform = open ? 'rotate(45deg)' : 'rotate(0deg)';
+        }
+
         function setCourseFilter(f) {
             courseFilter = f;
             document.getElementById('cf-ALL').className = f === 'ALL'
-                ? 'flex-1 sm:flex-none px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white'
-                : 'flex-1 sm:flex-none px-4 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100';
+                ? 'flex-1 sm:flex-none px-4 py-1.5 rounded-full text-xs font-bold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm'
+                : 'flex-1 sm:flex-none px-4 py-1.5 rounded-full text-xs font-bold text-slate-600 hover:bg-slate-100';
             document.getElementById('cf-MY').className = f === 'MY'
-                ? 'flex-1 sm:flex-none px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white'
-                : 'flex-1 sm:flex-none px-4 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100';
+                ? 'flex-1 sm:flex-none px-4 py-1.5 rounded-full text-xs font-bold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm'
+                : 'flex-1 sm:flex-none px-4 py-1.5 rounded-full text-xs font-bold text-slate-600 hover:bg-slate-100';
             renderCourses();
         }
 

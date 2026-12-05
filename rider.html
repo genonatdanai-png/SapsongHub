@@ -12,15 +12,17 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <style>
-        body { font-family: 'Prompt', sans-serif; }
+        body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; }
         #rider-qr-box img, #rider-qr-box canvas { margin: 0 auto; border-radius: 0.75rem; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-slide-down { animation: slideDown .22s cubic-bezier(.2,.8,.2,1) both; }
     </style>
 </head>
-<body class="bg-slate-100 min-h-screen pb-20">
+<body class="bg-slate-50 min-h-screen pb-20 text-slate-800 antialiased">
 
     <!-- Lock Gate (Sapsong HUB) -->
-    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950 text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
-        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-3xl shadow-2xl space-y-3">
+    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
+        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-[2rem] shadow-2xl space-y-3">
             <div class="text-5xl">🔒</div>
             <h2 id="sapsong-lock-title" class="text-xl font-bold">ปิดให้บริการชั่วคราว</h2>
             <p id="sapsong-lock-msg" class="text-sm text-slate-400">บัญชีร้านค้าหมดอายุหรือถูกระงับชั่วคราว</p>
@@ -28,61 +30,76 @@
     </div>
 
     <!-- หน้าล็อกอินไรเดอร์ -->
-    <div id="login-screen" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-7 shadow-2xl space-y-5 text-center">
-            <div class="w-16 h-16 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center text-3xl mx-auto">🛵</div>
+    <div id="login-screen" class="fixed inset-0 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-[2rem] max-w-sm w-full p-7 shadow-2xl space-y-5 text-center border border-slate-100">
+            <div class="w-16 h-16 bg-gradient-to-br from-orange-100 to-rose-100 text-orange-600 rounded-2xl flex items-center justify-center text-3xl mx-auto shadow-inner">🛵</div>
             <div>
-                <h1 class="text-xl font-bold text-slate-800">เข้าสู่ระบบไรเดอร์</h1>
+                <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-orange-600 bg-orange-50 px-2.5 py-0.5 rounded-full mb-1">Sapsong Rider</span>
+                <h1 class="text-xl font-extrabold text-slate-900">เข้าสู่ระบบไรเดอร์</h1>
                 <p class="text-xs text-slate-500 mt-1">ใช้อีเมลและรหัสผ่านของร้านค้าเพื่อรับงานจัดส่ง</p>
             </div>
             <form onsubmit="handleRiderLogin(event)" class="space-y-3 text-left">
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อไรเดอร์ (แสดงให้ร้านค้าเห็น)</label>
-                    <input type="text" id="inp-rider-name" required placeholder="เช่น พี่บอย, ไรเดอร์ 1" class="w-full px-3.5 py-2.5 border-2 rounded-xl text-sm font-semibold outline-none focus:border-orange-500">
+                    <input type="text" id="inp-rider-name" required placeholder="เช่น พี่บอย, ไรเดอร์ 1" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold outline-none focus:bg-white focus:border-orange-500 focus:ring-4 focus:ring-orange-100">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">อีเมลร้านค้า</label>
-                    <input type="email" id="login-email" required class="w-full px-3.5 py-2.5 border-2 rounded-xl text-sm font-semibold outline-none focus:border-orange-500">
+                    <input type="email" id="login-email" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold outline-none focus:bg-white focus:border-orange-500 focus:ring-4 focus:ring-orange-100">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน</label>
-                    <input type="password" id="login-pass" required placeholder="••••••••" class="w-full px-3.5 py-2.5 border-2 rounded-xl text-sm font-semibold outline-none focus:border-orange-500">
+                    <input type="password" id="login-pass" required placeholder="••••••••" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold outline-none focus:bg-white focus:border-orange-500 focus:ring-4 focus:ring-orange-100">
                 </div>
                 <p id="login-err" class="hidden text-xs text-red-600 font-semibold text-center"></p>
-                <button type="submit" id="btn-login" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 rounded-xl text-sm shadow-md">🛵 เข้าสู่ระบบรับงาน</button>
+                <button type="submit" id="btn-login" class="w-full bg-gradient-to-r from-orange-500 to-rose-500 hover:brightness-110 text-white font-bold py-3.5 rounded-full text-sm shadow-lg shadow-orange-500/30 transition">🛵 เข้าสู่ระบบรับงาน</button>
             </form>
+            <div class="flex justify-center gap-4 text-xs text-slate-400">
+                <a id="link-rider-front" href="index.html" class="hover:text-orange-600 font-medium transition">🛒 หน้าร้าน</a>
+                <a id="link-rider-admin" href="admin.html" class="hover:text-orange-600 font-medium transition">⚙️ หลังบ้านร้านค้า</a>
+            </div>
         </div>
     </div>
 
     <!-- หน้าจอหลักไรเดอร์ -->
     <div id="main-app" class="hidden">
-        <nav class="bg-slate-900 text-white shadow-md p-3.5 sticky top-0 z-40">
-            <div class="max-w-3xl mx-auto flex justify-between items-center gap-2">
+        <nav class="bg-slate-900/95 backdrop-blur-xl text-white shadow-lg sticky top-0 z-40 border-b border-slate-800">
+            <div class="max-w-3xl mx-auto px-3.5 py-3 flex justify-between items-center gap-2">
                 <div class="flex items-center gap-2.5 overflow-hidden">
-                    <div class="w-10 h-10 bg-orange-500 rounded-xl flex items-center justify-center text-xl shrink-0">🛵</div>
+                    <div class="w-10 h-10 bg-gradient-to-br from-orange-500 to-rose-500 rounded-2xl flex items-center justify-center text-xl shrink-0 shadow-md shadow-orange-500/30">🛵</div>
                     <div class="truncate">
-                        <h1 id="nav-shop-name" class="font-bold text-base truncate">ระบบไรเดอร์</h1>
+                        <h1 id="nav-shop-name" class="font-bold text-sm sm:text-base truncate">ระบบไรเดอร์</h1>
                         <p id="nav-rider-name" class="text-[11px] text-orange-300 truncate">ไรเดอร์: -</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <button onclick="toggleSound()" id="btn-sound" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-xl text-xs font-semibold" title="เปิด/ปิดเสียงแจ้งเตือนงานใหม่">🔔 เสียง</button>
-                    <button onclick="changeRiderName()" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-xl text-xs font-semibold">✏️ ชื่อ</button>
-                    <button onclick="logout()" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 rounded-xl text-xs font-bold">ออก</button>
+                <button type="button" onclick="toggleRiderTools()" id="btn-rider-tools" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 shrink-0 transition">
+                    <span id="rider-tools-icon" class="inline-block text-base leading-none transition-transform duration-200">+</span>
+                    <span>เครื่องมือ</span>
+                </button>
+            </div>
+
+            <!-- แผงเครื่องมือไรเดอร์ (กด + เพื่อขยาย / พับเก็บ) -->
+            <div id="rider-tools-panel" class="hidden border-t border-slate-800 bg-slate-900/98 animate-slide-down">
+                <div class="max-w-3xl mx-auto p-3.5 flex flex-wrap items-center gap-2">
+                    <button onclick="toggleSound()" id="btn-sound" class="px-3.5 py-2 bg-slate-700 hover:bg-slate-600 rounded-full text-xs font-semibold">🔔 เสียง</button>
+                    <button onclick="changeRiderName()" class="px-3.5 py-2 bg-slate-700 hover:bg-slate-600 rounded-full text-xs font-semibold">✏️ เปลี่ยนชื่อ</button>
+                    <a id="nav-rider-front" href="index.html" target="_blank" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 rounded-full text-xs font-bold">🛒 หน้าร้าน</a>
+                    <a id="nav-rider-admin" href="admin.html" target="_blank" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 rounded-full text-xs font-bold">⚙️ หลังบ้าน</a>
+                    <button onclick="logout()" class="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-full text-xs font-bold ml-auto">🚪 ออก</button>
                 </div>
             </div>
         </nav>
 
-        <main class="max-w-3xl mx-auto p-3 sm:p-4 space-y-4">
+        <main class="max-w-3xl mx-auto p-3.5 sm:p-4 space-y-4">
             <!-- แถบแท็บสถานะงาน -->
-            <div class="grid grid-cols-3 gap-2 bg-white p-1.5 rounded-2xl shadow-sm border">
-                <button onclick="setFilter('waiting')" id="tab-waiting" class="py-2.5 rounded-xl text-xs font-bold bg-orange-500 text-white transition shadow-sm">
+            <div class="grid grid-cols-3 gap-2 bg-white p-1.5 rounded-full shadow-sm border border-slate-100">
+                <button onclick="setFilter('waiting')" id="tab-waiting" class="py-2.5 rounded-full text-xs font-bold bg-gradient-to-r from-orange-500 to-rose-500 text-white transition shadow-md shadow-orange-500/25">
                     📦 รอรับงาน (<span id="cnt-waiting">0</span>)
                 </button>
-                <button onclick="setFilter('delivering')" id="tab-delivering" class="py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+                <button onclick="setFilter('delivering')" id="tab-delivering" class="py-2.5 rounded-full text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
                     🛵 กำลังส่ง (<span id="cnt-delivering">0</span>)
                 </button>
-                <button onclick="setFilter('delivered')" id="tab-delivered" class="py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+                <button onclick="setFilter('delivered')" id="tab-delivered" class="py-2.5 rounded-full text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
                     ✅ ส่งแล้ว (<span id="cnt-delivered">0</span>)
                 </button>
             </div>
@@ -172,6 +189,23 @@
         const EXPECTED_EMAIL = `${SHOP_ID}@ss.com`;
 
         document.getElementById('login-email').placeholder = EXPECTED_EMAIL;
+        document.getElementById('link-rider-front').href = `index.html?shop=${encodeURIComponent(SHOP_ID)}`;
+        document.getElementById('link-rider-admin').href = `admin.html?shop=${encodeURIComponent(SHOP_ID)}`;
+        document.getElementById('nav-rider-front').href = `index.html?shop=${encodeURIComponent(SHOP_ID)}`;
+        document.getElementById('nav-rider-admin').href = `admin.html?shop=${encodeURIComponent(SHOP_ID)}`;
+
+        function toggleRiderTools() {
+            const panel = document.getElementById('rider-tools-panel');
+            const icon = document.getElementById('rider-tools-icon');
+            const btn = document.getElementById('btn-rider-tools');
+            const open = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !open);
+            if (icon) icon.style.transform = open ? 'rotate(45deg)' : 'rotate(0deg)';
+            if (btn) {
+                btn.classList.toggle('bg-orange-500', open);
+                btn.classList.toggle('bg-white/10', !open);
+            }
+        }
         let riderName = localStorage.getItem(`sapsong_rider_name_${SHOP_ID}`) || '';
         if (riderName) document.getElementById('inp-rider-name').value = riderName;
 
@@ -207,8 +241,8 @@
             const btn = document.getElementById('btn-sound');
             btn.innerText = soundEnabled ? '🔔 เสียง' : '🔕 ปิดเสียง';
             btn.className = soundEnabled
-                ? 'px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-xl text-xs font-semibold'
-                : 'px-2.5 py-1.5 bg-slate-800 text-slate-400 rounded-xl text-xs font-semibold';
+                ? 'px-3.5 py-2 bg-slate-700 hover:bg-slate-600 rounded-full text-xs font-semibold'
+                : 'px-3.5 py-2 bg-slate-800 text-slate-400 rounded-full text-xs font-semibold';
             if (soundEnabled) playBeep();
         }
 
@@ -264,11 +298,18 @@
 
         function logout() { auth.signOut(); }
 
+        function parseLocalDate(d) {
+            const parts = String(d || '').split('-').map(Number);
+            if (parts.length === 3 && !parts.some(isNaN)) return new Date(parts[0], parts[1] - 1, parts[2]);
+            const dt = new Date(d);
+            dt.setHours(0, 0, 0, 0);
+            return dt;
+        }
+
         function isExpired(d) {
             if (!d || d === '9999-12-31') return false;
             const t = new Date(); t.setHours(0, 0, 0, 0);
-            const e = new Date(d); e.setHours(0, 0, 0, 0);
-            return t > e;
+            return t > parseLocalDate(d);
         }
 
         function showLock(title, msg) {
@@ -299,7 +340,7 @@
                 const raw = snap.val() || {};
                 allOrders = Object.entries(raw)
                     .map(([k, v]) => ({ ...v, key: k }))
-                    .filter(o => o.orderType === 'delivery' || o.deliveryAddress || o.deliveryLat || o.deliveryMapUrl)
+                    .filter(o => o.orderType === 'delivery' || o.deliveryAddress || o.address || o.deliveryLat || o.deliveryMapUrl)
                     .reverse();
 
                 const newWaiting = allOrders.filter(o => getDeliveryState(o) === 'waiting' && o.status !== 'cancelled').length;
@@ -365,16 +406,16 @@
             ['waiting', 'delivering', 'delivered'].forEach(k => {
                 const btn = document.getElementById('tab-' + k);
                 if (k === f) {
-                    btn.className = 'py-2.5 rounded-xl text-xs font-bold bg-orange-500 text-white transition shadow-sm';
+                    btn.className = 'py-2.5 rounded-full text-xs font-bold bg-gradient-to-r from-orange-500 to-rose-500 text-white transition shadow-md shadow-orange-500/25';
                 } else {
-                    btn.className = 'py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition';
+                    btn.className = 'py-2.5 rounded-full text-xs font-bold text-slate-600 hover:bg-slate-100 transition';
                 }
             });
             renderOrders();
         }
 
         function getDeliveryState(o) {
-            if (o.deliveryStatus === 'delivered' || o.status === 'completed') return 'delivered';
+            if (o.deliveryStatus === 'delivered' || o.status === 'completed' || o.status === 'done') return 'delivered';
             if (o.deliveryStatus === 'delivering') return 'delivering';
             return 'waiting';
         }
@@ -384,8 +425,9 @@
                 return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.deliveryLat + ',' + o.deliveryLng)}`;
             }
             if (o.deliveryMapUrl) return o.deliveryMapUrl;
-            if (o.deliveryAddress) {
-                return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.deliveryAddress)}`;
+            const addr = o.deliveryAddress || o.address || '';
+            if (addr) {
+                return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}`;
             }
             return '';
         }
@@ -533,7 +575,7 @@
 
                         <div class="bg-orange-50/70 border border-orange-200 p-3 rounded-2xl text-xs space-y-1">
                             <p class="font-bold text-orange-950">📍 ที่อยู่จัดส่งผู้รับ:</p>
-                            <p class="text-slate-800">${o.deliveryAddress || 'ตามหมุดพิกัดแผนที่'}</p>
+                            <p class="text-slate-800">${o.deliveryAddress || o.address || 'ตามหมุดพิกัดแผนที่'}</p>
                             ${o.deliveryLat && o.deliveryLng ? `<p class="font-mono text-[11px] text-slate-500">พิกัด: ${Number(o.deliveryLat).toFixed(5)}, ${Number(o.deliveryLng).toFixed(5)}</p>` : ''}
                             ${o.note ? `<p class="text-amber-900 font-medium pt-1">📝 หมายเหตุ: ${o.note}</p>` : ''}
                         </div>

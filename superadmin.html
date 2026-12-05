@@ -37,12 +37,23 @@
     .auth-error { color: var(--danger); font-size: 0.85rem; margin-top: 12px; min-height: 20px; font-weight: 500; }
 
     /* Brand Header */
-    .header { background: var(--card); padding: 18px 24px; border-radius: 14px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+    .header { background: linear-gradient(135deg, #0f172a, #1e3a8a); color: white; padding: 18px 24px; border-radius: 20px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 14px; box-shadow: 0 12px 28px rgba(15,23,42,0.18); }
     .brand-box { display: flex; align-items: center; gap: 14px; }
-    .brand-logo { width: 52px; height: 52px; border-radius: 12px; background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.3rem; flex-shrink: 0; overflow: hidden; }
-    .brand-title h1 { font-size: 1.45rem; font-weight: 700; color: var(--primary); letter-spacing: -0.5px; }
-    .brand-title p { font-size: 0.85rem; color: var(--muted); }
-    .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .brand-logo { width: 50px; height: 50px; border-radius: 14px; background: linear-gradient(135deg, #f97316, #f43f5e); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.25rem; flex-shrink: 0; overflow: hidden; box-shadow: 0 6px 14px rgba(249,115,22,0.35); }
+    .brand-title h1 { font-size: 1.35rem; font-weight: 700; color: white; letter-spacing: -0.3px; }
+    .brand-title p { font-size: 0.8rem; color: #93c5fd; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    /* Expandable + Panel */
+    .hub-more-panel { display: none; background: white; border: 1px solid var(--border); border-radius: 18px; padding: 16px; margin-bottom: 18px; box-shadow: 0 8px 20px rgba(15,23,42,0.06); animation: slideDown .2s ease; }
+    .hub-more-panel.open { display: block; }
+    .hub-more-grid { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    @keyframes slideDown { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+    .btn-plus { background: rgba(255,255,255,0.14); color: white; border: 1px solid rgba(255,255,255,0.22); border-radius: 999px; padding: 9px 16px; font-weight: 700; }
+    .btn-plus:hover { background: rgba(255,255,255,0.24); }
+    .btn-plus.open { background: #f97316; border-color: #f97316; }
+    .plus-icon { display: inline-block; transition: transform .2s ease; font-size: 1.05rem; line-height: 1; }
+    .btn-plus.open .plus-icon { transform: rotate(45deg); }
 
     /* Shop Row Logo */
     .shop-cell { display: flex; align-items: center; gap: 10px; }
@@ -65,9 +76,9 @@
     .btn-outline:hover { background: #f8fafc; }
 
     /* Nav Tabs */
-    .hub-tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
-    .hub-tab { padding: 10px 18px; border-radius: 10px; border: 1px solid var(--border); background: white; color: var(--text); font-weight: 600; cursor: pointer; font-size: 0.9rem; }
-    .hub-tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .hub-tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; align-items: center; }
+    .hub-tab { padding: 9px 16px; border-radius: 999px; border: 1px solid var(--border); background: white; color: var(--text); font-weight: 600; cursor: pointer; font-size: 0.85rem; transition: .15s; }
+    .hub-tab.active { background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; border-color: transparent; box-shadow: 0 6px 14px rgba(30,64,175,0.22); }
 
     /* Filter Pills */
     .filter-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -75,13 +86,13 @@
     .filter-pill.active { background: var(--primary); color: white; border-color: var(--primary); }
 
     /* Stats Grid */
-    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
-    .stat-card { background: var(--card); padding: 20px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
-    .stat-title { font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
-    .stat-value { font-size: 1.75rem; font-weight: 700; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .stat-card { background: var(--card); padding: 18px 20px; border-radius: 18px; border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(15,23,42,0.04); }
+    .stat-title { font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+    .stat-value { font-size: 1.7rem; font-weight: 700; }
 
     /* Table Card */
-    .card { background: var(--card); border-radius: 12px; border: 1px solid var(--border); overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-bottom: 24px; }
+    .card { background: var(--card); border-radius: 18px; border: 1px solid var(--border); overflow: hidden; box-shadow: 0 2px 10px rgba(15,23,42,0.04); margin-bottom: 24px; }
     .card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
     .search-box { padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; width: 250px; font-size: 0.9rem; }
     .table-responsive { overflow-x: auto; }
@@ -162,8 +173,18 @@
       </div>
     </div>
     <div class="header-actions">
-      <button class="btn btn-primary" onclick="openAddModal()">+ เพิ่มลูกค้า / ธุรกิจใหม่</button>
-      <button class="btn btn-danger" onclick="secureLogout()">🚪 ออกจากระบบ</button>
+      <button class="btn" style="background:linear-gradient(135deg,#f97316,#f43f5e); color:white; border-radius:999px;" onclick="openAddModal()">+ เพิ่มธุรกิจใหม่</button>
+      <button class="btn btn-plus" id="btn-hub-more" onclick="toggleHubMoreTools()"><span class="plus-icon">+</span> ฟังก์ชัน</button>
+    </div>
+  </div>
+
+  <!-- แผงฟังก์ชันเพิ่มเติม (กด + เพื่อขยาย / พับเก็บ) -->
+  <div class="hub-more-panel" id="hubMorePanel">
+    <div style="font-size:0.75rem; font-weight:700; color:var(--muted); margin-bottom:10px;">เมนูจัดการเพิ่มเติม & บัญชีผู้ดูแล</div>
+    <div class="hub-more-grid">
+      <button class="hub-tab" id="htab-ledger" onclick="switchHubSection('ledger')">💰 บัญชีเงินเข้า - เงินออก</button>
+      <button class="hub-tab" id="htab-settings" onclick="switchHubSection('settings')">⚙️ ตั้งค่าพร้อมเพย์ HUB</button>
+      <button class="btn btn-danger" style="border-radius:999px; margin-left:auto;" onclick="secureLogout()">🚪 ออกจากระบบ</button>
     </div>
   </div>
 
@@ -189,8 +210,6 @@
   <div class="hub-tabs">
     <button class="hub-tab active" id="htab-shops" onclick="switchHubSection('shops')">📋 รายชื่อธุรกิจ & ต่ออายุเอง</button>
     <button class="hub-tab" id="htab-renewals" onclick="switchHubSection('renewals')">🧾 ตรวจสลิปต่ออายุ (<span id="pending-renew-count">0</span>)</button>
-    <button class="hub-tab" id="htab-ledger" onclick="switchHubSection('ledger')">💰 บัญชีเงินเข้า - เงินออก</button>
-    <button class="hub-tab" id="htab-settings" onclick="switchHubSection('settings')">⚙️ ตั้งค่าพร้อมเพย์ HUB</button>
   </div>
 
   <div id="sec-shops" class="card">
@@ -200,7 +219,7 @@
         <button class="filter-pill" id="pill-food" onclick="setBizFilter('food')">🍜 ร้านอาหาร</button>
         <button class="filter-pill" id="pill-course" onclick="setBizFilter('course')">🎓 คอร์สเรียนออนไลน์</button>
         <button class="filter-pill" id="pill-dorm" onclick="setBizFilter('dorm')">🏠 หอพัก / ห้องเช่า</button>
-        <button class="filter-pill" id="pill-stock" onclick="setBizFilter('stock')">📦 คลังสินค้า</button>
+        <button class="filter-pill" id="pill-stock" onclick="setBizFilter('stock')">📦 คลังสินค้า & สต็อก</button>
       </div>
       <input type="text" class="search-box" id="searchInput" placeholder="ค้นหาชื่อ หรือ ID..." onkeyup="renderTable()">
     </div>
@@ -232,14 +251,15 @@
   <div id="sec-ledger" class="card" style="display: none;">
     <div class="card-header">
       <h2 style="font-size: 1.05rem; font-weight: 700;">💰 บัญชีเงินเข้า - เงินออก ของระบบ HUB</h2>
-      <div style="display:flex; gap:14px; font-size:0.85rem; font-weight:600; flex-wrap:wrap;">
+      <div style="display:flex; gap:12px; font-size:0.85rem; font-weight:600; flex-wrap:wrap; align-items:center;">
         <span style="color:var(--success);">เงินเข้า: <strong id="led-income">0 ฿</strong></span>
         <span style="color:var(--danger);">เงินออก: <strong id="led-expense">0 ฿</strong></span>
         <span style="color:var(--primary);">คงเหลือ: <strong id="led-balance">0 ฿</strong></span>
+        <button class="btn btn-sm btn-primary" style="border-radius:999px;" onclick="toggleLedgerForm()">+ บันทึกรายการ</button>
       </div>
     </div>
 
-    <div class="ledger-form">
+    <div class="ledger-form" id="ledgerFormBox" style="display:none;">
       <div class="form-group" style="margin-bottom:0;">
         <label>ประเภทรายการ</label>
         <select id="led-type">
@@ -306,7 +326,7 @@
         <option value="food">🍜 ระบบสั่งอาหาร / ร้านค้า (index.html / admin.html / rider.html)</option>
         <option value="course">🎓 ระบบเรียนออนไลน์ & ขายไฟล์ชีท (course.html / course-admin.html)</option>
         <option value="dorm">🏠 ระบบบิลหอพัก / ห้องเช่า (dorm.html / dorm-admin.html)</option>
-        <option value="stock">📦 ระบบจัดเก็บสินค้า & สต็อก (stock-admin.html)</option>
+        <option value="stock">📦 ระบบคลังสินค้า & สต็อก (stock-admin.html)</option>
       </select>
     </div>
     <div class="form-group">
@@ -369,7 +389,7 @@
         <option value="food">🍜 ระบบสั่งอาหาร / ร้านค้า</option>
         <option value="course">🎓 ระบบเรียนออนไลน์ & ขายไฟล์ชีท</option>
         <option value="dorm">🏠 ระบบบิลหอพัก / ห้องเช่า</option>
-        <option value="stock">📦 ระบบจัดเก็บสินค้า & สต็อก</option>
+        <option value="stock">📦 ระบบคลังสินค้า & สต็อก</option>
       </select>
     </div>
     <div class="form-group">
@@ -521,11 +541,26 @@
 
   function secureLogout() { auth.signOut(); }
 
+  function toggleHubMoreTools(forceState) {
+    const panel = document.getElementById('hubMorePanel');
+    const btn = document.getElementById('btn-hub-more');
+    const open = (typeof forceState === 'boolean') ? forceState : !panel.classList.contains('open');
+    panel.classList.toggle('open', open);
+    if (btn) btn.classList.toggle('open', open);
+  }
+
+  function toggleLedgerForm() {
+    const box = document.getElementById('ledgerFormBox');
+    if (!box) return;
+    box.style.display = (box.style.display === 'none' || !box.style.display) ? 'grid' : 'none';
+  }
+
   function switchHubSection(sec) {
     ['shops', 'renewals', 'ledger', 'settings'].forEach(s => {
       document.getElementById('sec-' + s).style.display = (s === sec) ? 'block' : 'none';
       document.getElementById('htab-' + s).classList.toggle('active', s === sec);
     });
+    toggleHubMoreTools(false);
   }
 
   function startHubData() {
@@ -541,17 +576,18 @@
     db.ref('sapsong_hub_shops').on('value', (snap) => {
       const val = snap.val();
       if (val) {
-        shops = Object.values(val).map(s => ({
+        shops = Object.values(val).filter(Boolean).map(s => ({
           bizType: 'food', days: 30, price: 0,
           allowFree30d: Boolean(s.allowFree30d || s.allowFree90d),
           ...s
         }));
       } else {
-        shops = [{
+        const defaultShop = {
           id: 'pangnawat', bizType: 'food', name: 'ปังหน้าวัด', contact: '085-5750995',
           planKey: 'lifetime', days: 0, price: 0, expireDate: '9999-12-31', isSuspended: false, allowFree30d: false
-        }];
-        saveShops();
+        };
+        shops = [defaultShop];
+        saveShopItem(defaultShop);
       }
       renderTable();
     });
@@ -585,21 +621,35 @@
     }).catch(err => alert('บันทึกไม่สำเร็จ: ' + err.message));
   }
 
-  function saveShops() {
-    const obj = {};
-    shops.forEach(s => { obj[s.id] = s; });
-    db.ref('sapsong_hub_shops').set(obj).catch(err => alert('บันทึกไม่สำเร็จ: ' + err.message));
+  function saveShopItem(shop) {
+    if (!shop || !shop.id) return Promise.resolve();
+    return db.ref('sapsong_hub_shops/' + shop.id).update(shop).catch(err => alert('บันทึกไม่สำเร็จ: ' + err.message));
+  }
+
+  function parseLocalDate(d) {
+    const parts = String(d || '').split('-').map(Number);
+    if (parts.length === 3 && !parts.some(isNaN)) return new Date(parts[0], parts[1] - 1, parts[2]);
+    const dt = new Date(d);
+    dt.setHours(0, 0, 0, 0);
+    return dt;
+  }
+
+  function formatLocalYMD(dateObj) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const day = String(dateObj.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
   }
 
   function addDaysToDate(dateObj, days) {
-    const res = new Date(dateObj);
+    const res = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
     res.setDate(res.getDate() + Number(days));
-    return res.toISOString().split('T')[0];
+    return formatLocalYMD(res);
   }
 
   function getDaysRemaining(expireStr) {
     const today = new Date(); today.setHours(0, 0, 0, 0);
-    const exp = new Date(expireStr); exp.setHours(0, 0, 0, 0);
+    const exp = parseLocalDate(expireStr);
     return Math.ceil((exp - today) / 86400000);
   }
 
@@ -623,7 +673,7 @@
     const next = !Boolean(shop.allowFree30d || shop.allowFree90d);
     shop.allowFree30d = next;
     shop.allowFree90d = false;
-    saveShops();
+    saveShopItem(shop);
     showToast(next ? `เปิดสิทธิ์ทดลองฟรี 1 เดือนให้ "${shop.name}" แล้ว` : `ปิดสิทธิ์ทดลองฟรี 1 เดือนของ "${shop.name}" แล้ว`);
   }
 
@@ -633,6 +683,7 @@
         frontUrl: `${baseDir}/course.html?shop=${id}`,
         backUrl: `${baseDir}/course-admin.html?shop=${id}`,
         riderUrl: '',
+        receiptUrl: '',
         frontLabel: '🎓 หน้าเรียน',
         backLabel: '🎬 ผู้สอน',
         bizBadge: `<span class="biz-course">🎓 คอร์สเรียนออนไลน์</span>`,
@@ -644,6 +695,7 @@
         frontUrl: `${baseDir}/dorm.html?shop=${id}`,
         backUrl: `${baseDir}/dorm-admin.html?shop=${id}`,
         riderUrl: '',
+        receiptUrl: '',
         frontLabel: '🏠 หน้าเช็กบิล',
         backLabel: '🏢 หลังบ้านหอ',
         bizBadge: `<span class="biz-dorm">🏠 หอพัก / ห้องเช่า</span>`,
@@ -652,11 +704,12 @@
     }
     if (bizType === 'stock') {
       return {
-        frontUrl: '',
+        frontUrl: `${baseDir}/stock-admin.html?shop=${id}`,
         backUrl: `${baseDir}/stock-admin.html?shop=${id}`,
         riderUrl: '',
-        frontLabel: '',
-        backLabel: '📦 คลังสินค้า',
+        receiptUrl: '',
+        frontLabel: '📦 คลังสินค้า',
+        backLabel: '⚙️ จัดการสต็อก',
         bizBadge: `<span class="biz-stock">📦 คลังสินค้า & สต็อก</span>`,
         bizText: 'ระบบจัดเก็บสินค้า & สต็อก'
       };
@@ -665,6 +718,7 @@
       frontUrl: `${baseDir}/index.html?shop=${id}`,
       backUrl: `${baseDir}/admin.html?shop=${id}`,
       riderUrl: `${baseDir}/rider.html?shop=${id}`,
+      receiptUrl: `${baseDir}/receipt.html?shop=${id}`,
       frontLabel: '🛒 หน้าร้าน',
       backLabel: '⚙️ หลังบ้าน',
       bizBadge: `<span class="biz-food">🍜 ร้านอาหาร</span>`,
@@ -683,10 +737,10 @@
 
     const lines = [
       `📌 ข้อมูลระบบ: ${shop.name} (${shop.id})`,
-      `• ประเภท: ${info.bizText}`
+      `• ประเภท: ${info.bizText}`,
+      `• ลิงก์หน้าใช้งาน: ${info.frontUrl}`,
+      `• ลิงก์หลังบ้าน: ${info.backUrl}`
     ];
-    if (info.frontUrl) lines.push(`• ลิงก์หน้าใช้งาน: ${info.frontUrl}`);
-    lines.push(`• ลิงก์หลังบ้าน: ${info.backUrl}`);
     if (info.riderUrl) lines.push(`• ลิงก์สำหรับไรเดอร์: ${info.riderUrl}`);
     lines.push(
       `• อีเมลล็อกอินหลังบ้าน: ${shop.id}@ss.com`,
@@ -730,7 +784,7 @@
       }
 
       if (currentBizFilter !== 'ALL' && bizType !== currentBizFilter) return;
-      if (!shop.name.toLowerCase().includes(keyword) && !shop.id.toLowerCase().includes(keyword)) return;
+      if (!(shop.name || '').toLowerCase().includes(keyword) && !(shop.id || '').toLowerCase().includes(keyword)) return;
 
       const info = getBizUrls(bizType, shop.id, baseDir);
       const free30Badge = allowFree30 ? `<span class="badge-free30">🎁 สิทธิ์ฟรี 1 เดือน</span>` : '';
@@ -754,7 +808,7 @@
         <td>${statusBadge}</td>
         <td>
           <div style="display:flex; gap:4px; flex-wrap:wrap;">
-            ${info.frontUrl ? `<button class="btn btn-sm btn-outline" onclick="copyLink('${info.frontUrl}', '${info.frontLabel}')">${info.frontLabel}</button>` : ''}
+            <button class="btn btn-sm btn-outline" onclick="copyLink('${info.frontUrl}', '${info.frontLabel}')">${info.frontLabel}</button>
             <button class="btn btn-sm btn-outline" onclick="copyLink('${info.backUrl}', '${info.backLabel}')">${info.backLabel}</button>
             ${info.riderUrl ? `<button class="btn btn-sm btn-info" onclick="copyLink('${info.riderUrl}', '🛵 ลิงก์ไรเดอร์')">🛵 ไรเดอร์</button>` : ''}
             <button class="btn btn-sm btn-purple" onclick="copyHandoverText(${index})">📋 ส่งงาน</button>
@@ -811,7 +865,7 @@
     if (shops.some(s => s.id === id)) return alert('รหัส (ID) นี้มีในระบบแล้วครับ');
 
     const isLifetime = planSel === 'lifetime';
-    shops.push({
+    const newShop = {
       id, bizType, name, contact: contact || '-',
       planKey: isLifetime ? 'lifetime' : 'custom',
       days: isLifetime ? 0 : days,
@@ -820,7 +874,8 @@
       isSuspended: false,
       allowFree30d: allowFree30,
       allowFree90d: false
-    });
+    };
+    shops.push(newShop);
 
     if (!isLifetime && price > 0) {
       db.ref('sapsong_hub_ledger').push({
@@ -831,7 +886,7 @@
       });
     }
 
-    saveShops();
+    saveShopItem(newShop);
     closeModal('addModal');
     document.getElementById('inp-id').value = '';
     document.getElementById('inp-name').value = '';
@@ -862,7 +917,7 @@
 
   function adjustEditDays(days) {
     const dateInput = document.getElementById('edit-expire');
-    dateInput.value = addDaysToDate(dateInput.value ? new Date(dateInput.value) : new Date(), days);
+    dateInput.value = addDaysToDate(dateInput.value ? parseLocalDate(dateInput.value) : new Date(), days);
   }
 
   function setExpireToday() { document.getElementById('edit-expire').value = addDaysToDate(new Date(), 0); }
@@ -883,7 +938,7 @@
     shop.price = isLifetime ? 0 : (Number(document.getElementById('edit-price').value) || 0);
     shop.expireDate = isLifetime ? '9999-12-31' : document.getElementById('edit-expire').value;
 
-    saveShops();
+    saveShopItem(shop);
     closeModal('editModal');
     showToast(`บันทึกการแก้ไข "${shop.name}" เรียบร้อย!`);
   }
@@ -914,9 +969,9 @@
     shop.isSuspended = false;
 
     const daysLeft = shop.expireDate === '9999-12-31' ? -1 : getDaysRemaining(shop.expireDate);
-    shop.expireDate = addDaysToDate(daysLeft < 0 ? new Date() : new Date(shop.expireDate), numDays);
+    shop.expireDate = addDaysToDate(daysLeft < 0 ? new Date() : parseLocalDate(shop.expireDate), numDays);
 
-    saveShops();
+    saveShopItem(shop);
     if (recordLedger && numPrice > 0) {
       db.ref('sapsong_hub_ledger').push({
         type: 'income',
@@ -941,30 +996,36 @@
     if (currentRenewIndex === null) return;
     const shop = shops[currentRenewIndex];
     shop.planKey = 'lifetime'; shop.days = 0; shop.price = 0; shop.expireDate = '9999-12-31'; shop.isSuspended = false;
-    saveShops();
+    saveShopItem(shop);
     closeModal('renewModal');
     showToast(`เปลี่ยน "${shop.name}" เป็นฟรีตลอดชีพแล้ว!`);
   }
 
   function toggleSuspend(index) {
-    shops[index].isSuspended = !shops[index].isSuspended;
-    saveShops();
-    showToast(shops[index].isSuspended ? 'ระงับการใช้งานแล้ว' : 'เปิดใช้งานแล้ว');
+    const shop = shops[index];
+    if (!shop) return;
+    shop.isSuspended = !shop.isSuspended;
+    saveShopItem(shop);
+    showToast(shop.isSuspended ? 'ระงับการใช้งานแล้ว' : 'เปิดใช้งานแล้ว');
   }
 
   function deleteShop(index) {
-    if (confirm(`ยืนยันการลบ "${shops[index].name}" ออกจาก Sapsong HUB?`)) {
-      shops.splice(index, 1);
-      saveShops();
-      showToast('ลบเรียบร้อย');
+    const shop = shops[index];
+    if (!shop) return;
+    if (confirm(`ยืนยันการลบ "${shop.name}" ออกจาก Sapsong HUB?`)) {
+      db.ref('sapsong_hub_shops/' + shop.id).remove()
+        .then(() => showToast('ลบเรียบร้อย'))
+        .catch(err => alert('ลบไม่สำเร็จ: ' + err.message));
     }
   }
 
   function copyLink(url, label) { navigator.clipboard.writeText(url); showToast(`คัดลอก${label}แล้ว: ${url}`); }
   function closeModal(id) { document.getElementById(id).style.display = 'none'; }
 
-  function openSlipView(src) {
-    document.getElementById('slipViewImg').src = src;
+  function openSlipViewByKey(reqKey) {
+    const req = renewals.find(r => r.key === reqKey);
+    if (!req || !req.slipImage) return;
+    document.getElementById('slipViewImg').src = req.slipImage;
     document.getElementById('slipViewModal').style.display = 'flex';
   }
 
@@ -972,7 +1033,8 @@
     const req = renewals.find(r => r.key === reqKey);
     if (!req) return;
     const shopIdx = shops.findIndex(s => s.id === req.shopId);
-    if (shopIdx !== -1) applyRenewalToShop(shopIdx, req.days, req.amount, true);
+    if (shopIdx === -1) return alert(`ไม่พบรหัสธุรกิจ "${req.shopId}" ในระบบ HUB กรุณาตรวจสอบก่อนอนุมัติ`);
+    applyRenewalToShop(shopIdx, req.days, req.amount, true);
     db.ref(`sapsong_hub_renewals/${reqKey}/status`).set('approved');
     showToast(`อนุมัติต่ออายุ ${req.shopName} +${req.days} วัน และบันทึกรายรับแล้วครับ`);
   }
@@ -1027,7 +1089,7 @@
             ${stBadge}
           </div>
           <div>${qrInfo}</div>
-          ${r.slipImage ? `<img src="${r.slipImage}" class="slip-thumb" onclick="openSlipView('${r.slipImage}')" title="คลิกเพื่อขยายดูสลิป">` : ''}
+          ${r.slipImage ? `<img src="${r.slipImage}" class="slip-thumb" onclick="openSlipViewByKey('${r.key}')" title="คลิกเพื่อขยายดูสลิป">` : ''}
           ${isPending ? `
             <div style="display:flex; gap:8px; margin-top:auto;">
               <button class="btn btn-sm btn-success" style="flex:1;" onclick="approveRenewalRequest('${r.key}')">✅ อนุมัติ & บวกวัน</button>
