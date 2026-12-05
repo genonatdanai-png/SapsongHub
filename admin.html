@@ -188,7 +188,7 @@
                             <option value="whistle">12. 📣 นกหวีดเรียกคิว (ปี๊ดๆ)</option>
                             <option value="triple">13. 🔔 ติ๊ง 3 จังหวะกระชับ</option>
                             <option value="fanfare">14. 🎺 แตรฉลองออเดอร์เข้า</option>
-                            <option value="voice_th">15. 🗣️ เสียงพูดไทย "มีออเดอร์เข้าใหม่ค่ะ"</option>
+                            <option value="voice_th">15. 🗣️ เสียงพูดไทย (พิมพ์ข้อความเองได้!)</option>
                             <option value="custom">16. 🎧 เสียงของฉันเอง (อัปโหลด)</option>
                         </select>
                         <label class="bg-purple-100 hover:bg-purple-200 text-purple-900 px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer">
@@ -205,6 +205,40 @@
                             <span id="lbl-sound-vol" class="font-mono text-orange-600 w-9 text-right">100%</span>
                         </div>
                         <button type="button" onclick="playOrderSound(true)" class="bg-sky-100 hover:bg-sky-200 text-sky-800 px-3 py-1.5 rounded-full text-xs font-bold">▶ ทดสอบ</button>
+
+                        <!-- แผงตั้งค่าเสียงพูดไทยแบบกำหนดเอง (แสดงเมื่อเลือกข้อ 15) -->
+                        <div id="voice-th-panel" class="hidden w-full mt-2 bg-orange-50/80 border border-orange-200 rounded-2xl p-3 space-y-2.5 animate-slide-down">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-orange-950">🗣️ ตั้งค่าข้อความเสียงพูดไทย (รองรับตัวแปร <code class="bg-white px-1 rounded">{name}</code> <code class="bg-white px-1 rounded">{total}</code> <code class="bg-white px-1 rounded">{type}</code>)</span>
+                                <div class="flex flex-wrap gap-1">
+                                    <button type="button" onclick="applyVoicePreset('มีออเดอร์เข้าใหม่ค่ะ กรุณาตรวจสอบออเดอร์')" class="bg-white hover:bg-orange-100 border border-orange-200 text-orange-900 px-2 py-0.5 rounded-full text-[10px] font-bold">🔔 มาตรฐาน</button>
+                                    <button type="button" onclick="applyVoicePreset('ออเดอร์เข้าแล้วค่ะ คุณ {name} ยอด {total} บาท ประเภท {type}')" class="bg-white hover:bg-orange-100 border border-orange-200 text-orange-900 px-2 py-0.5 rounded-full text-[10px] font-bold">💰 อ่านชื่อ+ยอดเงิน</button>
+                                    <button type="button" onclick="applyVoicePreset('เฮ้ย ออเดอร์เข้าแล้ว รีบทำเลย ยอด {total} บาท!')" class="bg-white hover:bg-orange-100 border border-orange-200 text-orange-900 px-2 py-0.5 rounded-full text-[10px] font-bold">🔥 ปลุกครัว</button>
+                                </div>
+                            </div>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input type="text" id="inp-voice-text" oninput="saveVoiceSettings()" placeholder="พิมพ์ข้อความที่ต้องการให้ระบบพูดเมื่อมีออเดอร์เข้า..." class="flex-1 px-3.5 py-2 bg-white border border-orange-200 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:border-orange-500">
+                                <button type="button" onclick="playOrderSound(true)" class="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-xl text-xs font-bold shrink-0">🗣️ ทดสอบเสียงพูด</button>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                                <div class="bg-white px-3 py-1.5 rounded-xl border border-orange-100 flex items-center gap-2">
+                                    <span class="font-bold text-slate-600 shrink-0">🎙️ เสียง:</span>
+                                    <select id="sel-tts-voice" onchange="saveVoiceSettings()" class="flex-1 text-xs font-bold text-slate-800 bg-transparent outline-none truncate">
+                                        <option value="">อัตโนมัติ (ภาษาไทย)</option>
+                                    </select>
+                                </div>
+                                <div class="bg-white px-3 py-1.5 rounded-xl border border-orange-100 flex items-center gap-2">
+                                    <span class="font-bold text-slate-600 shrink-0">⚡ ความเร็ว:</span>
+                                    <input type="range" id="rng-tts-rate" min="0.7" max="1.5" step="0.05" value="1.05" oninput="saveVoiceSettings()" class="flex-1 accent-orange-600">
+                                    <span id="lbl-tts-rate" class="font-mono text-orange-700 font-bold w-8 text-right">1.05x</span>
+                                </div>
+                                <div class="bg-white px-3 py-1.5 rounded-xl border border-orange-100 flex items-center gap-2">
+                                    <span class="font-bold text-slate-600 shrink-0">🎚️ โทน:</span>
+                                    <input type="range" id="rng-tts-pitch" min="0.5" max="1.5" step="0.05" value="1.0" oninput="saveVoiceSettings()" class="flex-1 accent-orange-600">
+                                    <span id="lbl-tts-pitch" class="font-mono text-orange-700 font-bold w-8 text-right">1.0</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div id="orders-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
@@ -820,13 +854,94 @@
             ? Math.max(0, Math.min(100, Number(localStorage.getItem(`sapsong_sound_vol_${SHOP_ID}`))))
             : 100;
         let customSoundData = localStorage.getItem(`sapsong_custom_sound_${SHOP_ID}`) || '';
+        let customVoiceText = localStorage.getItem(`sapsong_voice_text_${SHOP_ID}`) || 'มีออเดอร์เข้าใหม่ค่ะ กรุณาตรวจสอบออเดอร์';
+        let customVoiceName = localStorage.getItem(`sapsong_voice_name_${SHOP_ID}`) || '';
+        let customVoiceRate = Number(localStorage.getItem(`sapsong_voice_rate_${SHOP_ID}`)) || 1.05;
+        let customVoicePitch = Number(localStorage.getItem(`sapsong_voice_pitch_${SHOP_ID}`)) || 1.0;
         let sharedAudioCtx = null;
 
         document.getElementById('sel-order-sound').value = selectedSoundType;
         document.getElementById('chk-sound-repeat').checked = soundRepeat2x;
         document.getElementById('rng-sound-vol').value = soundVolume;
         document.getElementById('lbl-sound-vol').innerText = `${soundVolume}%`;
+        document.getElementById('inp-voice-text').value = customVoiceText;
+        document.getElementById('rng-tts-rate').value = customVoiceRate;
+        document.getElementById('lbl-tts-rate').innerText = `${customVoiceRate.toFixed(2)}x`;
+        document.getElementById('rng-tts-pitch').value = customVoicePitch;
+        document.getElementById('lbl-tts-pitch').innerText = customVoicePitch.toFixed(2);
         if (customSoundData) document.getElementById('btn-clear-sound').classList.remove('hidden');
+
+        function updateVoicePanelVisibility() {
+            const p = document.getElementById('voice-th-panel');
+            if (p) p.classList.toggle('hidden', selectedSoundType !== 'voice_th');
+        }
+        updateVoicePanelVisibility();
+
+        function populateThaiVoices() {
+            const sel = document.getElementById('sel-tts-voice');
+            if (!sel || !('speechSynthesis' in window)) return;
+            const voices = window.speechSynthesis.getVoices() || [];
+            const thVoices = voices.filter(v => (v.lang || '').toLowerCase().startsWith('th'));
+            const list = thVoices.length > 0 ? thVoices : voices.slice(0, 12);
+            sel.innerHTML = `<option value="">อัตโนมัติ (ภาษาไทยที่ดีที่สุด)</option>` +
+                list.map(v => `<option value="${v.name}">${v.name} (${v.lang})</option>`).join('');
+            if (customVoiceName) sel.value = customVoiceName;
+        }
+        if ('speechSynthesis' in window) {
+            populateThaiVoices();
+            window.speechSynthesis.onvoiceschanged = populateThaiVoices;
+        }
+
+        function saveVoiceSettings() {
+            customVoiceText = document.getElementById('inp-voice-text').value;
+            customVoiceName = document.getElementById('sel-tts-voice').value || '';
+            customVoiceRate = Math.max(0.7, Math.min(1.5, Number(document.getElementById('rng-tts-rate').value) || 1.05));
+            customVoicePitch = Math.max(0.5, Math.min(1.5, Number(document.getElementById('rng-tts-pitch').value) || 1.0));
+            document.getElementById('lbl-tts-rate').innerText = `${customVoiceRate.toFixed(2)}x`;
+            document.getElementById('lbl-tts-pitch').innerText = customVoicePitch.toFixed(2);
+            localStorage.setItem(`sapsong_voice_text_${SHOP_ID}`, customVoiceText);
+            localStorage.setItem(`sapsong_voice_name_${SHOP_ID}`, customVoiceName);
+            localStorage.setItem(`sapsong_voice_rate_${SHOP_ID}`, String(customVoiceRate));
+            localStorage.setItem(`sapsong_voice_pitch_${SHOP_ID}`, String(customVoicePitch));
+        }
+
+        function applyVoicePreset(text) {
+            document.getElementById('inp-voice-text').value = text;
+            saveVoiceSettings();
+            playOrderSound(true);
+        }
+
+        function buildSpokenOrderText(orderObj) {
+            const tpl = (customVoiceText || '').trim() || 'มีออเดอร์เข้าใหม่ค่ะ กรุณาตรวจสอบออเดอร์';
+            const typeMap = { delivery: 'เดลิเวอรี', dinein: 'ทานที่ร้าน', pickup: 'รับเองที่ร้าน', takeaway: 'รับหน้าร้าน' };
+            const nameVal = orderObj ? (orderObj.customerName || 'ลูกค้า') : 'สมชาย';
+            const totalVal = orderObj ? Number(orderObj.total || 0) : 159;
+            const typeVal = orderObj ? (typeMap[orderObj.orderType] || 'รับเองที่ร้าน') : 'เดลิเวอรี';
+            return tpl
+                .replace(/\{name\}/gi, String(nameVal))
+                .replace(/\{total\}/gi, String(totalVal))
+                .replace(/\{type\}/gi, String(typeVal));
+        }
+
+        function speakThaiAlert(orderObj, repeatLeft = 0) {
+            if (!('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(buildSpokenOrderText(orderObj));
+                u.lang = 'th-TH';
+                u.volume = Math.max(0, Math.min(1, soundVolume / 100));
+                u.rate = customVoiceRate;
+                u.pitch = customVoicePitch;
+                const voices = window.speechSynthesis.getVoices() || [];
+                let chosen = customVoiceName ? voices.find(v => v.name === customVoiceName) : null;
+                if (!chosen) chosen = voices.find(v => (v.lang || '').toLowerCase().startsWith('th') && /google|premwadee|niwat|kanya/i.test(v.name)) || voices.find(v => (v.lang || '').toLowerCase().startsWith('th'));
+                if (chosen) u.voice = chosen;
+                if (repeatLeft > 0) {
+                    u.onend = () => { setTimeout(() => speakThaiAlert(orderObj, repeatLeft - 1), 350); };
+                }
+                window.speechSynthesis.speak(u);
+            } catch (e) {}
+        }
 
         function setOrderSoundVolume(val) {
             soundVolume = Math.max(0, Math.min(100, Number(val) || 0));
@@ -920,20 +1035,10 @@
             } else if (selectedSoundType === 'voice_th') {
                 playTone(ctx, 880, 0, 0.22, 'triangle', 1.1);
                 playTone(ctx, 1318.5, 0.18, 0.3, 'triangle', 1.1);
-                if ('speechSynthesis' in window) {
-                    try {
-                        window.speechSynthesis.cancel();
-                        const u = new SpeechSynthesisUtterance('มีออเดอร์เข้าใหม่ค่ะ กรุณาตรวจสอบออเดอร์');
-                        u.lang = 'th-TH';
-                        u.volume = Math.max(0, Math.min(1, soundVolume / 100));
-                        u.rate = 1.05;
-                        setTimeout(() => window.speechSynthesis.speak(u), 260);
-                    } catch (e) {}
-                }
             }
         }
 
-        function playOrderSound(forcePlay = false) {
+        function playOrderSound(forcePlay = false, orderObj = null) {
             if ((!orderSoundEnabled && !forcePlay) || soundVolume <= 0) return;
             try {
                 const volRatio = Math.max(0, Math.min(1, soundVolume / 100));
@@ -950,8 +1055,13 @@
                     }
                     return;
                 }
+                if (selectedSoundType === 'voice_th') {
+                    playSynthOnce();
+                    setTimeout(() => speakThaiAlert(orderObj, soundRepeat2x ? 1 : 0), 260);
+                    return;
+                }
                 playSynthOnce();
-                if (soundRepeat2x && selectedSoundType !== 'voice_th') {
+                if (soundRepeat2x) {
                     setTimeout(() => playSynthOnce(), 1050);
                 }
             } catch (e) {}
@@ -1005,6 +1115,7 @@
             }
             selectedSoundType = val;
             localStorage.setItem(`sapsong_sound_${SHOP_ID}`, val);
+            updateVoicePanelVisibility();
             playOrderSound(true);
         }
 
@@ -1522,7 +1633,7 @@
                     const newlyArrived = orders.filter(o => !knownOrderKeys.has(o.key));
                     if (newlyArrived.length > 0) {
                         newlyArrived.forEach(o => knownOrderKeys.add(o.key));
-                        playOrderSound();
+                        playOrderSound(false, newlyArrived[0]);
                         if (autoPrintEnabled) {
                             newlyArrived.reverse().forEach(o => autoPrintQueue.push(o.key));
                             processAutoPrintQueue();
