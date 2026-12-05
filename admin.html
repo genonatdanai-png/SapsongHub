@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#0f172a">
     <title>ระบบหลังบ้านร้านค้า - Sapsong HUB</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -26,7 +26,8 @@
         }
     </style>
     <style>
-        body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; touch-action: manipulation; overflow-x: hidden; }
+        @media screen and (max-width: 768px) { input, select, textarea { font-size: 16px !important; } }
         #rn-qr-box img, #rn-qr-box canvas, #tbl-qr-box img, #tbl-qr-box canvas, #rcp-qr-box img, #rcp-qr-box canvas {
             margin: 0 auto; border-radius: 0.75rem;
         }

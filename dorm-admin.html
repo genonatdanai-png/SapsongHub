@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>ระบบจัดการหอพัก / ห้องเช่า - Sapsong HUB</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -21,7 +21,8 @@
         }
     </style>
     <style>
-        body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; touch-action: manipulation; overflow-x: hidden; }
+        @media screen and (max-width: 768px) { input, select, textarea { font-size: 16px !important; } }
         #drn-qr-box img, #drn-qr-box canvas, #room-qr-box img, #room-qr-box canvas { margin: 0 auto; border-radius: 0.75rem; }
         @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
         .animate-slide-down { animation: slideDown .22s cubic-bezier(.2,.8,.2,1) both; }
