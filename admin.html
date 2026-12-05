@@ -3,21 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
     <title>ระบบหลังบ้านร้านค้า - Sapsong HUB</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style type="text/tailwindcss">
+        @layer components {
+            .adm-card { @apply bg-white rounded-3xl shadow-sm border border-slate-100 p-5; }
+            .adm-field { @apply w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm outline-none transition focus:bg-white focus:border-orange-400 focus:ring-4 focus:ring-orange-100; }
+            .adm-tab { @apply px-3.5 py-2 rounded-full text-xs font-semibold transition-all duration-200 bg-slate-800/80 hover:bg-slate-700 text-slate-200 whitespace-nowrap; }
+            .adm-tab-active { @apply px-3.5 py-2 rounded-full text-xs font-bold transition-all duration-200 bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-md shadow-orange-500/30 whitespace-nowrap; }
+            .adm-subtab { @apply px-3.5 py-2.5 rounded-2xl text-xs font-semibold transition-all duration-200 bg-slate-800/90 hover:bg-slate-700 text-slate-100 flex items-center justify-center gap-1.5; }
+            .adm-subtab-active { @apply px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all duration-200 bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-md shadow-orange-500/25 flex items-center justify-center gap-1.5; }
+        }
+    </style>
     <style>
-        body { font-family: 'Prompt', sans-serif; }
+        body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; }
         #rn-qr-box img, #rn-qr-box canvas, #tbl-qr-box img, #tbl-qr-box canvas, #rcp-qr-box img, #rcp-qr-box canvas {
             margin: 0 auto; border-radius: 0.75rem;
         }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-slide-down { animation: slideDown .22s cubic-bezier(.2,.8,.2,1) both; }
         @media print {
             @page { margin: 0; }
             body * { visibility: hidden !important; }
@@ -37,86 +51,120 @@
         }
     </style>
 </head>
-<body class="bg-slate-100 min-h-screen pb-16">
+<body class="bg-slate-50 min-h-screen pb-20 text-slate-800 antialiased">
 
     <!-- Lock Gate (Sapsong HUB) -->
-    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950 text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
-        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-3xl shadow-2xl space-y-4">
+    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
+        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-[2rem] shadow-2xl space-y-4">
             <div class="text-5xl">🔒</div>
             <h2 id="sapsong-lock-title" class="text-xl font-bold text-white">บัญชีถูกระงับการใช้งาน</h2>
             <p id="sapsong-lock-msg" class="text-sm text-slate-400">แพ็กเกจหมดอายุหรือถูกระงับชั่วคราว</p>
-            <button onclick="openRenewModal()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-xs">
+            <button onclick="openRenewModal()" class="bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-slate-950 font-bold px-6 py-3 rounded-full text-xs shadow-lg">
                 🔄 ต่ออายุแพ็กเกจ & แนบสลิป
             </button>
         </div>
     </div>
 
     <!-- หน้าล็อกอินเจ้าของร้าน -->
-    <div id="login-screen" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-7 shadow-2xl space-y-5 text-center">
-            <div id="login-logo-box" class="w-16 h-16 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center text-3xl mx-auto overflow-hidden">🍜</div>
+    <div id="login-screen" class="fixed inset-0 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-[2rem] max-w-sm w-full p-7 shadow-2xl space-y-5 text-center border border-slate-100">
+            <div id="login-logo-box" class="w-16 h-16 bg-gradient-to-br from-orange-100 to-rose-100 text-orange-600 rounded-2xl flex items-center justify-center text-3xl mx-auto overflow-hidden shadow-inner">🍜</div>
             <div>
-                <h1 class="text-xl font-bold text-slate-800">ระบบหลังบ้านร้านค้า</h1>
+                <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-orange-600 bg-orange-50 px-2.5 py-0.5 rounded-full mb-1">Sapsong HUB POS</span>
+                <h1 class="text-xl font-extrabold text-slate-900">ระบบหลังบ้านร้านค้า</h1>
                 <p class="text-xs text-slate-500 mt-1">เข้าสู่ระบบด้วยบัญชีที่ลงทะเบียนกับ Sapsong HUB</p>
             </div>
             <form onsubmit="handleLogin(event)" class="space-y-3 text-left">
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">อีเมลร้านค้า</label>
-                    <input type="email" id="login-email" required class="w-full px-3.5 py-2.5 border-2 rounded-xl text-sm font-semibold outline-none focus:border-orange-500">
+                    <input type="email" id="login-email" required class="adm-field font-semibold">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน</label>
-                    <input type="password" id="login-pass" required placeholder="••••••••" class="w-full px-3.5 py-2.5 border-2 rounded-xl text-sm font-semibold outline-none focus:border-orange-500">
+                    <input type="password" id="login-pass" required placeholder="••••••••" class="adm-field font-semibold">
                 </div>
                 <p id="login-err" class="hidden text-xs text-red-600 font-semibold text-center"></p>
-                <button type="submit" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 rounded-xl text-sm shadow-md">เข้าสู่ระบบหลังบ้าน</button>
+                <button type="submit" class="w-full bg-gradient-to-r from-orange-500 to-rose-500 hover:brightness-110 text-white font-bold py-3.5 rounded-full text-sm shadow-lg shadow-orange-500/30 transition">เข้าสู่ระบบหลังบ้าน</button>
             </form>
-            <a id="link-front" href="index.html" class="inline-block text-xs text-slate-400 hover:text-slate-600 underline">← ไปยังหน้าร้านสำหรับลูกค้า</a>
+            <a id="link-front" href="index.html" class="inline-block text-xs text-slate-400 hover:text-orange-600 font-medium transition">← ไปยังหน้าร้านสำหรับลูกค้า</a>
         </div>
     </div>
 
     <!-- เนื้อหาหลังบ้านร้านค้า -->
     <div id="main-app" class="hidden">
-        <nav class="bg-slate-900 text-white shadow-md p-3.5 sticky top-0 z-40">
-            <div class="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-3">
-                <div class="flex items-center gap-2.5">
-                    <img id="nav-logo" src="" class="hidden w-10 h-10 rounded-xl object-cover bg-white border">
-                    <div>
-                        <h1 id="nav-title" class="font-bold text-base sm:text-lg">หลังบ้านร้านค้า</h1>
-                        <p id="nav-expire" class="text-[11px] text-orange-300"></p>
+        <!-- แถบนำทางหลักแบบกะทัดรัด + ปุ่ม + ขยายฟังก์ชัน -->
+        <nav class="bg-slate-900/95 backdrop-blur-xl text-white shadow-lg sticky top-0 z-40 border-b border-slate-800">
+            <div class="max-w-6xl mx-auto px-3.5 py-3 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <img id="nav-logo" src="" class="hidden w-10 h-10 rounded-2xl object-cover bg-white ring-2 ring-white/20 shrink-0">
+                    <div class="min-w-0">
+                        <h1 id="nav-title" class="font-bold text-sm sm:text-base truncate">หลังบ้านร้านค้า</h1>
+                        <p id="nav-expire" class="text-[11px] text-orange-300 truncate"></p>
                     </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <button type="button" onclick="toggleStoreOpen()" id="btn-store-status" class="px-3 py-2 bg-emerald-600 text-white font-bold rounded-xl text-xs">🟢 ร้านเปิดอยู่</button>
-                    <button type="button" onclick="toggleDeliveryOpen()" id="btn-delivery-status" class="px-3 py-2 bg-orange-600 text-white font-bold rounded-xl text-xs">🛵 จัดส่งเปิด</button>
-                    <button type="button" onclick="toggleOrderSound()" id="btn-order-sound" class="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-xl text-xs">🔔 เสียงเข้า</button>
-                    <button type="button" onclick="toggleAutoPrint()" id="btn-auto-print" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs">🖨️ ปริ้นออโต้: ปิด</button>
-                    <button type="button" onclick="switchTab('orders')" id="tab-orders" class="px-3 py-2 bg-amber-400 text-slate-950 font-bold rounded-xl text-xs">🧾 ออเดอร์ (<span id="badge-pending-orders">0</span>)</button>
-                    <button type="button" onclick="switchTab('menus')" id="tab-menus" class="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs">🍽️ เมนู</button>
-                    <button type="button" onclick="switchTab('toppings')" id="tab-toppings" class="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs">✨ ท็อปปิ้ง</button>
-                    <button type="button" onclick="switchTab('tables')" id="tab-tables" class="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs">🪑 โต๊ะ & ไรเดอร์</button>
-                    <button type="button" onclick="switchTab('revenue')" id="tab-revenue" class="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs">💰 ยอดขาย</button>
-                    <button type="button" onclick="switchTab('settings')" id="tab-settings" class="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs">⚙️ ตั้งค่า</button>
-                    <button type="button" onclick="openRenewModal()" class="px-3 py-2 bg-emerald-400 hover:bg-emerald-500 text-slate-950 font-bold rounded-xl text-xs">🔄 ต่ออายุ</button>
-                    <button type="button" onclick="logout()" class="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold">ออก</button>
+
+                <!-- แท็บหลักที่ใช้งานบ่อย + ปุ่มเปิดร้าน + ปุ่ม + ขยายฟังก์ชัน -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="toggleStoreOpen()" id="btn-store-status" class="px-3 py-2 bg-emerald-600 text-white font-bold rounded-full text-xs">🟢 ร้านเปิดอยู่</button>
+                    <button type="button" onclick="switchTab('orders')" id="tab-orders" class="adm-tab-active">🧾 <span class="hidden sm:inline">ออเดอร์</span> (<span id="badge-pending-orders">0</span>)</button>
+                    <button type="button" onclick="switchTab('menus')" id="tab-menus" class="adm-tab">🍽️ <span class="hidden md:inline">เมนู</span></button>
+                    <button type="button" onclick="switchTab('revenue')" id="tab-revenue" class="adm-tab hidden sm:inline-flex">💰 <span class="hidden md:inline">ยอดขาย</span></button>
+                    <button type="button" onclick="toggleMoreTools()" id="btn-more-tools" title="ขยาย/พับเก็บฟังก์ชันเพิ่มเติม" class="flex items-center gap-1 px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 transition">
+                        <span id="more-tools-icon" class="inline-block text-base leading-none transition-transform duration-200">+</span>
+                        <span class="hidden sm:inline">ฟังก์ชัน</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- แผงฟังก์ชันเพิ่มเติม (กดปุ่ม + เพื่อขยาย / กดอีกครั้งเพื่อพับเก็บ) -->
+            <div id="more-tools-panel" class="hidden border-t border-slate-800 bg-slate-900/98 animate-slide-down">
+                <div class="max-w-6xl mx-auto p-4 space-y-3.5">
+                    <div class="space-y-1.5">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">เมนูจัดการระบบ</p>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <button type="button" onclick="switchTab('revenue')" class="sm:hidden adm-subtab">💰 ยอดขาย</button>
+                            <button type="button" onclick="switchTab('toppings')" id="tab-toppings" class="adm-subtab">✨ ท็อปปิ้ง</button>
+                            <button type="button" onclick="switchTab('tables')" id="tab-tables" class="adm-subtab">🪑 โต๊ะ & ไรเดอร์</button>
+                            <button type="button" onclick="switchTab('settings')" id="tab-settings" class="adm-subtab">⚙️ ตั้งค่าร้าน & ปริ้น</button>
+                            <button type="button" onclick="openRenewModal(); closeMoreTools();" class="adm-subtab !bg-emerald-500/20 !text-emerald-300 hover:!bg-emerald-500/30">🔄 ต่ออายุแพ็กเกจ</button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">ควบคุมด่วน & ลิงก์เชื่อมโยง</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="toggleDeliveryOpen()" id="btn-delivery-status" class="px-3.5 py-2 bg-orange-600 text-white font-bold rounded-full text-xs">🛵 จัดส่งเปิด</button>
+                            <button type="button" onclick="toggleOrderSound()" id="btn-order-sound" class="px-3.5 py-2 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-full text-xs">🔔 เสียงเข้า</button>
+                            <button type="button" onclick="toggleAutoPrint()" id="btn-auto-print" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-full text-xs">🖨️ ปริ้นออโต้: ปิด</button>
+                            <a id="nav-link-front" href="index.html" target="_blank" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-full text-xs">🛒 เปิดหน้าร้าน</a>
+                            <a id="nav-link-rider" href="rider.html" target="_blank" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-full text-xs">🛵 หน้าไรเดอร์</a>
+                            <button type="button" onclick="logout()" class="px-3.5 py-2 bg-red-600/90 hover:bg-red-600 text-white rounded-full text-xs font-bold ml-auto">🚪 ออกจากระบบ</button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </nav>
 
-        <main class="max-w-6xl mx-auto p-3 sm:p-5 space-y-5">
+        <main class="max-w-6xl mx-auto p-3.5 sm:p-5 space-y-5">
 
             <!-- 1. แท็บออเดอร์ & ตรวจสลิป -->
             <div id="view-orders" class="space-y-4">
-                <div class="bg-white p-3.5 rounded-2xl shadow-sm border flex flex-wrap justify-between items-center gap-3">
-                    <div class="flex flex-wrap gap-1.5">
-                        <button onclick="setOrderFilter('active')" id="ofilter-active" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-orange-600 text-white">🔥 กำลังดำเนินการ</button>
-                        <button onclick="setOrderFilter('completed')" id="ofilter-completed" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">✅ เสร็จสิ้นแล้ว</button>
-                        <button onclick="setOrderFilter('all')" id="ofilter-all" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">📋 ทั้งหมด</button>
+                <div class="adm-card !p-3.5 space-y-3">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <div class="flex flex-wrap gap-1.5">
+                            <button onclick="setOrderFilter('active')" id="ofilter-active" class="px-4 py-2 rounded-full text-xs font-bold bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-sm">🔥 กำลังดำเนินการ</button>
+                            <button onclick="setOrderFilter('completed')" id="ofilter-completed" class="px-4 py-2 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">✅ เสร็จสิ้นแล้ว</button>
+                            <button onclick="setOrderFilter('all')" id="ofilter-all" class="px-4 py-2 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">📋 ทั้งหมด</button>
+                        </div>
+                        <button type="button" onclick="toggleSection('sound-tools-panel', 'btn-sound-tools')" id="btn-sound-tools" class="px-3.5 py-2 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                            + 🔊 ตั้งค่าเสียงเตือน
+                        </button>
                     </div>
-                    <!-- เลือกเสียงแจ้งเตือน + อัปโหลดเสียงเอง + ดังซ้ำ -->
-                    <div class="flex flex-wrap items-center gap-2">
+
+                    <!-- แผงตั้งค่าเสียงแจ้งเตือน (พับเก็บได้) -->
+                    <div id="sound-tools-panel" class="hidden pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2 animate-slide-down">
                         <label class="text-xs font-bold text-slate-600">🔊 เสียงเตือน:</label>
-                        <select id="sel-order-sound" onchange="changeOrderSoundType(this.value)" class="px-2.5 py-1.5 border rounded-xl text-xs font-bold bg-slate-50 text-slate-800 outline-none">
+                        <select id="sel-order-sound" onchange="changeOrderSoundType(this.value)" class="px-3 py-1.5 border rounded-full text-xs font-bold bg-slate-50 text-slate-800 outline-none">
                             <option value="dingdong">1. 🔔 ติ๊งต่อง (ดังพิเศษ)</option>
                             <option value="cash">2. 💰 แคชเชียร์ (เงินเข้า)</option>
                             <option value="chime">3. 🎵 เมโลดี้สดใส</option>
@@ -124,62 +172,76 @@
                             <option value="alert">5. 🚨 แจ้งเตือนด่วน (ครัวดัง)</option>
                             <option value="custom">6. 🎧 เสียงของฉันเอง (อัปโหลด)</option>
                         </select>
-                        <label class="bg-purple-100 hover:bg-purple-200 text-purple-900 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">
+                        <label class="bg-purple-100 hover:bg-purple-200 text-purple-900 px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer">
                             📁 อัปโหลดเสียง
                             <input type="file" id="inp-custom-sound" accept="audio/*" onchange="handleCustomSoundUpload(event)" class="hidden">
                         </label>
-                        <button type="button" id="btn-clear-sound" onclick="clearCustomSound()" class="hidden bg-red-100 hover:bg-red-200 text-red-700 px-2.5 py-1.5 rounded-xl text-xs font-bold">✕ ลบเสียง</button>
-                        <label class="flex items-center gap-1 text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1.5 rounded-xl cursor-pointer">
+                        <button type="button" id="btn-clear-sound" onclick="clearCustomSound()" class="hidden bg-red-100 hover:bg-red-200 text-red-700 px-2.5 py-1.5 rounded-full text-xs font-bold">✕ ลบเสียง</button>
+                        <label class="flex items-center gap-1 text-xs font-bold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full cursor-pointer">
                             <input type="checkbox" id="chk-sound-repeat" onchange="toggleSoundRepeat(this.checked)" checked class="accent-orange-600"> ดังซ้ำ 2 รอบ
                         </label>
-                        <button type="button" onclick="playOrderSound(true)" class="bg-blue-100 hover:bg-blue-200 text-blue-800 px-3 py-1.5 rounded-xl text-xs font-bold">▶ ทดสอบ</button>
+                        <button type="button" onclick="playOrderSound(true)" class="bg-sky-100 hover:bg-sky-200 text-sky-800 px-3 py-1.5 rounded-full text-xs font-bold">▶ ทดสอบ</button>
                     </div>
                 </div>
                 <div id="orders-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
             </div>
 
             <!-- 2. แท็บจัดการเมนู & หมวดหมู่ -->
-            <div id="view-menus" class="hidden space-y-5">
-                <div class="bg-white p-4 rounded-2xl shadow-sm border space-y-3">
+            <div id="view-menus" class="hidden space-y-4">
+                <!-- แถบปุ่ม + ขยายฟอร์มเพิ่มเมนู / หมวดหมู่ -->
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3.5 rounded-3xl shadow-sm border border-slate-100">
+                    <h2 class="text-base font-bold text-slate-800 px-1">🍽️ จัดการเมนู (<span id="menu-count">0</span>)</h2>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="toggleSection('cat-panel', 'btn-toggle-cat')" id="btn-toggle-cat" class="px-4 py-2 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">+ 📂 หมวดหมู่</button>
+                        <button type="button" onclick="toggleSection('menu-form-panel', 'btn-toggle-menu-form')" id="btn-toggle-menu-form" class="px-4 py-2 rounded-full text-xs font-bold bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-sm transition">+ 🍽️ เพิ่มเมนูใหม่</button>
+                    </div>
+                </div>
+
+                <!-- แผงจัดการหมวดหมู่ (พับเก็บได้) -->
+                <div id="cat-panel" class="hidden adm-card space-y-3 animate-slide-down">
                     <h2 class="text-sm font-bold text-slate-800">📂 หมวดหมู่เมนู</h2>
                     <div class="flex gap-2">
-                        <input type="text" id="inp-new-cat" placeholder="เช่น อาหารจานเดียว, เครื่องดื่ม, ของหวาน" class="flex-1 px-3 py-2 border rounded-xl text-sm outline-none">
-                        <button onclick="addCategory()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold">+ เพิ่มหมวด</button>
+                        <input type="text" id="inp-new-cat" placeholder="เช่น อาหารจานเดียว, เครื่องดื่ม, ของหวาน" class="adm-field flex-1">
+                        <button onclick="addCategory()" class="bg-slate-900 hover:bg-slate-800 text-white px-5 py-2 rounded-2xl text-xs font-bold shrink-0">+ เพิ่มหมวด</button>
                     </div>
                     <div id="cat-list" class="flex flex-wrap gap-2"></div>
                 </div>
 
-                <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-4">
-                    <h2 id="menu-form-title" class="text-base font-bold text-slate-800">➕ เพิ่มเมนูใหม่</h2>
+                <!-- ฟอร์มเพิ่ม/แก้ไขเมนู (พับเก็บได้ และเปิดอัตโนมัติเมื่อกดแก้ไข) -->
+                <div id="menu-form-panel" class="hidden adm-card space-y-4 animate-slide-down">
+                    <div class="flex justify-between items-center">
+                        <h2 id="menu-form-title" class="text-base font-bold text-slate-800">➕ เพิ่มเมนูใหม่</h2>
+                        <button type="button" onclick="toggleSection('menu-form-panel', 'btn-toggle-menu-form', false)" class="text-slate-400 hover:text-slate-600 text-lg font-bold px-2">&times;</button>
+                    </div>
                     <input type="hidden" id="edit-menu-idx" value="">
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อเมนู *</label>
-                            <input type="text" id="inp-menu-name" placeholder="เช่น ข้าวกะเพราหมูกรอบ" class="w-full px-3 py-2 border rounded-xl text-sm outline-none">
+                            <input type="text" id="inp-menu-name" placeholder="เช่น ข้าวกะเพราหมูกรอบ" class="adm-field">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">ราคาปกติ (กรณีไม่มีขนาด) *</label>
-                            <input type="number" id="inp-menu-price" placeholder="60" class="w-full px-3 py-2 border rounded-xl text-sm outline-none">
+                            <input type="number" id="inp-menu-price" placeholder="60" class="adm-field">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">หมวดหมู่</label>
-                            <select id="inp-menu-cat" class="w-full px-3 py-2 border rounded-xl text-sm bg-white outline-none"></select>
+                            <select id="inp-menu-cat" class="adm-field bg-white"></select>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">รูปภาพเมนู</label>
-                            <input type="file" accept="image/*" onchange="handleMenuImgUpload(event)" class="w-full text-xs text-slate-500">
+                            <input type="file" accept="image/*" onchange="handleMenuImgUpload(event)" class="w-full text-xs text-slate-500 pt-1">
                         </div>
                     </div>
 
                     <!-- เพิ่ม/ลบขนาดได้เองตามต้องการ (คิดราคาตามขนาดที่เลือกตรงๆ) -->
-                    <div class="bg-orange-50/60 border border-orange-200 p-3.5 rounded-2xl space-y-2.5">
+                    <div class="bg-orange-50/70 border border-orange-100 p-4 rounded-2xl space-y-2.5">
                         <div class="flex justify-between items-center gap-2 flex-wrap">
                             <label class="text-xs font-bold text-orange-950">📏 ตัวเลือกขนาด (เพิ่ม/ลบได้เอง • คิดราคาตามขนาดตรงๆ)</label>
                             <span class="text-[10px] text-orange-700">เช่น เล็ก 59 บ., กลาง 89 บ., ใหญ่ 119 บ.</span>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                            <input type="text" id="inp-new-size-name" placeholder="ชื่อขนาด (เช่น เล็ก, กลาง, ใหญ่, พิเศษ)" class="sm:col-span-6 px-3 py-2 border rounded-xl text-xs font-semibold bg-white outline-none">
-                            <input type="number" id="inp-new-size-price" placeholder="ราคาของขนาดนี้ (บาท)" min="0" value="0" onkeyup="if(event.key==='Enter') addDraftSize()" class="sm:col-span-4 px-3 py-2 border rounded-xl text-xs font-bold bg-white outline-none">
+                            <input type="text" id="inp-new-size-name" placeholder="ชื่อขนาด (เช่น เล็ก, กลาง, ใหญ่, พิเศษ)" class="sm:col-span-6 px-3.5 py-2 border border-orange-200 rounded-xl text-xs font-semibold bg-white outline-none">
+                            <input type="number" id="inp-new-size-price" placeholder="ราคาของขนาดนี้ (บาท)" min="0" value="0" onkeyup="if(event.key==='Enter') addDraftSize()" class="sm:col-span-4 px-3.5 py-2 border border-orange-200 rounded-xl text-xs font-bold bg-white outline-none">
                             <button type="button" onclick="addDraftSize()" class="sm:col-span-2 bg-orange-600 hover:bg-orange-700 text-white px-3 py-2 rounded-xl text-xs font-bold">+ เพิ่ม</button>
                         </div>
                         <div id="admin-draft-sizes-list" class="flex flex-wrap gap-2"></div>
@@ -188,7 +250,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">รายละเอียดสั้นๆ</label>
-                            <input type="text" id="inp-menu-desc" placeholder="เช่น ไข่ดาวกรอบๆ เผ็ดกลาง" class="w-full px-3 py-2 border rounded-xl text-sm outline-none">
+                            <input type="text" id="inp-menu-desc" placeholder="เช่น ไข่ดาวกรอบๆ เผ็ดกลาง" class="adm-field">
                         </div>
                         <div class="flex items-center gap-3 pt-4">
                             <img id="menu-img-preview" src="" class="hidden w-12 h-12 rounded-xl object-cover border">
@@ -198,82 +260,98 @@
                         </div>
                     </div>
                     <div class="flex gap-2">
-                        <button onclick="saveMenuForm()" class="bg-orange-600 hover:bg-orange-700 text-white px-6 py-2.5 rounded-xl text-sm font-bold">💾 บันทึกเมนู</button>
-                        <button onclick="resetMenuForm()" id="btn-cancel-menu" class="hidden bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-sm font-bold">ยกเลิก</button>
+                        <button onclick="saveMenuForm()" class="bg-gradient-to-r from-orange-500 to-rose-500 hover:brightness-110 text-white px-6 py-2.5 rounded-full text-sm font-bold shadow-md">💾 บันทึกเมนู</button>
+                        <button onclick="resetMenuForm()" id="btn-cancel-menu" class="hidden bg-slate-200 text-slate-700 px-5 py-2.5 rounded-full text-sm font-bold">ยกเลิก</button>
                     </div>
                 </div>
 
-                <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-3">
-                    <h3 class="text-base font-bold text-slate-800">🍽️ รายการเมนูทั้งหมด (<span id="menu-count">0</span>)</h3>
+                <div class="adm-card space-y-3">
                     <div id="menus-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
                 </div>
             </div>
 
             <!-- 3. แท็บกลุ่มท็อปปิ้ง & ท็อปปิ้ง -->
-            <div id="view-toppings" class="hidden space-y-5">
-                <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-4">
-                    <h2 class="text-base font-bold text-slate-800">✨ จัดการกลุ่มท็อปปิ้ง (Topping Groups)</h2>
+            <div id="view-toppings" class="hidden space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3.5 rounded-3xl shadow-sm border border-slate-100">
+                    <h2 class="text-base font-bold text-slate-800 px-1">✨ จัดการท็อปปิ้ง & ตัวเลือกเสริม</h2>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="toggleSection('tg-form-panel', 'btn-toggle-tg')" id="btn-toggle-tg" class="px-4 py-2 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">+ กลุ่มท็อปปิ้ง</button>
+                        <button type="button" onclick="toggleSection('top-form-panel', 'btn-toggle-top')" id="btn-toggle-top" class="px-4 py-2 rounded-full text-xs font-bold bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-sm transition">+ เพิ่มท็อปปิ้ง</button>
+                    </div>
+                </div>
+
+                <div id="tg-form-panel" class="hidden adm-card space-y-4 animate-slide-down">
+                    <h3 class="text-sm font-bold text-slate-800">✨ เพิ่มกลุ่มท็อปปิ้ง (Topping Groups)</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อกลุ่มท็อปปิ้ง</label>
-                            <input type="text" id="inp-tg-name" placeholder="เช่น ระดับความหวาน, เพิ่มไข่" class="w-full px-3 py-2 border rounded-xl text-sm outline-none">
+                            <input type="text" id="inp-tg-name" placeholder="เช่น ระดับความหวาน, เพิ่มไข่" class="adm-field">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">รูปแบบการเลือก</label>
-                            <select id="inp-tg-type" class="w-full px-3 py-2 border rounded-xl text-sm bg-white outline-none">
+                            <select id="inp-tg-type" class="adm-field bg-white">
                                 <option value="multi">เลือกได้หลายอย่าง</option>
                                 <option value="single">เลือกได้ 1 อย่าง</option>
                             </select>
                         </div>
-                        <label class="flex items-center gap-2 text-xs font-bold text-slate-700 pb-2 cursor-pointer">
+                        <label class="flex items-center gap-2 text-xs font-bold text-slate-700 pb-2.5 cursor-pointer">
                             <input type="checkbox" id="inp-tg-req" class="w-4 h-4 accent-orange-600"> บังคับเลือก
                         </label>
-                        <button onclick="addToppingGroup()" class="bg-slate-800 hover:bg-slate-900 text-white py-2.5 rounded-xl text-xs font-bold">+ เพิ่มกลุ่มท็อปปิ้ง</button>
+                        <button onclick="addToppingGroup()" class="bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-full text-xs font-bold">+ เพิ่มกลุ่ม</button>
                     </div>
-                    <div id="tg-list" class="flex flex-wrap gap-2"></div>
                 </div>
 
-                <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-4">
-                    <h2 class="text-base font-bold text-slate-800">➕ เพิ่มตัวเลือกท็อปปิ้ง</h2>
+                <div id="top-form-panel" class="hidden adm-card space-y-4 animate-slide-down">
+                    <h3 class="text-sm font-bold text-slate-800">➕ เพิ่มตัวเลือกท็อปปิ้ง</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อท็อปปิ้ง</label>
-                            <input type="text" id="inp-top-name" placeholder="เช่น ไข่ดาว, หวานน้อย" class="w-full px-3 py-2 border rounded-xl text-sm outline-none">
+                            <input type="text" id="inp-top-name" placeholder="เช่น ไข่ดาว, หวานน้อย" class="adm-field">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">ราคาเพิ่ม (บาท)</label>
-                            <input type="number" id="inp-top-price" value="0" class="w-full px-3 py-2 border rounded-xl text-sm outline-none">
+                            <input type="number" id="inp-top-price" value="0" class="adm-field">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">อยู่ในกลุ่ม</label>
-                            <select id="inp-top-group" class="w-full px-3 py-2 border rounded-xl text-sm bg-white outline-none"></select>
+                            <select id="inp-top-group" class="adm-field bg-white"></select>
                         </div>
-                        <button onclick="addTopping()" class="bg-orange-600 hover:bg-orange-700 text-white py-2.5 rounded-xl text-xs font-bold">+ เพิ่มท็อปปิ้ง</button>
+                        <button onclick="addTopping()" class="bg-gradient-to-r from-orange-500 to-rose-500 text-white py-2.5 rounded-full text-xs font-bold shadow-sm">+ เพิ่มท็อปปิ้ง</button>
                     </div>
-                    <div id="toppings-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+                </div>
+
+                <div class="adm-card space-y-4">
+                    <div class="space-y-2">
+                        <p class="text-xs font-bold text-slate-500">กลุ่มท็อปปิ้งทั้งหมด</p>
+                        <div id="tg-list" class="flex flex-wrap gap-2"></div>
+                    </div>
+                    <div class="border-t border-slate-100 pt-4 space-y-2">
+                        <p class="text-xs font-bold text-slate-500">ตัวเลือกท็อปปิ้งทั้งหมด</p>
+                        <div id="toppings-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+                    </div>
                 </div>
             </div>
 
             <!-- 4. แท็บโต๊ะ & ลิงก์ไรเดอร์ -->
             <div id="view-tables" class="hidden space-y-5">
-                <div class="bg-orange-50 border border-orange-200 p-5 rounded-2xl flex flex-wrap justify-between items-center gap-3">
+                <div class="bg-gradient-to-r from-orange-50 to-rose-50 border border-orange-200 p-5 rounded-3xl flex flex-wrap justify-between items-center gap-3">
                     <div>
                         <h3 class="font-bold text-orange-950 text-base">🛵 ลิงก์ระบบสำหรับไรเดอร์ (Rider App)</h3>
                         <p class="text-xs text-orange-800 mt-0.5">ส่งลิงก์นี้ให้ไรเดอร์เพื่อดูออเดอร์จัดส่ง เปิดแผนที่นำทางไปหมุดผู้รับ และกดส่งสินค้า (มีปุ่มสแกนจ่ายพร้อมเพย์หน้างานให้ลูกค้าด้วย)</p>
                     </div>
-                    <button onclick="copyRiderUrl()" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-sm">📋 คัดลอกลิงก์ไรเดอร์</button>
+                    <button onclick="copyRiderUrl()" class="bg-gradient-to-r from-orange-500 to-rose-500 hover:brightness-110 text-white px-5 py-2.5 rounded-full text-xs font-bold shadow-md">📋 คัดลอกลิงก์ไรเดอร์</button>
                 </div>
 
-                <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-4">
+                <div class="adm-card space-y-4">
                     <div class="flex flex-wrap justify-between items-center gap-2">
                         <h2 class="text-base font-bold text-slate-800">🪑 จัดการโต๊ะทานที่ร้าน & QR สั่งอาหาร</h2>
-                        <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer bg-slate-100 px-3 py-2 rounded-xl">
+                        <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer bg-slate-100 px-3.5 py-2 rounded-full">
                             <input type="checkbox" id="chk-enable-tables" onchange="toggleEnableTables()" class="w-4 h-4 accent-orange-600"> เปิดรับออเดอร์ทานที่ร้าน (เลือกโต๊ะ)
                         </label>
                     </div>
                     <div class="flex gap-2 max-w-md">
-                        <input type="text" id="inp-new-table" placeholder="เช่น 1, 2, A1, VIP" class="flex-1 px-3 py-2 border rounded-xl text-sm outline-none">
-                        <button onclick="addTable()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold">+ เพิ่มโต๊ะ</button>
+                        <input type="text" id="inp-new-table" placeholder="เช่น 1, 2, A1, VIP" class="adm-field flex-1">
+                        <button onclick="addTable()" class="bg-slate-900 hover:bg-slate-800 text-white px-5 py-2 rounded-2xl text-xs font-bold shrink-0">+ เพิ่มโต๊ะ</button>
                     </div>
                     <div id="tables-list" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3"></div>
                 </div>
@@ -281,32 +359,35 @@
 
             <!-- 5. แท็บสรุปยอดขาย -->
             <div id="view-revenue" class="hidden space-y-5">
-                <h2 class="text-lg font-bold text-slate-800">💰 สรุปยอดขาย (นับเฉพาะออเดอร์ที่ยืนยันรับเงินแล้ว / เสร็จสิ้น รวมค่าส่งถ้ามี)</h2>
+                <div>
+                    <h2 class="text-lg font-extrabold text-slate-800">💰 สรุปยอดขายร้าน</h2>
+                    <p class="text-xs text-slate-500">นับเฉพาะออเดอร์ที่ยืนยันรับเงินแล้ว / เสร็จสิ้น (รวมค่าส่งถ้ามี)</p>
+                </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-emerald-500">
+                    <div class="adm-card !p-4 border-l-4 !border-l-emerald-500">
                         <p class="text-slate-500 text-xs">ยอดขายวันนี้</p>
-                        <h3 id="rev-today" class="text-xl font-bold text-emerald-600 mt-1">0 บ.</h3>
+                        <h3 id="rev-today" class="text-2xl font-extrabold text-emerald-600 mt-1">0 บ.</h3>
                     </div>
-                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-blue-500">
+                    <div class="adm-card !p-4 border-l-4 !border-l-sky-500">
                         <p class="text-slate-500 text-xs">ยอดขายเดือนนี้</p>
-                        <h3 id="rev-month" class="text-xl font-bold text-blue-600 mt-1">0 บ.</h3>
+                        <h3 id="rev-month" class="text-2xl font-extrabold text-sky-600 mt-1">0 บ.</h3>
                     </div>
-                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-orange-500">
+                    <div class="adm-card !p-4 border-l-4 !border-l-orange-500">
                         <p class="text-slate-500 text-xs">ยอดขายสะสมทั้งหมด</p>
-                        <h3 id="rev-total" class="text-xl font-bold text-orange-600 mt-1">0 บ.</h3>
+                        <h3 id="rev-total" class="text-2xl font-extrabold text-orange-600 mt-1">0 บ.</h3>
                     </div>
-                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-purple-500">
+                    <div class="adm-card !p-4 border-l-4 !border-l-purple-500">
                         <p class="text-slate-500 text-xs">จำนวนออเดอร์ที่สำเร็จ</p>
-                        <h3 id="rev-count" class="text-xl font-bold text-purple-600 mt-1">0 บิล</h3>
+                        <h3 id="rev-count" class="text-2xl font-extrabold text-purple-600 mt-1">0 บิล</h3>
                     </div>
                 </div>
             </div>
 
             <!-- 6. แท็บตั้งค่าร้าน, ค่าส่ง, เครื่องปริ้น, ช่องทางติดต่อ & แบน IP -->
-            <div id="view-settings" class="hidden space-y-5">
-                <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border max-w-2xl space-y-4">
-                    <h2 class="text-base font-bold text-slate-800">⚙️ ตั้งค่าร้านค้า, ค่าส่งไรเดอร์, ช่องทางติดต่อ & พร้อมเพย์รับเงิน</h2>
-                    <div class="flex items-center gap-4 bg-slate-50 p-3.5 rounded-2xl border">
+            <div id="view-settings" class="hidden space-y-4 max-w-2xl">
+                <div class="adm-card space-y-4">
+                    <h2 class="text-base font-bold text-slate-800">⚙️ ตั้งค่าร้านค้า, ค่าส่งไรเดอร์, ช่องทางติดต่อ & พร้อมเพย์</h2>
+                    <div class="flex items-center gap-4 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
                         <div class="w-16 h-16 rounded-2xl bg-white border flex items-center justify-center overflow-hidden shrink-0">
                             <img id="set-logo-preview" src="" class="hidden w-full h-full object-cover">
                             <span id="set-logo-ph" class="text-[11px] text-slate-400">โลโก้</span>
@@ -320,29 +401,33 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อร้านค้า</label>
-                            <input type="text" id="set-shop-name" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none">
+                            <input type="text" id="set-shop-name" class="adm-field">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">🛵 ค่าส่งไรเดอร์มาตรฐาน (บาท, 0=ฟรี)</label>
-                            <input type="number" id="set-delivery-fee" min="0" value="0" class="w-full px-3.5 py-2 border rounded-xl text-sm font-bold text-orange-700 outline-none">
+                            <input type="number" id="set-delivery-fee" min="0" value="0" class="adm-field font-bold text-orange-700">
                         </div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">เบอร์พร้อมเพย์รับเงิน</label>
-                            <input type="text" id="set-promptpay" class="w-full px-3.5 py-2 border rounded-xl text-sm font-mono font-bold outline-none">
+                            <input type="text" id="set-promptpay" class="adm-field font-mono font-bold">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อบัญชีรับเงิน</label>
-                            <input type="text" id="set-acc-name" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none">
+                            <input type="text" id="set-acc-name" class="adm-field">
                         </div>
                     </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">🧾 ข้อความท้ายใบเสร็จ</label>
+                        <input type="text" id="set-receipt-footer" placeholder="เช่น ขอบคุณที่มาอุดหนุนครับ" class="adm-field">
+                    </div>
 
-                    <!-- ช่องทางการติดต่อร้านค้า (เบอร์โทร / LINE / Facebook / IG / อื่นๆ) -->
+                    <!-- ช่องทางการติดต่อร้านค้า -->
                     <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-3">
                         <div class="flex justify-between items-center">
                             <label class="text-xs font-bold text-slate-800">📞 ช่องทางการติดต่อร้าน (เพิ่มเองได้หลายช่องทาง)</label>
-                            <span class="text-[11px] text-slate-500">เบอร์ / LINE / Facebook / IG</span>
+                            <span class="text-[11px] text-slate-500">เบอร์ / LINE / FB / IG</span>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
                             <select id="new-contact-channel" class="sm:col-span-3 px-2.5 py-2 border rounded-xl text-xs font-bold bg-white outline-none">
@@ -362,52 +447,62 @@
                     <div class="bg-amber-50 border border-amber-200 p-3.5 rounded-2xl text-xs text-amber-950 font-semibold">
                         🛡️ ระบบตรวจสลิปทำงานแบบ <strong>เจ้าของร้านกดยืนยันรับเงินเอง</strong> เพื่อป้องกันยอดโอนไม่ตรงหรือสลิปปลอม
                     </div>
-                    <button onclick="saveShopSettings()" class="bg-orange-600 hover:bg-orange-700 text-white px-6 py-2.5 rounded-xl text-sm font-bold">💾 บันทึกการตั้งค่าร้าน</button>
+                    <button onclick="saveShopSettings()" class="bg-gradient-to-r from-orange-500 to-rose-500 hover:brightness-110 text-white px-6 py-3 rounded-full text-sm font-bold shadow-md">💾 บันทึกการตั้งค่าร้าน</button>
                 </div>
 
-                <!-- ตั้งค่าเครื่องปริ้นทุกแบบ (Wi-Fi / USB / Bluetooth / iOS) -->
-                <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border max-w-2xl space-y-4">
-                    <div class="flex flex-wrap justify-between items-center gap-2">
-                        <h3 class="text-base font-bold text-slate-800">🖨️ เชื่อมต่อเครื่องปริ้นทุกแบบ (Wi-Fi / USB / Bluetooth / iOS)</h3>
-                        <span id="printer-status-badge" class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full text-xs font-bold">พร้อมพิมพ์ (ระบบเครื่อง)</span>
-                    </div>
-                    <div id="ios-printer-notice" class="hidden bg-blue-50 border border-blue-200 p-3 rounded-xl text-xs text-blue-900">
-                        🍎 <strong>ตรวจพบอุปกรณ์ iOS:</strong> สำหรับเครื่องปริ้น <strong>Wi-Fi (AirPrint)</strong> เลือกโหมด "พิมพ์ผ่านระบบเครื่อง" ได้เลย ส่วนเครื่องปริ้น <strong>Bluetooth</strong> ให้เลือกโหมด "แชร์รูปเข้าแอปปริ้น (iOS)" ครับ
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <!-- ตั้งค่าเครื่องปริ้น (พับเก็บได้ด้วยปุ่ม +) -->
+                <div class="adm-card !p-4 space-y-3">
+                    <button type="button" onclick="toggleSection('printer-panel', 'btn-toggle-printer')" id="btn-toggle-printer" class="w-full flex justify-between items-center text-left gap-2">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">โหมดการพิมพ์</label>
-                            <select id="prt-mode" onchange="savePrinterConfig()" class="w-full px-3 py-2 border rounded-xl text-xs font-bold bg-white outline-none">
-                                <option value="system">🖨️ Wi-Fi / USB / iOS AirPrint</option>
-                                <option value="bluetooth">📶 Bluetooth พิมพ์ตรง (Android/PC)</option>
-                                <option value="usb">🔌 USB พิมพ์ตรง (WebUSB)</option>
-                                <option value="ios_share">🍎 แชร์รูปเข้าแอปปริ้น (iOS/มือถือ)</option>
-                            </select>
+                            <h3 class="text-sm font-bold text-slate-800">🖨️ เชื่อมต่อเครื่องปริ้น (Wi-Fi / USB / Bluetooth / iOS)</h3>
+                            <span id="printer-status-badge" class="inline-block mt-1 bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full text-[11px] font-bold">พร้อมพิมพ์ (ระบบเครื่อง)</span>
                         </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">ขนาดกระดาษ</label>
-                            <select id="prt-paper-size" onchange="savePrinterConfig()" class="w-full px-3 py-2 border rounded-xl text-xs font-bold bg-white outline-none">
-                                <option value="80mm">ใบเสร็จสลิป 80mm</option>
-                                <option value="58mm">ใบเสร็จสลิป 58mm</option>
-                                <option value="a4">กระดาษ A4 / ทั่วไป</option>
-                            </select>
+                        <span class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center shrink-0">+</span>
+                    </button>
+                    <div id="printer-panel" class="hidden pt-3 border-t border-slate-100 space-y-4 animate-slide-down">
+                        <div id="ios-printer-notice" class="hidden bg-blue-50 border border-blue-200 p-3 rounded-xl text-xs text-blue-900">
+                            🍎 <strong>ตรวจพบอุปกรณ์ iOS:</strong> สำหรับเครื่องปริ้น <strong>Wi-Fi (AirPrint)</strong> เลือกโหมด "พิมพ์ผ่านระบบเครื่อง" ได้เลย ส่วนเครื่องปริ้น <strong>Bluetooth</strong> ให้เลือกโหมด "แชร์รูปเข้าแอปปริ้น (iOS)" ครับ
                         </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อเครื่องปริ้น / หมายเหตุ</label>
-                            <input type="text" id="prt-name" onchange="savePrinterConfig()" placeholder="เช่น POS-80, AirPrint" class="w-full px-3 py-2 border rounded-xl text-xs outline-none">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">โหมดการพิมพ์</label>
+                                <select id="prt-mode" onchange="savePrinterConfig()" class="adm-field text-xs font-bold bg-white">
+                                    <option value="system">🖨️ Wi-Fi / USB / iOS AirPrint</option>
+                                    <option value="bluetooth">📶 Bluetooth พิมพ์ตรง (Android/PC)</option>
+                                    <option value="usb">🔌 USB พิมพ์ตรง (WebUSB)</option>
+                                    <option value="ios_share">🍎 แชร์รูปเข้าแอปปริ้น (iOS/มือถือ)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">ขนาดกระดาษ</label>
+                                <select id="prt-paper-size" onchange="savePrinterConfig()" class="adm-field text-xs font-bold bg-white">
+                                    <option value="80mm">ใบเสร็จสลิป 80mm</option>
+                                    <option value="58mm">ใบเสร็จสลิป 58mm</option>
+                                    <option value="a4">กระดาษ A4 / ทั่วไป</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อเครื่องปริ้น / หมายเหตุ</label>
+                                <input type="text" id="prt-name" onchange="savePrinterConfig()" placeholder="เช่น POS-80, AirPrint" class="adm-field text-xs">
+                            </div>
                         </div>
-                    </div>
-                    <div class="flex flex-wrap gap-2 pt-1">
-                        <button type="button" onclick="connectBluetoothPrinter()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold">📶 เชื่อมต่อ Bluetooth</button>
-                        <button type="button" onclick="connectUSBPrinter()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold">🔌 เชื่อมต่อ USB ตรง</button>
-                        <button type="button" onclick="testPrintReceipt()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold">🖨️ ทดสอบพิมพ์บิลตัวอย่าง</button>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="connectBluetoothPrinter()" class="bg-sky-600 hover:bg-sky-700 text-white px-4 py-2 rounded-full text-xs font-bold">📶 เชื่อมต่อ Bluetooth</button>
+                            <button type="button" onclick="connectUSBPrinter()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-full text-xs font-bold">🔌 เชื่อมต่อ USB ตรง</button>
+                            <button type="button" onclick="testPrintReceipt()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-full text-xs font-bold">🖨️ ทดสอบพิมพ์บิลตัวอย่าง</button>
+                        </div>
                     </div>
                 </div>
 
-                <!-- รายการ IP ที่ถูกแบน -->
-                <div class="bg-white p-5 rounded-2xl shadow-sm border max-w-2xl space-y-3">
-                    <h3 class="text-base font-bold text-slate-800">🚫 รายการ IP ที่ถูกแบน (<span id="ban-count">0</span>)</h3>
-                    <div id="banned-ips-list" class="space-y-2"></div>
+                <!-- รายการ IP ที่ถูกแบน (พับเก็บได้ด้วยปุ่ม +) -->
+                <div class="adm-card !p-4 space-y-3">
+                    <button type="button" onclick="toggleSection('ban-panel', 'btn-toggle-ban')" id="btn-toggle-ban" class="w-full flex justify-between items-center text-left gap-2">
+                        <h3 class="text-sm font-bold text-slate-800">🚫 รายการ IP ที่ถูกแบน (<span id="ban-count">0</span>)</h3>
+                        <span class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center shrink-0">+</span>
+                    </button>
+                    <div id="ban-panel" class="hidden pt-3 border-t border-slate-100 space-y-2 animate-slide-down">
+                        <div id="banned-ips-list" class="space-y-2"></div>
+                    </div>
                 </div>
             </div>
 
@@ -415,49 +510,49 @@
     </div>
 
     <!-- Modal บิล / ใบเสร็จรับเงิน + QR พร้อมเพย์ + ลิงก์บิลออนไลน์ -->
-    <div id="receipt-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
-        <div id="receipt-card" onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-sm w-full p-5 space-y-3 shadow-2xl border max-h-[92vh] overflow-y-auto">
+    <div id="receipt-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div id="receipt-card" onclick="event.stopPropagation()" class="bg-white rounded-[2rem] max-w-sm w-full p-5 space-y-3 shadow-2xl border max-h-[92vh] overflow-y-auto">
             <div id="receipt-content" class="space-y-2.5 text-xs text-slate-800"></div>
-            <div id="rcp-qr-wrap" class="hidden text-center bg-blue-50/70 border border-blue-200 rounded-2xl p-3 space-y-1">
-                <p class="text-[11px] font-bold text-blue-950">📱 สแกนจ่ายพร้อมเพย์</p>
+            <div id="rcp-qr-wrap" class="hidden text-center bg-sky-50/70 border border-sky-200 rounded-2xl p-3 space-y-1">
+                <p class="text-[11px] font-bold text-sky-950">📱 สแกนจ่ายพร้อมเพย์</p>
                 <div id="rcp-qr-box" class="bg-white p-2 rounded-xl border inline-block"></div>
             </div>
             <div class="flex flex-wrap gap-2 pt-2 border-t no-print">
-                <button type="button" onclick="smartPrintReceipt()" class="flex-1 bg-orange-600 hover:bg-orange-700 text-white py-2.5 rounded-xl text-xs font-bold">🖨️ พิมพ์บิล</button>
-                <button type="button" onclick="shareReceiptImageForIOS()" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 px-3 py-2.5 rounded-xl text-xs font-bold">🍎 แชร์/ปริ้น iOS</button>
-                <button type="button" onclick="copyOnlineBillLink()" class="bg-blue-100 hover:bg-blue-200 text-blue-900 px-3 py-2.5 rounded-xl text-xs font-bold">🔗 ลิงก์บิล</button>
-                <button type="button" onclick="document.getElementById('receipt-modal').classList.add('hidden')" class="bg-slate-200 text-slate-800 px-3.5 py-2.5 rounded-xl text-xs font-bold">ปิด</button>
+                <button type="button" onclick="smartPrintReceipt()" class="flex-1 bg-gradient-to-r from-orange-500 to-rose-500 text-white py-2.5 rounded-full text-xs font-bold shadow-sm">🖨️ พิมพ์บิล</button>
+                <button type="button" onclick="shareReceiptImageForIOS()" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 px-3 py-2.5 rounded-full text-xs font-bold">🍎 แชร์ iOS</button>
+                <button type="button" onclick="copyOnlineBillLink()" class="bg-sky-100 hover:bg-sky-200 text-sky-900 px-3 py-2.5 rounded-full text-xs font-bold">🔗 ลิงก์บิล</button>
+                <button type="button" onclick="document.getElementById('receipt-modal').classList.add('hidden')" class="bg-slate-200 text-slate-800 px-4 py-2.5 rounded-full text-xs font-bold">ปิด</button>
             </div>
         </div>
     </div>
 
     <!-- Modal ดูรูป (สลิป / รูปส่งของจากไรเดอร์) -->
-    <div id="img-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
-        <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3">
+    <div id="img-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-[2rem] max-w-md w-full p-4 space-y-3 shadow-2xl">
             <h3 id="img-modal-title" class="font-bold text-sm text-slate-800">รูปภาพ</h3>
-            <img id="img-modal-src" src="" class="w-full max-h-[70vh] object-contain rounded-xl bg-slate-100">
-            <button onclick="document.getElementById('img-modal').classList.add('hidden')" class="w-full bg-slate-800 text-white py-2 rounded-xl text-xs font-bold">ปิด</button>
+            <img id="img-modal-src" src="" class="w-full max-h-[70vh] object-contain rounded-2xl bg-slate-100">
+            <button onclick="document.getElementById('img-modal').classList.add('hidden')" class="w-full bg-slate-900 text-white py-2.5 rounded-full text-xs font-bold">ปิด</button>
         </div>
     </div>
 
     <!-- Modal QR โต๊ะ -->
-    <div id="tbl-qr-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
-        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl">
+    <div id="tbl-qr-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-[2rem] max-w-sm w-full p-6 text-center space-y-4 shadow-2xl">
             <h3 id="tbl-qr-title" class="text-lg font-bold text-slate-800">QR โต๊ะ</h3>
             <div class="bg-slate-50 p-4 rounded-2xl border-2 border-dashed border-orange-300 inline-block">
                 <div id="tbl-qr-box"></div>
             </div>
-            <p id="tbl-qr-url" class="text-[11px] text-slate-400 break-all bg-slate-100 p-2 rounded-lg"></p>
+            <p id="tbl-qr-url" class="text-[11px] text-slate-400 break-all bg-slate-100 p-2 rounded-xl"></p>
             <div class="flex gap-2">
-                <button onclick="copyTableLink()" class="flex-1 bg-orange-600 text-white py-2.5 rounded-xl text-xs font-bold">📋 คัดลอกลิงก์</button>
-                <button onclick="document.getElementById('tbl-qr-modal').classList.add('hidden')" class="flex-1 bg-slate-200 text-slate-800 py-2.5 rounded-xl text-xs font-bold">ปิด</button>
+                <button onclick="copyTableLink()" class="flex-1 bg-gradient-to-r from-orange-500 to-rose-500 text-white py-2.5 rounded-full text-xs font-bold">📋 คัดลอกลิงก์</button>
+                <button onclick="document.getElementById('tbl-qr-modal').classList.add('hidden')" class="flex-1 bg-slate-200 text-slate-800 py-2.5 rounded-full text-xs font-bold">ปิด</button>
             </div>
         </div>
     </div>
 
     <!-- Modal ต่ออายุแพ็กเกจกับ Sapsong HUB -->
-    <div id="renew-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 z-[100000] flex items-center justify-center p-4">
-        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
+    <div id="renew-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-[100000] flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-[2rem] max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-2.5">
                 <div>
                     <h3 class="font-bold text-slate-900 text-base">🔄 ต่ออายุแพ็กเกจร้านค้า</h3>
@@ -469,7 +564,7 @@
             <div class="grid grid-cols-2 gap-2.5 text-xs">
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">แพ็กเกจต่ออายุ</label>
-                    <select id="rn-preset" onchange="onRenewPresetChange()" class="w-full px-3 py-2 border rounded-xl font-bold bg-slate-50 outline-none">
+                    <select id="rn-preset" onchange="onRenewPresetChange()" class="w-full px-3 py-2 border rounded-2xl font-bold bg-slate-50 outline-none">
                         <option value="30|299">1 เดือน (299 บ.)</option>
                         <option value="180|1649">6 เดือน (1,649 บ.)</option>
                         <option value="365|2990">1 ปี (2,990 บ.)</option>
@@ -477,7 +572,7 @@
                 </div>
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">ยอดชำระ (บาท)</label>
-                    <input type="number" id="rn-amount" readonly value="299" class="w-full px-3 py-2 border rounded-xl font-bold text-orange-700 bg-slate-100 outline-none">
+                    <input type="number" id="rn-amount" readonly value="299" class="w-full px-3 py-2 border rounded-2xl font-bold text-orange-700 bg-slate-100 outline-none">
                 </div>
             </div>
 
@@ -496,7 +591,7 @@
                 </div>
             </div>
 
-            <button onclick="submitRenewRequest()" class="w-full bg-orange-600 hover:bg-orange-700 text-white py-3 rounded-xl font-bold text-sm shadow-md">
+            <button onclick="submitRenewRequest()" class="w-full bg-gradient-to-r from-orange-500 to-rose-500 hover:brightness-110 text-white py-3.5 rounded-full font-bold text-sm shadow-lg">
                 📤 ส่งคำขอต่ออายุให้ HUB ตรวจสอบ
             </button>
         </div>
@@ -523,7 +618,9 @@
         const SUPER_ADMIN_EMAIL = 'admingeno@ss.com';
         const EXPECTED_EMAIL = `${SHOP_ID}@ss.com`;
 
-        document.getElementById('link-front').href = `index.html?shop=${SHOP_ID}`;
+        document.getElementById('link-front').href = `index.html?shop=${encodeURIComponent(SHOP_ID)}`;
+        document.getElementById('nav-link-front').href = `index.html?shop=${encodeURIComponent(SHOP_ID)}`;
+        document.getElementById('nav-link-rider').href = `rider.html?shop=${encodeURIComponent(SHOP_ID)}`;
         document.getElementById('login-email').placeholder = EXPECTED_EMAIL;
 
         const CHANNEL_META = {
@@ -545,7 +642,7 @@
         });
 
         let shopMeta = { id: SHOP_ID, name: SHOP_ID, allowFree30d: false };
-        let paymentConfig = { shopLogo: '', shopName: SHOP_ID, promptpayId: '0855750995', accountName: SHOP_ID, deliveryFee: 0, contacts: [] };
+        let paymentConfig = { shopLogo: '', shopName: SHOP_ID, promptpayId: '0855750995', accountName: SHOP_ID, deliveryFee: 0, receiptFooter: 'ขอบคุณที่มาอุดหนุนครับ', contacts: [] };
         let draftContacts = [];
         let draftMenuSizes = [];
         let isStoreOpen = true;
@@ -701,8 +798,8 @@
             const btn = document.getElementById('btn-order-sound');
             btn.innerText = orderSoundEnabled ? '🔔 เสียงเข้า' : '🔕 ปิดเสียง';
             btn.className = orderSoundEnabled
-                ? 'px-3 py-2 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-xl text-xs'
-                : 'px-3 py-2 bg-slate-800 text-slate-400 font-bold rounded-xl text-xs';
+                ? 'px-3.5 py-2 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-full text-xs transition'
+                : 'px-3.5 py-2 bg-slate-800 text-slate-400 font-bold rounded-full text-xs transition';
             if (orderSoundEnabled) playOrderSound(true);
         }
 
@@ -718,10 +815,10 @@
             if (!btn) return;
             if (autoPrintEnabled) {
                 btn.innerText = '🖨️ ปริ้นออโต้: เปิด';
-                btn.className = 'px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs';
+                btn.className = 'px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-full text-xs transition';
             } else {
                 btn.innerText = '🖨️ ปริ้นออโต้: ปิด';
-                btn.className = 'px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs';
+                btn.className = 'px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-full text-xs transition';
             }
         }
 
@@ -1043,11 +1140,26 @@
 
         function logout() { auth.signOut(); }
 
+        function parseLocalDate(d) {
+            const parts = String(d || '').split('-').map(Number);
+            if (parts.length === 3 && !parts.some(isNaN)) return new Date(parts[0], parts[1] - 1, parts[2]);
+            const dt = new Date(d);
+            dt.setHours(0, 0, 0, 0);
+            return dt;
+        }
+
         function isExpired(d) {
             if (!d || d === '9999-12-31') return false;
             const t = new Date(); t.setHours(0,0,0,0);
-            const e = new Date(d); e.setHours(0,0,0,0);
-            return t > e;
+            return t > parseLocalDate(d);
+        }
+
+        function formatLocalDateStr(ts) {
+            const d = new Date(ts);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
         }
 
         function showLock(title, msg) {
@@ -1063,10 +1175,10 @@
             if (!btn) return;
             if (isDeliveryOpen) {
                 btn.innerText = '🛵 จัดส่งเปิด';
-                btn.className = 'px-3 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-xs';
+                btn.className = 'px-3.5 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-full text-xs transition';
             } else {
                 btn.innerText = '🚫 งดจัดส่ง';
-                btn.className = 'px-3 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold rounded-xl text-xs';
+                btn.className = 'px-3.5 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold rounded-full text-xs transition';
             }
         }
 
@@ -1089,11 +1201,13 @@
                 const cfg = snap.val() || {};
                 const loadedContacts = Array.isArray(cfg.contacts) ? cfg.contacts.filter(c => c && c.value) : [];
                 paymentConfig = {
+                    ...cfg,
                     shopLogo: cfg.shopLogo || '',
                     shopName: cfg.shopName || shopMeta.name || SHOP_ID,
                     promptpayId: cfg.promptpayId || '0855750995',
                     accountName: cfg.accountName || cfg.shopName || SHOP_ID,
                     deliveryFee: Number(cfg.deliveryFee || 0),
+                    receiptFooter: cfg.receiptFooter || 'ขอบคุณที่มาอุดหนุนครับ',
                     contacts: loadedContacts
                 };
                 draftContacts = loadedContacts.map(c => ({ ...c }));
@@ -1103,6 +1217,7 @@
                 document.getElementById('set-delivery-fee').value = paymentConfig.deliveryFee;
                 document.getElementById('set-promptpay').value = paymentConfig.promptpayId;
                 document.getElementById('set-acc-name').value = paymentConfig.accountName;
+                document.getElementById('set-receipt-footer').value = paymentConfig.receiptFooter;
             });
 
             shopRef.child('isStoreOpen').on('value', snap => {
@@ -1110,8 +1225,8 @@
                 const btn = document.getElementById('btn-store-status');
                 btn.innerText = isStoreOpen ? '🟢 ร้านเปิดอยู่' : '🔴 ร้านปิดอยู่';
                 btn.className = isStoreOpen
-                    ? 'px-3 py-2 bg-emerald-600 text-white font-bold rounded-xl text-xs'
-                    : 'px-3 py-2 bg-red-600 text-white font-bold rounded-xl text-xs';
+                    ? 'px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-full text-xs transition'
+                    : 'px-3 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-full text-xs transition';
             });
 
             shopRef.child('isDeliveryOpen').on('value', snap => {
@@ -1126,37 +1241,37 @@
 
             shopRef.child('categories').on('value', snap => {
                 const raw = snap.val() || [];
-                categories = Array.isArray(raw) ? raw : Object.values(raw);
+                categories = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
                 renderCategories();
             });
 
             shopRef.child('menus').on('value', snap => {
                 const raw = snap.val() || [];
-                menus = Array.isArray(raw) ? raw : Object.values(raw);
+                menus = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
                 renderMenus();
             });
 
             shopRef.child('toppingGroups').on('value', snap => {
                 const raw = snap.val() || [];
-                toppingGroups = Array.isArray(raw) ? raw : Object.values(raw);
+                toppingGroups = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
                 renderToppingGroups();
             });
 
             shopRef.child('toppings').on('value', snap => {
                 const raw = snap.val() || [];
-                toppings = Array.isArray(raw) ? raw : Object.values(raw);
+                toppings = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
                 renderToppings();
             });
 
             shopRef.child('tables').on('value', snap => {
                 const raw = snap.val() || [];
-                tables = Array.isArray(raw) ? raw : Object.values(raw);
+                tables = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
                 renderTables();
             });
 
             shopRef.child('bannedIPs').on('value', snap => {
                 const raw = snap.val() || [];
-                bannedIPs = Array.isArray(raw) ? raw : Object.values(raw);
+                bannedIPs = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
                 renderBannedIPs();
             });
 
@@ -1184,13 +1299,72 @@
             });
         }
 
+        function toggleMoreTools() {
+            const panel = document.getElementById('more-tools-panel');
+            const icon = document.getElementById('more-tools-icon');
+            const btn = document.getElementById('btn-more-tools');
+            const isHidden = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !isHidden);
+            if (icon) icon.style.transform = isHidden ? 'rotate(45deg)' : 'rotate(0deg)';
+            if (btn) {
+                btn.classList.toggle('bg-orange-500', isHidden);
+                btn.classList.toggle('bg-white/10', !isHidden);
+            }
+        }
+
+        function closeMoreTools() {
+            const panel = document.getElementById('more-tools-panel');
+            const icon = document.getElementById('more-tools-icon');
+            const btn = document.getElementById('btn-more-tools');
+            if (panel) panel.classList.add('hidden');
+            if (icon) icon.style.transform = 'rotate(0deg)';
+            if (btn) {
+                btn.classList.remove('bg-orange-500');
+                btn.classList.add('bg-white/10');
+            }
+        }
+
+        function toggleSection(panelId, btnId, forceState) {
+            const panel = document.getElementById(panelId);
+            if (!panel) return;
+            const willOpen = (typeof forceState === 'boolean') ? forceState : panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !willOpen);
+            if (btnId) {
+                const btn = document.getElementById(btnId);
+                if (btn) {
+                    const plusBadge = btn.querySelector('span.rounded-full');
+                    if (plusBadge && (plusBadge.innerText === '+' || plusBadge.innerText === '−')) {
+                        plusBadge.innerText = willOpen ? '−' : '+';
+                    }
+                }
+            }
+        }
+
         function switchTab(tab) {
+            const primaryTabs = ['orders', 'menus', 'revenue'];
             ['orders', 'menus', 'toppings', 'tables', 'revenue', 'settings'].forEach(t => {
-                document.getElementById('view-' + t).classList.add('hidden');
-                document.getElementById('tab-' + t).className = "px-3 py-2 bg-slate-800 text-white rounded-xl text-xs";
+                const viewEl = document.getElementById('view-' + t);
+                const tabEl = document.getElementById('tab-' + t);
+                if (viewEl) viewEl.classList.add('hidden');
+                if (tabEl) {
+                    if (primaryTabs.includes(t)) {
+                        tabEl.className = t === 'revenue' ? 'adm-tab hidden sm:inline-flex' : 'adm-tab';
+                    } else {
+                        tabEl.className = 'adm-subtab';
+                    }
+                }
             });
-            document.getElementById('view-' + tab).classList.remove('hidden');
-            document.getElementById('tab-' + tab).className = "px-3 py-2 bg-amber-400 text-slate-950 font-bold rounded-xl text-xs";
+            const activeView = document.getElementById('view-' + tab);
+            const activeTab = document.getElementById('tab-' + tab);
+            if (activeView) activeView.classList.remove('hidden');
+            if (activeTab) {
+                if (primaryTabs.includes(tab)) {
+                    activeTab.className = tab === 'revenue' ? 'adm-tab-active hidden sm:inline-flex' : 'adm-tab-active';
+                } else {
+                    activeTab.className = 'adm-subtab-active';
+                }
+            }
+            closeMoreTools();
         }
 
         function toggleStoreOpen() {
@@ -1212,8 +1386,8 @@
             ['active', 'completed', 'all'].forEach(k => {
                 const btn = document.getElementById('ofilter-' + k);
                 btn.className = (k === f)
-                    ? 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-orange-600 text-white'
-                    : 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700';
+                    ? 'px-4 py-2 rounded-full text-xs font-bold bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-sm'
+                    : 'px-4 py-2 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
             });
             renderOrders();
         }
@@ -1261,19 +1435,31 @@
             document.getElementById('img-modal').classList.remove('hidden');
         }
 
+        function openOrderImage(key, kind) {
+            const o = orders.find(x => x.key === key);
+            if (!o) return;
+            if (kind === 'proof' && o.deliveryProofImage) {
+                openImageModal('รูปหลักฐานส่งของโดยไรเดอร์', o.deliveryProofImage);
+            } else if (kind === 'slip' && o.slipImage) {
+                openImageModal(`สลิปโอนเงิน #${o.orderId || o.key.slice(-6)}`, o.slipImage);
+            }
+        }
+
         function openReceiptModal(key) {
             const o = orders.find(x => x.key === key);
             if (!o) return;
             const shopTitle = paymentConfig.shopName || shopMeta.name || SHOP_ID;
+            const addrText = o.deliveryAddress || o.address || 'ตามหมุด';
+            const tblNo = o.tableNo || o.tableName || '-';
             const typeText = o.orderType === 'delivery'
-                ? `🛵 จัดส่ง (${o.deliveryAddress || 'ตามหมุด'})`
-                : (o.orderType === 'dinein' ? `🍽️ ทานที่ร้าน โต๊ะ ${o.tableNo || '-'}` : '🛍️ รับเองที่ร้าน');
+                ? `🛵 จัดส่ง (${addrText})`
+                : (o.orderType === 'dinein' ? `🍽️ ทานที่ร้าน โต๊ะ ${tblNo}` : '🛍️ รับเองที่ร้าน');
             const itemsHtml = Array.isArray(o.items)
-                ? o.items.map(it => `<div class="flex justify-between gap-2"><span>${it.name} x${it.qty || 1}</span><span class="font-semibold">${Number(it.total || 0).toLocaleString()} บ.</span></div>`).join('')
+                ? o.items.map(it => `<div class="flex justify-between gap-2"><span>${it.name} x${it.qty || 1}</span><span class="font-semibold">${Number(it.total !== undefined ? it.total : (Number(it.price || 0) * Number(it.qty || 1))).toLocaleString()} บ.</span></div>`).join('')
                 : '';
 
             const baseDir = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
-            currentOnlineBillUrl = `${baseDir}/index.html?shop=${SHOP_ID}&bill=${encodeURIComponent(o.orderId || o.key)}`;
+            currentOnlineBillUrl = `${baseDir}/receipt.html?shop=${encodeURIComponent(SHOP_ID)}&bill=${encodeURIComponent(o.orderId || o.key)}`;
 
             const logoHtml = paymentConfig.shopLogo
                 ? `<img src="${paymentConfig.shopLogo}" class="w-16 h-16 mx-auto mb-1.5 rounded-xl object-contain bg-white">`
@@ -1299,7 +1485,7 @@
                     <span>ยอดรวมสุทธิ</span>
                     <span class="text-base text-orange-600">${Number(o.total || 0).toLocaleString()} บาท</span>
                 </div>
-                <p class="text-center text-[11px] text-slate-400 pt-1">ขอบคุณที่ใช้บริการครับ</p>
+                <p class="text-center text-[11px] text-slate-400 pt-1">${paymentConfig.receiptFooter || 'ขอบคุณที่มาอุดหนุนครับ'}</p>
             `;
 
             const qrWrap = document.getElementById('rcp-qr-wrap');
@@ -1322,12 +1508,13 @@
         }
 
         function renderOrders() {
-            const activeCount = orders.filter(o => o.status !== 'completed' && o.status !== 'cancelled').length;
+            const isOrderDone = (o) => o.status === 'completed' || o.status === 'done';
+            const activeCount = orders.filter(o => !isOrderDone(o) && o.status !== 'cancelled').length;
             document.getElementById('badge-pending-orders').innerText = activeCount;
 
             const list = orders.filter(o => {
-                if (orderFilter === 'active') return o.status !== 'completed' && o.status !== 'cancelled';
-                if (orderFilter === 'completed') return o.status === 'completed';
+                if (orderFilter === 'active') return !isOrderDone(o) && o.status !== 'cancelled';
+                if (orderFilter === 'completed') return isOrderDone(o);
                 return true;
             });
 
@@ -1339,13 +1526,14 @@
 
             grid.innerHTML = list.map(o => {
                 const isPaid = o.paymentStatus === 'paid';
+                const pm = o.payMethod || o.paymentMethod || 'cash';
                 const payBadge = isPaid
                     ? `<span class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">✅ ยืนยันรับเงินแล้ว</span>`
-                    : (o.payMethod === 'promptpay'
+                    : ((pm === 'promptpay' || pm === 'transfer')
                         ? `<span class="bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🔍 รอตรวจสลิป</span>`
                         : `<span class="bg-slate-200 text-slate-700 px-2.5 py-0.5 rounded-full text-[11px] font-bold">💵 เงินสด</span>`);
 
-                const st = o.status || 'pending';
+                const st = o.status === 'done' ? 'completed' : (o.status || 'pending');
                 const stepBadgeMap = {
                     pending: `<span class="bg-yellow-100 text-yellow-900 px-2.5 py-0.5 rounded-full text-[11px] font-bold">⏳ รอรับออเดอร์</span>`,
                     cooking: `<span class="bg-orange-100 text-orange-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">👨‍🍳 กำลังทำ</span>`,
@@ -1354,10 +1542,11 @@
                 };
                 const stepBadge = stepBadgeMap[st] || '';
 
+                const tblNo = o.tableNo || o.tableName || '-';
                 const typeBadge = o.orderType === 'delivery'
                     ? `<span class="bg-orange-100 text-orange-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🛵 จัดส่ง</span>`
                     : (o.orderType === 'dinein'
-                        ? `<span class="bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🍽️ โต๊ะ ${o.tableNo || '-'}</span>`
+                        ? `<span class="bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🍽️ โต๊ะ ${tblNo}</span>`
                         : `<span class="bg-purple-100 text-purple-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🛍️ รับเอง</span>`);
 
                 const isDel = o.orderType === 'delivery';
@@ -1378,7 +1567,7 @@
                     : (o.deliveryStatus === 'delivering' ? `🛵 ${o.riderName || 'ไรเดอร์'} กำลังไปส่ง` : '📦 รอไรเดอร์รับงาน');
 
                 const itemsHtml = Array.isArray(o.items)
-                    ? o.items.map(it => `<div class="flex justify-between"><span>• ${it.name} x${it.qty || 1} ${it.note ? `<em class="text-slate-400">(${it.note})</em>` : ''}</span><span>${Number(it.total || 0).toLocaleString()} บ.</span></div>`).join('')
+                    ? o.items.map(it => `<div class="flex justify-between"><span>• ${it.name} x${it.qty || 1} ${it.note ? `<em class="text-slate-400">(${it.note})</em>` : ''}</span><span>${Number(it.total !== undefined ? it.total : (Number(it.price || 0) * Number(it.qty || 1))).toLocaleString()} บ.</span></div>`).join('')
                     : '-';
 
                 return `
@@ -1401,8 +1590,8 @@
                                     <span class="font-bold text-orange-950">📍 จัดส่ง: ${deliveryStateText}</span>
                                     ${mapUrl ? `<a href="${mapUrl}" target="_blank" class="text-blue-600 font-bold underline">🗺️ เปิดแผนที่</a>` : ''}
                                 </div>
-                                <p class="text-slate-700">${o.deliveryAddress || 'ตามหมุดพิกัด'}</p>
-                                ${o.deliveryProofImage ? `<button onclick="openImageModal('รูปหลักฐานส่งของโดยไรเดอร์', '${o.deliveryProofImage}')" class="mt-1 bg-white border border-orange-300 text-orange-800 px-2.5 py-1 rounded-lg text-[11px] font-bold">📸 ดูรูปส่งของ</button>` : ''}
+                                <p class="text-slate-700">${o.deliveryAddress || o.address || 'ตามหมุดพิกัด'}</p>
+                                ${o.deliveryProofImage ? `<button onclick="openOrderImage('${o.key}', 'proof')" class="mt-1 bg-white border border-orange-300 text-orange-800 px-2.5 py-1 rounded-lg text-[11px] font-bold">📸 ดูรูปส่งของ</button>` : ''}
                             </div>
                         ` : ''}
 
@@ -1413,7 +1602,7 @@
                         </div>
 
                         <div class="flex flex-wrap gap-1.5 pt-1">
-                            ${o.slipImage ? `<button onclick="openImageModal('สลิปโอนเงิน #${o.orderId || ''}', '${o.slipImage}')" class="bg-blue-100 text-blue-800 px-3 py-1.5 rounded-xl text-xs font-bold">🔍 ดูสลิป</button>` : ''}
+                            ${o.slipImage ? `<button onclick="openOrderImage('${o.key}', 'slip')" class="bg-blue-100 text-blue-800 px-3 py-1.5 rounded-xl text-xs font-bold">🔍 ดูสลิป</button>` : ''}
                             ${!isPaid ? `<button onclick="approveOrderPayment('${o.key}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold">✅ ยืนยันรับเงิน</button>` : ''}
                             ${nextStepBtn}
                             <button onclick="openReceiptModal('${o.key}')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-1.5 rounded-xl text-xs font-bold">🧾 บิล</button>
@@ -1536,6 +1725,8 @@
             if (draftMenuImg) { p.src = draftMenuImg; p.classList.remove('hidden'); } else p.classList.add('hidden');
             document.getElementById('menu-form-title').innerText = `✏️ แก้ไขเมนู: ${m.name}`;
             document.getElementById('btn-cancel-menu').classList.remove('hidden');
+            toggleSection('menu-form-panel', 'btn-toggle-menu-form', true);
+            document.getElementById('menu-form-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         function resetMenuForm() {
@@ -1682,6 +1873,13 @@
             navigator.clipboard.writeText(currentTableShareUrl).then(() => alert('คัดลอกลิงก์โต๊ะเรียบร้อยแล้วครับ'));
         }
 
+        function openTableQRByIndex(idx) {
+            const t = tables[idx];
+            if (t === undefined) return;
+            const val = typeof t === 'object' ? (t.name || t.id) : t;
+            openTableQR(val);
+        }
+
         function renderTables() {
             document.getElementById('tables-list').innerHTML = tables.map((t, i) => {
                 const val = typeof t === 'object' ? (t.name || t.id) : t;
@@ -1689,7 +1887,7 @@
                     <div class="bg-slate-50 border p-3 rounded-2xl text-center space-y-2">
                         <p class="font-bold text-slate-800 text-sm">🪑 โต๊ะ ${val}</p>
                         <div class="flex gap-1">
-                            <button onclick="openTableQR('${val}')" class="flex-1 bg-blue-100 text-blue-800 py-1 rounded-lg text-[11px] font-bold">QR</button>
+                            <button onclick="openTableQRByIndex(${i})" class="flex-1 bg-blue-100 text-blue-800 py-1 rounded-lg text-[11px] font-bold">QR</button>
                             <button onclick="removeTable(${i})" class="bg-red-100 text-red-700 px-2 py-1 rounded-lg text-[11px] font-bold">ลบ</button>
                         </div>
                     </div>
@@ -1699,18 +1897,18 @@
 
         // ================= สรุปยอดขาย =================
         function renderRevenue() {
-            const todayStr = new Date().toISOString().slice(0, 10);
+            const todayStr = formatLocalDateStr(Date.now());
             const monthStr = todayStr.slice(0, 7);
             let sumToday = 0, sumMonth = 0, sumTotal = 0, cnt = 0;
 
             orders.forEach(o => {
-                if (o.paymentStatus === 'paid' || o.status === 'completed') {
+                if (o.paymentStatus === 'paid' || o.status === 'completed' || o.status === 'done') {
                     const amt = Number(o.total || 0);
                     sumTotal += amt;
                     cnt++;
                     if (o.createdAt) {
-                        const dStr = new Date(o.createdAt).toISOString();
-                        if (dStr.startsWith(todayStr)) sumToday += amt;
+                        const dStr = formatLocalDateStr(Number(o.createdAt));
+                        if (dStr === todayStr) sumToday += amt;
                         if (dStr.startsWith(monthStr)) sumMonth += amt;
                     }
                 }
@@ -1726,7 +1924,15 @@
         function applyLogoUI(b64) {
             const lBox = document.getElementById('login-logo-box'), nLogo = document.getElementById('nav-logo'),
                   sPrev = document.getElementById('set-logo-preview'), sPh = document.getElementById('set-logo-ph');
-            if (b64) { lBox.innerHTML = `<img src="${b64}" class="w-full h-full object-cover">`; nLogo.src = b64; nLogo.classList.remove('hidden'); sPrev.src = b64; sPrev.classList.remove('hidden'); sPh.classList.add('hidden'); }
+            if (b64) {
+                lBox.innerHTML = `<img src="${b64}" class="w-full h-full object-cover">`;
+                nLogo.src = b64; nLogo.classList.remove('hidden');
+                sPrev.src = b64; sPrev.classList.remove('hidden'); sPh.classList.add('hidden');
+            } else {
+                lBox.innerHTML = '🍜';
+                nLogo.classList.add('hidden');
+                sPrev.classList.add('hidden'); sPh.classList.remove('hidden');
+            }
         }
 
         function handleLogoUpload(e) {
@@ -1795,8 +2001,11 @@
             paymentConfig.deliveryFee = Math.max(0, Number(document.getElementById('set-delivery-fee').value) || 0);
             paymentConfig.promptpayId = document.getElementById('set-promptpay').value.trim();
             paymentConfig.accountName = document.getElementById('set-acc-name').value.trim() || paymentConfig.shopName;
+            paymentConfig.receiptFooter = document.getElementById('set-receipt-footer').value.trim() || 'ขอบคุณที่มาอุดหนุนครับ';
             paymentConfig.contacts = draftContacts.map(c => ({ ...c }));
-            shopRef.child('paymentConfig').set(paymentConfig).then(() => alert('บันทึกการตั้งค่าร้านค้าเรียบร้อยแล้วครับ'));
+            shopRef.child('paymentConfig').update(paymentConfig)
+                .then(() => alert('บันทึกการตั้งค่าร้านค้าเรียบร้อยแล้วครับ'))
+                .catch(err => alert('บันทึกไม่สำเร็จ: ' + err.message));
         }
 
         function unbanIP(idx) {
