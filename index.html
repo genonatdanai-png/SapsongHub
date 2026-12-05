@@ -3,254 +3,341 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#f97316">
     <title>สั่งอาหารออนไลน์ - Sapsong HUB</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style type="text/tailwindcss">
+        @layer components {
+            .chip { @apply px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 border transition-all duration-200 bg-white text-slate-600 border-slate-200 hover:border-orange-300 hover:text-orange-600; }
+            .chip-active { @apply bg-gradient-to-r from-orange-500 to-rose-500 text-white border-transparent shadow-md shadow-orange-500/30 hover:text-white; }
+            .opt-btn { @apply py-3 px-2 rounded-2xl text-xs font-semibold border-2 border-slate-100 bg-slate-50 text-slate-600 transition-all duration-200 flex flex-col items-center justify-center gap-0.5 hover:border-orange-200; }
+            .opt-btn-active { @apply border-orange-500 bg-orange-50 text-orange-700 shadow-sm shadow-orange-500/10; }
+            .field { @apply w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm outline-none transition focus:bg-white focus:border-orange-400 focus:ring-4 focus:ring-orange-100; }
+            .label { @apply block text-xs font-semibold text-slate-600 mb-1.5; }
+            .sheet { @apply bg-white w-full rounded-t-[2rem] sm:rounded-[2rem] shadow-2xl overflow-y-auto; }
+            .sheet-handle { @apply w-12 h-1.5 bg-slate-200 rounded-full mx-auto sm:hidden; }
+            .icon-btn { @apply w-10 h-10 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition text-xl; }
+        }
+    </style>
     <style>
-        body { font-family: 'Prompt', sans-serif; }
+        body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; }
         #pay-qr-box img, #pay-qr-box canvas { margin: 0 auto; border-radius: 0.75rem; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-up { animation: fadeUp .4s cubic-bezier(.2,.8,.2,1) both; }
+        @keyframes sheetUp { from { transform: translateY(36px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .modal-backdrop:not(.hidden) > .sheet { animation: sheetUp .28s cubic-bezier(.2,.8,.2,1) both; }
+        @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
+        .animate-pop { animation: pop .35s ease; }
+        @keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+        .skeleton { background: linear-gradient(90deg, #f1f5f9 0px, #e2e8f0 80px, #f1f5f9 160px); background-size: 800px 100%; animation: shimmer 1.4s infinite linear; }
+        .hero-pattern { background-image: radial-gradient(rgba(255,255,255,.18) 1px, transparent 1px); background-size: 18px 18px; }
     </style>
 </head>
-<body class="bg-slate-50 min-h-screen pb-28">
+<body class="bg-slate-50 min-h-screen pb-32 text-slate-800 antialiased">
 
     <!-- Lock Gate (Sapsong HUB / IP Ban) -->
-    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950 text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
-        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-3xl shadow-2xl space-y-3">
-            <div id="sapsong-lock-icon" class="text-5xl">🔒</div>
+    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
+        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-[2rem] shadow-2xl space-y-3">
+            <div id="sapsong-lock-icon" class="text-6xl">🔒</div>
             <h2 id="sapsong-lock-title" class="text-xl font-bold">ปิดให้บริการชั่วคราว</h2>
             <p id="sapsong-lock-msg" class="text-sm text-slate-400">ร้านค้าปิดให้บริการชั่วคราว</p>
         </div>
     </div>
 
-    <!-- Header -->
-    <header class="bg-orange-600 text-white shadow-md p-3.5 sm:p-4 sticky top-0 z-40">
-        <div class="max-w-4xl mx-auto flex justify-between items-center gap-2">
-            <div class="flex items-center gap-3 overflow-hidden">
-                <img id="hdr-logo" src="" class="hidden w-11 h-11 rounded-xl object-cover bg-white border shrink-0">
-                <div class="truncate">
-                    <h1 id="hdr-title" class="text-base sm:text-xl font-bold truncate">กำลังโหลดร้านค้า...</h1>
-                    <p id="hdr-status" class="text-[11px] text-orange-100">🟢 เปิดรับออเดอร์</p>
+    <!-- Hero ร้านค้า -->
+    <header class="relative overflow-hidden text-white">
+        <div class="absolute inset-0 bg-gradient-to-br from-orange-500 via-rose-500 to-pink-600"></div>
+        <div class="absolute inset-0 hero-pattern opacity-60"></div>
+        <div class="absolute -top-24 -right-16 w-72 h-72 bg-white/15 rounded-full blur-3xl"></div>
+        <div class="absolute -bottom-24 -left-16 w-72 h-72 bg-yellow-300/25 rounded-full blur-3xl"></div>
+
+        <div class="relative max-w-5xl mx-auto px-4 pt-6 pb-16 sm:pt-10 sm:pb-20">
+            <div class="flex items-center gap-4 sm:gap-5">
+                <div class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-white/95 shadow-xl shadow-black/10 ring-4 ring-white/40 flex items-center justify-center text-4xl overflow-hidden shrink-0">
+                    <span>🍽️</span>
+                    <img id="hdr-logo" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover bg-white">
                 </div>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-                <button onclick="openMyOrdersModal()" class="bg-orange-700 hover:bg-orange-800 text-white font-bold text-xs px-3 py-2 rounded-xl transition flex items-center gap-1">
-                    🧾 <span class="hidden sm:inline">ออเดอร์ฉัน</span> <span id="hdr-myorder-count" class="bg-amber-400 text-slate-950 px-1.5 py-0.5 rounded-full text-[10px]">0</span>
-                </button>
-                <button onclick="openCartModal()" class="bg-white text-orange-700 font-bold text-xs px-3 py-2 rounded-xl shadow-sm flex items-center gap-1.5">
-                    🛒 <span id="hdr-cart-count" class="bg-orange-600 text-white px-2 py-0.5 rounded-full text-[11px]">0</span>
-                </button>
+                <div class="min-w-0 space-y-1.5">
+                    <span class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider bg-white/20 backdrop-blur px-2.5 py-1 rounded-full">✨ สั่งออนไลน์ง่ายๆ</span>
+                    <h1 id="hdr-title" class="text-2xl sm:text-4xl font-extrabold leading-tight drop-shadow-sm truncate">กำลังโหลดร้านค้า...</h1>
+                    <p id="hdr-status" class="inline-flex items-center text-xs font-semibold bg-white/20 backdrop-blur px-3 py-1 rounded-full">🟢 เปิดรับออเดอร์</p>
+                </div>
             </div>
         </div>
     </header>
 
-    <!-- แถบแจ้งเตือนร้านปิด -->
-    <div id="store-closed-banner" class="hidden bg-red-600 text-white text-center text-xs sm:text-sm font-bold py-2.5 px-4">
-        🔴 ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว สามารถดูเมนูไว้ก่อนได้ครับ
-    </div>
+    <main class="relative max-w-5xl mx-auto px-4 -mt-10 space-y-4">
 
-    <main class="max-w-4xl mx-auto p-3 sm:p-5 space-y-4">
-        <!-- ช่องทางการติดต่อร้านค้า (เบอร์โทร / LINE / Facebook / IG / อื่นๆ) -->
-        <div id="dynamic-contact-bar" class="hidden bg-white p-3.5 rounded-2xl shadow-sm border border-orange-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2.5">
-            <div class="text-xs sm:text-sm font-semibold text-slate-700">
-                📞 ติดต่อร้านค้า / สอบถามเพิ่มเติม:
+        <!-- การ์ดแจ้งเตือน + ติดต่อร้าน -->
+        <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 p-4 space-y-3">
+            <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-orange-50 rounded-2xl py-2.5">
+                    <div class="text-xl">🛍️</div>
+                    <p class="text-[11px] font-semibold text-orange-800">รับเองที่ร้าน</p>
+                </div>
+                <div class="bg-rose-50 rounded-2xl py-2.5">
+                    <div class="text-xl">🛵</div>
+                    <p class="text-[11px] font-semibold text-rose-800">ส่งถึงบ้าน</p>
+                </div>
+                <div class="bg-sky-50 rounded-2xl py-2.5">
+                    <div class="text-xl">📱</div>
+                    <p class="text-[11px] font-semibold text-sky-800">จ่ายพร้อมเพย์</p>
+                </div>
             </div>
-            <div id="contact-buttons-wrap" class="flex flex-wrap gap-2 w-full sm:w-auto"></div>
+
+            <div id="store-closed-banner" class="hidden bg-red-50 border border-red-200 text-red-700 text-center text-xs sm:text-sm font-semibold py-2.5 px-4 rounded-2xl">
+                🔴 ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว ดูเมนูไว้ก่อนได้เลยครับ
+            </div>
+
+            <div id="dynamic-contact-bar" class="hidden flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2.5 pt-1">
+                <div class="text-xs font-semibold text-slate-500">📞 ติดต่อร้าน / สอบถามเพิ่มเติม</div>
+                <div id="contact-buttons-wrap" class="flex flex-wrap gap-2 w-full sm:w-auto"></div>
+            </div>
         </div>
 
-        <!-- ค้นหา + หมวดหมู่ -->
-        <div class="space-y-2.5">
-            <input type="text" id="search-menu" oninput="renderMenus()" placeholder="🔍 ค้นหาเมนูอาหาร / เครื่องดื่ม..." class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm outline-none focus:border-orange-500 shadow-sm">
+        <!-- แถบค้นหา + หมวดหมู่ (ติดด้านบนเมื่อเลื่อน) -->
+        <div class="sticky top-0 z-30 -mx-4 px-4 pt-3 pb-2 bg-slate-50/85 backdrop-blur-xl space-y-2.5">
+            <div class="flex items-center gap-2">
+                <div class="relative flex-1">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+                    <input type="text" id="search-menu" oninput="renderMenus()" placeholder="ค้นหาเมนูที่อยากกิน..." class="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-full text-sm outline-none shadow-sm transition focus:border-orange-400 focus:ring-4 focus:ring-orange-100">
+                </div>
+                <button onclick="openMyOrdersModal()" title="ออเดอร์ของฉัน" class="relative w-12 h-12 shrink-0 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center text-lg hover:border-orange-300 transition">
+                    🧾
+                    <span id="hdr-myorder-count" class="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 bg-slate-800 text-white rounded-full text-[10px] font-bold flex items-center justify-center">0</span>
+                </button>
+                <button onclick="openCartModal()" title="ตะกร้า" class="relative w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-orange-500 to-rose-500 text-white shadow-lg shadow-orange-500/30 flex items-center justify-center text-lg hover:scale-105 transition">
+                    🛒
+                    <span id="hdr-cart-count" class="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 bg-white text-rose-600 border-2 border-rose-500 rounded-full text-[10px] font-bold flex items-center justify-center">0</span>
+                </button>
+            </div>
             <div id="category-tabs" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
         </div>
 
         <!-- รายการเมนู -->
-        <div id="menu-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+        <section>
+            <div class="flex items-end justify-between mb-3 px-1">
+                <h2 class="text-lg font-bold text-slate-800">🍜 เมนูของร้าน</h2>
+                <span class="text-[11px] text-slate-400">แตะที่เมนูเพื่อเลือก</span>
+            </div>
+            <div id="menu-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="rounded-3xl overflow-hidden bg-white border border-slate-100"><div class="aspect-[4/3] skeleton"></div><div class="p-3 space-y-2"><div class="h-3 rounded skeleton"></div><div class="h-3 w-1/2 rounded skeleton"></div></div></div>
+                <div class="rounded-3xl overflow-hidden bg-white border border-slate-100"><div class="aspect-[4/3] skeleton"></div><div class="p-3 space-y-2"><div class="h-3 rounded skeleton"></div><div class="h-3 w-1/2 rounded skeleton"></div></div></div>
+                <div class="rounded-3xl overflow-hidden bg-white border border-slate-100"><div class="aspect-[4/3] skeleton"></div><div class="p-3 space-y-2"><div class="h-3 rounded skeleton"></div><div class="h-3 w-1/2 rounded skeleton"></div></div></div>
+                <div class="rounded-3xl overflow-hidden bg-white border border-slate-100"><div class="aspect-[4/3] skeleton"></div><div class="p-3 space-y-2"><div class="h-3 rounded skeleton"></div><div class="h-3 w-1/2 rounded skeleton"></div></div></div>
+            </div>
+        </section>
+
+        <p class="text-center text-[11px] text-slate-400 pt-6">Powered by <span class="font-semibold text-slate-500">Sapsong HUB</span></p>
     </main>
 
-    <!-- แถบตะกร้าด้านล่าง -->
-    <div id="floating-cart-bar" class="hidden fixed bottom-3 left-3 right-3 max-w-4xl mx-auto z-40">
-        <button onclick="openCartModal()" class="w-full bg-slate-900 hover:bg-slate-800 text-white p-3.5 rounded-2xl shadow-xl flex justify-between items-center transition">
-            <div class="flex items-center gap-2.5">
-                <span id="bar-cart-qty" class="bg-orange-500 text-white font-bold text-xs px-2.5 py-1 rounded-xl">0 รายการ</span>
-                <span class="text-sm font-bold">ดูตะกร้า & สั่งซื้อ</span>
+    <!-- แถบตะกร้าลอยด้านล่าง -->
+    <div id="floating-cart-bar" class="hidden fixed bottom-4 left-4 right-4 max-w-lg mx-auto z-40 animate-fade-up">
+        <button onclick="openCartModal()" class="w-full bg-slate-900/95 backdrop-blur-xl hover:bg-slate-900 text-white pl-3 pr-5 py-3 rounded-full shadow-2xl shadow-slate-900/40 flex justify-between items-center transition active:scale-[0.98]">
+            <div class="flex items-center gap-3">
+                <span class="w-11 h-11 rounded-full bg-gradient-to-br from-orange-500 to-rose-500 flex items-center justify-center text-lg">🛒</span>
+                <div class="text-left leading-tight">
+                    <span id="bar-cart-qty" class="block text-[11px] text-slate-300">0 รายการ</span>
+                    <span class="text-sm font-bold">ดูตะกร้า & สั่งซื้อ</span>
+                </div>
             </div>
-            <span id="bar-cart-total" class="text-base font-bold text-amber-400">0 บาท</span>
+            <span id="bar-cart-total" class="text-lg font-extrabold text-amber-300">0 บาท</span>
         </button>
     </div>
 
-    <!-- Modal เลือกขนาด (ที่ร้านเพิ่มเอง) / กลุ่มท็อปปิ้ง / หมายเหตุเมนู -->
-    <div id="item-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/70 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div onclick="event.stopPropagation()" class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[88vh] overflow-y-auto shadow-2xl">
-            <div class="flex justify-between items-start gap-2 border-b pb-3">
+    <!-- Toast แจ้งเตือน -->
+    <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white text-xs sm:text-sm font-semibold px-5 py-3 rounded-full shadow-2xl animate-fade-up"></div>
+
+    <!-- Modal เลือกขนาด / ท็อปปิ้ง / หมายเหตุ -->
+    <div id="item-modal" onclick="this.classList.add('hidden')" class="modal-backdrop hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div onclick="event.stopPropagation()" class="sheet sm:max-w-md max-h-[90vh]">
+            <div class="relative">
+                <div id="im-image-wrap" class="hidden aspect-[16/10] bg-slate-100 overflow-hidden rounded-t-[2rem]">
+                    <img id="im-image" src="" alt="" class="w-full h-full object-cover">
+                </div>
+                <button onclick="document.getElementById('item-modal').classList.add('hidden')" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 backdrop-blur shadow flex items-center justify-center text-slate-600 text-lg z-10">&times;</button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="sheet-handle"></div>
+                <div class="pr-10">
+                    <h3 id="im-name" class="font-bold text-slate-900 text-xl leading-snug">-</h3>
+                    <p id="im-desc" class="hidden text-xs text-slate-500 mt-1"></p>
+                    <p id="im-price" class="text-lg font-extrabold text-orange-600 mt-1">0 บาท</p>
+                </div>
+
+                <!-- ขนาด -->
+                <div id="im-size-wrap" class="hidden space-y-2">
+                    <div class="flex justify-between items-center">
+                        <p class="text-sm font-bold text-slate-800">📏 เลือกขนาด</p>
+                        <span class="text-[10px] font-semibold text-orange-700 bg-orange-100 px-2 py-0.5 rounded-full">คิดราคาตามขนาด</span>
+                    </div>
+                    <div id="im-size-buttons" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+                </div>
+
+                <!-- ท็อปปิ้ง -->
+                <div id="im-toppings-wrap" class="space-y-3 hidden"></div>
+
                 <div>
-                    <h3 id="im-name" class="font-bold text-slate-800 text-base">-</h3>
-                    <p id="im-price" class="text-sm font-bold text-orange-600">0 บาท</p>
-                </div>
-                <button onclick="document.getElementById('item-modal').classList.add('hidden')" class="text-2xl font-bold text-slate-400 px-2">&times;</button>
-            </div>
-
-            <!-- ขนาดที่ร้านตั้งไว้ (คิดราคาตามขนาดที่เลือกตรงๆ) -->
-            <div id="im-size-wrap" class="hidden space-y-1.5 bg-orange-50/70 p-3 rounded-2xl border border-orange-200">
-                <div class="flex justify-between items-center">
-                    <p class="text-xs font-bold text-orange-950">📏 เลือกขนาด</p>
-                    <span class="text-[10px] text-orange-700">คิดราคาตามขนาดที่เลือก</span>
-                </div>
-                <div id="im-size-buttons" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs"></div>
-            </div>
-
-            <!-- กลุ่มท็อปปิ้ง (toppingGroups + toppings) -->
-            <div id="im-toppings-wrap" class="space-y-3 hidden"></div>
-
-            <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">📝 หมายเหตุเพิ่มเติม (เช่น ไม่ใส่ผัก, หวานน้อย)</label>
-                <input type="text" id="im-note" placeholder="ระบุรายละเอียดเพิ่มเติม..." class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none focus:border-orange-500">
-            </div>
-
-            <div class="flex items-center justify-between bg-slate-50 p-3 rounded-2xl">
-                <span class="text-xs font-bold text-slate-700">จำนวน</span>
-                <div class="flex items-center gap-3">
-                    <button type="button" onclick="changeItemQty(-1)" class="w-8 h-8 rounded-xl bg-slate-200 font-bold text-slate-800">-</button>
-                    <span id="im-qty" class="font-bold text-base w-6 text-center">1</span>
-                    <button type="button" onclick="changeItemQty(1)" class="w-8 h-8 rounded-xl bg-orange-500 font-bold text-white">+</button>
+                    <label class="label">📝 หมายเหตุเพิ่มเติม (เช่น ไม่ใส่ผัก, หวานน้อย)</label>
+                    <input type="text" id="im-note" placeholder="ระบุรายละเอียดเพิ่มเติม..." class="field">
                 </div>
             </div>
 
-            <button onclick="addSelectedItemToCart()" class="w-full bg-orange-600 hover:bg-orange-700 text-white py-3 rounded-2xl font-bold text-sm shadow-md">
-                ➕ เพิ่มลงตะกร้า (<span id="im-subtotal">0</span> บาท)
-            </button>
+            <div class="sticky bottom-0 bg-white/95 backdrop-blur border-t border-slate-100 p-4 flex items-center gap-3">
+                <div class="flex items-center gap-1 bg-slate-100 rounded-full p-1">
+                    <button type="button" onclick="changeItemQty(-1)" class="w-9 h-9 rounded-full bg-white shadow-sm font-bold text-slate-700 text-lg">−</button>
+                    <span id="im-qty" class="font-bold text-base w-8 text-center">1</span>
+                    <button type="button" onclick="changeItemQty(1)" class="w-9 h-9 rounded-full bg-white shadow-sm font-bold text-orange-600 text-lg">+</button>
+                </div>
+                <button onclick="addSelectedItemToCart()" class="flex-1 bg-gradient-to-r from-orange-500 to-rose-500 hover:brightness-110 text-white py-3.5 rounded-full font-bold text-sm shadow-lg shadow-orange-500/30 transition active:scale-[0.98]">
+                    เพิ่มลงตะกร้า • <span id="im-subtotal">0</span> ฿
+                </button>
+            </div>
         </div>
     </div>
 
-    <!-- Modal ตะกร้า & ชำระเงิน + ปักหมุดจัดส่ง -->
-    <div id="cart-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div onclick="event.stopPropagation()" class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto shadow-2xl">
-            <div class="flex justify-between items-center border-b pb-2.5">
-                <h3 class="font-bold text-slate-800 text-base">🛒 สรุปรายการสั่งซื้อ</h3>
-                <button onclick="document.getElementById('cart-modal').classList.add('hidden')" class="text-2xl font-bold text-slate-400 px-2">&times;</button>
-            </div>
-
-            <!-- รายการในตะกร้า -->
-            <div id="cart-items-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
-
-            <!-- เลือกรูปแบบการรับสินค้า -->
-            <div class="space-y-2">
-                <label class="block text-xs font-bold text-slate-700">📦 รูปแบบการรับสินค้า</label>
-                <div class="grid grid-cols-3 gap-2 text-xs">
-                    <button type="button" onclick="setOrderType('pickup')" id="otype-pickup" class="py-2.5 rounded-xl font-bold border-2 border-orange-500 bg-orange-50 text-orange-800">🛍️ รับเอง</button>
-                    <button type="button" onclick="setOrderType('delivery')" id="otype-delivery" class="py-2.5 rounded-xl font-bold border border-slate-200 bg-white text-slate-600">🛵 จัดส่ง</button>
-                    <button type="button" onclick="setOrderType('dinein')" id="otype-dinein" class="py-2.5 rounded-xl font-bold border border-slate-200 bg-white text-slate-600">🍽️ ทานที่ร้าน</button>
+    <!-- Modal ตะกร้า & ชำระเงิน -->
+    <div id="cart-modal" onclick="this.classList.add('hidden')" class="modal-backdrop hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div onclick="event.stopPropagation()" class="sheet sm:max-w-lg max-h-[94vh]">
+            <div class="sticky top-0 z-10 bg-white/95 backdrop-blur px-5 pt-3 pb-3 border-b border-slate-100 space-y-2">
+                <div class="sheet-handle"></div>
+                <div class="flex justify-between items-center">
+                    <h3 class="font-bold text-slate-900 text-lg">🛒 สรุปรายการสั่งซื้อ</h3>
+                    <button onclick="document.getElementById('cart-modal').classList.add('hidden')" class="icon-btn">&times;</button>
                 </div>
             </div>
 
-            <!-- เลือกโต๊ะ (กรณีทานที่ร้าน) -->
-            <div id="dinein-box" class="hidden bg-slate-50 p-3 rounded-2xl border space-y-2">
-                <label class="block text-xs font-bold text-slate-700">🪑 หมายเลขโต๊ะ</label>
-                <select id="inp-table-no" class="w-full px-3 py-2 border rounded-xl text-sm font-bold bg-white outline-none"></select>
-            </div>
+            <div class="p-5 space-y-5">
+                <div id="cart-items-list" class="space-y-2 max-h-56 overflow-y-auto"></div>
 
-            <!-- ข้อมูลผู้สั่ง -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <!-- รูปแบบการรับสินค้า -->
+                <div class="space-y-2">
+                    <label class="label">📦 รูปแบบการรับสินค้า</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="setOrderType('pickup')" id="otype-pickup" class="opt-btn opt-btn-active">🛍️ รับเอง</button>
+                        <button type="button" onclick="setOrderType('delivery')" id="otype-delivery" class="opt-btn">🛵 จัดส่ง</button>
+                        <button type="button" onclick="setOrderType('dinein')" id="otype-dinein" class="opt-btn">🍽️ ทานที่ร้าน</button>
+                    </div>
+                </div>
+
+                <div id="dinein-box" class="hidden bg-sky-50 border border-sky-100 p-3.5 rounded-2xl space-y-2">
+                    <label class="label">🪑 หมายเลขโต๊ะ</label>
+                    <select id="inp-table-no" class="field bg-white font-semibold"></select>
+                </div>
+
+                <!-- ข้อมูลผู้สั่ง -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="label">ชื่อผู้รับ / ผู้สั่ง *</label>
+                        <input type="text" id="inp-cust-name" placeholder="เช่น คุณเอ" class="field">
+                    </div>
+                    <div>
+                        <label class="label">เบอร์โทรติดต่อ *</label>
+                        <input type="tel" id="inp-cust-phone" placeholder="08x-xxx-xxxx" class="field">
+                    </div>
+                </div>
+
+                <!-- ที่อยู่จัดส่ง -->
+                <div id="delivery-box" class="hidden bg-gradient-to-br from-orange-50 to-rose-50 border border-orange-100 p-4 rounded-3xl space-y-3">
+                    <div class="flex justify-between items-center gap-2">
+                        <span class="text-sm font-bold text-slate-800">📍 ปักหมุด & ที่อยู่จัดส่ง</span>
+                        <button type="button" id="btn-get-gps" onclick="getCurrentLocationPin()" class="bg-sky-600 hover:bg-sky-700 text-white px-3.5 py-2 rounded-full text-xs font-bold shadow-sm transition">
+                            📍 ปักหมุดตำแหน่งฉัน
+                        </button>
+                    </div>
+
+                    <div id="gps-status-box" class="hidden text-xs p-3 rounded-2xl bg-white border border-sky-100 text-sky-900 font-semibold flex justify-between items-center gap-2">
+                        <span id="gps-status-text">-</span>
+                        <a id="gps-preview-link" href="#" target="_blank" class="text-sky-600 underline shrink-0">ดูแผนที่</a>
+                    </div>
+
+                    <div>
+                        <label class="label">ที่อยู่ / จุดสังเกต (บ้านเลขที่, ซอย, สีรั้ว) *</label>
+                        <textarea id="inp-delivery-address" rows="2" placeholder="เช่น บ้านเลขที่ 12/3 ซอยข้างวัด รั้วสีขาว" class="field bg-white"></textarea>
+                    </div>
+                    <div>
+                        <label class="label">ลิงก์ Google Maps (เผื่อวางเองกรณีไม่ได้กดปักหมุด)</label>
+                        <input type="url" id="inp-delivery-mapurl" placeholder="https://maps.app.goo.gl/..." class="field bg-white">
+                    </div>
+                </div>
+
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อผู้รับ / ผู้สั่ง *</label>
-                    <input type="text" id="inp-cust-name" placeholder="เช่น คุณเอ" class="w-full px-3 py-2 border rounded-xl text-sm outline-none focus:border-orange-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">เบอร์โทรติดต่อ *</label>
-                    <input type="tel" id="inp-cust-phone" placeholder="08x-xxx-xxxx" class="w-full px-3 py-2 border rounded-xl text-sm outline-none focus:border-orange-500">
-                </div>
-            </div>
-
-            <!-- กล่องที่อยู่ + ปักหมุดผู้รับ (กรณีจัดส่ง) -->
-            <div id="delivery-box" class="hidden bg-orange-50/80 border-2 border-orange-200 p-3.5 rounded-2xl space-y-3">
-                <div class="flex justify-between items-center gap-2">
-                    <span class="text-xs font-bold text-orange-950">📍 ปักหมุด & ที่อยู่จัดส่งผู้รับ</span>
-                    <button type="button" id="btn-get-gps" onclick="getCurrentLocationPin()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm">
-                        📍 ปักหมุดตำแหน่งฉัน
-                    </button>
+                    <label class="label">📝 หมายเหตุถึงร้าน / ไรเดอร์</label>
+                    <input type="text" id="inp-order-note" placeholder="เช่น ขอช้อนส้อม, ถึงแล้วโทรบอก" class="field">
                 </div>
 
-                <div id="gps-status-box" class="hidden text-xs p-2.5 rounded-xl bg-white border border-blue-200 text-blue-900 font-semibold flex justify-between items-center gap-2">
-                    <span id="gps-status-text">-</span>
-                    <a id="gps-preview-link" href="#" target="_blank" class="text-blue-600 underline shrink-0">ดูแผนที่</a>
+                <!-- วิธีชำระเงิน -->
+                <div class="space-y-2">
+                    <label class="label">💳 วิธีชำระเงิน</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="setPayMethod('promptpay')" id="pm-promptpay" class="opt-btn opt-btn-active">📱 โอนพร้อมเพย์</button>
+                        <button type="button" onclick="setPayMethod('cash')" id="pm-cash" class="opt-btn">💵 เงินสดปลายทาง/หน้าร้าน</button>
+                    </div>
                 </div>
 
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">ที่อยู่ / จุดสังเกต (บ้านเลขที่, ซอย, สีรั้ว) *</label>
-                    <textarea id="inp-delivery-address" rows="2" placeholder="เช่น บ้านเลขที่ 12/3 ซอยข้างวัด รั้วสีขาว" class="w-full px-3 py-2 border rounded-xl text-xs bg-white outline-none focus:border-orange-500"></textarea>
-                </div>
-
-                <div>
-                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">ลิงก์ Google Maps (เผื่อวางเองกรณีไม่ได้กดปักหมุด)</label>
-                    <input type="url" id="inp-delivery-mapurl" placeholder="https://maps.app.goo.gl/..." class="w-full px-3 py-2 border rounded-xl text-xs bg-white outline-none focus:border-orange-500">
+                <!-- PromptPay QR + แนบสลิป -->
+                <div id="promptpay-box" class="bg-gradient-to-br from-sky-50 to-indigo-50 border border-sky-100 rounded-3xl p-4 space-y-3 text-center">
+                    <p class="text-xs text-slate-600">บัญชี: <strong id="pay-acc-name" class="text-slate-900">-</strong> (<span id="pay-pp-id" class="font-mono">-</span>)</p>
+                    <div id="pay-qr-box" class="bg-white p-3 rounded-2xl shadow-sm inline-block"></div>
+                    <div class="text-left bg-white p-3.5 rounded-2xl space-y-2">
+                        <label class="label">📎 แนบรูปสลิปโอนเงิน (ส่งให้ร้านตรวจสอบ) *</label>
+                        <input type="file" id="slip-input" accept="image/*" onchange="processSlipImage(event)" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-emerald-100 file:text-emerald-800 file:font-semibold cursor-pointer">
+                        <div id="slip-scan-status" class="hidden p-2.5 rounded-xl text-xs font-semibold"></div>
+                        <img id="slip-preview" src="" class="hidden w-full max-h-40 object-contain rounded-xl border bg-slate-50">
+                    </div>
                 </div>
             </div>
 
-            <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">📝 หมายเหตุถึงร้าน / ไรเดอร์</label>
-                <input type="text" id="inp-order-note" placeholder="เช่น ขอช้อนส้อม, ถึงแล้วโทรบอก" class="w-full px-3 py-2 border rounded-xl text-sm outline-none">
-            </div>
-
-            <!-- ช่องทางชำระเงิน -->
-            <div class="space-y-2">
-                <label class="block text-xs font-bold text-slate-700">💳 วิธีชำระเงิน</label>
-                <div class="grid grid-cols-2 gap-2 text-xs">
-                    <button type="button" onclick="setPayMethod('promptpay')" id="pm-promptpay" class="py-2.5 rounded-xl font-bold border-2 border-blue-600 bg-blue-50 text-blue-900">📱 โอนพร้อมเพย์</button>
-                    <button type="button" onclick="setPayMethod('cash')" id="pm-cash" class="py-2.5 rounded-xl font-bold border border-slate-200 bg-white text-slate-600">💵 เงินสดปลายทาง/หน้าร้าน</button>
-                </div>
-            </div>
-
-            <!-- กล่อง PromptPay QR + แนบสลิป -->
-            <div id="promptpay-box" class="bg-blue-50/80 border border-blue-200 rounded-2xl p-3.5 space-y-2.5 text-center">
-                <p class="text-xs text-slate-700">บัญชี: <strong id="pay-acc-name">-</strong> (<span id="pay-pp-id" class="font-mono">-</span>)</p>
-                <div id="pay-qr-box" class="bg-white p-2 rounded-xl border inline-block"></div>
-                <div class="text-left bg-white p-3 rounded-xl border space-y-2">
-                    <label class="block text-xs font-bold text-slate-700">📎 แนบรูปสลิปโอนเงิน (ส่งให้ร้านตรวจสอบ) *</label>
-                    <input type="file" id="slip-input" accept="image/*" onchange="processSlipImage(event)" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-100 file:text-emerald-800 file:font-bold cursor-pointer">
-                    <div id="slip-scan-status" class="hidden p-2 rounded-xl text-xs font-semibold"></div>
-                    <img id="slip-preview" src="" class="hidden w-full max-h-36 object-contain rounded-lg border bg-slate-50">
-                </div>
-            </div>
-
-            <div class="pt-2 border-t space-y-1">
+            <div class="sticky bottom-0 bg-white/95 backdrop-blur border-t border-slate-100 p-4 space-y-2">
                 <div id="cart-fee-row" class="hidden flex justify-between items-center text-xs text-orange-700 font-semibold">
                     <span>🛵 ค่าจัดส่งไรเดอร์</span>
                     <span id="cart-modal-fee">0 บาท</span>
                 </div>
                 <div class="flex justify-between items-center">
-                    <span class="text-sm font-bold text-slate-700">ยอดรวมสุทธิ</span>
-                    <span id="cart-modal-total" class="text-xl font-bold text-orange-600">0 บาท</span>
+                    <span class="text-sm font-semibold text-slate-600">ยอดรวมสุทธิ</span>
+                    <span id="cart-modal-total" class="text-2xl font-extrabold text-orange-600">0 บาท</span>
                 </div>
+                <button id="btn-submit-order" onclick="submitOrder()" class="w-full bg-gradient-to-r from-orange-500 to-rose-500 hover:brightness-110 text-white py-4 rounded-full font-bold text-sm shadow-lg shadow-orange-500/30 transition active:scale-[0.98] disabled:opacity-60">
+                    ✅ ยืนยันส่งออเดอร์
+                </button>
             </div>
-
-            <button id="btn-submit-order" onclick="submitOrder()" class="w-full bg-orange-600 hover:bg-orange-700 text-white py-3.5 rounded-2xl font-bold text-sm shadow-md transition">
-                ✅ ยืนยันส่งออเดอร์
-            </button>
         </div>
     </div>
 
-    <!-- Modal ติดตามสถานะออเดอร์ของฉัน & ดูบิลออนไลน์ -->
-    <div id="my-orders-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div onclick="event.stopPropagation()" class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[88vh] overflow-y-auto shadow-2xl">
-            <div class="flex justify-between items-center border-b pb-2.5">
-                <h3 class="font-bold text-slate-800 text-base">🧾 ประวัติ & ติดตามออเดอร์ของฉัน</h3>
-                <button onclick="document.getElementById('my-orders-modal').classList.add('hidden')" class="text-2xl font-bold text-slate-400 px-2">&times;</button>
+    <!-- Modal ประวัติออเดอร์ของฉัน -->
+    <div id="my-orders-modal" onclick="this.classList.add('hidden')" class="modal-backdrop hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div onclick="event.stopPropagation()" class="sheet sm:max-w-lg max-h-[88vh]">
+            <div class="sticky top-0 z-10 bg-white/95 backdrop-blur px-5 pt-3 pb-3 border-b border-slate-100 space-y-2">
+                <div class="sheet-handle"></div>
+                <div class="flex justify-between items-center">
+                    <h3 class="font-bold text-slate-900 text-lg">🧾 ประวัติ & ติดตามออเดอร์ของฉัน</h3>
+                    <button onclick="document.getElementById('my-orders-modal').classList.add('hidden')" class="icon-btn">&times;</button>
+                </div>
             </div>
-            <div id="my-orders-list" class="space-y-3"></div>
+            <div id="my-orders-list" class="p-5 space-y-3"></div>
         </div>
     </div>
 
     <!-- Modal บิลออนไลน์ -->
-    <div id="online-bill-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
-        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-sm w-full p-5 space-y-3 shadow-2xl border max-h-[90vh] overflow-y-auto">
+    <div id="online-bill-modal" onclick="this.classList.add('hidden')" class="modal-backdrop hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="sheet max-w-sm rounded-[2rem] p-5 space-y-4 max-h-[90vh]">
+            <div class="text-center">
+                <div class="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl font-bold">✓</div>
+            </div>
             <div id="online-bill-content" class="space-y-2.5 text-xs text-slate-800"></div>
-            <button type="button" onclick="document.getElementById('online-bill-modal').classList.add('hidden')" class="w-full bg-slate-800 text-white py-2.5 rounded-xl text-xs font-bold">ปิดบิล</button>
+            <div class="flex gap-2">
+                <a id="online-bill-full-link" href="receipt.html" class="flex-1 text-center bg-gradient-to-r from-emerald-500 to-teal-500 text-white py-3 rounded-full text-xs font-bold shadow-md">🧾 ใบเสร็จเต็ม / บันทึกรูป</a>
+                <button type="button" onclick="document.getElementById('online-bill-modal').classList.add('hidden')" class="bg-slate-100 text-slate-700 px-5 py-3 rounded-full text-xs font-bold">ปิด</button>
+            </div>
         </div>
     </div>
 
@@ -317,11 +404,18 @@
             })
             .catch(() => {});
 
+        function parseLocalDate(d) {
+            const parts = String(d || '').split('-').map(Number);
+            if (parts.length === 3 && !parts.some(isNaN)) return new Date(parts[0], parts[1] - 1, parts[2]);
+            const dt = new Date(d);
+            dt.setHours(0, 0, 0, 0);
+            return dt;
+        }
+
         function isExpired(d) {
             if (!d || d === '9999-12-31') return false;
             const t = new Date(); t.setHours(0, 0, 0, 0);
-            const e = new Date(d); e.setHours(0, 0, 0, 0);
-            return t > e;
+            return t > parseLocalDate(d);
         }
 
         function showLock(title, msg, icon = '🔒') {
@@ -385,7 +479,7 @@
 
         shopRef.child('bannedIPs').on('value', snap => {
             const raw = snap.val() || [];
-            bannedIPs = Array.isArray(raw) ? raw : Object.values(raw);
+            bannedIPs = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
             checkBanStatus();
         });
 
@@ -401,10 +495,12 @@
                 document.getElementById('hdr-title').innerText = cfg.shopName;
                 document.title = `${cfg.shopName} - สั่งอาหารออนไลน์`;
             }
+            const logoEl = document.getElementById('hdr-logo');
             if (cfg.shopLogo) {
-                const el = document.getElementById('hdr-logo');
-                el.src = cfg.shopLogo;
-                el.classList.remove('hidden');
+                logoEl.src = cfg.shopLogo;
+                logoEl.classList.remove('hidden');
+            } else {
+                logoEl.classList.add('hidden');
             }
             document.getElementById('pay-acc-name').innerText = paymentConfig.accountName || paymentConfig.shopName || SHOP_ID;
             document.getElementById('pay-pp-id').innerText = paymentConfig.promptpayId || '-';
@@ -437,34 +533,37 @@
 
         shopRef.child('categories').on('value', snap => {
             const raw = snap.val() || [];
-            categories = Array.isArray(raw) ? raw : Object.values(raw);
+            categories = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
             renderCategories();
         });
 
         shopRef.child('menus').on('value', snap => {
             const raw = snap.val() || [];
-            menus = Array.isArray(raw) ? raw : Object.values(raw);
+            menus = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
             renderMenus();
         });
 
         shopRef.child('toppingGroups').on('value', snap => {
             const raw = snap.val() || [];
-            toppingGroups = Array.isArray(raw) ? raw : Object.values(raw);
+            toppingGroups = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
         });
 
         shopRef.child('toppings').on('value', snap => {
             const raw = snap.val() || [];
-            toppings = Array.isArray(raw) ? raw : Object.values(raw);
+            toppings = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
         });
 
         shopRef.child('enableTables').on('value', snap => {
             enableTables = Boolean(snap.val());
             document.getElementById('otype-dinein').classList.toggle('hidden', !enableTables);
+            if (!enableTables && orderType === 'dinein') {
+                setOrderType('pickup');
+            }
         });
 
         shopRef.child('tables').on('value', snap => {
             const raw = snap.val() || [];
-            tables = Array.isArray(raw) ? raw : Object.values(raw);
+            tables = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
             const sel = document.getElementById('inp-table-no');
             sel.innerHTML = tables.map(t => {
                 const val = typeof t === 'object' ? (t.name || t.id) : t;
@@ -483,14 +582,31 @@
             });
         }
 
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            if (!el) return;
+            el.innerText = msg;
+            el.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+        }
+
         function renderCategories() {
             const wrap = document.getElementById('category-tabs');
-            let html = `<button onclick="setCategory('ALL')" class="px-4 py-2 rounded-xl text-xs font-bold shrink-0 ${selectedCategory === 'ALL' ? 'bg-orange-600 text-white' : 'bg-white text-slate-600 border'}">ทั้งหมด</button>`;
-            categories.forEach(c => {
+            let html = `<button onclick="setCategory('ALL')" class="chip ${selectedCategory === 'ALL' ? 'chip-active' : ''}">🍽️ ทั้งหมด</button>`;
+            categories.forEach((c, idx) => {
                 const name = typeof c === 'object' ? (c.name || c.id) : c;
-                html += `<button onclick="setCategory('${name}')" class="px-4 py-2 rounded-xl text-xs font-bold shrink-0 ${selectedCategory === name ? 'bg-orange-600 text-white' : 'bg-white text-slate-600 border'}">${name}</button>`;
+                html += `<button onclick="setCategoryByIndex(${idx})" class="chip ${selectedCategory === name ? 'chip-active' : ''}">${name}</button>`;
             });
             wrap.innerHTML = html;
+        }
+
+        function setCategoryByIndex(idx) {
+            const c = categories[idx];
+            if (!c) return;
+            const name = typeof c === 'object' ? (c.name || c.id) : c;
+            setCategory(name);
         }
 
         function setCategory(cat) {
@@ -510,25 +626,35 @@
             });
 
             if (list.length === 0) {
-                grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded-3xl border text-center text-slate-400 text-sm">ไม่พบรายการเมนู</div>`;
+                grid.innerHTML = `<div class="col-span-full bg-white p-10 rounded-3xl border border-slate-100 text-center space-y-1.5"><div class="text-4xl">🍽️</div><p class="text-slate-500 text-sm font-semibold">ไม่พบรายการเมนูที่ค้นหา</p></div>`;
                 return;
             }
 
-            grid.innerHTML = list.map(m => {
+            grid.innerHTML = list.map((m, idx) => {
                 const sizes = getMenuSizes(m);
-                const priceLabel = sizes.length > 0
-                    ? `${Math.min(...sizes.map(s => Number(s.price || 0))).toLocaleString()} - ${Math.max(...sizes.map(s => Number(s.price || 0))).toLocaleString()} บาท`
-                    : `${Number(m.price || 0).toLocaleString()} บาท`;
+                const minP = sizes.length > 0 ? Math.min(...sizes.map(s => Number(s.price || 0))) : Number(m.price || 0);
+                const maxP = sizes.length > 0 ? Math.max(...sizes.map(s => Number(s.price || 0))) : minP;
+                const priceLabel = sizes.length > 0 && minP !== maxP
+                    ? `${minP.toLocaleString()}–${maxP.toLocaleString()} ฿`
+                    : `${minP.toLocaleString()} ฿`;
 
                 return `
-                    <div onclick="openItemModal(${menus.indexOf(m)})" class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-3.5 cursor-pointer hover:border-orange-300 transition active:scale-[0.99]">
-                        ${m.image ? `<img src="${m.image}" class="w-20 h-20 rounded-xl object-cover bg-slate-100 shrink-0">` : `<div class="w-20 h-20 rounded-xl bg-orange-50 text-orange-400 flex items-center justify-center text-2xl shrink-0">🍽️</div>`}
-                        <div class="flex-1 min-w-0">
-                            <h3 class="font-bold text-slate-800 text-sm truncate">${m.name}</h3>
-                            ${m.description ? `<p class="text-[11px] text-slate-400 line-clamp-2 mt-0.5">${m.description}</p>` : ''}
-                            <div class="flex justify-between items-center mt-2">
-                                <span class="font-bold text-orange-600 text-sm">${priceLabel}</span>
-                                <span class="bg-orange-100 text-orange-700 text-xs font-bold px-2.5 py-1 rounded-lg">+ เพิ่ม</span>
+                    <div onclick="openItemModal(${menus.indexOf(m)})" style="animation-delay:${Math.min(idx * 30, 240)}ms" class="group animate-fade-up bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl hover:shadow-orange-500/10 border border-slate-100 hover:border-orange-200 flex flex-col justify-between cursor-pointer transition-all duration-300 hover:-translate-y-1 active:scale-[0.98]">
+                        <div class="relative aspect-[4/3] bg-gradient-to-br from-orange-50 to-rose-50 overflow-hidden">
+                            ${m.image
+                                ? `<img src="${m.image}" loading="lazy" alt="" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">`
+                                : `<div class="w-full h-full flex items-center justify-center text-4xl">🍽️</div>`
+                            }
+                            ${m.category ? `<span class="absolute top-2 left-2 bg-white/90 backdrop-blur text-slate-700 text-[10px] font-semibold px-2.5 py-0.5 rounded-full shadow-sm max-w-[80%] truncate">${m.category}</span>` : ''}
+                        </div>
+                        <div class="p-3 sm:p-3.5 flex-1 flex flex-col justify-between gap-2">
+                            <div>
+                                <h3 class="font-bold text-slate-800 text-sm leading-snug line-clamp-2">${m.name}</h3>
+                                ${m.description ? `<p class="text-[11px] text-slate-400 line-clamp-1 mt-0.5">${m.description}</p>` : ''}
+                            </div>
+                            <div class="flex justify-between items-center pt-1">
+                                <span class="font-extrabold text-orange-600 text-sm sm:text-base">${priceLabel}</span>
+                                <span class="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-rose-500 text-white flex items-center justify-center font-bold text-base shadow-md shadow-orange-500/25 group-hover:scale-110 transition">+</span>
                             </div>
                         </div>
                     </div>
@@ -556,8 +682,8 @@
             activeSize = sizes[idx] || sizes[0];
             document.querySelectorAll('.im-sz-btn').forEach((btn, i) => {
                 btn.className = (i === (idx || 0))
-                    ? 'im-sz-btn py-2 px-2.5 rounded-xl font-bold border-2 border-orange-500 bg-white text-orange-800 text-center'
-                    : 'im-sz-btn py-2 px-2.5 rounded-xl font-bold border border-slate-200 bg-white text-slate-600 text-center';
+                    ? 'im-sz-btn opt-btn opt-btn-active'
+                    : 'im-sz-btn opt-btn';
             });
             updateItemModalSubtotal();
         }
@@ -586,6 +712,21 @@
             activeSize = null;
 
             const sizes = getMenuSizes(activeMenu);
+            const imgWrap = document.getElementById('im-image-wrap');
+            const imgEl = document.getElementById('im-image');
+            if (activeMenu.image) {
+                imgEl.src = activeMenu.image;
+                imgWrap.classList.remove('hidden');
+            } else {
+                imgWrap.classList.add('hidden');
+            }
+            const descEl = document.getElementById('im-desc');
+            if (activeMenu.description) {
+                descEl.innerText = activeMenu.description;
+                descEl.classList.remove('hidden');
+            } else {
+                descEl.classList.add('hidden');
+            }
             document.getElementById('im-name').innerText = activeMenu.name;
             document.getElementById('im-price').innerText = sizes.length > 0
                 ? 'เลือกขนาดเพื่อดูราคา'
@@ -597,8 +738,9 @@
             const szBtns = document.getElementById('im-size-buttons');
             if (sizes.length > 0) {
                 szBtns.innerHTML = sizes.map((s, i) => `
-                    <button type="button" onclick="selectItemSizeObj(${i})" class="im-sz-btn py-2 px-2.5 rounded-xl font-bold border border-slate-200 bg-white text-slate-600 text-center">
-                        ${s.name} <span class="block text-[11px] font-bold text-orange-600">${Number(s.price || 0).toLocaleString()} บ.</span>
+                    <button type="button" onclick="selectItemSizeObj(${i})" class="im-sz-btn opt-btn">
+                        <span>${s.name}</span>
+                        <span class="text-[11px] font-bold text-orange-600">${Number(s.price || 0).toLocaleString()} ฿</span>
                     </button>
                 `).join('');
                 szWrap.classList.remove('hidden');
@@ -634,7 +776,7 @@
                             ${groupItems.map(t => `
                                 <label class="flex justify-between items-center bg-white px-3 py-2 rounded-xl border cursor-pointer text-xs">
                                     <span class="flex items-center gap-2">
-                                        <input type="${inputType}" name="${inputName}" class="im-top-inp accent-orange-600" data-group="${g.name}" data-required="${g.required ? '1' : '0'}" data-name="${t.name}" data-price="${Number(t.price || 0)}" onchange="updateItemModalSubtotal()">
+                                        <input type="${inputType}" name="${inputName}" class="im-top-inp accent-orange-600" data-group-idx="${gi}" data-group="${String(g.name || '').replace(/"/g, '&quot;')}" data-required="${g.required ? '1' : '0'}" data-name="${String(t.name || '').replace(/"/g, '&quot;')}" data-price="${Number(t.price || 0)}" onchange="updateItemModalSubtotal()">
                                         <span class="font-semibold text-slate-700">${t.name}</span>
                                     </span>
                                     <span class="font-bold text-orange-600">${Number(t.price || 0) > 0 ? `+${Number(t.price)} บ.` : 'ฟรี'}</span>
@@ -691,10 +833,12 @@
         function addSelectedItemToCart() {
             if (!activeMenu) return;
 
-            const requiredGroups = new Set();
-            document.querySelectorAll('.im-top-inp[data-required="1"]').forEach(el => requiredGroups.add(el.dataset.group));
-            for (const gName of requiredGroups) {
-                const checkedInGroup = document.querySelectorAll(`.im-top-inp[data-group="${gName}"]:checked`).length;
+            const requiredGroups = new Map();
+            document.querySelectorAll('.im-top-inp[data-required="1"]').forEach(el => {
+                requiredGroups.set(el.dataset.groupIdx, el.dataset.group);
+            });
+            for (const [gIdx, gName] of requiredGroups.entries()) {
+                const checkedInGroup = document.querySelectorAll(`.im-top-inp[data-group-idx="${gIdx}"]:checked`).length;
                 if (checkedInGroup === 0) return alert(`กรุณาเลือกตัวเลือกในกลุ่ม "${gName}" ก่อนครับ`);
             }
 
@@ -717,6 +861,13 @@
             });
             document.getElementById('item-modal').classList.add('hidden');
             updateCartUI();
+            const badge = document.getElementById('hdr-cart-count');
+            if (badge) {
+                badge.classList.remove('animate-pop');
+                void badge.offsetWidth;
+                badge.classList.add('animate-pop');
+            }
+            showToast(`เพิ่ม "${activeMenu.name}" ลงตะกร้าแล้ว`);
         }
 
         function removeCartItem(idx) {
@@ -760,14 +911,14 @@
 
             const list = document.getElementById('cart-items-list');
             list.innerHTML = cart.map((it, i) => `
-                <div class="flex justify-between items-center bg-slate-50 p-2.5 rounded-xl border text-xs gap-2">
+                <div class="flex justify-between items-center bg-slate-50 p-3 rounded-2xl border border-slate-100 text-xs gap-2">
                     <div class="min-w-0">
-                        <p class="font-bold text-slate-800 truncate">${it.name} x${it.qty}</p>
-                        ${it.note ? `<p class="text-[11px] text-slate-500">📝 ${it.note}</p>` : ''}
+                        <p class="font-bold text-slate-800 truncate">${it.name} <span class="text-orange-600">x${it.qty}</span></p>
+                        ${it.note ? `<p class="text-[11px] text-slate-500 mt-0.5">📝 ${it.note}</p>` : ''}
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
-                        <span class="font-bold text-orange-600">${Number(it.total).toLocaleString()} บ.</span>
-                        <button onclick="removeCartItem(${i})" class="text-red-500 font-bold px-1.5">✕</button>
+                        <span class="font-bold text-slate-900">${Number(it.total).toLocaleString()} ฿</span>
+                        <button onclick="removeCartItem(${i})" class="w-7 h-7 rounded-full bg-red-50 hover:bg-red-100 text-red-500 font-bold flex items-center justify-center transition">✕</button>
                     </div>
                 </div>
             `).join('');
@@ -795,9 +946,8 @@
                 const btn = document.getElementById('otype-' + k);
                 if (!btn) return;
                 const disabledCls = (k === 'delivery' && !isDeliveryOpen) ? ' opacity-50 cursor-not-allowed' : '';
-                btn.className = (k === type)
-                    ? 'py-2.5 rounded-xl font-bold border-2 border-orange-500 bg-orange-50 text-orange-800' + disabledCls
-                    : 'py-2.5 rounded-xl font-bold border border-slate-200 bg-white text-slate-600' + disabledCls;
+                const hiddenCls = (k === 'dinein' && !enableTables) ? ' hidden' : '';
+                btn.className = (k === type ? 'opt-btn opt-btn-active' : 'opt-btn') + disabledCls + hiddenCls;
             });
             document.getElementById('delivery-box').classList.toggle('hidden', type !== 'delivery');
             document.getElementById('dinein-box').classList.toggle('hidden', type !== 'dinein');
@@ -806,12 +956,8 @@
 
         function setPayMethod(method) {
             payMethod = method;
-            document.getElementById('pm-promptpay').className = method === 'promptpay'
-                ? 'py-2.5 rounded-xl font-bold border-2 border-blue-600 bg-blue-50 text-blue-900'
-                : 'py-2.5 rounded-xl font-bold border border-slate-200 bg-white text-slate-600';
-            document.getElementById('pm-cash').className = method === 'cash'
-                ? 'py-2.5 rounded-xl font-bold border-2 border-emerald-600 bg-emerald-50 text-emerald-900'
-                : 'py-2.5 rounded-xl font-bold border border-slate-200 bg-white text-slate-600';
+            document.getElementById('pm-promptpay').className = method === 'promptpay' ? 'opt-btn opt-btn-active' : 'opt-btn';
+            document.getElementById('pm-cash').className = method === 'cash' ? 'opt-btn opt-btn-active' : 'opt-btn';
             document.getElementById('promptpay-box').classList.toggle('hidden', method !== 'promptpay');
             if (method === 'promptpay') renderPromptPayQR();
         }
@@ -977,6 +1123,11 @@
                     <span class="text-base text-orange-600">${Number(o.total || 0).toLocaleString()} บาท</span>
                 </div>
             `;
+            const fullLink = document.getElementById('online-bill-full-link');
+            if (fullLink) {
+                const billRef = o.orderId || o.key || '';
+                fullLink.href = `receipt.html?shop=${encodeURIComponent(SHOP_ID)}${billRef ? '&bill=' + encodeURIComponent(billRef) : ''}`;
+            }
             document.getElementById('online-bill-modal').classList.remove('hidden');
         }
 
@@ -1003,8 +1154,11 @@
                             ${(o.items || []).map(it => `<div>• ${it.name} x${it.qty} (${Number(it.total).toLocaleString()} บ.)</div>`).join('')}
                             ${Number(o.deliveryFee || 0) > 0 ? `<div class="text-orange-700 font-semibold">🛵 ค่าส่ง: ${Number(o.deliveryFee).toLocaleString()} บ.</div>` : ''}
                         </div>
-                        <div class="flex justify-between items-center pt-1.5 border-t font-bold">
-                            <button type="button" onclick="openSavedOrderBill(${idx})" class="bg-white border border-slate-300 text-slate-800 px-2.5 py-1 rounded-lg text-[11px] font-bold">🧾 ดูบิล</button>
+                        <div class="flex justify-between items-center pt-1.5 border-t font-bold gap-2">
+                            <div class="flex gap-1.5">
+                                <button type="button" onclick="openSavedOrderBill(${idx})" class="bg-white border border-slate-300 text-slate-800 px-2.5 py-1 rounded-lg text-[11px] font-bold">🧾 ดูบิล</button>
+                                <a href="receipt.html?shop=${encodeURIComponent(SHOP_ID)}&bill=${encodeURIComponent(o.orderId || o.key || '')}" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">📄 ใบเสร็จ/สถานะ</a>
+                            </div>
                             <span class="text-orange-600 text-sm">${Number(o.total).toLocaleString()} บาท</span>
                         </div>
                     </div>
@@ -1070,19 +1224,27 @@
                 createdAt: Date.now()
             };
 
-            shopRef.child('orders').push(orderPayload).then(() => {
-                saveMyOrderLocally({
+            const newOrderRef = shopRef.child('orders').push();
+            newOrderRef.set(orderPayload).then(() => {
+                const savedRecord = {
+                    key: newOrderRef.key,
                     orderId: orderPayload.orderId,
+                    shopName: paymentConfig.shopName || SHOP_ID,
                     orderType: orderPayload.orderType,
                     tableNo: orderPayload.tableNo,
+                    deliveryAddress: orderPayload.deliveryAddress,
                     customerName: orderPayload.customerName,
                     customerPhone: orderPayload.customerPhone,
                     note: orderPayload.note,
                     deliveryFee: orderPayload.deliveryFee,
+                    payMethod: orderPayload.payMethod,
+                    paymentStatus: orderPayload.paymentStatus,
+                    status: orderPayload.status,
                     items: orderPayload.items,
                     total: orderPayload.total,
                     createdAt: orderPayload.createdAt
-                });
+                };
+                saveMyOrderLocally(savedRecord);
                 cart = [];
                 slipBase64 = '';
                 slipTransRef = '';
@@ -1091,7 +1253,11 @@
                 document.getElementById('slip-scan-status').classList.add('hidden');
                 document.getElementById('cart-modal').classList.add('hidden');
                 updateCartUI();
-                alert('ส่งออเดอร์เรียบร้อยแล้วครับ! กรุณารอทางร้านตรวจสอบสลิปและจัดเตรียมสินค้า');
+                showOnlineBill(savedRecord);
+                const fullLink = document.getElementById('online-bill-full-link');
+                if (fullLink) {
+                    fullLink.href = `receipt.html?shop=${encodeURIComponent(SHOP_ID)}&bill=${encodeURIComponent(savedRecord.orderId)}&new=1`;
+                }
             }).catch(err => {
                 alert('ส่งออเดอร์ไม่สำเร็จ: ' + err.message);
             }).finally(() => {
