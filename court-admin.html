@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#022c22">
+    <title>ระบบหลังบ้านสนามกีฬา - Sapsong HUB</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style type="text/tailwindcss">
+        @layer components {
+            .crt-tab { @apply px-3.5 py-2 rounded-full text-xs font-semibold transition bg-emerald-900/80 hover:bg-emerald-800 text-emerald-100 whitespace-nowrap; }
+            .crt-tab-active { @apply px-3.5 py-2 rounded-full text-xs font-bold transition bg-gradient-to-r from-amber-300 to-amber-400 text-slate-950 shadow-md whitespace-nowrap; }
+            .crt-subtab { @apply px-3.5 py-2.5 rounded-2xl text-xs font-semibold transition bg-emerald-900/80 hover:bg-emerald-800 text-emerald-100 flex items-center justify-center gap-1.5; }
+            .crt-subtab-active { @apply px-3.5 py-2.5 rounded-2xl text-xs font-bold transition bg-gradient-to-r from-amber-300 to-amber-400 text-slate-950 shadow-md flex items-center justify-center gap-1.5; }
+        }
+    </style>
+    <style>
+        body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; touch-action: manipulation; overflow-x: hidden; }
+        @media screen and (max-width: 768px) { input, select, textarea { font-size: 16px !important; } }
+        #arn-qr-box img, #arn-qr-box canvas { margin: 0 auto; border-radius: 0.75rem; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-slide-down { animation: slideDown .22s cubic-bezier(.2,.8,.2,1) both; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen pb-16 text-slate-800 antialiased">
+
+    <!-- Lock Gate (Sapsong HUB) -->
+    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
+        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-[2rem] shadow-2xl space-y-4">
+            <div class="text-5xl">🔒</div>
+            <h2 id="sapsong-lock-title" class="text-xl font-bold text-white">บัญชีถูกระงับการใช้งาน</h2>
+            <p id="sapsong-lock-msg" class="text-sm text-slate-400">แพ็กเกจหมดอายุหรือถูกระงับชั่วคราว</p>
+            <button type="button" onclick="openArenaRenewModal()" class="bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-bold px-6 py-3 rounded-full text-xs shadow-lg">
+                🔄 ต่ออายุแพ็กเกจ & แนบสลิป
+            </button>
+        </div>
+    </div>
+
+    <!-- หน้าล็อกอินเจ้าของสนาม -->
+    <div id="login-screen" class="fixed inset-0 bg-gradient-to-br from-emerald-950 via-slate-900 to-teal-950 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-[2rem] max-w-sm w-full p-7 shadow-2xl space-y-5 text-center border border-slate-100">
+            <div id="login-logo-box" class="w-16 h-16 bg-gradient-to-br from-emerald-100 to-teal-100 text-emerald-700 rounded-2xl flex items-center justify-center text-3xl mx-auto overflow-hidden shadow-inner">🏟️</div>
+            <div>
+                <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full mb-1">Sapsong Sports Arena</span>
+                <h1 class="text-xl font-extrabold text-slate-900">ระบบหลังบ้านสนามกีฬา</h1>
+                <p class="text-xs text-slate-500 mt-1">เข้าสู่ระบบด้วยบัญชีที่ลงทะเบียนกับ Sapsong HUB</p>
+            </div>
+            <form onsubmit="handleLogin(event)" class="space-y-3 text-left">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">อีเมลสนามกีฬา</label>
+                    <input type="email" id="login-email" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold outline-none focus:bg-white focus:border-emerald-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน</label>
+                    <input type="password" id="login-pass" required placeholder="••••••••" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold outline-none focus:bg-white focus:border-emerald-600">
+                </div>
+                <p id="login-err" class="hidden text-xs text-red-600 font-semibold text-center"></p>
+                <button type="submit" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white font-bold py-3.5 rounded-full text-sm shadow-lg transition">เข้าสู่ระบบหลังบ้านสนาม</button>
+            </form>
+            <a id="link-front" href="court.html" class="inline-block text-xs text-slate-400 hover:text-emerald-600 font-medium transition">← ไปยังหน้าจองสนามสำหรับลูกค้า</a>
+        </div>
+    </div>
+
+    <!-- เนื้อหาหลักหลังบ้านสนาม -->
+    <div id="main-app" class="hidden">
+        <nav class="bg-emerald-950/95 backdrop-blur-xl text-white shadow-lg sticky top-0 z-40 border-b border-emerald-900">
+            <div class="max-w-6xl mx-auto px-3.5 py-3 flex justify-between items-center gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <img id="nav-logo" src="" class="hidden w-10 h-10 rounded-2xl object-cover bg-white ring-2 ring-white/20 shrink-0">
+                    <div class="min-w-0">
+                        <h1 id="nav-title" class="font-bold text-sm sm:text-base truncate">หลังบ้านสนามกีฬา</h1>
+                        <p id="nav-expire" class="text-[11px] text-emerald-300 truncate"></p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="switchTab('bookings')" id="tab-bookings" class="crt-tab-active">📅 <span class="hidden sm:inline">ตารางจอง</span> (<span id="badge-pending">0</span>)</button>
+                    <button type="button" onclick="switchTab('courts')" id="tab-courts" class="crt-tab">🏟️ <span class="hidden sm:inline">สนาม</span></button>
+                    <button type="button" onclick="toggleArenaTools()" id="btn-arena-tools" class="flex items-center gap-1 px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 transition">
+                        <span id="arena-tools-icon" class="inline-block text-base leading-none transition-transform duration-200">+</span>
+                        <span class="hidden sm:inline">ฟังก์ชัน</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="arena-tools-panel" class="hidden border-t border-emerald-900 bg-emerald-950/98 animate-slide-down">
+                <div class="max-w-6xl mx-auto p-3.5 grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    <button type="button" onclick="switchTab('revenue')" id="tab-revenue" class="crt-subtab">💰 สรุปรายรับ</button>
+                    <button type="button" onclick="switchTab('settings')" id="tab-settings" class="crt-subtab">⚙️ ตั้งค่าสนาม</button>
+                    <a id="nav-link-front" href="court.html" target="_blank" class="crt-subtab !bg-sky-600 hover:!bg-sky-700 !text-white">⚽ หน้าจองลูกค้า</a>
+                    <button type="button" onclick="openArenaRenewModal(); closeArenaTools();" class="crt-subtab !bg-emerald-500/20 !text-emerald-300 hover:!bg-emerald-500/30">🔄 ต่ออายุ</button>
+                    <button type="button" onclick="logout()" class="crt-subtab !bg-red-600/90 hover:!bg-red-600 !text-white col-span-2 sm:col-span-1">🚪 ออกจากระบบ</button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- แบนเนอร์ประกาศจาก Sapsong HUB -->
+        <div id="hub-broadcast-banner" class="hidden max-w-6xl mx-auto px-3 sm:px-5 pt-3">
+            <div class="bg-amber-50 border border-amber-300 text-amber-950 px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center justify-between gap-2 shadow-sm">
+                <span id="hub-broadcast-text">📢 ประกาศจากระบบ</span>
+                <button type="button" onclick="document.getElementById('hub-broadcast-banner').classList.add('hidden')" class="text-xs opacity-60 px-1.5">✕</button>
+            </div>
+        </div>
+
+        <main class="max-w-6xl mx-auto p-3 sm:p-5 space-y-5">
+
+            <!-- 1. แท็บตารางจอง & ตรวจสลิป -->
+            <div id="view-bookings" class="space-y-4">
+                <div class="bg-white p-4 rounded-3xl shadow-sm border flex flex-wrap justify-between items-center gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="text-xs font-extrabold text-slate-700">📅 ดูตารางวันที่:</label>
+                        <input type="date" id="adm-date" onchange="renderMasterSchedule(); renderBookings();" class="px-3 py-1.5 bg-emerald-50 border-2 border-emerald-500 rounded-xl text-xs font-extrabold text-emerald-950 outline-none">
+                        <button type="button" onclick="setAdminDateToday()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-full text-xs font-bold">วันนี้</button>
+                        <button type="button" onclick="document.getElementById('adm-date').value=''; renderBookings();" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-full text-xs font-bold">ดูทุกวัน</button>
+                    </div>
+                    <button type="button" onclick="openWalkinModal()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white px-4 py-2 rounded-full text-xs font-extrabold shadow-sm">
+                        ➕ จองด่วนหน้าร้าน / โทรจอง
+                    </button>
+                </div>
+
+                <!-- ผังตารางเวลาทุกสนาม (Master Schedule Matrix) -->
+                <div class="bg-white p-4 rounded-3xl shadow-sm border space-y-2.5 overflow-x-auto">
+                    <h2 class="text-sm font-extrabold text-slate-800">🗓️ ผังตารางคิวสนามประจำวัน</h2>
+                    <div id="master-schedule-box"></div>
+                </div>
+
+                <!-- รายการจอง & ตรวจสลิป -->
+                <div id="bookings-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- 2. แท็บจัดการสนาม & อุปกรณ์เช่า -->
+            <div id="view-courts" class="hidden space-y-5">
+                <div class="bg-white p-5 rounded-3xl shadow-sm border space-y-4">
+                    <h2 id="court-form-title" class="text-base font-extrabold text-slate-800">➕ เพิ่มสนามกีฬาใหม่</h2>
+                    <input type="hidden" id="edit-court-id" value="">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อสนาม *</label>
+                            <input type="text" id="inp-ct-name" placeholder="เช่น คอร์ทแบด 1 / สนามฟุตบอล A (7 คน)" class="w-full px-3 py-2 border rounded-xl text-sm font-bold outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ประเภทกีฬา</label>
+                            <select id="inp-ct-sport" class="w-full px-3 py-2 border rounded-xl text-sm bg-white outline-none">
+                                <option value="badminton">🏸 แบดมินตัน</option>
+                                <option value="football">⚽ ฟุตบอลหญ้าเทียม</option>
+                                <option value="pickleball">🏓 พิคเคิลบอล</option>
+                                <option value="other">🏀 อื่นๆ</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ราคากลางวัน (บ./ชม.) *</label>
+                            <input type="number" id="inp-ct-price" value="180" min="0" class="w-full px-3 py-2 border rounded-xl text-sm font-bold text-emerald-700 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ราคาพีค/เย็น (บ./ชม.)</label>
+                            <input type="number" id="inp-ct-peak" value="220" min="0" placeholder="0=เท่ากลางวัน" class="w-full px-3 py-2 border rounded-xl text-sm font-bold text-orange-600 outline-none">
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                            <input type="checkbox" id="inp-ct-active" checked class="w-4 h-4 accent-emerald-600"> เปิดให้ลูกค้าจอง
+                        </label>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="saveCourtForm()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl text-xs font-bold">💾 บันทึกสนาม</button>
+                            <button type="button" onclick="resetCourtForm()" id="btn-cancel-ct" class="hidden bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-xs font-bold">ยกเลิก</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-3xl shadow-sm border space-y-3">
+                    <h3 class="text-sm font-extrabold text-slate-800">🏟️ รายการสนามทั้งหมด (<span id="courts-cnt">0</span>)</h3>
+                    <div id="admin-courts-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                </div>
+
+                <!-- อุปกรณ์เช่า / น้ำดื่ม -->
+                <div class="bg-white p-5 rounded-3xl shadow-sm border space-y-3">
+                    <h3 class="text-sm font-extrabold text-slate-800">🏸 อุปกรณ์เช่าเสริม & น้ำดื่ม (Add-ons)</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                        <input type="text" id="inp-ad-name" placeholder="เช่น เช่าไม้แบดมินตัน / ลูกขนไก่ 1 หลอด / น้ำดื่ม" class="sm:col-span-7 px-3 py-2 border rounded-xl text-xs font-bold outline-none">
+                        <input type="number" id="inp-ad-price" min="0" placeholder="ราคา (บาท)" class="sm:col-span-3 px-3 py-2 border rounded-xl text-xs font-bold text-emerald-700 outline-none">
+                        <button type="button" onclick="addCourtAddon()" class="sm:col-span-2 bg-slate-900 hover:bg-slate-800 text-white py-2 rounded-xl text-xs font-bold">+ เพิ่ม</button>
+                    </div>
+                    <div id="admin-addons-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                </div>
+            </div>
+
+            <!-- 3. แท็บสรุปรายรับ -->
+            <div id="view-revenue" class="hidden space-y-5">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <h2 class="text-lg font-extrabold text-slate-800">💰 สรุปรายรับสนามกีฬา</h2>
+                    <button type="button" onclick="exportBookingsCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-full text-xs font-bold shadow-sm">📥 Export CSV / Excel</button>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-emerald-500">
+                        <p class="text-slate-500 text-xs">รายรับวันนี้</p>
+                        <h3 id="rev-today" class="text-xl font-extrabold text-emerald-600 mt-1">0 บ.</h3>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-sky-500">
+                        <p class="text-slate-500 text-xs">รายรับเดือนนี้</p>
+                        <h3 id="rev-month" class="text-xl font-extrabold text-sky-600 mt-1">0 บ.</h3>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-orange-500">
+                        <p class="text-slate-500 text-xs">รายรับสะสม</p>
+                        <h3 id="rev-total" class="text-xl font-extrabold text-orange-600 mt-1">0 บ.</h3>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-purple-500">
+                        <p class="text-slate-500 text-xs">ชั่วโมงที่จองสำเร็จ</p>
+                        <h3 id="rev-hours" class="text-xl font-extrabold text-purple-600 mt-1">0 ชม.</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. แท็บตั้งค่าสนาม -->
+            <div id="view-settings" class="hidden">
+                <div class="bg-white p-5 sm:p-6 rounded-3xl shadow-sm border max-w-2xl space-y-4">
+                    <h2 class="text-base font-extrabold text-slate-800">⚙️ ตั้งค่าสนามกีฬา, เวลาเปิด-ปิด, มัดจำ & พร้อมเพย์</h2>
+                    <div class="flex items-center gap-4 bg-slate-50 p-3.5 rounded-2xl border">
+                        <div class="w-16 h-16 rounded-2xl bg-white border flex items-center justify-center overflow-hidden shrink-0">
+                            <img id="set-logo-preview" src="" class="hidden w-full h-full object-cover">
+                            <span id="set-logo-ph" class="text-[11px] text-slate-400">โลโก้</span>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">อัปโหลดโลโก้สนาม</label>
+                            <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="text-xs text-slate-500">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อสนามกีฬา</label>
+                            <input type="text" id="set-arena-name" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">เบอร์พร้อมเพย์รับเงิน</label>
+                            <input type="text" id="set-promptpay" class="w-full px-3.5 py-2 border rounded-xl text-sm font-mono font-bold outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">เวลาเปิด (น.)</label>
+                            <input type="number" id="set-open-h" min="0" max="23" value="8" class="w-full px-3 py-2 border rounded-xl text-sm font-bold outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">เวลาปิด (น.)</label>
+                            <input type="number" id="set-close-h" min="1" max="24" value="23" class="w-full px-3 py-2 border rounded-xl text-sm font-bold outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">เริ่มราคาพีค (น.)</label>
+                            <input type="number" id="set-peak-h" min="0" max="23" value="17" class="w-full px-3 py-2 border rounded-xl text-sm font-bold text-orange-600 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">มัดจำ (% 0=เต็ม)</label>
+                            <input type="number" id="set-deposit-pct" min="0" max="100" value="0" class="w-full px-3 py-2 border rounded-xl text-sm font-bold text-emerald-700 outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อบัญชีรับเงิน</label>
+                        <input type="text" id="set-acc-name" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">📢 ประกาศหน้าจองสนาม</label>
+                        <input type="text" id="set-announcement" placeholder="เช่น กรุณาสวมรองเท้ากีฬาพื้นยางก่อนลงสนาม" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none">
+                    </div>
+                    <button type="button" onclick="saveArenaSettings()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-xl text-sm font-bold">💾 บันทึกการตั้งค่าสนาม</button>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modal จองด่วนหน้าร้าน / โทรจอง (Walk-in) -->
+    <div id="walkin-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-md w-full p-5 space-y-3.5 shadow-2xl">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="font-extrabold text-slate-800 text-base">➕ จองด่วนหน้าร้าน / โทรจอง</h3>
+                <button type="button" onclick="document.getElementById('walkin-modal').classList.add('hidden')" class="text-2xl font-bold text-slate-400 px-2">&times;</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">วันที่</label>
+                    <input type="date" id="wk-date" class="w-full px-3 py-2 border rounded-xl font-bold outline-none">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">เลือกสนาม</label>
+                    <select id="wk-court" class="w-full px-3 py-2 border rounded-xl bg-white font-bold outline-none"></select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">เริ่มชั่วโมงที่ (เช่น 18)</label>
+                    <input type="number" id="wk-start-h" min="0" max="23" value="18" class="w-full px-3 py-2 border rounded-xl font-bold outline-none">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">จำนวนชั่วโมง</label>
+                    <input type="number" id="wk-hours" min="1" max="8" value="1" class="w-full px-3 py-2 border rounded-xl font-bold outline-none">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ชื่อลูกค้า / ทีม</label>
+                    <input type="text" id="wk-name" placeholder="ลูกค้าหน้าร้าน" class="w-full px-3 py-2 border rounded-xl outline-none">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">เบอร์โทร</label>
+                    <input type="tel" id="wk-phone" placeholder="08x-xxx-xxxx" class="w-full px-3 py-2 border rounded-xl outline-none">
+                </div>
+            </div>
+            <button type="button" onclick="submitWalkinBooking()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl text-sm font-extrabold">✅ บันทึกจองสนามทันที</button>
+        </div>
+    </div>
+
+    <!-- Modal ดูสลิป -->
+    <div id="slip-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3">
+            <h3 class="font-bold text-sm text-slate-800">หลักฐานสลิปโอนเงินจองสนาม</h3>
+            <img id="slip-modal-img" src="" class="w-full max-h-[70vh] object-contain rounded-xl bg-slate-100">
+            <button type="button" onclick="document.getElementById('slip-modal').classList.add('hidden')" class="w-full bg-slate-800 text-white py-2 rounded-xl text-xs font-bold">ปิด</button>
+        </div>
+    </div>
+
+    <!-- Modal ต่ออายุแพ็กเกจกับ Sapsong HUB -->
+    <div id="arena-renew-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 z-[100000] flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-2.5">
+                <div>
+                    <h3 class="font-bold text-slate-900 text-base">🔄 ต่ออายุแพ็กเกจสนามกีฬา</h3>
+                    <p id="arn-info" class="text-xs text-slate-500">-</p>
+                </div>
+                <button type="button" onclick="document.getElementById('arena-renew-modal').classList.add('hidden')" class="text-2xl font-bold text-gray-400 px-2">&times;</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">แพ็กเกจต่ออายุ</label>
+                    <select id="arn-preset" onchange="onArenaRenewPresetChange()" class="w-full px-3 py-2 border rounded-xl font-bold bg-slate-50 outline-none">
+                        <option value="30|299">1 เดือน (299 บ.)</option>
+                        <option value="180|1649">6 เดือน (1,649 บ.)</option>
+                        <option value="365|2990">1 ปี (2,990 บ.)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ยอดชำระ (บาท)</label>
+                    <input type="number" id="arn-amount" readonly value="299" class="w-full px-3 py-2 border rounded-xl font-bold text-emerald-800 bg-slate-100 outline-none">
+                </div>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-center space-y-2.5">
+                <p class="text-xs font-bold text-emerald-950">สแกนจ่ายพร้อมเพย์ (<span id="arn-pp-display" class="font-mono">-</span>)</p>
+                <p class="text-[11px] text-emerald-900">ชื่อบัญชี: <strong id="arn-acc-display">Sapsong HUB</strong></p>
+                <div id="arn-qr-box" class="bg-white p-2 rounded-xl border inline-block"></div>
+                <div class="text-left bg-white p-3 rounded-xl border space-y-2">
+                    <label class="block text-xs font-bold text-slate-700">📎 แนบสลิปโอนเงิน *</label>
+                    <input type="file" id="arn-slip-input" accept="image/*" onchange="processArenaRenewSlip(event)" class="block w-full text-xs text-slate-500">
+                    <img id="arn-slip-prev" src="" class="hidden w-full max-h-32 object-contain rounded-lg border">
+                </div>
+            </div>
+            <button type="button" onclick="submitArenaRenewRequest()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-bold text-sm shadow-md">📤 ส่งคำขอต่ออายุให้ HUB ตรวจสอบ</button>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+            authDomain: "sapsonghub.firebaseapp.com",
+            databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "sapsonghub",
+            storageBucket: "sapsonghub.firebasestorage.app",
+            messagingSenderId: "448301529212",
+            appId: "1:448301529212:web:7366898a663dcbd556f1f9",
+            measurementId: "G-0SPWW0K3WD"
+        };
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.database();
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const SHOP_ID = (urlParams.get('shop') || 'demo-court').toLowerCase();
+        const SUPER_ADMIN_EMAIL = 'admingeno@ss.com';
+        const EXPECTED_EMAIL = `${SHOP_ID}@ss.com`;
+
+        document.getElementById('link-front').href = `court.html?shop=${encodeURIComponent(SHOP_ID)}`;
+        document.getElementById('nav-link-front').href = `court.html?shop=${encodeURIComponent(SHOP_ID)}`;
+        document.getElementById('login-email').placeholder = EXPECTED_EMAIL;
+
+        function formatLocalYMD(d = new Date()) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+        function parseLocalDate(d) {
+            const p = String(d || '').split('-').map(Number);
+            if (p.length === 3 && !p.some(isNaN)) return new Date(p[0], p[1] - 1, p[2]);
+            const dt = new Date(d); dt.setHours(0, 0, 0, 0); return dt;
+        }
+        function isExpired(d) {
+            if (!d || d === '9999-12-31') return false;
+            const t = new Date(); t.setHours(0, 0, 0, 0);
+            return t > parseLocalDate(d);
+        }
+
+        document.getElementById('adm-date').value = formatLocalYMD();
+
+        let hubPaymentConfig = { promptpayId: '0855750995', accountName: 'Sapsong HUB' };
+        let arenaMeta = { id: SHOP_ID, name: SHOP_ID };
+        let configData = { shopLogo: '', arenaName: SHOP_ID, promptpayId: '0855750995', accountName: SHOP_ID, openHour: 8, closeHour: 23, peakStartHour: 17, depositPercent: 0, announcement: '', contacts: [] };
+        let courts = [];
+        let addons = [];
+        let bookings = [];
+        let listenersStarted = false;
+        let arnSlipBase64 = '';
+
+        db.ref('sapsong_hub_config').on('value', snap => {
+            const cfg = snap.val() || {};
+            hubPaymentConfig = { promptpayId: cfg.promptpayId || '0855750995', accountName: cfg.accountName || 'Sapsong HUB' };
+            const b = cfg.broadcast;
+            const wrap = document.getElementById('hub-broadcast-banner');
+            const txt = document.getElementById('hub-broadcast-text');
+            if (wrap && txt) {
+                if (b && b.active && b.message) { txt.innerText = `📢 ${b.message}`; wrap.classList.remove('hidden'); }
+                else wrap.classList.add('hidden');
+            }
+        });
+
+        auth.onAuthStateChanged(user => {
+            const email = user && user.email ? user.email.toLowerCase() : '';
+            if (user && (email === SUPER_ADMIN_EMAIL || email === EXPECTED_EMAIL)) {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                startListeners();
+            } else {
+                if (user) auth.signOut();
+                document.getElementById('login-screen').classList.remove('hidden');
+                document.getElementById('main-app').classList.add('hidden');
+            }
+        });
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const pass = document.getElementById('login-pass').value;
+            const err = document.getElementById('login-err');
+            err.classList.add('hidden');
+            auth.signInWithEmailAndPassword(email, pass).catch(() => {
+                err.innerText = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+                err.classList.remove('hidden');
+            });
+        }
+        function logout() { auth.signOut(); }
+        function showLock(title, msg) {
+            document.getElementById('sapsong-lock-title').innerText = title;
+            document.getElementById('sapsong-lock-msg').innerText = msg;
+            document.getElementById('sapsong-lock-overlay').classList.remove('hidden');
+        }
+
+        const courtRef = db.ref(`courts_data/${SHOP_ID}`);
+
+        function startListeners() {
+            if (listenersStarted) return;
+            listenersStarted = true;
+
+            db.ref('sapsong_hub_shops/' + SHOP_ID).on('value', snap => {
+                const m = snap.val();
+                if (!m) return showLock('ไม่พบข้อมูลสนามในระบบ', `รหัส "${SHOP_ID}" ยังไม่ได้ลงทะเบียนใน Sapsong HUB`);
+                arenaMeta = m;
+                if (m.isSuspended) return showLock('บัญชีถูกระงับชั่วคราว', `สนาม "${m.name}" ถูกระงับการใช้งาน`);
+                if (m.planKey !== 'lifetime' && isExpired(m.expireDate)) return showLock('แพ็กเกจหมดอายุแล้ว', `หมดอายุเมื่อ ${m.expireDate}`);
+                document.getElementById('sapsong-lock-overlay').classList.add('hidden');
+                document.getElementById('nav-title').innerText = `${m.name} (สนามกีฬา)`;
+                document.getElementById('nav-expire').innerText = m.planKey === 'lifetime' ? '♾️ ตลอดชีพ' : `หมดอายุ: ${m.expireDate}`;
+            });
+
+            courtRef.child('config').on('value', snap => {
+                const cfg = snap.val() || {};
+                configData = {
+                    shopLogo: cfg.shopLogo || '',
+                    arenaName: cfg.arenaName || arenaMeta.name || SHOP_ID,
+                    promptpayId: cfg.promptpayId || '0855750995',
+                    accountName: cfg.accountName || cfg.arenaName || SHOP_ID,
+                    openHour: Number(cfg.openHour ?? 8),
+                    closeHour: Number(cfg.closeHour ?? 23),
+                    peakStartHour: Number(cfg.peakStartHour ?? 17),
+                    depositPercent: Number(cfg.depositPercent || 0),
+                    announcement: cfg.announcement || '',
+                    contacts: Array.isArray(cfg.contacts) ? cfg.contacts : []
+                };
+                applyLogoUI(configData.shopLogo);
+                document.getElementById('set-arena-name').value = configData.arenaName;
+                document.getElementById('set-promptpay').value = configData.promptpayId;
+                document.getElementById('set-acc-name').value = configData.accountName;
+                document.getElementById('set-open-h').value = configData.openHour;
+                document.getElementById('set-close-h').value = configData.closeHour;
+                document.getElementById('set-peak-h').value = configData.peakStartHour;
+                document.getElementById('set-deposit-pct').value = configData.depositPercent;
+                document.getElementById('set-announcement').value = configData.announcement;
+                renderMasterSchedule();
+            });
+
+            courtRef.child('courts').on('value', snap => {
+                const raw = snap.val() || [];
+                courts = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
+                renderAdminCourts();
+                renderMasterSchedule();
+            });
+
+            courtRef.child('addons').on('value', snap => {
+                const raw = snap.val() || [];
+                addons = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
+                renderAdminAddons();
+            });
+
+            courtRef.child('bookings').on('value', snap => {
+                const raw = snap.val() || {};
+                bookings = Object.entries(raw).map(([k, v]) => ({ ...v, key: k })).reverse();
+                renderMasterSchedule();
+                renderBookings();
+                renderRevenue();
+            });
+        }
+
+        function toggleArenaTools() {
+            const p = document.getElementById('arena-tools-panel');
+            const ic = document.getElementById('arena-tools-icon');
+            const open = p.classList.contains('hidden');
+            p.classList.toggle('hidden', !open);
+            if (ic) ic.style.transform = open ? 'rotate(45deg)' : 'rotate(0deg)';
+        }
+        function closeArenaTools() {
+            document.getElementById('arena-tools-panel').classList.add('hidden');
+            const ic = document.getElementById('arena-tools-icon');
+            if (ic) ic.style.transform = 'rotate(0deg)';
+        }
+        function switchTab(tab) {
+            const primary = ['bookings', 'courts'];
+            ['bookings', 'courts', 'revenue', 'settings'].forEach(t => {
+                document.getElementById('view-' + t).classList.add('hidden');
+                const el = document.getElementById('tab-' + t);
+                if (el) el.className = primary.includes(t) ? 'crt-tab' : 'crt-subtab';
+            });
+            document.getElementById('view-' + tab).classList.remove('hidden');
+            const act = document.getElementById('tab-' + tab);
+            if (act) act.className = primary.includes(tab) ? 'crt-tab-active' : 'crt-subtab-active';
+            closeArenaTools();
+        }
+        function setAdminDateToday() {
+            document.getElementById('adm-date').value = formatLocalYMD();
+            renderMasterSchedule();
+            renderBookings();
+        }
+
+        // ================= ผังตารางคิวสนาม & รายการจอง =================
+        function renderMasterSchedule() {
+            const box = document.getElementById('master-schedule-box');
+            const dateStr = document.getElementById('adm-date').value || formatLocalYMD();
+            if (courts.length === 0) {
+                box.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">ยังไม่มีสนาม กรุณาเพิ่มสนามในแท็บ "🏟️ สนาม" ก่อนครับ</p>`;
+                return;
+            }
+            const openH = Number(configData.openHour ?? 8);
+            const closeH = Number(configData.closeHour ?? 23);
+            const hours = [];
+            for (let h = openH; h < closeH; h++) hours.push(h);
+
+            const dayBookings = bookings.filter(b => b.date === dateStr && b.status !== 'cancelled');
+            box.innerHTML = `
+                <table class="w-full text-[11px] border-collapse min-w-[680px]">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600">
+                            <th class="p-2 text-left sticky left-0 bg-slate-100">สนาม</th>
+                            ${hours.map(h => `<th class="p-1.5 text-center font-mono">${String(h).padStart(2,'0')}</th>`).join('')}
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y">
+                        ${courts.map(c => `
+                            <tr>
+                                <td class="p-2 font-bold text-slate-800 whitespace-nowrap sticky left-0 bg-white border-r">${c.name}</td>
+                                ${hours.map(h => {
+                                    const m = dayBookings.find(b => Array.isArray(b.slots) && b.slots.some(s => String(s.courtId) === String(c.id) && Number(s.hour) === h));
+                                    if (!m) return `<td class="p-1 text-center"><span class="block w-full py-1 rounded bg-emerald-50 text-emerald-600">ว่าง</span></td>`;
+                                    const cls = (m.status === 'confirmed' || m.status === 'checked_in') ? 'bg-red-500 text-white' : 'bg-amber-400 text-slate-950';
+                                    return `<td class="p-1 text-center" title="${m.customerName || ''}"><span class="block w-full py-1 px-1 rounded font-bold truncate max-w-[60px] ${cls}">${m.customerName ? m.customerName.slice(0,5) : 'จอง'}</span></td>`;
+                                }).join('')}
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function setBookingStatus(key, status) {
+            courtRef.child(`bookings/${key}/status`).set(status);
+        }
+        function deleteBooking(key) {
+            if (confirm('ยืนยันการลบรายการจองนี้?')) courtRef.child(`bookings/${key}`).remove();
+        }
+        function openSlip(key) {
+            const b = bookings.find(x => x.key === key);
+            if (!b || !b.slipImage) return;
+            document.getElementById('slip-modal-img').src = b.slipImage;
+            document.getElementById('slip-modal').classList.remove('hidden');
+        }
+
+        function renderBookings() {
+            const pendingCnt = bookings.filter(b => b.status === 'pending_review').length;
+            document.getElementById('badge-pending').innerText = pendingCnt;
+
+            const filterDate = document.getElementById('adm-date').value;
+            const list = filterDate ? bookings.filter(b => b.date === filterDate) : bookings;
+            const grid = document.getElementById('bookings-grid');
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded-3xl border text-center text-slate-400 text-sm">ไม่มีรายการจองในวันที่เลือก</div>`;
+                return;
+            }
+            const stBadge = {
+                pending_review: `<span class="bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🔍 รอตรวจสลิป</span>`,
+                confirmed: `<span class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">✅ ยืนยันคิวแล้ว</span>`,
+                checked_in: `<span class="bg-sky-100 text-sky-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🏁 เช็กอินเข้าเล่นแล้ว</span>`,
+                cancelled: `<span class="bg-red-100 text-red-700 px-2.5 py-0.5 rounded-full text-[11px] font-bold">❌ ยกเลิก</span>`
+            };
+            grid.innerHTML = list.map(b => {
+                const slotsTxt = (b.slots || []).map(s => `${s.courtName} (${String(s.hour).padStart(2,'0')}:00–${String(s.hour+1).padStart(2,'0')}:00)`).join(', ');
+                const addonsTxt = (b.addons || []).map(a => `${a.name} x${a.qty}`).join(', ');
+                return `
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border space-y-2.5">
+                        <div class="flex justify-between items-start gap-2">
+                            <div>
+                                <span class="font-mono text-xs text-slate-400">#${b.bookingCode || b.key.slice(-6)} • 📅 ${b.date}</span>
+                                <h4 class="font-bold text-slate-800 text-base">👤 ${b.customerName || 'ลูกค้า'} <span class="text-xs font-normal text-slate-500">${b.customerPhone || ''}</span></h4>
+                            </div>
+                            <div class="text-right shrink-0 space-y-1">
+                                ${stBadge[b.status] || stBadge.pending_review}
+                                <p class="font-extrabold text-emerald-700 text-base">${Number(b.total || 0).toLocaleString()} ฿</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-50 p-3 rounded-xl text-xs space-y-1 text-slate-700">
+                            <p class="font-bold text-emerald-900">🏟️ ${slotsTxt || '-'}</p>
+                            ${addonsTxt ? `<p class="text-slate-600">🏸 อุปกรณ์เสริม: ${addonsTxt}</p>` : ''}
+                            ${Number(b.paidAmount || 0) < Number(b.total || 0) ? `<p class="text-amber-700 font-bold">💵 โอนมัดจำแล้ว ${Number(b.paidAmount).toLocaleString()} บ. (ค้างจ่ายหน้าสนาม ${(Number(b.total) - Number(b.paidAmount)).toLocaleString()} บ.)</p>` : ''}
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 pt-1">
+                            ${b.slipImage ? `<button type="button" onclick="openSlip('${b.key}')" class="bg-blue-100 text-blue-800 px-3 py-1.5 rounded-xl text-xs font-bold">🔍 ดูสลิป</button>` : ''}
+                            ${b.status === 'pending_review' ? `<button type="button" onclick="setBookingStatus('${b.key}', 'confirmed')" class="flex-1 bg-emerald-600 text-white py-1.5 rounded-xl text-xs font-bold">✅ ยืนยันการจอง</button>` : ''}
+                            ${b.status === 'confirmed' ? `<button type="button" onclick="setBookingStatus('${b.key}', 'checked_in')" class="flex-1 bg-sky-600 text-white py-1.5 rounded-xl text-xs font-bold">🏁 เช็กอินเข้าเล่น</button>` : ''}
+                            ${b.status !== 'cancelled' ? `<button type="button" onclick="setBookingStatus('${b.key}', 'cancelled')" class="bg-amber-100 text-amber-900 px-3 py-1.5 rounded-xl text-xs font-bold">❌ ยกเลิกคิว</button>` : ''}
+                            <button type="button" onclick="deleteBooking('${b.key}')" class="bg-red-100 text-red-700 px-3 py-1.5 rounded-xl text-xs font-bold ml-auto">ลบ</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ================= จองด่วนหน้าร้าน (Walk-in) =================
+        function openWalkinModal() {
+            if (courts.length === 0) return alert('กรุณาเพิ่มสนามในแท็บ "🏟️ สนาม" ก่อนครับ');
+            document.getElementById('wk-date').value = document.getElementById('adm-date').value || formatLocalYMD();
+            document.getElementById('wk-court').innerHTML = courts.map(c => `<option value="${c.id}">${c.name} (${Number(c.pricePerHour || 0)} บ./ชม.)</option>`).join('');
+            document.getElementById('walkin-modal').classList.remove('hidden');
+        }
+
+        function submitWalkinBooking() {
+            const date = document.getElementById('wk-date').value || formatLocalYMD();
+            const courtId = document.getElementById('wk-court').value;
+            const startH = Number(document.getElementById('wk-start-h').value);
+            const hrs = Math.max(1, Number(document.getElementById('wk-hours').value) || 1);
+            const name = document.getElementById('wk-name').value.trim() || 'ลูกค้าหน้าร้าน (Walk-in)';
+            const phone = document.getElementById('wk-phone').value.trim();
+            const c = courts.find(x => String(x.id) === String(courtId));
+            if (!c) return;
+            const slots = [];
+            let total = 0;
+            for (let i = 0; i < hrs; i++) {
+                const h = startH + i;
+                const p = (Number(c.peakPrice || 0) > 0 && h >= Number(configData.peakStartHour || 17)) ? Number(c.peakPrice) : Number(c.pricePerHour || 0);
+                slots.push({ courtId: c.id, courtName: c.name, hour: h, price: p });
+                total += p;
+            }
+            courtRef.child('bookings').push({
+                bookingCode: 'WLK-' + Date.now().toString().slice(-6),
+                date, slots, addons: [], customerName: name, customerPhone: phone,
+                total, paidAmount: total, slipImage: '', slipTransRef: '',
+                status: 'confirmed', createdAt: Date.now()
+            }).then(() => {
+                document.getElementById('walkin-modal').classList.add('hidden');
+                alert(`✅ บันทึกจองด่วน ${c.name} เรียบร้อยแล้ว!`);
+            });
+        }
+
+        // ================= จัดการสนาม & อุปกรณ์เช่า =================
+        function saveCourtForm() {
+            const editId = document.getElementById('edit-court-id').value;
+            const name = document.getElementById('inp-ct-name').value.trim();
+            const sport = document.getElementById('inp-ct-sport').value;
+            const pricePerHour = Math.max(0, Number(document.getElementById('inp-ct-price').value) || 0);
+            const peakPrice = Math.max(0, Number(document.getElementById('inp-ct-peak').value) || 0);
+            const active = document.getElementById('inp-ct-active').checked;
+            if (!name) return alert('กรุณากรอกชื่อสนามครับ');
+            if (editId) {
+                const idx = courts.findIndex(c => String(c.id) === String(editId));
+                if (idx !== -1) courts[idx] = { ...courts[idx], name, sport, pricePerHour, peakPrice, active };
+            } else {
+                courts.push({ id: 'ct-' + Date.now(), name, sport, pricePerHour, peakPrice, active });
+            }
+            courtRef.child('courts').set(courts).then(() => { resetCourtForm(); alert('บันทึกสนามเรียบร้อยครับ'); });
+        }
+
+        function editCourt(id) {
+            const c = courts.find(x => String(x.id) === String(id));
+            if (!c) return;
+            document.getElementById('edit-court-id').value = c.id;
+            document.getElementById('inp-ct-name').value = c.name || '';
+            document.getElementById('inp-ct-sport').value = c.sport || 'badminton';
+            document.getElementById('inp-ct-price').value = c.pricePerHour || 0;
+            document.getElementById('inp-ct-peak').value = c.peakPrice || 0;
+            document.getElementById('inp-ct-active').checked = c.active !== false;
+            document.getElementById('court-form-title').innerText = `✏️ แก้ไขสนาม: ${c.name}`;
+            document.getElementById('btn-cancel-ct').classList.remove('hidden');
+        }
+
+        function resetCourtForm() {
+            document.getElementById('edit-court-id').value = '';
+            document.getElementById('inp-ct-name').value = '';
+            document.getElementById('inp-ct-price').value = '180';
+            document.getElementById('inp-ct-peak').value = '220';
+            document.getElementById('inp-ct-active').checked = true;
+            document.getElementById('court-form-title').innerText = '➕ เพิ่มสนามกีฬาใหม่';
+            document.getElementById('btn-cancel-ct').classList.add('hidden');
+        }
+
+        function deleteCourt(id) {
+            if (confirm('ยืนยันการลบสนามนี้?')) {
+                courts = courts.filter(c => String(c.id) !== String(id));
+                courtRef.child('courts').set(courts);
+            }
+        }
+
+        function renderAdminCourts() {
+            document.getElementById('courts-cnt').innerText = courts.length;
+            const box = document.getElementById('admin-courts-list');
+            if (courts.length === 0) { box.innerHTML = `<p class="col-span-full text-xs text-slate-400 text-center py-6">ยังไม่มีสนามกีฬา เพิ่มด้านบนได้เลยครับ</p>`; return; }
+            const icons = { badminton: '🏸', football: '⚽', pickleball: '🏓', other: '🏀' };
+            box.innerHTML = courts.map(c => `
+                <div class="p-4 rounded-2xl border bg-slate-50 flex flex-col justify-between gap-2 ${c.active === false ? 'opacity-60' : ''}">
+                    <div>
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-sm text-slate-800">${icons[c.sport] || '🏟️'} ${c.name}</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${c.active !== false ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">${c.active !== false ? 'เปิดจอง' : 'ปิดซ่อม'}</span>
+                        </div>
+                        <p class="text-xs text-emerald-700 font-bold mt-1">กลางวัน ${Number(c.pricePerHour || 0).toLocaleString()} บ./ชม. ${Number(c.peakPrice || 0) > 0 ? `• เย็น ${Number(c.peakPrice).toLocaleString()} บ./ชม.` : ''}</p>
+                    </div>
+                    <div class="flex gap-1.5 pt-2 border-t">
+                        <button type="button" onclick="editCourt('${c.id}')" class="flex-1 bg-amber-100 text-amber-900 py-1.5 rounded-xl text-xs font-bold">แก้ไข</button>
+                        <button type="button" onclick="deleteCourt('${c.id}')" class="bg-red-100 text-red-700 px-3 py-1.5 rounded-xl text-xs font-bold">ลบ</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addCourtAddon() {
+            const name = document.getElementById('inp-ad-name').value.trim();
+            const price = Math.max(0, Number(document.getElementById('inp-ad-price').value) || 0);
+            if (!name) return alert('กรุณากรอกชื่ออุปกรณ์หรือสินค้าครับ');
+            addons.push({ id: 'ad-' + Date.now(), name, price });
+            courtRef.child('addons').set(addons);
+            document.getElementById('inp-ad-name').value = '';
+            document.getElementById('inp-ad-price').value = '';
+        }
+
+        function deleteCourtAddon(id) {
+            addons = addons.filter(a => a.id !== id);
+            courtRef.child('addons').set(addons);
+        }
+
+        function renderAdminAddons() {
+            const box = document.getElementById('admin-addons-list');
+            if (addons.length === 0) { box.innerHTML = `<p class="col-span-full text-xs text-slate-400 text-center py-3">ยังไม่มีรายการเช่าอุปกรณ์เสริม</p>`; return; }
+            box.innerHTML = addons.map(a => `
+                <div class="flex justify-between items-center bg-slate-50 border px-3 py-2 rounded-xl text-xs">
+                    <span class="font-bold text-slate-800">${a.name} — <strong class="text-emerald-700">${Number(a.price || 0).toLocaleString()} บ.</strong></span>
+                    <button type="button" onclick="deleteCourtAddon('${a.id}')" class="text-red-600 font-bold px-2">ลบ</button>
+                </div>
+            `).join('');
+        }
+
+        // ================= สรุปรายรับ & Export CSV =================
+        function renderRevenue() {
+            const today = formatLocalYMD();
+            const month = today.slice(0, 7);
+            let sumT = 0, sumM = 0, sumAll = 0, hrs = 0;
+            bookings.forEach(b => {
+                if (b.status === 'confirmed' || b.status === 'checked_in') {
+                    const amt = Number(b.total || 0);
+                    sumAll += amt;
+                    hrs += Array.isArray(b.slots) ? b.slots.length : 0;
+                    if (b.date === today) sumT += amt;
+                    if (b.date && b.date.startsWith(month)) sumM += amt;
+                }
+            });
+            document.getElementById('rev-today').innerText = `${sumT.toLocaleString()} บ.`;
+            document.getElementById('rev-month').innerText = `${sumM.toLocaleString()} บ.`;
+            document.getElementById('rev-total').innerText = `${sumAll.toLocaleString()} บ.`;
+            document.getElementById('rev-hours').innerText = `${hrs} ชม.`;
+        }
+
+        function exportBookingsCSV() {
+            const paid = bookings.filter(b => b.status === 'confirmed' || b.status === 'checked_in');
+            if (paid.length === 0) return alert('ยังไม่มีรายการจองที่ยืนยันแล้วครับ');
+            const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+            const headers = ['รหัสจอง', 'วันที่เล่น', 'ชื่อผู้จอง', 'เบอร์โทร', 'สนามและเวลา', 'ยอดรวม'];
+            const rows = paid.map(b => [
+                b.bookingCode || b.key, b.date || '', b.customerName || '', b.customerPhone || '',
+                (b.slots || []).map(s => `${s.courtName} ${s.hour}:00`).join(' | '), Number(b.total || 0)
+            ].map(esc).join(','));
+            const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = `court-sales-${SHOP_ID}-${formatLocalYMD()}.csv`; a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ================= ตั้งค่าสนาม & ต่ออายุ HUB =================
+        function applyLogoUI(b64) {
+            const lb = document.getElementById('login-logo-box'), nl = document.getElementById('nav-logo'),
+                  sp = document.getElementById('set-logo-preview'), sph = document.getElementById('set-logo-ph');
+            if (b64) {
+                lb.innerHTML = `<img src="${b64}" class="w-full h-full object-cover">`;
+                nl.src = b64; nl.classList.remove('hidden');
+                sp.src = b64; sp.classList.remove('hidden'); sph.classList.add('hidden');
+            } else {
+                lb.innerHTML = '🏟️'; nl.classList.add('hidden');
+                sp.classList.add('hidden'); sph.classList.remove('hidden');
+            }
+        }
+        function handleLogoUpload(e) {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = 200; c.height = 200; c.getContext('2d').drawImage(img, 0, 0, 200, 200); configData.shopLogo = c.toDataURL('image/jpeg', 0.85); applyLogoUI(configData.shopLogo); }; img.src = ev.target.result; };
+            r.readAsDataURL(f);
+        }
+        function saveArenaSettings() {
+            configData.arenaName = document.getElementById('set-arena-name').value.trim() || SHOP_ID;
+            configData.promptpayId = document.getElementById('set-promptpay').value.trim();
+            configData.accountName = document.getElementById('set-acc-name').value.trim() || configData.arenaName;
+            configData.openHour = Number(document.getElementById('set-open-h').value) || 8;
+            configData.closeHour = Number(document.getElementById('set-close-h').value) || 23;
+            configData.peakStartHour = Number(document.getElementById('set-peak-h').value) || 17;
+            configData.depositPercent = Math.max(0, Math.min(100, Number(document.getElementById('set-deposit-pct').value) || 0));
+            configData.announcement = document.getElementById('set-announcement').value.trim();
+            courtRef.child('config').update(configData).then(() => alert('บันทึกการตั้งค่าสนามเรียบร้อยแล้วครับ'));
+        }
+
+        function crc16(data) {
+            let crc = 0xFFFF;
+            for (let i = 0; i < data.length; i++) { crc ^= data.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) crc = ((crc & 0x8000) !== 0) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF; }
+            return crc.toString(16).toUpperCase().padStart(4, '0');
+        }
+        function tlv(t, v) { return `${t}${v.length.toString().padStart(2,'0')}${v}`; }
+        function buildPromptPayQR(id, amt) {
+            const clean = String(id || '').replace(/[^0-9]/g, '');
+            const target = (clean.length === 10 && clean.startsWith('0')) ? tlv('01', '0066' + clean.substring(1)) : tlv('02', clean);
+            const m = tlv('00', 'A000000677010111') + target;
+            let p = tlv('00','01') + tlv('01', amt>0?'12':'11') + tlv('29', m) + tlv('53','764');
+            if (amt > 0) p += tlv('54', Number(amt).toFixed(2));
+            p += tlv('58','TH') + '6304';
+            return p + crc16(p);
+        }
+        function openArenaRenewModal() {
+            arnSlipBase64 = '';
+            document.getElementById('arn-info').innerText = `${arenaMeta.name || SHOP_ID} (${SHOP_ID})`;
+            document.getElementById('arn-pp-display').innerText = hubPaymentConfig.promptpayId;
+            document.getElementById('arn-acc-display').innerText = hubPaymentConfig.accountName;
+            document.getElementById('arn-slip-input').value = '';
+            document.getElementById('arn-slip-prev').classList.add('hidden');
+            onArenaRenewPresetChange();
+            document.getElementById('arena-renew-modal').classList.remove('hidden');
+        }
+        function onArenaRenewPresetChange() {
+            const [, amt] = document.getElementById('arn-preset').value.split('|').map(Number);
+            document.getElementById('arn-amount').value = amt;
+            const qr = document.getElementById('arn-qr-box'); qr.innerHTML = '';
+            if (hubPaymentConfig.promptpayId && amt > 0) new QRCode(qr, { text: buildPromptPayQR(hubPaymentConfig.promptpayId, amt), width: 150, height: 150 });
+        }
+        function processArenaRenewSlip(e) {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); const w = 450, h = Math.round((img.height / img.width) * 450) || 450; c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h); arnSlipBase64 = c.toDataURL('image/jpeg', 0.72); const p = document.getElementById('arn-slip-prev'); p.src = arnSlipBase64; p.classList.remove('hidden'); }; img.src = ev.target.result; };
+            r.readAsDataURL(f);
+        }
+        function submitArenaRenewRequest() {
+            if (!arnSlipBase64) return alert('กรุณาแนบสลิปโอนเงินก่อนครับ');
+            const [days, amount] = document.getElementById('arn-preset').value.split('|').map(Number);
+            db.ref('sapsong_hub_renewals').push({
+                shopId: SHOP_ID, shopName: arenaMeta.name || SHOP_ID, bizType: 'court',
+                days, amount, slipImage: arnSlipBase64, status: 'pending', createdAt: Date.now()
+            }).then(() => {
+                document.getElementById('arena-renew-modal').classList.add('hidden');
+                alert('ส่งคำขอต่ออายุเรียบร้อยแล้วครับ รอ Sapsong HUB ตรวจสอบ');
+            });
+        }
+    </script>
+</body>
+</html>

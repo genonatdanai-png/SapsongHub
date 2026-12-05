@@ -248,6 +248,7 @@
         <button class="filter-pill" id="pill-course" onclick="setBizFilter('course')">🎓 คอร์สเรียนออนไลน์</button>
         <button class="filter-pill" id="pill-dorm" onclick="setBizFilter('dorm')">🏠 หอพัก / ห้องเช่า</button>
         <button class="filter-pill" id="pill-stock" onclick="setBizFilter('stock')">📦 คลังสินค้า & สต็อก</button>
+        <button class="filter-pill" id="pill-court" onclick="setBizFilter('court')">⚽ สนามกีฬา</button>
       </div>
       <input type="text" class="search-box" id="searchInput" placeholder="ค้นหาชื่อ หรือ ID..." onkeyup="renderTable()">
     </div>
@@ -379,6 +380,7 @@
         <option value="course">🎓 ระบบเรียนออนไลน์ & ขายไฟล์ชีท (course.html / course-admin.html)</option>
         <option value="dorm">🏠 ระบบบิลหอพัก / ห้องเช่า (dorm.html / dorm-admin.html)</option>
         <option value="stock">📦 ระบบคลังสินค้า & สต็อก (stock-admin.html)</option>
+        <option value="court">⚽ ระบบจองสนามกีฬา / แบดมินตัน / ฟุตบอล (court.html / court-admin.html)</option>
       </select>
     </div>
     <div class="form-group">
@@ -442,6 +444,7 @@
         <option value="course">🎓 ระบบเรียนออนไลน์ & ขายไฟล์ชีท</option>
         <option value="dorm">🏠 ระบบบิลหอพัก / ห้องเช่า</option>
         <option value="stock">📦 ระบบคลังสินค้า & สต็อก</option>
+        <option value="court">⚽ ระบบจองสนามกีฬา / แบดมินตัน / ฟุตบอล</option>
       </select>
     </div>
     <div class="form-group">
@@ -718,6 +721,7 @@
     if (bizType === 'course') return 'courses_data';
     if (bizType === 'dorm') return 'dorms_data';
     if (bizType === 'stock') return 'stocks_data';
+    if (bizType === 'court') return 'courts_data';
     return 'shops_data';
   }
 
@@ -821,7 +825,7 @@
 
   function setBizFilter(type) {
     currentBizFilter = type;
-    ['ALL', 'food', 'course', 'dorm', 'stock'].forEach(k => {
+    ['ALL', 'food', 'course', 'dorm', 'stock', 'court'].forEach(k => {
       document.getElementById('pill-' + k).classList.toggle('active', k === type);
     });
     renderTable();
@@ -872,6 +876,18 @@
         backLabel: '⚙️ จัดการสต็อก',
         bizBadge: `<span class="biz-stock">📦 คลังสินค้า & สต็อก</span>`,
         bizText: 'ระบบจัดเก็บสินค้า & สต็อก'
+      };
+    }
+    if (bizType === 'court') {
+      return {
+        frontUrl: `${baseDir}/court.html?shop=${id}`,
+        backUrl: `${baseDir}/court-admin.html?shop=${id}`,
+        riderUrl: '',
+        receiptUrl: '',
+        frontLabel: '⚽ หน้าจองสนาม',
+        backLabel: '🏟️ หลังบ้านสนาม',
+        bizBadge: `<span class="biz-stock" style="background:#dcfce7;color:#166534;">⚽ สนามกีฬา</span>`,
+        bizText: 'ระบบจองสนามกีฬา / แบดมินตัน / ฟุตบอลหญ้าเทียม'
       };
     }
     return {
