@@ -10,6 +10,9 @@
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Leaflet Map (ฟรี ไม่ต้องใช้ API Key) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
@@ -256,6 +259,8 @@
                         </button>
                     </div>
 
+                    <div id="perkm-fee-notice" class="hidden text-xs p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 font-semibold"></div>
+
                     <div id="gps-status-box" class="hidden text-xs p-3 rounded-2xl bg-white border border-sky-100 text-sky-900 font-semibold flex justify-between items-center gap-2">
                         <span id="gps-status-text">-</span>
                         <a id="gps-preview-link" href="#" target="_blank" class="text-sky-600 underline shrink-0">ดูแผนที่</a>
@@ -300,7 +305,7 @@
 
             <div class="sticky bottom-0 bg-white/95 backdrop-blur border-t border-slate-100 p-4 space-y-2">
                 <div id="cart-fee-row" class="hidden flex justify-between items-center text-xs text-orange-700 font-semibold">
-                    <span>🛵 ค่าจัดส่งไรเดอร์</span>
+                    <span id="cart-fee-label">🛵 ค่าจัดส่งไรเดอร์</span>
                     <span id="cart-modal-fee">0 บาท</span>
                 </div>
                 <div class="flex justify-between items-center">
@@ -335,9 +340,54 @@
                 <div class="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl font-bold">✓</div>
             </div>
             <div id="online-bill-content" class="space-y-2.5 text-xs text-slate-800"></div>
-            <div class="flex gap-2">
-                <a id="online-bill-full-link" href="receipt.html" class="flex-1 text-center bg-gradient-to-r from-emerald-500 to-teal-500 text-white py-3 rounded-full text-xs font-bold shadow-md">🧾 ใบเสร็จเต็ม / บันทึกรูป</a>
-                <button type="button" onclick="document.getElementById('online-bill-modal').classList.add('hidden')" class="bg-slate-100 text-slate-700 px-5 py-3 rounded-full text-xs font-bold">ปิด</button>
+            <div class="flex flex-col gap-2">
+                <button type="button" id="online-bill-track-btn" onclick="openTrackFromBill()" class="hidden w-full bg-gradient-to-r from-orange-500 to-rose-500 hover:brightness-110 text-white py-3 rounded-full text-xs font-bold shadow-md">🗺️ ติดตามไรเดอร์สด (Live GPS)</button>
+                <div class="flex gap-2">
+                    <a id="online-bill-full-link" href="receipt.html" class="flex-1 text-center bg-gradient-to-r from-emerald-500 to-teal-500 text-white py-3 rounded-full text-xs font-bold shadow-md">🧾 ใบเสร็จเต็ม / บันทึกรูป</a>
+                    <button type="button" onclick="document.getElementById('online-bill-modal').classList.add('hidden')" class="bg-slate-100 text-slate-700 px-5 py-3 rounded-full text-xs font-bold">ปิด</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal ติดตามไรเดอร์แบบเรียลไทม์สไตล์ Grab -->
+    <div id="live-track-modal" onclick="closeLiveTrackModal()" class="modal-backdrop hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[55] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div onclick="event.stopPropagation()" class="sheet sm:max-w-lg max-h-[92vh]">
+            <div class="sticky top-0 z-20 bg-white/95 backdrop-blur px-5 pt-3 pb-3 border-b border-slate-100 space-y-2">
+                <div class="sheet-handle"></div>
+                <div class="flex justify-between items-center gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> LIVE</span>
+                        <h3 id="lt-title" class="font-bold text-slate-900 text-base truncate">ติดตามไรเดอร์</h3>
+                    </div>
+                    <button onclick="closeLiveTrackModal()" class="icon-btn">&times;</button>
+                </div>
+            </div>
+
+            <div class="p-4 space-y-3.5">
+                <!-- แถบสถานะ 4 ขั้นตอน -->
+                <div class="grid grid-cols-4 gap-1.5 text-center text-[10px] font-bold">
+                    <div id="lt-step-1" class="p-2 rounded-xl bg-slate-100 text-slate-400">⏳ รอรับ</div>
+                    <div id="lt-step-2" class="p-2 rounded-xl bg-slate-100 text-slate-400">👨‍🍳 กำลังทำ</div>
+                    <div id="lt-step-3" class="p-2 rounded-xl bg-slate-100 text-slate-400">🛵 กำลังส่ง</div>
+                    <div id="lt-step-4" class="p-2 rounded-xl bg-slate-100 text-slate-400">✅ ถึงแล้ว</div>
+                </div>
+
+                <!-- การ์ด ETA & ระยะทางสด -->
+                <div id="lt-eta-banner" class="bg-gradient-to-r from-orange-50 to-rose-50 border border-orange-200 rounded-2xl p-3.5 space-y-1">
+                    <p id="lt-eta-main" class="text-sm font-extrabold text-orange-950">กำลังเชื่อมข้อมูลสถานะออเดอร์...</p>
+                    <p id="lt-eta-sub" class="text-xs text-slate-600">-</p>
+                </div>
+
+                <!-- แผนที่เรียลไทม์ -->
+                <div class="rounded-3xl overflow-hidden border border-slate-200 shadow-sm relative">
+                    <div id="lt-map" class="w-full h-64 sm:h-72 z-10 bg-slate-100"></div>
+                </div>
+
+                <div class="flex justify-between items-center text-[11px] text-slate-500 px-1">
+                    <span id="lt-rider-info">🛵 ไรเดอร์: รอรับงาน</span>
+                    <span id="lt-updated-at">-</span>
+                </div>
             </div>
         </div>
     </div>
@@ -620,7 +670,6 @@
             const kw = document.getElementById('search-menu').value.trim().toLowerCase();
             const grid = document.getElementById('menu-grid');
             const list = menus.filter(m => {
-                if (m.available === false || m.isAvailable === false) return false;
                 if (selectedCategory !== 'ALL' && m.category !== selectedCategory) return false;
                 if (kw && !(m.name || '').toLowerCase().includes(kw)) return false;
                 return true;
@@ -632,6 +681,7 @@
             }
 
             grid.innerHTML = list.map((m, idx) => {
+                const isSoldOut = m.available === false || m.isAvailable === false;
                 const sizes = getMenuSizes(m);
                 const minP = sizes.length > 0 ? Math.min(...sizes.map(s => Number(s.price || 0))) : Number(m.price || 0);
                 const maxP = sizes.length > 0 ? Math.max(...sizes.map(s => Number(s.price || 0))) : minP;
@@ -640,22 +690,28 @@
                     : `${minP.toLocaleString()} ฿`;
 
                 return `
-                    <div onclick="openItemModal(${menus.indexOf(m)})" style="animation-delay:${Math.min(idx * 30, 240)}ms" class="group animate-fade-up bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl hover:shadow-orange-500/10 border border-slate-100 hover:border-orange-200 flex flex-col justify-between cursor-pointer transition-all duration-300 hover:-translate-y-1 active:scale-[0.98]">
+                    <div onclick="openItemModal(${menus.indexOf(m)})" style="animation-delay:${Math.min(idx * 30, 240)}ms" class="group animate-fade-up bg-white rounded-3xl overflow-hidden shadow-sm border flex flex-col justify-between transition-all duration-300 ${isSoldOut ? 'opacity-70 border-red-100 cursor-not-allowed' : 'hover:shadow-xl hover:shadow-orange-500/10 border-slate-100 hover:border-orange-200 cursor-pointer hover:-translate-y-1 active:scale-[0.98]'}">
                         <div class="relative aspect-[4/3] bg-gradient-to-br from-orange-50 to-rose-50 overflow-hidden">
                             ${m.image
-                                ? `<img src="${m.image}" loading="lazy" alt="" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">`
-                                : `<div class="w-full h-full flex items-center justify-center text-4xl">🍽️</div>`
+                                ? `<img src="${m.image}" loading="lazy" alt="" class="w-full h-full object-cover ${isSoldOut ? 'grayscale' : 'group-hover:scale-105 transition duration-500'}">`
+                                : `<div class="w-full h-full flex items-center justify-center text-4xl ${isSoldOut ? 'grayscale' : ''}">🍽️</div>`
                             }
-                            ${m.category ? `<span class="absolute top-2 left-2 bg-white/90 backdrop-blur text-slate-700 text-[10px] font-semibold px-2.5 py-0.5 rounded-full shadow-sm max-w-[80%] truncate">${m.category}</span>` : ''}
+                            ${isSoldOut
+                                ? `<div class="absolute inset-0 bg-slate-900/45 flex items-center justify-center"><span class="bg-red-600 text-white text-xs font-extrabold px-3.5 py-1.5 rounded-full shadow-lg">🔴 สินค้าหมด</span></div>`
+                                : (m.category ? `<span class="absolute top-2 left-2 bg-white/90 backdrop-blur text-slate-700 text-[10px] font-semibold px-2.5 py-0.5 rounded-full shadow-sm max-w-[80%] truncate">${m.category}</span>` : '')
+                            }
                         </div>
                         <div class="p-3 sm:p-3.5 flex-1 flex flex-col justify-between gap-2">
                             <div>
-                                <h3 class="font-bold text-slate-800 text-sm leading-snug line-clamp-2">${m.name}</h3>
+                                <h3 class="font-bold text-sm leading-snug line-clamp-2 ${isSoldOut ? 'text-slate-400 line-through' : 'text-slate-800'}">${m.name}</h3>
                                 ${m.description ? `<p class="text-[11px] text-slate-400 line-clamp-1 mt-0.5">${m.description}</p>` : ''}
                             </div>
                             <div class="flex justify-between items-center pt-1">
-                                <span class="font-extrabold text-orange-600 text-sm sm:text-base">${priceLabel}</span>
-                                <span class="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-rose-500 text-white flex items-center justify-center font-bold text-base shadow-md shadow-orange-500/25 group-hover:scale-110 transition">+</span>
+                                <span class="font-extrabold text-sm sm:text-base ${isSoldOut ? 'text-slate-400' : 'text-orange-600'}">${priceLabel}</span>
+                                ${isSoldOut
+                                    ? `<span class="bg-red-100 text-red-700 text-[10px] font-bold px-2.5 py-1 rounded-full">หมดแล้ว</span>`
+                                    : `<span class="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-rose-500 text-white flex items-center justify-center font-bold text-base shadow-md shadow-orange-500/25 group-hover:scale-110 transition">+</span>`
+                                }
                             </div>
                         </div>
                     </div>
@@ -709,6 +765,9 @@
             if (!isStoreOpen) return alert('ขณะนี้ร้านปิดรับออเดอร์ชั่วคราวครับ');
             activeMenu = menus[menuIdx];
             if (!activeMenu) return;
+            if (activeMenu.available === false || activeMenu.isAvailable === false) {
+                return showToast(`🔴 "${activeMenu.name}" หมดชั่วคราวครับ`);
+            }
             activeQty = 1;
             activeSize = null;
 
@@ -881,10 +940,28 @@
             return cart.reduce((sum, it) => sum + Number(it.total || 0), 0);
         }
 
+        function isPerKmDeliveryActive() {
+            return paymentConfig.deliveryPricingMode === 'per_km' &&
+                paymentConfig.shopLat !== undefined && paymentConfig.shopLat !== null && paymentConfig.shopLat !== '' &&
+                paymentConfig.shopLng !== undefined && paymentConfig.shopLng !== null && paymentConfig.shopLng !== '';
+        }
+
+        function getDeliveryDistanceKm() {
+            if (!isPerKmDeliveryActive() || !deliveryLat || !deliveryLng) return null;
+            const meters = haversineMeters(Number(paymentConfig.shopLat), Number(paymentConfig.shopLng), Number(deliveryLat), Number(deliveryLng));
+            return Math.round((meters / 1000) * 10) / 10;
+        }
+
         function getActiveDeliveryFee() {
-            return (orderType === 'delivery' && isDeliveryOpen && cart.length > 0)
-                ? (Number(paymentConfig.deliveryFee || 0) || 0)
-                : 0;
+            if (orderType !== 'delivery' || !isDeliveryOpen || cart.length === 0) return 0;
+            if (isPerKmDeliveryActive()) {
+                const km = getDeliveryDistanceKm();
+                if (km === null) return 0;
+                const base = Number(paymentConfig.deliveryBaseFee || 0) || 0;
+                const perKm = Number(paymentConfig.deliveryFeePerKm || 0) || 0;
+                return Math.round(base + (km * perKm));
+            }
+            return Number(paymentConfig.deliveryFee || 0) || 0;
         }
 
         function getCartTotal() {
@@ -893,6 +970,7 @@
 
         function updateCartUI() {
             const qty = cart.reduce((s, it) => s + Number(it.qty || 1), 0);
+            const km = getDeliveryDistanceKm();
             const fee = getActiveDeliveryFee();
             const total = getCartTotal();
 
@@ -900,8 +978,26 @@
             document.getElementById('bar-cart-qty').innerText = `${qty} รายการ`;
             document.getElementById('bar-cart-total').innerText = `${total.toLocaleString()} บาท`;
 
+            const perKmNotice = document.getElementById('perkm-fee-notice');
+            if (perKmNotice) {
+                if (orderType === 'delivery' && isPerKmDeliveryActive()) {
+                    const base = Number(paymentConfig.deliveryBaseFee || 0);
+                    const perKm = Number(paymentConfig.deliveryFeePerKm || 0);
+                    if (km === null) {
+                        perKmNotice.innerText = `📏 ร้านคิดค่าส่งตามระยะทาง (เริ่มต้น ${base} บ. + ${perKm} บ./กม.) กรุณากด "📍 ปักหมุดตำแหน่งฉัน" เพื่อคำนวณค่าส่งครับ`;
+                    } else {
+                        perKmNotice.innerText = `📏 ระยะทางจากร้าน ~${km} กม. • ค่าส่ง ${fee.toLocaleString()} บาท (เริ่มต้น ${base} บ. + ${perKm} บ./กม.)`;
+                    }
+                    perKmNotice.classList.remove('hidden');
+                } else {
+                    perKmNotice.classList.add('hidden');
+                }
+            }
+
             const feeRow = document.getElementById('cart-fee-row');
-            if (fee > 0) {
+            const feeLabel = document.getElementById('cart-fee-label');
+            if (fee > 0 || (orderType === 'delivery' && isPerKmDeliveryActive() && km !== null)) {
+                if (feeLabel) feeLabel.innerText = (isPerKmDeliveryActive() && km !== null) ? `🛵 ค่าจัดส่ง (${km} กม.)` : '🛵 ค่าจัดส่งไรเดอร์';
                 document.getElementById('cart-modal-fee').innerText = `${fee.toLocaleString()} บาท`;
                 feeRow.classList.remove('hidden');
             } else {
@@ -982,6 +1078,7 @@
                     box.classList.remove('hidden');
                     btn.disabled = false;
                     btn.innerText = '📍 อัปเดตหมุดใหม่';
+                    updateCartUI();
                 },
                 () => {
                     alert('ไม่สามารถเข้าถึงตำแหน่ง GPS ได้ กรุณาอนุญาตสิทธิ์ตำแหน่ง หรือวางลิงก์ Google Maps แทนครับ');
@@ -1129,7 +1226,200 @@
                 const billRef = o.orderId || o.key || '';
                 fullLink.href = `receipt.html?shop=${encodeURIComponent(SHOP_ID)}${billRef ? '&bill=' + encodeURIComponent(billRef) : ''}`;
             }
+            activeBillForTrack = o;
+            const trackBtn = document.getElementById('online-bill-track-btn');
+            if (trackBtn) {
+                trackBtn.classList.toggle('hidden', o.orderType !== 'delivery');
+            }
             document.getElementById('online-bill-modal').classList.remove('hidden');
+        }
+
+        // ================= ระบบติดตามไรเดอร์เรียลไทม์สไตล์ Grab =================
+        let activeBillForTrack = null;
+        let trackListenerRef = null;
+        let trackMap = null;
+        let trackRiderMarker = null;
+        let trackCustMarker = null;
+        let trackRouteLine = null;
+        let trackMapFitted = false;
+
+        function haversineMeters(lat1, lng1, lat2, lng2) {
+            const R = 6371000;
+            const toRad = d => d * Math.PI / 180;
+            const dLat = toRad(lat2 - lat1);
+            const dLng = toRad(lng2 - lng1);
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+            return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function openTrackFromBill() {
+            if (!activeBillForTrack) return;
+            document.getElementById('online-bill-modal').classList.add('hidden');
+            openLiveTrackModal(activeBillForTrack.key || '', activeBillForTrack.orderId || '');
+        }
+
+        function openSavedOrderTrack(idx) {
+            const list = getMySavedOrders();
+            const o = list[idx];
+            if (!o) return;
+            document.getElementById('my-orders-modal').classList.add('hidden');
+            openLiveTrackModal(o.key || '', o.orderId || '');
+        }
+
+        function closeLiveTrackModal() {
+            document.getElementById('live-track-modal').classList.add('hidden');
+            if (trackListenerRef) {
+                trackListenerRef.off();
+                trackListenerRef = null;
+            }
+        }
+
+        function initCustomerTrackMap() {
+            if (trackMap || typeof L === 'undefined') return;
+            const el = document.getElementById('lt-map');
+            if (!el) return;
+            trackMap = L.map(el).setView([13.7563, 100.5018], 15);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(trackMap);
+        }
+
+        function renderLiveTrackState(o) {
+            if (!o) return;
+            document.getElementById('lt-title').innerText = `ติดตามออเดอร์ #${o.orderId || ''}`;
+            const st = o.status === 'done' ? 'completed' : (o.status || 'pending');
+            const stepRank = st === 'completed' ? 4 : (st === 'delivering' || o.deliveryStatus === 'delivering' ? 3 : (st === 'cooking' ? 2 : 1));
+            for (let i = 1; i <= 4; i++) {
+                const el = document.getElementById('lt-step-' + i);
+                if (!el) continue;
+                el.className = i <= stepRank
+                    ? 'p-2 rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-sm'
+                    : 'p-2 rounded-xl bg-slate-100 text-slate-400';
+            }
+
+            const banner = document.getElementById('lt-eta-banner');
+            const mainEl = document.getElementById('lt-eta-main');
+            const subEl = document.getElementById('lt-eta-sub');
+            const riderEl = document.getElementById('lt-rider-info');
+            const updEl = document.getElementById('lt-updated-at');
+
+            riderEl.innerText = o.riderName ? `🛵 ไรเดอร์: ${o.riderName}` : '🛵 ไรเดอร์: รอรับงานจัดส่ง';
+            updEl.innerText = o.riderUpdatedAt
+                ? `อัปเดต GPS: ${new Date(Number(o.riderUpdatedAt)).toLocaleTimeString('th-TH')}`
+                : 'ยังไม่มีสัญญาณ GPS ไรเดอร์';
+
+            const hasRiderGps = Boolean(o.riderLat && o.riderLng);
+            const hasCustGps = Boolean(o.deliveryLat && o.deliveryLng);
+
+            if (st === 'completed' || o.deliveryStatus === 'delivered') {
+                banner.className = 'bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 space-y-1';
+                mainEl.innerText = '✅ จัดส่งสินค้าสำเร็จเรียบร้อยแล้ว!';
+                subEl.innerText = o.deliveredBy ? `ส่งโดย ${o.deliveredBy} • ขอบคุณที่ใช้บริการครับ` : 'ขอบคุณที่ใช้บริการครับ';
+            } else if (hasRiderGps && hasCustGps) {
+                const dist = haversineMeters(Number(o.riderLat), Number(o.riderLng), Number(o.deliveryLat), Number(o.deliveryLng));
+                const distText = dist < 1000 ? `${Math.round(dist)} เมตร` : `${(dist / 1000).toFixed(1)} กม.`;
+                const etaMin = Math.max(1, Math.round((dist / 1000) / 25 * 60));
+                if (dist <= 60) {
+                    banner.className = 'bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-3.5 space-y-1';
+                    mainEl.innerText = '📍 ไรเดอร์ถึงหน้าจุดรับสินค้าแล้ว!';
+                    subEl.innerText = `ห่างประมาณ ${distText} • เตรียมรับสินค้าได้เลยครับ`;
+                } else if (dist <= 300) {
+                    banner.className = 'bg-amber-50 border-2 border-amber-400 rounded-2xl p-3.5 space-y-1';
+                    mainEl.innerText = `🔔 ไรเดอร์ใกล้ถึงแล้ว! (อีก ~${etaMin} นาที)`;
+                    subEl.innerText = `ห่างจากจุดปักหมุดของคุณประมาณ ${distText}`;
+                } else {
+                    banner.className = 'bg-gradient-to-r from-orange-50 to-rose-50 border border-orange-200 rounded-2xl p-3.5 space-y-1';
+                    mainEl.innerText = `🛵 กำลังเดินทางมาหาคุณ (~${etaMin} นาที)`;
+                    subEl.innerText = `ระยะห่างปัจจุบัน ${distText} • อัปเดตแบบเรียลไทม์`;
+                }
+            } else if (st === 'delivering' || o.deliveryStatus === 'delivering') {
+                banner.className = 'bg-sky-50 border border-sky-200 rounded-2xl p-3.5 space-y-1';
+                mainEl.innerText = '🛵 ไรเดอร์กำลังนำสินค้าไปส่งให้คุณ';
+                subEl.innerText = hasRiderGps ? 'แสดงตำแหน่งไรเดอร์บนแผนที่ด้านล่าง (ลูกค้าไม่ได้ปักหมุดพิกัด)' : 'กำลังรอสัญญาณ GPS จากเครื่องไรเดอร์...';
+            } else if (st === 'cooking') {
+                banner.className = 'bg-orange-50 border border-orange-200 rounded-2xl p-3.5 space-y-1';
+                mainEl.innerText = '👨‍🍳 ร้านกำลังจัดเตรียมอาหารของคุณ';
+                subEl.innerText = 'เมื่อไรเดอร์รับงานแล้ว แผนที่จะแสดงตำแหน่งไรเดอร์สดทันที';
+            } else {
+                banner.className = 'bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-1';
+                mainEl.innerText = '⏳ ส่งออเดอร์แล้ว รอร้านกดรับออเดอร์';
+                subEl.innerText = 'หน้านี้จะอัปเดตสถานะให้อัตโนมัติแบบเรียลไทม์';
+            }
+
+            if (!trackMap) return;
+            const pts = [];
+
+            if (hasRiderGps) {
+                const rLat = Number(o.riderLat), rLng = Number(o.riderLng);
+                const rIcon = L.divIcon({
+                    className: '',
+                    html: `<div style="width:38px;height:38px;border-radius:999px;background:#f97316;border:3px solid #fff;box-shadow:0 4px 14px rgba(249,115,22,0.55);display:flex;align-items:center;justify-content:center;font-size:19px;">🛵</div>`,
+                    iconSize: [38, 38], iconAnchor: [19, 19]
+                });
+                if (!trackRiderMarker) trackRiderMarker = L.marker([rLat, rLng], { icon: rIcon }).addTo(trackMap);
+                else trackRiderMarker.setLatLng([rLat, rLng]);
+                trackRiderMarker.bindPopup(`<strong>🛵 ${o.riderName || 'ไรเดอร์'}</strong>`);
+                pts.push([rLat, rLng]);
+            }
+
+            if (hasCustGps) {
+                const cLat = Number(o.deliveryLat), cLng = Number(o.deliveryLng);
+                const cIcon = L.divIcon({
+                    className: '',
+                    html: `<div style="width:34px;height:34px;border-radius:999px;background:#0ea5e9;border:3px solid #fff;box-shadow:0 4px 12px rgba(14,165,233,0.45);display:flex;align-items:center;justify-content:center;font-size:16px;">📍</div>`,
+                    iconSize: [34, 34], iconAnchor: [17, 17]
+                });
+                if (!trackCustMarker) trackCustMarker = L.marker([cLat, cLng], { icon: cIcon }).addTo(trackMap);
+                else trackCustMarker.setLatLng([cLat, cLng]);
+                trackCustMarker.bindPopup('<strong>📍 จุดรับสินค้าของคุณ</strong>');
+                pts.push([cLat, cLng]);
+            }
+
+            if (trackRouteLine) {
+                trackMap.removeLayer(trackRouteLine);
+                trackRouteLine = null;
+            }
+            if (hasRiderGps && hasCustGps) {
+                trackRouteLine = L.polyline(
+                    [[Number(o.riderLat), Number(o.riderLng)], [Number(o.deliveryLat), Number(o.deliveryLng)]],
+                    { color: '#f97316', weight: 4, dashArray: '8, 8', opacity: 0.9 }
+                ).addTo(trackMap);
+            }
+
+            if (pts.length > 0 && !trackMapFitted) {
+                trackMapFitted = true;
+                if (pts.length === 1) trackMap.setView(pts[0], 16);
+                else trackMap.fitBounds(pts, { padding: [36, 36], maxZoom: 16 });
+            }
+        }
+
+        function openLiveTrackModal(orderKey, orderId) {
+            closeLiveTrackModal();
+            trackMapFitted = false;
+            if (trackRiderMarker && trackMap) { trackMap.removeLayer(trackRiderMarker); trackRiderMarker = null; }
+            if (trackCustMarker && trackMap) { trackMap.removeLayer(trackCustMarker); trackCustMarker = null; }
+            if (trackRouteLine && trackMap) { trackMap.removeLayer(trackRouteLine); trackRouteLine = null; }
+
+            document.getElementById('live-track-modal').classList.remove('hidden');
+            setTimeout(() => {
+                initCustomerTrackMap();
+                if (trackMap) trackMap.invalidateSize();
+                if (orderKey) {
+                    trackListenerRef = shopRef.child(`orders/${orderKey}`);
+                    trackListenerRef.on('value', snap => {
+                        const val = snap.val();
+                        if (val) renderLiveTrackState({ ...val, key: orderKey });
+                    });
+                } else if (orderId) {
+                    trackListenerRef = shopRef.child('orders');
+                    trackListenerRef.on('value', snap => {
+                        const raw = snap.val() || {};
+                        const entry = Object.entries(raw).find(([, v]) => v && String(v.orderId) === String(orderId));
+                        if (entry) renderLiveTrackState({ ...entry[1], key: entry[0] });
+                    });
+                }
+            }, 140);
         }
 
         function openSavedOrderBill(idx) {
@@ -1156,9 +1446,10 @@
                             ${Number(o.deliveryFee || 0) > 0 ? `<div class="text-orange-700 font-semibold">🛵 ค่าส่ง: ${Number(o.deliveryFee).toLocaleString()} บ.</div>` : ''}
                         </div>
                         <div class="flex justify-between items-center pt-1.5 border-t font-bold gap-2">
-                            <div class="flex gap-1.5">
+                            <div class="flex flex-wrap gap-1.5">
                                 <button type="button" onclick="openSavedOrderBill(${idx})" class="bg-white border border-slate-300 text-slate-800 px-2.5 py-1 rounded-lg text-[11px] font-bold">🧾 ดูบิล</button>
-                                <a href="receipt.html?shop=${encodeURIComponent(SHOP_ID)}&bill=${encodeURIComponent(o.orderId || o.key || '')}" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">📄 ใบเสร็จ/สถานะ</a>
+                                ${o.orderType === 'delivery' ? `<button type="button" onclick="openSavedOrderTrack(${idx})" class="bg-gradient-to-r from-orange-500 to-rose-500 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">🗺️ ติดตามสด</button>` : ''}
+                                <a href="receipt.html?shop=${encodeURIComponent(SHOP_ID)}&bill=${encodeURIComponent(o.orderId || o.key || '')}" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">📄 ใบเสร็จ</a>
                             </div>
                             <span class="text-orange-600 text-sm">${Number(o.total).toLocaleString()} บาท</span>
                         </div>
@@ -1185,6 +1476,9 @@
             if (orderType === 'delivery') {
                 deliveryAddress = document.getElementById('inp-delivery-address').value.trim();
                 deliveryMapUrl = document.getElementById('inp-delivery-mapurl').value.trim();
+                if (isPerKmDeliveryActive() && (!deliveryLat || !deliveryLng)) {
+                    return alert('ร้านนี้คิดค่าส่งตามระยะทาง (กม.) กรุณากดปุ่ม "📍 ปักหมุดตำแหน่งฉัน" เพื่อคำนวณค่าส่งก่อนครับ');
+                }
                 if (!deliveryAddress && !deliveryLat && !deliveryMapUrl) {
                     return alert('กรุณากรอกที่อยู่จัดส่ง หรือกดปุ่ม "📍 ปักหมุดตำแหน่งฉัน" ครับ');
                 }
@@ -1213,6 +1507,7 @@
                 deliveryLng: orderType === 'delivery' ? deliveryLng : null,
                 deliveryMapUrl: orderType === 'delivery' ? deliveryMapUrl : '',
                 deliveryStatus: orderType === 'delivery' ? 'waiting' : '',
+                deliveryDistanceKm: orderType === 'delivery' ? getDeliveryDistanceKm() : null,
                 deliveryFee,
                 note: document.getElementById('inp-order-note').value.trim(),
                 items: cart,

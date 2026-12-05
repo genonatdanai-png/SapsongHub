@@ -7,6 +7,9 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Leaflet Map (ฟรี ไม่ต้องใช้ API Key) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
@@ -92,6 +95,26 @@
         </nav>
 
         <main class="max-w-3xl mx-auto p-3.5 sm:p-4 space-y-4">
+            <!-- แถบ GPS สด + แผนที่สไตล์ Grab -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
+                <div class="p-3.5 flex flex-wrap justify-between items-center gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span id="gps-live-dot" class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></span>
+                        <div class="min-w-0">
+                            <p id="gps-live-label" class="text-xs font-bold text-slate-800 truncate">📡 แชร์พิกัด GPS สด (ยังไม่เปิด)</p>
+                            <p id="gps-live-eta" class="text-[11px] text-slate-500 truncate">กดรับงานหรือกดเปิด GPS เพื่อให้ลูกค้าเห็นตำแหน่งแบบเรียลไทม์</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="toggleLiveGps()" id="btn-toggle-gps" class="px-3.5 py-2 rounded-full text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">📡 เปิด GPS สด</button>
+                        <button type="button" onclick="toggleRiderMap()" id="btn-toggle-rider-map" class="px-3 py-2 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">🗺️ แผนที่</button>
+                    </div>
+                </div>
+                <div id="rider-map-wrap" class="hidden border-t border-slate-100">
+                    <div id="rider-live-map" class="w-full h-64 sm:h-72 z-10"></div>
+                </div>
+            </div>
+
             <!-- แถบแท็บสถานะงาน -->
             <div class="grid grid-cols-3 gap-2 bg-white p-1.5 rounded-full shadow-sm border border-slate-100">
                 <button onclick="setFilter('waiting')" id="tab-waiting" class="py-2.5 rounded-full text-xs font-bold bg-gradient-to-r from-orange-500 to-rose-500 text-white transition shadow-md shadow-orange-500/25">
@@ -220,6 +243,207 @@
         let activeQrOrderKey = '';
         let targetCompleteKey = '';
         let proofBase64 = '';
+
+        // ================= ระบบ GPS เรียลไทม์ & แผนที่สไตล์ Grab =================
+        let gpsWatchId = null;
+        let isGpsLive = false;
+        let currentRiderLat = null;
+        let currentRiderLng = null;
+        let lastGpsPushAt = 0;
+        let riderMap = null;
+        let riderMarker = null;
+        let customerMarkersLayer = null;
+        let routeLineLayer = null;
+        let focusedOrderKey = '';
+
+        function haversineMeters(lat1, lng1, lat2, lng2) {
+            const R = 6371000;
+            const toRad = d => d * Math.PI / 180;
+            const dLat = toRad(lat2 - lat1);
+            const dLng = toRad(lng2 - lng1);
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+            return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function formatDistEta(meters) {
+            if (!isFinite(meters) || meters < 0) return '';
+            const distText = meters < 1000 ? `${Math.round(meters)} ม.` : `${(meters / 1000).toFixed(1)} กม.`;
+            const etaMin = Math.max(1, Math.round((meters / 1000) / 25 * 60));
+            return `${distText} • ประมาณ ${etaMin} นาที`;
+        }
+
+        function initRiderMap() {
+            if (riderMap || typeof L === 'undefined') return;
+            const mapEl = document.getElementById('rider-live-map');
+            if (!mapEl) return;
+            riderMap = L.map(mapEl).setView([13.7563, 100.5018], 14);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(riderMap);
+            customerMarkersLayer = L.layerGroup().addTo(riderMap);
+            routeLineLayer = L.layerGroup().addTo(riderMap);
+        }
+
+        function toggleRiderMap(forceOpen) {
+            const wrap = document.getElementById('rider-map-wrap');
+            const open = (typeof forceOpen === 'boolean') ? forceOpen : wrap.classList.contains('hidden');
+            wrap.classList.toggle('hidden', !open);
+            if (open) {
+                initRiderMap();
+                setTimeout(() => {
+                    if (riderMap) riderMap.invalidateSize();
+                    updateRiderMapVisuals(true);
+                }, 120);
+            }
+        }
+
+        function focusOrderOnMap(orderKey) {
+            focusedOrderKey = orderKey;
+            toggleRiderMap(true);
+            setTimeout(() => updateRiderMapVisuals(true), 180);
+        }
+
+        function updateRiderMapVisuals(fitBounds = false) {
+            const deliveringOrders = allOrders.filter(o => getDeliveryState(o) === 'delivering' && o.status !== 'cancelled');
+            const targetOrder = (focusedOrderKey && allOrders.find(x => x.key === focusedOrderKey)) || deliveringOrders[0] || null;
+
+            const etaEl = document.getElementById('gps-live-eta');
+            if (currentRiderLat && currentRiderLng && targetOrder && targetOrder.deliveryLat && targetOrder.deliveryLng) {
+                const dist = haversineMeters(currentRiderLat, currentRiderLng, Number(targetOrder.deliveryLat), Number(targetOrder.deliveryLng));
+                if (etaEl) {
+                    etaEl.innerText = dist <= 60
+                        ? `📍 ถึงจุดส่งของ #${targetOrder.orderId || targetOrder.key.slice(-6)} แล้ว!`
+                        : (dist <= 300
+                            ? `🔔 ใกล้ถึงลูกค้า #${targetOrder.orderId || targetOrder.key.slice(-6)} แล้ว (${formatDistEta(dist)})`
+                            : `🛵 ไปหา ${targetOrder.customerName || 'ลูกค้า'} • ห่าง ${formatDistEta(dist)}`);
+                }
+            } else if (isGpsLive && currentRiderLat && currentRiderLng && etaEl) {
+                etaEl.innerText = `พิกัดล่าสุด: ${currentRiderLat.toFixed(5)}, ${currentRiderLng.toFixed(5)}`;
+            }
+
+            if (!riderMap || document.getElementById('rider-map-wrap').classList.contains('hidden')) return;
+
+            customerMarkersLayer.clearLayers();
+            routeLineLayer.clearLayers();
+            const boundsPoints = [];
+
+            if (currentRiderLat && currentRiderLng) {
+                const riderIcon = L.divIcon({
+                    className: '',
+                    html: `<div style="width:36px;height:36px;border-radius:999px;background:#f97316;border:3px solid #fff;box-shadow:0 4px 12px rgba(249,115,22,0.5);display:flex;align-items:center;justify-content:center;font-size:18px;">🛵</div>`,
+                    iconSize: [36, 36], iconAnchor: [18, 18]
+                });
+                if (!riderMarker) {
+                    riderMarker = L.marker([currentRiderLat, currentRiderLng], { icon: riderIcon }).addTo(riderMap);
+                } else {
+                    riderMarker.setLatLng([currentRiderLat, currentRiderLng]);
+                }
+                riderMarker.bindPopup(`<strong>🛵 ${riderName || 'ไรเดอร์'}</strong><br>ตำแหน่งของคุณ`);
+                boundsPoints.push([currentRiderLat, currentRiderLng]);
+            }
+
+            const pinsToShow = targetOrder && targetOrder.deliveryLat && targetOrder.deliveryLng
+                ? [targetOrder]
+                : deliveringOrders.filter(o => o.deliveryLat && o.deliveryLng);
+
+            pinsToShow.forEach(o => {
+                const lat = Number(o.deliveryLat), lng = Number(o.deliveryLng);
+                const custIcon = L.divIcon({
+                    className: '',
+                    html: `<div style="width:34px;height:34px;border-radius:999px;background:#0ea5e9;border:3px solid #fff;box-shadow:0 4px 12px rgba(14,165,233,0.45);display:flex;align-items:center;justify-content:center;font-size:16px;">📍</div>`,
+                    iconSize: [34, 34], iconAnchor: [17, 17]
+                });
+                const distTxt = (currentRiderLat && currentRiderLng)
+                    ? `<br>${formatDistEta(haversineMeters(currentRiderLat, currentRiderLng, lat, lng))}`
+                    : '';
+                L.marker([lat, lng], { icon: custIcon })
+                    .bindPopup(`<strong>👤 ${o.customerName || 'ลูกค้า'}</strong><br>#${o.orderId || o.key.slice(-6)}${distTxt}`)
+                    .addTo(customerMarkersLayer);
+                boundsPoints.push([lat, lng]);
+
+                if (currentRiderLat && currentRiderLng) {
+                    L.polyline([[currentRiderLat, currentRiderLng], [lat, lng]], {
+                        color: '#f97316', weight: 4, dashArray: '8, 8', opacity: 0.85
+                    }).addTo(routeLineLayer);
+                }
+            });
+
+            if (fitBounds && boundsPoints.length > 0) {
+                if (boundsPoints.length === 1) riderMap.setView(boundsPoints[0], 16);
+                else riderMap.fitBounds(boundsPoints, { padding: [36, 36], maxZoom: 16 });
+            }
+        }
+
+        function pushGpsToActiveOrders(lat, lng, force = false) {
+            const now = Date.now();
+            if (!force && (now - lastGpsPushAt) < 3000) return;
+            lastGpsPushAt = now;
+            const myDelivering = allOrders.filter(o => getDeliveryState(o) === 'delivering' && o.status !== 'cancelled');
+            myDelivering.forEach(o => {
+                db.ref(`shops_data/${SHOP_ID}/orders/${o.key}`).update({
+                    riderLat: lat,
+                    riderLng: lng,
+                    riderUpdatedAt: now
+                }).catch(() => {});
+            });
+        }
+
+        function setGpsUI(active, errMsg = '') {
+            const dot = document.getElementById('gps-live-dot');
+            const lbl = document.getElementById('gps-live-label');
+            const btn = document.getElementById('btn-toggle-gps');
+            if (!dot || !lbl || !btn) return;
+            if (active) {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0';
+                lbl.innerText = '🟢 กำลังแชร์ GPS สดให้ลูกค้าเห็น';
+                btn.innerText = '⏹️ หยุด GPS';
+                btn.className = 'px-3.5 py-2 rounded-full text-xs font-bold bg-red-100 hover:bg-red-200 text-red-700 transition';
+            } else {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0';
+                lbl.innerText = errMsg || '📡 แชร์พิกัด GPS สด (ยังไม่เปิด)';
+                btn.innerText = '📡 เปิด GPS สด';
+                btn.className = 'px-3.5 py-2 rounded-full text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition';
+            }
+        }
+
+        function startLiveGps() {
+            if (!navigator.geolocation) {
+                return alert('อุปกรณ์นี้ไม่รองรับ GPS แบบเรียลไทม์ครับ');
+            }
+            if (isGpsLive && gpsWatchId !== null) return;
+            isGpsLive = true;
+            setGpsUI(true);
+            gpsWatchId = navigator.geolocation.watchPosition(
+                (pos) => {
+                    currentRiderLat = pos.coords.latitude;
+                    currentRiderLng = pos.coords.longitude;
+                    pushGpsToActiveOrders(currentRiderLat, currentRiderLng);
+                    updateRiderMapVisuals(false);
+                },
+                (err) => {
+                    stopLiveGps('⚠️ ไม่ได้รับสิทธิ์ GPS กรุณาอนุญาตตำแหน่ง');
+                },
+                { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
+            );
+        }
+
+        function stopLiveGps(msg = '') {
+            if (gpsWatchId !== null && navigator.geolocation) {
+                navigator.geolocation.clearWatch(gpsWatchId);
+            }
+            gpsWatchId = null;
+            isGpsLive = false;
+            setGpsUI(false, msg);
+        }
+
+        function toggleLiveGps() {
+            if (isGpsLive) stopLiveGps();
+            else {
+                startLiveGps();
+                toggleRiderMap(true);
+            }
+        }
 
         function playBeep() {
             if (!soundEnabled) return;
@@ -435,12 +659,25 @@
 
         function acceptDelivery(orderKey) {
             if (!confirm('ยืนยันรับงานจัดส่งออเดอร์นี้?')) return;
-            db.ref(`shops_data/${SHOP_ID}/orders/${orderKey}`).update({
+            const payload = {
                 deliveryStatus: 'delivering',
                 status: 'delivering',
                 riderName: riderName,
                 pickedUpAt: Date.now()
-            }).catch(err => alert('อัปเดตสถานะไม่สำเร็จ: ' + err.message));
+            };
+            if (currentRiderLat && currentRiderLng) {
+                payload.riderLat = currentRiderLat;
+                payload.riderLng = currentRiderLng;
+                payload.riderUpdatedAt = Date.now();
+            }
+            db.ref(`shops_data/${SHOP_ID}/orders/${orderKey}`).update(payload)
+                .then(() => {
+                    focusedOrderKey = orderKey;
+                    startLiveGps();
+                    toggleRiderMap(true);
+                    setFilter('delivering');
+                })
+                .catch(err => alert('อัปเดตสถานะไม่สำเร็จ: ' + err.message));
         }
 
         function returnToWaiting(orderKey) {
@@ -593,6 +830,7 @@
 
                         <div class="flex flex-wrap gap-2 pt-1">
                             ${o.customerPhone ? `<a href="tel:${String(o.customerPhone).replace(/[^0-9+]/g, '')}" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-3.5 py-2.5 rounded-xl text-xs font-bold">📞 โทรหาผู้รับ</a>` : ''}
+                            ${o.deliveryLat && o.deliveryLng ? `<button onclick="focusOrderOnMap('${o.key}')" class="bg-sky-100 hover:bg-sky-200 text-sky-900 px-3.5 py-2.5 rounded-xl text-xs font-bold">📡 แผนที่สด</button>` : ''}
                             ${mapUrl ? `<a href="${mapUrl}" target="_blank" rel="noopener noreferrer" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold">🗺️ นำทาง</a>` : ''}
                             ${!isPaid ? `<button onclick="openRiderPromptPayQR('${o.key}')" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-900 px-3.5 py-2.5 rounded-xl text-xs font-bold">📱 QR โอนจ่าย</button>` : ''}
                             ${state === 'waiting' ? `<button onclick="acceptDelivery('${o.key}')" class="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm">🛵 รับงานจัดส่ง</button>` : ''}
