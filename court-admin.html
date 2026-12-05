@@ -8,6 +8,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -119,9 +120,22 @@
                         <button type="button" onclick="setAdminDateToday()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-full text-xs font-bold">วันนี้</button>
                         <button type="button" onclick="document.getElementById('adm-date').value=''; renderBookings();" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-full text-xs font-bold">ดูทุกวัน</button>
                     </div>
-                    <button type="button" onclick="openWalkinModal()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white px-4 py-2 rounded-full text-xs font-extrabold shadow-sm">
-                        ➕ จองด่วนหน้าร้าน / โทรจอง
-                    </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="toggleArenaSound()" id="btn-arena-sound" class="bg-slate-800 hover:bg-slate-700 text-white px-3.5 py-2 rounded-full text-xs font-bold">🔔 เสียงจองเข้า: เปิด</button>
+                        <button type="button" onclick="openQrCheckinScanner()" class="bg-sky-600 hover:bg-sky-700 text-white px-3.5 py-2 rounded-full text-xs font-extrabold shadow-sm">📷 สแกน QR เช็กอิน</button>
+                        <button type="button" onclick="openWalkinModal()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white px-4 py-2 rounded-full text-xs font-extrabold shadow-sm">
+                            ➕ จองด่วนหน้าร้าน
+                        </button>
+                    </div>
+                </div>
+
+                <!-- จอจับเวลาเปิด-ปิดไฟสนามแบบสด (Court Live Timer) -->
+                <div id="live-timers-panel" class="hidden bg-slate-900 text-white p-4 rounded-3xl shadow-lg space-y-2.5 border border-slate-700">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-sm font-extrabold text-amber-300">⏱️ จอจับเวลาเปิด–ปิดไฟสนามแบบสด (กำลังเล่นตอนนี้)</h2>
+                        <span id="live-clock-now" class="font-mono text-xs bg-slate-800 px-3 py-1 rounded-full text-emerald-300">00:00:00</span>
+                    </div>
+                    <div id="live-timers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
                 </div>
 
                 <!-- ผังตารางเวลาทุกสนาม (Master Schedule Matrix) -->
@@ -188,6 +202,21 @@
                     </div>
                     <div id="admin-addons-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
                 </div>
+
+                <!-- โค้ดส่วนลดสนามกีฬา -->
+                <div class="bg-white p-5 rounded-3xl shadow-sm border space-y-3">
+                    <h3 class="text-sm font-extrabold text-slate-800">🎟️ โค้ดส่วนลด (Promo Codes)</h3>
+                    <div class="grid grid-cols-2 sm:grid-cols-12 gap-2">
+                        <input type="text" id="ccp-code" placeholder="โค้ด เช่น PLAY50" class="sm:col-span-4 px-3 py-2 border rounded-xl text-xs font-mono font-bold uppercase outline-none">
+                        <select id="ccp-type" class="sm:col-span-3 px-2.5 py-2 border rounded-xl text-xs bg-white font-bold outline-none">
+                            <option value="fixed">ลดเป็นบาท (฿)</option>
+                            <option value="percent">ลดเป็น %</option>
+                        </select>
+                        <input type="number" id="ccp-val" min="1" placeholder="ส่วนลด" class="sm:col-span-3 px-3 py-2 border rounded-xl text-xs font-bold outline-none">
+                        <button type="button" onclick="addCourtCoupon()" class="col-span-2 sm:col-span-2 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-xl text-xs font-bold">+ สร้าง</button>
+                    </div>
+                    <div id="admin-coupons-list" class="space-y-1.5"></div>
+                </div>
             </div>
 
             <!-- 3. แท็บสรุปรายรับ -->
@@ -213,6 +242,15 @@
                         <p class="text-slate-500 text-xs">ชั่วโมงที่จองสำเร็จ</p>
                         <h3 id="rev-hours" class="text-xl font-extrabold text-purple-600 mt-1">0 ชม.</h3>
                     </div>
+                </div>
+
+                <!-- กราฟช่วงเวลายอดฮิต (Peak Hours Heatmap) & อัตราการใช้งานสนาม -->
+                <div class="bg-white p-5 rounded-3xl shadow-sm border space-y-3">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <h3 class="text-sm font-extrabold text-slate-800">📊 กราฟช่วงเวลายอดฮิต (Peak Hours Heatmap)</h3>
+                        <span id="rev-occupancy" class="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-xs font-bold">อัตราการใช้งานวันนี้: 0%</span>
+                    </div>
+                    <div id="peak-hours-chart" class="space-y-2"></div>
                 </div>
             </div>
 
@@ -263,6 +301,10 @@
                         <input type="text" id="set-acc-name" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none">
                     </div>
                     <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">🗺️ ลิงก์ Google Maps นำทางมาสนาม (แสดงปุ่มนำทางหน้าลูกค้า)</label>
+                        <input type="url" id="set-map-url" placeholder="https://maps.app.goo.gl/..." class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none">
+                    </div>
+                    <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">📢 ประกาศหน้าจองสนาม</label>
                         <input type="text" id="set-announcement" placeholder="เช่น กรุณาสวมรองเท้ากีฬาพื้นยางก่อนลงสนาม" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none">
                     </div>
@@ -271,6 +313,19 @@
             </div>
 
         </main>
+    </div>
+
+    <!-- Modal สแกน QR E-Ticket เช็กอินหน้าสนาม -->
+    <div id="qr-checkin-modal" onclick="closeQrCheckinScanner()" class="hidden fixed inset-0 bg-black/80 z-[60] flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-sm w-full p-5 space-y-3 shadow-2xl">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="font-extrabold text-slate-800 text-base">📷 สแกน QR E-Ticket เช็กอิน</h3>
+                <button type="button" onclick="closeQrCheckinScanner()" class="text-2xl font-bold text-slate-400 px-2">&times;</button>
+            </div>
+            <div id="qr-checkin-reader" class="w-full rounded-2xl overflow-hidden bg-slate-900 min-h-[220px]"></div>
+            <p class="text-[11px] text-slate-500 text-center">ส่องกล้องไปที่บัตร E-Ticket QR ของลูกค้าเพื่อเช็กอินและเช็กยอดค้างจ่ายทันที</p>
+            <button type="button" onclick="closeQrCheckinScanner()" class="w-full bg-slate-200 text-slate-800 py-2.5 rounded-xl text-xs font-bold">ปิดกล้อง</button>
+        </div>
     </div>
 
     <!-- Modal จองด่วนหน้าร้าน / โทรจอง (Walk-in) -->
@@ -407,7 +462,13 @@
         let configData = { shopLogo: '', arenaName: SHOP_ID, promptpayId: '0855750995', accountName: SHOP_ID, openHour: 8, closeHour: 23, peakStartHour: 17, depositPercent: 0, announcement: '', contacts: [] };
         let courts = [];
         let addons = [];
+        let courtCoupons = [];
         let bookings = [];
+        let knownBookingKeys = new Set();
+        let isFirstBookingLoad = true;
+        let arenaSoundEnabled = true;
+        let qrScannerInst = null;
+        let warnedEndingSlots = new Set();
         let listenersStarted = false;
         let arnSlipBase64 = '';
 
@@ -482,6 +543,7 @@
                     closeHour: Number(cfg.closeHour ?? 23),
                     peakStartHour: Number(cfg.peakStartHour ?? 17),
                     depositPercent: Number(cfg.depositPercent || 0),
+                    mapUrl: cfg.mapUrl || '',
                     announcement: cfg.announcement || '',
                     contacts: Array.isArray(cfg.contacts) ? cfg.contacts : []
                 };
@@ -493,6 +555,7 @@
                 document.getElementById('set-close-h').value = configData.closeHour;
                 document.getElementById('set-peak-h').value = configData.peakStartHour;
                 document.getElementById('set-deposit-pct').value = configData.depositPercent;
+                document.getElementById('set-map-url').value = configData.mapUrl;
                 document.getElementById('set-announcement').value = configData.announcement;
                 renderMasterSchedule();
             });
@@ -510,12 +573,29 @@
                 renderAdminAddons();
             });
 
+            courtRef.child('coupons').on('value', snap => {
+                const raw = snap.val() || [];
+                courtCoupons = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
+                renderAdminCoupons();
+            });
+
             courtRef.child('bookings').on('value', snap => {
                 const raw = snap.val() || {};
                 bookings = Object.entries(raw).map(([k, v]) => ({ ...v, key: k })).reverse();
+                if (isFirstBookingLoad) {
+                    bookings.forEach(b => knownBookingKeys.add(b.key));
+                    isFirstBookingLoad = false;
+                } else {
+                    const newly = bookings.filter(b => !knownBookingKeys.has(b.key));
+                    if (newly.length > 0) {
+                        newly.forEach(b => knownBookingKeys.add(b.key));
+                        playNewBookingAlert(newly[0]);
+                    }
+                }
                 renderMasterSchedule();
                 renderBookings();
                 renderRevenue();
+                renderLiveTimers();
             });
         }
 
@@ -640,6 +720,8 @@
                         </div>
                         <div class="flex flex-wrap gap-1.5 pt-1">
                             ${b.slipImage ? `<button type="button" onclick="openSlip('${b.key}')" class="bg-blue-100 text-blue-800 px-3 py-1.5 rounded-xl text-xs font-bold">🔍 ดูสลิป</button>` : ''}
+                            ${Number(b.paidAmount || 0) < Number(b.total || 0) && b.status !== 'cancelled' ? `<button type="button" onclick="collectRemainingBalance('${b.key}')" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold">💵 รับยอดครบ</button>` : ''}
+                            ${b.status !== 'cancelled' ? `<button type="button" onclick="addExtraToBooking('${b.key}')" class="bg-purple-100 text-purple-900 px-3 py-1.5 rounded-xl text-xs font-bold">🥤 บวกน้ำ/ลูก</button>` : ''}
                             ${b.status === 'pending_review' ? `<button type="button" onclick="setBookingStatus('${b.key}', 'confirmed')" class="flex-1 bg-emerald-600 text-white py-1.5 rounded-xl text-xs font-bold">✅ ยืนยันการจอง</button>` : ''}
                             ${b.status === 'confirmed' ? `<button type="button" onclick="setBookingStatus('${b.key}', 'checked_in')" class="flex-1 bg-sky-600 text-white py-1.5 rounded-xl text-xs font-bold">🏁 เช็กอินเข้าเล่น</button>` : ''}
                             ${b.status !== 'cancelled' ? `<button type="button" onclick="setBookingStatus('${b.key}', 'cancelled')" class="bg-amber-100 text-amber-900 px-3 py-1.5 rounded-xl text-xs font-bold">❌ ยกเลิกคิว</button>` : ''}
@@ -800,6 +882,213 @@
             document.getElementById('rev-month').innerText = `${sumM.toLocaleString()} บ.`;
             document.getElementById('rev-total').innerText = `${sumAll.toLocaleString()} บ.`;
             document.getElementById('rev-hours').innerText = `${hrs} ชม.`;
+
+            // Peak Hours Heatmap & อัตราการใช้งานวันนี้
+            const openH = Number(configData.openHour ?? 8);
+            const closeH = Number(configData.closeHour ?? 23);
+            const hourCounts = {};
+            for (let h = openH; h < closeH; h++) hourCounts[h] = 0;
+            let todayBookedSlots = 0;
+            bookings.forEach(b => {
+                if (b.status === 'confirmed' || b.status === 'checked_in') {
+                    (b.slots || []).forEach(s => {
+                        if (hourCounts[s.hour] !== undefined) hourCounts[s.hour]++;
+                        if (b.date === today) todayBookedSlots++;
+                    });
+                }
+            });
+            const totalCap = Math.max(1, courts.length * Math.max(1, closeH - openH));
+            const occPct = Math.min(100, Math.round((todayBookedSlots / totalCap) * 100));
+            const occEl = document.getElementById('rev-occupancy');
+            if (occEl) occEl.innerText = `อัตราการใช้งานวันนี้: ${occPct}% (${todayBookedSlots}/${totalCap} ชม.)`;
+
+            const maxCnt = Math.max(1, ...Object.values(hourCounts));
+            const chartEl = document.getElementById('peak-hours-chart');
+            if (chartEl) {
+                chartEl.innerHTML = Object.entries(hourCounts).map(([h, c]) => {
+                    const pct = Math.round((c / maxCnt) * 100);
+                    return `
+                        <div class="flex items-center gap-2 text-xs">
+                            <span class="font-mono font-bold text-slate-600 w-12 shrink-0">${String(h).padStart(2,'0')}:00</span>
+                            <div class="flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full ${pct >= 70 ? 'bg-gradient-to-r from-orange-500 to-rose-500' : 'bg-emerald-500'} rounded-full" style="width:${pct}%"></div>
+                            </div>
+                            <span class="font-bold text-slate-700 w-12 text-right shrink-0">${c} คิว</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        // ================= เสียงเตือนจองเข้า, Live Timer, สแกน QR, รับยอดครบ & คูปอง =================
+        function toggleArenaSound() {
+            arenaSoundEnabled = !arenaSoundEnabled;
+            const btn = document.getElementById('btn-arena-sound');
+            if (btn) btn.innerText = arenaSoundEnabled ? '🔔 เสียงจองเข้า: เปิด' : '🔕 เสียงจองเข้า: ปิด';
+            if (arenaSoundEnabled) playNewBookingAlert(null, true);
+        }
+
+        function playNewBookingAlert(b, isTest = false) {
+            if (!arenaSoundEnabled && !isTest) return;
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                g.gain.setValueAtTime(0.4, ctx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+                osc.connect(g); g.connect(ctx.destination);
+                osc.start(); osc.stop(ctx.currentTime + 0.4);
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    const text = b ? `มีการจองสนามใหม่จากคุณ ${b.customerName || 'ลูกค้า'} ยอด ${Number(b.total || 0)} บาท` : 'ทดสอบเสียงแจ้งเตือนการจองสนามกีฬาค่ะ';
+                    const u = new SpeechSynthesisUtterance(text);
+                    u.lang = 'th-TH'; u.rate = 1.05;
+                    setTimeout(() => window.speechSynthesis.speak(u), 250);
+                }
+            } catch (e) {}
+        }
+
+        function renderLiveTimers() {
+            const panel = document.getElementById('live-timers-panel');
+            const grid = document.getElementById('live-timers-grid');
+            const clk = document.getElementById('live-clock-now');
+            if (!panel || !grid) return;
+            const now = new Date();
+            if (clk) clk.innerText = now.toLocaleTimeString('th-TH');
+            const today = formatLocalYMD(now);
+            const curH = now.getHours();
+            const minsLeft = 59 - now.getMinutes();
+            const secsLeft = 59 - now.getSeconds();
+            const timeStr = `${String(minsLeft).padStart(2,'0')}:${String(secsLeft).padStart(2,'0')}`;
+
+            const activeNow = [];
+            bookings.forEach(b => {
+                if ((b.status === 'confirmed' || b.status === 'checked_in') && b.date === today) {
+                    (b.slots || []).forEach(s => {
+                        if (Number(s.hour) === curH) activeNow.push({ b, s });
+                    });
+                }
+            });
+
+            if (activeNow.length === 0) { panel.classList.add('hidden'); return; }
+            panel.classList.remove('hidden');
+            const isEnding = minsLeft < 5;
+            grid.innerHTML = activeNow.map(({ b, s }) => {
+                const warnKey = `${today}_${s.courtId}_${curH}`;
+                if (isEnding && !warnedEndingSlots.has(warnKey)) {
+                    warnedEndingSlots.add(warnKey);
+                    if (arenaSoundEnabled && 'speechSynthesis' in window) {
+                        try { const u = new SpeechSynthesisUtterance(`${s.courtName} ใกล้หมดเวลาแล้วค่ะ เหลืออีก ${minsLeft + 1} นาที`); u.lang = 'th-TH'; window.speechSynthesis.speak(u); } catch (e) {}
+                    }
+                }
+                return `
+                    <div class="p-3 rounded-2xl border-2 ${isEnding ? 'border-red-500 bg-red-950/50 animate-pulse' : 'border-emerald-500/60 bg-slate-800'} flex justify-between items-center gap-2">
+                        <div class="min-w-0">
+                            <p class="font-extrabold text-sm text-white truncate">🏟️ ${s.courtName}</p>
+                            <p class="text-[11px] text-slate-300 truncate">👤 ${b.customerName || 'ลูกค้า'} (${String(curH).padStart(2,'0')}:00–${String(curH+1).padStart(2,'0')}:00)</p>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span class="font-mono text-lg font-extrabold ${isEnding ? 'text-red-400' : 'text-emerald-400'}">${timeStr}</span>
+                            <p class="text-[10px] ${isEnding ? 'text-red-300 font-bold' : 'text-slate-400'}">${isEnding ? '⚠️ ใกล้ปิดไฟ!' : 'เหลือเวลา'}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        setInterval(renderLiveTimers, 1000);
+
+        function collectRemainingBalance(key) {
+            const b = bookings.find(x => x.key === key);
+            if (!b) return;
+            const rem = Math.max(0, Number(b.total || 0) - Number(b.paidAmount || 0));
+            if (!confirm(`ยืนยันรับยอดเงินคงเหลือหน้าสนามจำนวน ${rem.toLocaleString()} บาท ครบแล้ว?`)) return;
+            courtRef.child(`bookings/${key}`).update({ paidAmount: Number(b.total || 0), status: b.status === 'pending_review' ? 'confirmed' : b.status });
+        }
+
+        function addExtraToBooking(key) {
+            const b = bookings.find(x => x.key === key);
+            if (!b) return;
+            const name = prompt('ระบุรายการที่ซื้อเพิ่ม/เช่าเพิ่ม (เช่น น้ำเปล่า 2 ขวด, ลูกแบด 1 ลูก):');
+            if (!name || !name.trim()) return;
+            const amt = Number(prompt('ระบุราคาที่บวกเพิ่ม (บาท):', '40'));
+            if (isNaN(amt) || amt <= 0) return;
+            const curAddons = Array.isArray(b.addons) ? b.addons.slice() : [];
+            curAddons.push({ id: 'ex-' + Date.now(), name: name.trim(), price: amt, qty: 1 });
+            const nextTotal = Number(b.total || 0) + amt;
+            courtRef.child(`bookings/${key}`).update({ addons: curAddons, total: nextTotal });
+        }
+
+        function openQrCheckinScanner() {
+            if (typeof Html5Qrcode === 'undefined') return alert('ไม่พบไลบรารีสแกน QR กรุณาตรวจสอบอินเทอร์เน็ตครับ');
+            document.getElementById('qr-checkin-modal').classList.remove('hidden');
+            setTimeout(() => {
+                try {
+                    qrScannerInst = new Html5Qrcode('qr-checkin-reader');
+                    qrScannerInst.start(
+                        { facingMode: 'environment' },
+                        { fps: 10, qrbox: { width: 220, height: 220 } },
+                        (decoded) => {
+                            closeQrCheckinScanner();
+                            const parts = String(decoded || '').split('|');
+                            const code = parts.length >= 2 ? parts[1] : String(decoded || '').trim();
+                            const found = bookings.find(b => String(b.bookingCode) === code);
+                            if (!found) return alert(`❌ ไม่พบรหัสการจอง "${code}" ในระบบครับ`);
+                            const rem = Math.max(0, Number(found.total || 0) - Number(found.paidAmount || 0));
+                            const msg = `✅ พบบัตรจอง #${found.bookingCode}\n👤 ${found.customerName}\n📅 วันที่ ${found.date}\n${rem > 0 ? `⚠️ ค้างจ่ายหน้าสนาม: ${rem.toLocaleString()} บาท\n` : '💵 ชำระครบแล้ว\n'}ต้องการกดเช็กอินเข้าเล่นเลยไหม?`;
+                            if (confirm(msg)) {
+                                courtRef.child(`bookings/${found.key}`).update({ status: 'checked_in', paidAmount: Number(found.total || 0) });
+                            }
+                        },
+                        () => {}
+                    ).catch(err => { alert('เปิดกล้องไม่ได้: ' + err); closeQrCheckinScanner(); });
+                } catch (e) { closeQrCheckinScanner(); }
+            }, 150);
+        }
+
+        function closeQrCheckinScanner() {
+            document.getElementById('qr-checkin-modal').classList.add('hidden');
+            if (qrScannerInst) { qrScannerInst.stop().then(() => { qrScannerInst.clear(); qrScannerInst = null; }).catch(() => { qrScannerInst = null; }); }
+        }
+
+        function addCourtCoupon() {
+            const code = document.getElementById('ccp-code').value.trim().toUpperCase();
+            const type = document.getElementById('ccp-type').value;
+            const value = Math.max(1, Number(document.getElementById('ccp-val').value) || 0);
+            if (!code) return alert('กรุณากรอกรหัสคูปองครับ');
+            if (courtCoupons.some(c => c.code === code)) return alert('มีโค้ดนี้อยู่แล้วครับ');
+            courtCoupons.push({ id: 'ccp-' + Date.now(), code, type, value, active: true });
+            courtRef.child('coupons').set(courtCoupons);
+            document.getElementById('ccp-code').value = '';
+            document.getElementById('ccp-val').value = '';
+        }
+
+        function toggleCourtCoupon(id) {
+            const c = courtCoupons.find(x => x.id === id);
+            if (!c) return;
+            c.active = !c.active;
+            courtRef.child('coupons').set(courtCoupons);
+        }
+
+        function deleteCourtCoupon(id) {
+            courtCoupons = courtCoupons.filter(x => x.id !== id);
+            courtRef.child('coupons').set(courtCoupons);
+        }
+
+        function renderAdminCoupons() {
+            const box = document.getElementById('admin-coupons-list');
+            if (!box) return;
+            if (courtCoupons.length === 0) { box.innerHTML = `<p class="text-xs text-slate-400 text-center py-2">ยังไม่มีโค้ดส่วนลด</p>`; return; }
+            box.innerHTML = courtCoupons.map(c => `
+                <div class="flex justify-between items-center bg-slate-50 border px-3 py-2 rounded-xl text-xs">
+                    <span><strong class="font-mono text-emerald-700">${c.code}</strong> — ลด ${c.type === 'percent' ? c.value + '%' : Number(c.value).toLocaleString() + ' บ.'}</span>
+                    <div class="flex gap-1.5">
+                        <button type="button" onclick="toggleCourtCoupon('${c.id}')" class="${c.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'} px-2.5 py-1 rounded-lg font-bold">${c.active ? 'เปิดใช้' : 'ปิด'}</button>
+                        <button type="button" onclick="deleteCourtCoupon('${c.id}')" class="bg-red-100 text-red-700 px-2.5 py-1 rounded-lg font-bold">ลบ</button>
+                    </div>
+                </div>
+            `).join('');
         }
 
         function exportBookingsCSV() {
@@ -845,6 +1134,7 @@
             configData.closeHour = Number(document.getElementById('set-close-h').value) || 23;
             configData.peakStartHour = Number(document.getElementById('set-peak-h').value) || 17;
             configData.depositPercent = Math.max(0, Math.min(100, Number(document.getElementById('set-deposit-pct').value) || 0));
+            configData.mapUrl = document.getElementById('set-map-url').value.trim();
             configData.announcement = document.getElementById('set-announcement').value.trim();
             courtRef.child('config').update(configData).then(() => alert('บันทึกการตั้งค่าสนามเรียบร้อยแล้วครับ'));
         }
