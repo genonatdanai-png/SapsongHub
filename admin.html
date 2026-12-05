@@ -179,7 +179,17 @@
                             <option value="chime">3. 🎵 เมโลดี้สดใส</option>
                             <option value="bell">4. 🛎️ กระดิ่งร้านอาหาร</option>
                             <option value="alert">5. 🚨 แจ้งเตือนด่วน (ครัวดัง)</option>
-                            <option value="custom">6. 🎧 เสียงของฉันเอง (อัปโหลด)</option>
+                            <option value="grab">6. 🛵 สไตล์แอปเดลิเวอรี (รัวชัด)</option>
+                            <option value="doorbell">7. 🚪 กระดิ่งมินิมาร์ท (7-11)</option>
+                            <option value="marimba">8. 🎹 มาริมบ้าใสๆ (คาเฟ่)</option>
+                            <option value="arcade">9. 🕹️ เหรียญเกมมาริโอ้ (ปิ๊งป่อง)</option>
+                            <option value="siren">10. 📢 ไซเรนครัวดังพิเศษ</option>
+                            <option value="gong">11. 🥁 ฆ้องกังวานทุ้มชัด</option>
+                            <option value="whistle">12. 📣 นกหวีดเรียกคิว (ปี๊ดๆ)</option>
+                            <option value="triple">13. 🔔 ติ๊ง 3 จังหวะกระชับ</option>
+                            <option value="fanfare">14. 🎺 แตรฉลองออเดอร์เข้า</option>
+                            <option value="voice_th">15. 🗣️ เสียงพูดไทย "มีออเดอร์เข้าใหม่ค่ะ"</option>
+                            <option value="custom">16. 🎧 เสียงของฉันเอง (อัปโหลด)</option>
                         </select>
                         <label class="bg-purple-100 hover:bg-purple-200 text-purple-900 px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer">
                             📁 อัปโหลดเสียง
@@ -868,6 +878,58 @@
                 playTone(ctx, 1100, 0, 0.16, 'square', 0.9);
                 playTone(ctx, 1100, 0.2, 0.16, 'square', 0.9);
                 playTone(ctx, 1450, 0.4, 0.35, 'square', 1.0);
+            } else if (selectedSoundType === 'grab') {
+                playTone(ctx, 987.77, 0, 0.12, 'triangle', 1.2);
+                playTone(ctx, 1318.5, 0.12, 0.12, 'triangle', 1.2);
+                playTone(ctx, 1567.98, 0.24, 0.14, 'triangle', 1.3);
+                playTone(ctx, 1975.53, 0.38, 0.42, 'triangle', 1.3);
+            } else if (selectedSoundType === 'doorbell') {
+                playTone(ctx, 740, 0, 0.18, 'triangle', 1.2);
+                playTone(ctx, 587.33, 0.18, 0.18, 'triangle', 1.2);
+                playTone(ctx, 440, 0.36, 0.18, 'triangle', 1.2);
+                playTone(ctx, 587.33, 0.54, 0.18, 'triangle', 1.2);
+                playTone(ctx, 659.25, 0.72, 0.32, 'triangle', 1.2);
+            } else if (selectedSoundType === 'marimba') {
+                playTone(ctx, 587.33, 0, 0.16, 'sine', 1.1);
+                playTone(ctx, 880, 0.14, 0.16, 'sine', 1.1);
+                playTone(ctx, 1174.66, 0.28, 0.38, 'sine', 1.2);
+            } else if (selectedSoundType === 'arcade') {
+                playTone(ctx, 987.77, 0, 0.1, 'square', 0.85);
+                playTone(ctx, 1318.51, 0.1, 0.45, 'square', 0.95);
+            } else if (selectedSoundType === 'siren') {
+                playTone(ctx, 880, 0, 0.22, 'sawtooth', 0.95);
+                playTone(ctx, 1320, 0.22, 0.22, 'sawtooth', 1.0);
+                playTone(ctx, 880, 0.44, 0.22, 'sawtooth', 0.95);
+                playTone(ctx, 1320, 0.66, 0.28, 'sawtooth', 1.0);
+            } else if (selectedSoundType === 'gong') {
+                playTone(ctx, 220, 0, 1.1, 'triangle', 1.4);
+                playTone(ctx, 330, 0, 0.9, 'sine', 1.0);
+                playTone(ctx, 440, 0, 0.6, 'sine', 0.7);
+            } else if (selectedSoundType === 'whistle') {
+                playTone(ctx, 2400, 0, 0.18, 'sine', 1.1);
+                playTone(ctx, 2600, 0.22, 0.32, 'sine', 1.2);
+            } else if (selectedSoundType === 'triple') {
+                playTone(ctx, 1200, 0, 0.14, 'triangle', 1.2);
+                playTone(ctx, 1200, 0.18, 0.14, 'triangle', 1.2);
+                playTone(ctx, 1600, 0.36, 0.35, 'triangle', 1.3);
+            } else if (selectedSoundType === 'fanfare') {
+                playTone(ctx, 523.25, 0, 0.14, 'sawtooth', 0.9);
+                playTone(ctx, 659.25, 0.14, 0.14, 'sawtooth', 0.9);
+                playTone(ctx, 783.99, 0.28, 0.14, 'sawtooth', 0.95);
+                playTone(ctx, 1046.5, 0.42, 0.48, 'sawtooth', 1.05);
+            } else if (selectedSoundType === 'voice_th') {
+                playTone(ctx, 880, 0, 0.22, 'triangle', 1.1);
+                playTone(ctx, 1318.5, 0.18, 0.3, 'triangle', 1.1);
+                if ('speechSynthesis' in window) {
+                    try {
+                        window.speechSynthesis.cancel();
+                        const u = new SpeechSynthesisUtterance('มีออเดอร์เข้าใหม่ค่ะ กรุณาตรวจสอบออเดอร์');
+                        u.lang = 'th-TH';
+                        u.volume = Math.max(0, Math.min(1, soundVolume / 100));
+                        u.rate = 1.05;
+                        setTimeout(() => window.speechSynthesis.speak(u), 260);
+                    } catch (e) {}
+                }
             }
         }
 
@@ -889,8 +951,8 @@
                     return;
                 }
                 playSynthOnce();
-                if (soundRepeat2x) {
-                    setTimeout(() => playSynthOnce(), 950);
+                if (soundRepeat2x && selectedSoundType !== 'voice_th') {
+                    setTimeout(() => playSynthOnce(), 1050);
                 }
             } catch (e) {}
         }
