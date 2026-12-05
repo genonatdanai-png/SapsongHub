@@ -122,7 +122,9 @@
                 <div class="max-w-6xl mx-auto p-4 space-y-3.5">
                     <div class="space-y-1.5">
                         <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">เมนูจัดการระบบ</p>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+                            <button type="button" onclick="switchTab('pos')" id="tab-pos" class="adm-subtab !bg-emerald-600/90 hover:!bg-emerald-600 !text-white">🛒 POS หน้าร้าน</button>
+                            <button type="button" onclick="switchTab('crm')" id="tab-crm" class="adm-subtab">🎟️ คูปอง & CRM</button>
                             <button type="button" onclick="switchTab('revenue')" class="sm:hidden adm-subtab">💰 ยอดขาย</button>
                             <button type="button" onclick="switchTab('toppings')" id="tab-toppings" class="adm-subtab">✨ ท็อปปิ้ง</button>
                             <button type="button" onclick="switchTab('tables')" id="tab-tables" class="adm-subtab">🪑 โต๊ะ & ไรเดอร์</button>
@@ -132,8 +134,13 @@
                     </div>
 
                     <div class="space-y-1.5">
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">ควบคุมด่วน & ลิงก์เชื่อมโยง</p>
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">ควบคุมด่วน, จอครัว & โหมดพนักงาน</p>
                         <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="openKDSMode(); closeMoreTools();" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold rounded-full text-xs">👨‍🍳 จอครัว KDS</button>
+                            <button type="button" onclick="pauseOrdersFor(15)" id="btn-pause-15" class="px-3.5 py-2 bg-rose-600/90 hover:bg-rose-600 text-white font-bold rounded-full text-xs">⏸️ พักรับ 15 นาที</button>
+                            <button type="button" onclick="pauseOrdersFor(30)" id="btn-pause-30" class="px-3.5 py-2 bg-rose-700/90 hover:bg-rose-700 text-white font-bold rounded-full text-xs">⏸️ พัก 30 นาที</button>
+                            <button type="button" onclick="resumeOrdersNow()" id="btn-resume-pause" class="hidden px-3.5 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-full text-xs">▶️ กลับมารับออเดอร์</button>
+                            <button type="button" onclick="toggleStaffLockMode()" id="btn-staff-lock" class="px-3.5 py-2 bg-slate-700 hover:bg-slate-600 text-amber-300 font-bold rounded-full text-xs">🔓 โหมดเจ้าของร้าน</button>
                             <button type="button" onclick="toggleDeliveryOpen()" id="btn-delivery-status" class="px-3.5 py-2 bg-orange-600 text-white font-bold rounded-full text-xs">🛵 จัดส่งเปิด</button>
                             <button type="button" onclick="toggleOrderSound()" id="btn-order-sound" class="px-3.5 py-2 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-full text-xs">🔔 เสียงเข้า</button>
                             <button type="button" onclick="toggleAutoPrint()" id="btn-auto-print" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-full text-xs">🖨️ ปริ้นออโต้: ปิด</button>
@@ -151,6 +158,14 @@
             <div id="hub-broadcast-box" class="bg-amber-50 border border-amber-300 text-amber-950 px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center justify-between gap-2 shadow-sm">
                 <span id="hub-broadcast-text">📢 ประกาศจากระบบ</span>
                 <button type="button" onclick="document.getElementById('hub-broadcast-banner').classList.add('hidden')" class="text-xs opacity-60 hover:opacity-100 px-1.5">✕</button>
+            </div>
+        </div>
+
+        <!-- แถบแจ้งเตือนพักรับออเดอร์ชั่วคราว (Busy Mode) -->
+        <div id="busy-pause-banner" class="hidden max-w-6xl mx-auto px-3.5 sm:px-5 pt-3">
+            <div class="bg-rose-50 border border-rose-300 text-rose-900 px-4 py-2.5 rounded-2xl text-xs font-bold flex flex-wrap items-center justify-between gap-2 shadow-sm">
+                <span id="busy-pause-text">⏸️ พักรับออเดอร์ชั่วคราว</span>
+                <button type="button" onclick="resumeOrdersNow()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1 rounded-full text-xs font-bold">▶️ เปิดรับออเดอร์ทันที</button>
             </div>
         </div>
 
@@ -305,10 +320,14 @@
                         <div id="admin-draft-sizes-list" class="flex flex-wrap gap-2"></div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">รายละเอียดสั้นๆ</label>
                             <input type="text" id="inp-menu-desc" placeholder="เช่น ไข่ดาวกรอบๆ เผ็ดกลาง" class="adm-field">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">📦 โควตาขายต่อวัน (0 = ไม่จำกัด)</label>
+                            <input type="number" id="inp-menu-quota" min="0" value="0" placeholder="เช่น 30" class="adm-field font-bold text-orange-700">
                         </div>
                         <div class="flex flex-wrap items-center gap-4 pt-4">
                             <img id="menu-img-preview" src="" class="hidden w-12 h-12 rounded-xl object-cover border">
@@ -432,6 +451,9 @@
                             <option value="7d">📆 7 วันล่าสุด</option>
                             <option value="month">🗓️ เดือนนี้</option>
                         </select>
+                        <button type="button" onclick="openShiftCloseModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-full text-xs font-bold shadow-sm transition">
+                            🌙 ปิดกะ / สรุปยอดวันนี้
+                        </button>
                         <button type="button" onclick="exportOrdersCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-full text-xs font-bold shadow-sm transition">
                             📥 Export CSV / Excel
                         </button>
@@ -490,6 +512,125 @@
                     <div class="adm-card space-y-3">
                         <h3 class="text-sm font-bold text-slate-800">🏆 Top 5 เมนูขายดี</h3>
                         <div id="rev-top5-chart" class="space-y-2.5"></div>
+                    </div>
+                </div>
+
+                <!-- บันทึกรายจ่ายร้าน & คำนวณกำไรสุทธิ -->
+                <div class="adm-card space-y-4">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-slate-800">📒 บันทึกรายจ่ายร้าน & คำนวณกำไรสุทธิจริง</h3>
+                            <p class="text-[11px] text-slate-500">จดค่าวัตถุดิบ / ค่าตลาด / ค่าแรง เพื่อหักลบกับยอดขาย</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2 text-xs font-bold">
+                            <span class="bg-red-50 text-red-700 border border-red-200 px-3 py-1 rounded-full">รายจ่ายวันนี้: <strong id="exp-today">0 บ.</strong></span>
+                            <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full">กำไรสุทธิวันนี้: <strong id="net-profit-today">0 บ.</strong></span>
+                            <span class="bg-sky-50 text-sky-800 border border-sky-200 px-3 py-1 rounded-full">กำไรสุทธิเดือนนี้: <strong id="net-profit-month">0 บ.</strong></span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                        <select id="exp-cat" class="sm:col-span-3 adm-field bg-white text-xs font-bold">
+                            <option value="วัตถุดิบ">🥬 ค่าวัตถุดิบ/ตลาด</option>
+                            <option value="ค่าแรง">👷 ค่าแรงพนักงาน</option>
+                            <option value="สาธารณูปโภค">⚡ ค่าน้ำ/ไฟ/แก๊ส/น้ำแข็ง</option>
+                            <option value="บรรจุภัณฑ์">📦 กล่อง/ถุง/แก้ว</option>
+                            <option value="อื่นๆ">📝 อื่นๆ</option>
+                        </select>
+                        <input type="text" id="exp-desc" placeholder="รายละเอียด เช่น หมูสับ 2 กก., น้ำแข็ง" class="sm:col-span-5 adm-field text-xs">
+                        <input type="number" id="exp-amount" min="1" placeholder="จำนวนเงิน (บ.)" class="sm:col-span-2 adm-field text-xs font-bold text-red-600">
+                        <button type="button" onclick="addShopExpense()" class="sm:col-span-2 bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-2xl text-xs font-bold">+ บันทึกรายจ่าย</button>
+                    </div>
+                    <div id="expenses-list" class="space-y-1.5 max-h-56 overflow-y-auto"></div>
+                </div>
+            </div>
+
+            <!-- 5.5 แท็บ Walk-in POS (คีย์ออเดอร์หน้าร้าน / โทรสั่ง) -->
+            <div id="view-pos" class="hidden space-y-4">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <div class="lg:col-span-7 adm-card space-y-3">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <h2 class="text-base font-extrabold text-slate-800">🛒 คีย์ออเดอร์หน้าร้าน (Walk-in POS)</h2>
+                            <input type="search" id="pos-search" oninput="renderPOSMenus()" placeholder="🔍 ค้นหาเมนู..." class="px-3.5 py-1.5 bg-slate-50 border rounded-full text-xs outline-none w-48">
+                        </div>
+                        <div id="pos-menus-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[65vh] overflow-y-auto pr-1"></div>
+                    </div>
+                    <div class="lg:col-span-5 adm-card space-y-3 flex flex-col justify-between">
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center border-b pb-2">
+                                <h3 class="text-sm font-extrabold text-slate-800">🧾 รายการที่สั่ง (<span id="pos-cart-cnt">0</span>)</h3>
+                                <button type="button" onclick="clearPOSCart()" class="text-xs text-red-600 font-bold hover:underline">ล้างตะกร้า</button>
+                            </div>
+                            <div id="pos-cart-list" class="space-y-2 max-h-56 overflow-y-auto"></div>
+                            <div class="grid grid-cols-2 gap-2 text-xs pt-2 border-t">
+                                <input type="text" id="pos-cust-name" placeholder="ชื่อลูกค้า (ไม่บังคับ)" class="adm-field !py-2 text-xs">
+                                <input type="text" id="pos-table-no" placeholder="โต๊ะ / กลับบ้าน" class="adm-field !py-2 text-xs">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-xs">
+                                <select id="pos-pay-method" onchange="updatePOSChange()" class="adm-field !py-2 bg-white text-xs font-bold">
+                                    <option value="cash">💵 เงินสด</option>
+                                    <option value="promptpay">📱 โอน / พร้อมเพย์</option>
+                                </select>
+                                <select id="pos-order-type" class="adm-field !py-2 bg-white text-xs font-bold">
+                                    <option value="pickup">🛍️ รับหน้าร้าน</option>
+                                    <option value="dinein">🍽️ ทานที่ร้าน</option>
+                                    <option value="delivery">🛵 โทรสั่งส่ง</option>
+                                </select>
+                            </div>
+                            <div id="pos-cash-calc" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-2 text-xs">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-bold text-emerald-950">💵 รับเงินมา (บ.):</span>
+                                    <input type="number" id="pos-cash-received" oninput="updatePOSChange()" placeholder="0" class="w-28 px-2.5 py-1.5 bg-white border rounded-xl font-bold text-right text-emerald-800 outline-none">
+                                </div>
+                                <div class="flex justify-between font-extrabold text-sm text-emerald-800">
+                                    <span>เงินทอน:</span>
+                                    <span id="pos-change-amt">0 บ.</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="space-y-2 pt-3 border-t">
+                            <div class="flex justify-between items-baseline">
+                                <span class="text-sm font-bold text-slate-700">ยอดรวมสุทธิ</span>
+                                <span id="pos-grand-total" class="text-2xl font-extrabold text-orange-600">0 บ.</span>
+                            </div>
+                            <button type="button" onclick="submitPOSOrder()" class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 text-white py-3 rounded-2xl text-sm font-extrabold shadow-md">✅ เปิดบิล & บันทึกออเดอร์</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5.6 แท็บคูปองส่วนลด & ทำเนียบลูกค้าประจำ (CRM) -->
+            <div id="view-crm" class="hidden space-y-5">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <!-- คูปองส่วนลดหน้าร้าน -->
+                    <div class="adm-card space-y-4">
+                        <div>
+                            <h2 class="text-base font-extrabold text-slate-800">🎟️ โค้ดส่วนลด / คูปอง (Promo Codes)</h2>
+                            <p class="text-[11px] text-slate-500">ลูกค้าสามารถกรอกโค้ดเหล่านี้ในหน้าตะกร้าของ index.html ได้ทันที</p>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-12 gap-2">
+                            <input type="text" id="shp-cp-code" placeholder="โค้ด เช่น NEW50" class="sm:col-span-3 adm-field !py-2 text-xs font-mono font-bold uppercase">
+                            <select id="shp-cp-type" class="sm:col-span-3 adm-field !py-2 bg-white text-xs font-bold">
+                                <option value="fixed">ลดเป็นบาท (฿)</option>
+                                <option value="percent">ลดเป็น %</option>
+                                <option value="free_delivery">ส่งฟรี</option>
+                            </select>
+                            <input type="number" id="shp-cp-val" min="0" placeholder="ส่วนลด" class="sm:col-span-2 adm-field !py-2 text-xs font-bold">
+                            <input type="number" id="shp-cp-min" min="0" placeholder="ขั้นต่ำ(บ.)" class="sm:col-span-2 adm-field !py-2 text-xs">
+                            <button type="button" onclick="addShopCoupon()" class="col-span-2 sm:col-span-2 bg-orange-500 hover:bg-orange-600 text-white py-2 rounded-2xl text-xs font-bold">+ สร้าง</button>
+                        </div>
+                        <div id="shop-coupons-list" class="space-y-2"></div>
+                    </div>
+
+                    <!-- ทำเนียบลูกค้าประจำ (Customer CRM) -->
+                    <div class="adm-card space-y-3">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <h2 class="text-base font-extrabold text-slate-800">👥 ทำเนียบลูกค้าประจำ (Customer CRM)</h2>
+                                <p class="text-[11px] text-slate-500">จัดอันดับจากประวัติออเดอร์ที่ชำระแล้ว</p>
+                            </div>
+                            <span id="crm-total-customers" class="bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full text-xs font-bold">0 คน</span>
+                        </div>
+                        <div id="crm-customers-list" class="space-y-2 max-h-96 overflow-y-auto"></div>
                     </div>
                 </div>
             </div>
@@ -570,9 +711,15 @@
                             <input type="text" id="set-acc-name" class="adm-field">
                         </div>
                     </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">🧾 ข้อความท้ายใบเสร็จ</label>
-                        <input type="text" id="set-receipt-footer" placeholder="เช่น ขอบคุณที่มาอุดหนุนครับ" class="adm-field">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">🧾 ข้อความท้ายใบเสร็จ</label>
+                            <input type="text" id="set-receipt-footer" placeholder="เช่น ขอบคุณที่มาอุดหนุนครับ" class="adm-field">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">🔐 รหัส PIN เจ้าของร้าน (ล็อกโหมดพนักงาน)</label>
+                            <input type="password" inputmode="numeric" id="set-owner-pin" placeholder="ตั้ง 4-6 หลัก (ว่าง=ไม่ล็อก)" class="adm-field font-mono font-bold">
+                        </div>
                     </div>
 
                     <!-- ธีมสีหน้าร้าน & เวลาเปิด-ปิดอัตโนมัติ -->
@@ -690,6 +837,42 @@
             </div>
 
         </main>
+    </div>
+
+    <!-- Full-Screen Kitchen Display System (KDS Mode) -->
+    <div id="kds-overlay" class="hidden fixed inset-0 bg-slate-950 text-white z-[90] flex flex-col">
+        <div class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex flex-wrap justify-between items-center gap-2 shrink-0">
+            <div class="flex items-center gap-3">
+                <span class="text-2xl">👨‍🍳</span>
+                <div>
+                    <h2 class="font-extrabold text-base sm:text-lg">หน้าจอครัวเต็มจอ (KDS Mode)</h2>
+                    <p id="kds-sub-stat" class="text-xs text-slate-400">ออเดอร์ค้างทำ: 0 รายการ</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="kds-clock" class="font-mono text-sm font-bold text-amber-300 bg-slate-800 px-3 py-1.5 rounded-full">00:00:00</span>
+                <button type="button" onclick="closeKDSMode()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-full text-xs font-bold">✕ ออกจากจอครัว</button>
+            </div>
+        </div>
+        <div id="kds-grid" class="flex-1 overflow-y-auto p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 content-start"></div>
+    </div>
+
+    <!-- Modal ปิดกะ / สรุปยอดปิดร้านประจำวัน (End-of-Day Closing) -->
+    <div id="shift-close-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-[2rem] max-w-sm w-full p-5 space-y-4 shadow-2xl border max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-2.5">
+                <div>
+                    <h3 class="font-extrabold text-slate-900 text-base">🌙 สรุปยอดปิดกะวันนี้</h3>
+                    <p id="sc-date" class="text-xs text-slate-500">-</p>
+                </div>
+                <button type="button" onclick="document.getElementById('shift-close-modal').classList.add('hidden')" class="text-2xl font-bold text-slate-400 px-2">&times;</button>
+            </div>
+            <div id="shift-close-body" class="space-y-2 text-xs text-slate-700 bg-slate-50 p-4 rounded-2xl border"></div>
+            <div class="flex gap-2">
+                <button type="button" onclick="printShiftCloseSlip()" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-full text-xs font-bold">🖨️ พิมพ์ใบปิดกะ</button>
+                <button type="button" onclick="document.getElementById('shift-close-modal').classList.add('hidden')" class="bg-slate-200 text-slate-800 px-4 py-2.5 rounded-full text-xs font-bold">ปิด</button>
+            </div>
+        </div>
     </div>
 
     <!-- Modal บิล / ใบเสร็จรับเงิน + QR พร้อมเพย์ + ลิงก์บิลออนไลน์ -->
@@ -838,6 +1021,12 @@
         let tables = [];
         let bannedIPs = [];
         let orders = [];
+        let shopCoupons = [];
+        let shopExpenses = [];
+        let posCart = [];
+        let kdsCheckedItems = new Set();
+        let kdsTimerInterval = null;
+        let staffModeLocked = localStorage.getItem(`sapsong_staff_lock_${SHOP_ID}`) === '1';
         let orderFilter = 'active';
         let listenersStarted = false;
         let draftMenuImg = '';
@@ -1543,6 +1732,8 @@
                     autoScheduleEnabled: Boolean(cfg.autoScheduleEnabled),
                     openTime: cfg.openTime || '09:00',
                     closeTime: cfg.closeTime || '21:00',
+                    pauseUntil: Number(cfg.pauseUntil || 0),
+                    ownerPin: cfg.ownerPin || '',
                     receiptFooter: cfg.receiptFooter || 'ขอบคุณที่มาอุดหนุนครับ',
                     contacts: loadedContacts
                 };
@@ -1564,7 +1755,10 @@
                 document.getElementById('set-promptpay').value = paymentConfig.promptpayId;
                 document.getElementById('set-acc-name').value = paymentConfig.accountName;
                 document.getElementById('set-receipt-footer').value = paymentConfig.receiptFooter;
+                document.getElementById('set-owner-pin').value = paymentConfig.ownerPin;
                 toggleDeliveryModeUI();
+                updateBusyPauseBanner();
+                updateStaffLockUI();
             });
 
             shopRef.child('isStoreOpen').on('value', snap => {
@@ -1596,6 +1790,19 @@
                 const raw = snap.val() || [];
                 menus = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
                 renderMenus();
+                renderPOSMenus();
+            });
+
+            shopRef.child('coupons').on('value', snap => {
+                const raw = snap.val() || [];
+                shopCoupons = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
+                renderShopCoupons();
+            });
+
+            shopRef.child('expenses').on('value', snap => {
+                const raw = snap.val() || {};
+                shopExpenses = Object.entries(raw).map(([k, v]) => ({ ...v, key: k })).reverse();
+                renderExpensesAndProfit();
             });
 
             shopRef.child('toppingGroups').on('value', snap => {
@@ -1643,6 +1850,10 @@
 
                 renderOrders();
                 renderRevenue();
+                renderMenus();
+                renderCRM();
+                renderExpensesAndProfit();
+                renderKDS();
             });
         }
 
@@ -1688,8 +1899,18 @@
         }
 
         function switchTab(tab) {
+            if (staffModeLocked && ['revenue', 'crm', 'settings'].includes(tab)) {
+                const pin = String(paymentConfig.ownerPin || '').trim();
+                if (pin) {
+                    const entered = prompt('🔐 โหมดพนักงานล็อกอยู่ กรุณากรอกรหัส PIN เจ้าของร้านเพื่อเข้าหน้านี้:');
+                    if (entered === null || entered.trim() !== pin) {
+                        if (entered !== null) alert('❌ รหัส PIN ไม่ถูกต้องครับ');
+                        return;
+                    }
+                }
+            }
             const primaryTabs = ['orders', 'menus', 'revenue'];
-            ['orders', 'menus', 'toppings', 'tables', 'revenue', 'settings'].forEach(t => {
+            ['orders', 'menus', 'pos', 'crm', 'toppings', 'tables', 'revenue', 'settings'].forEach(t => {
                 const viewEl = document.getElementById('view-' + t);
                 const tabEl = document.getElementById('tab-' + t);
                 if (viewEl) viewEl.classList.add('hidden');
@@ -2044,13 +2265,14 @@
             const price = Number(document.getElementById('inp-menu-price').value) || 0;
             const category = document.getElementById('inp-menu-cat').value;
             const description = document.getElementById('inp-menu-desc').value.trim();
+            const dailyQuota = Math.max(0, Number(document.getElementById('inp-menu-quota').value) || 0);
             const available = document.getElementById('inp-menu-avail').checked;
             const isRecommended = document.getElementById('inp-menu-rec').checked;
             if (!name) return alert('กรุณากรอกชื่อเมนูครับ');
 
             const item = {
                 name, price, sizes: draftMenuSizes.map(s => ({ ...s })),
-                category, description, available, isRecommended,
+                category, description, dailyQuota, available, isRecommended,
                 image: draftMenuImg || (idx !== '' ? (menus[idx].image || '') : '')
             };
             if (idx !== '') menus[Number(idx)] = { ...menus[Number(idx)], ...item };
@@ -2068,6 +2290,7 @@
             renderDraftSizes();
             document.getElementById('inp-menu-cat').value = m.category || '';
             document.getElementById('inp-menu-desc').value = m.description || '';
+            document.getElementById('inp-menu-quota').value = m.dailyQuota || 0;
             document.getElementById('inp-menu-avail').checked = m.available !== false;
             document.getElementById('inp-menu-rec').checked = Boolean(m.isRecommended);
             draftMenuImg = m.image || '';
@@ -2086,6 +2309,7 @@
             draftMenuSizes = [];
             renderDraftSizes();
             document.getElementById('inp-menu-desc').value = '';
+            document.getElementById('inp-menu-quota').value = '0';
             document.getElementById('inp-menu-avail').checked = true;
             document.getElementById('inp-menu-rec').checked = false;
             draftMenuImg = '';
@@ -2462,6 +2686,483 @@
             }
         });
 
+        // ================= โควตาขายต่อวัน (Daily Quota), Busy Mode & Staff PIN Lock =================
+        function getTodaySoldByMenuName() {
+            const todayStr = formatLocalDateStr(Date.now());
+            const map = {};
+            orders.forEach(o => {
+                if (o.status === 'cancelled' || !o.createdAt) return;
+                if (formatLocalDateStr(Number(o.createdAt)) !== todayStr) return;
+                (o.items || []).forEach(it => {
+                    const base = String(it.name || '').split(' (')[0].trim();
+                    map[base] = (map[base] || 0) + Number(it.qty || 1);
+                });
+            });
+            return map;
+        }
+
+        function pauseOrdersFor(mins) {
+            const until = Date.now() + (mins * 60000);
+            paymentConfig.pauseUntil = until;
+            shopRef.child('paymentConfig').update({ pauseUntil: until }).then(() => {
+                updateBusyPauseBanner();
+                closeMoreTools();
+                alert(`⏸️ พักรับออเดอร์ชั่วคราว ${mins} นาทีแล้ว ระบบจะเปิดรับต่ออัตโนมัติเมื่อครบเวลาครับ`);
+            });
+        }
+
+        function resumeOrdersNow() {
+            paymentConfig.pauseUntil = 0;
+            shopRef.child('paymentConfig').update({ pauseUntil: 0 }).then(() => {
+                updateBusyPauseBanner();
+                closeMoreTools();
+            });
+        }
+
+        function updateBusyPauseBanner() {
+            const banner = document.getElementById('busy-pause-banner');
+            const txt = document.getElementById('busy-pause-text');
+            const btnResume = document.getElementById('btn-resume-pause');
+            const until = Number(paymentConfig.pauseUntil || 0);
+            const leftMs = until - Date.now();
+            if (leftMs > 0) {
+                const mins = Math.ceil(leftMs / 60000);
+                if (txt) txt.innerText = `⏸️ กำลังพักรับออเดอร์ชั่วคราว (จะเปิดรับอีกครั้งในอีก ${mins} นาที)`;
+                if (banner) banner.classList.remove('hidden');
+                if (btnResume) btnResume.classList.remove('hidden');
+            } else {
+                if (banner) banner.classList.add('hidden');
+                if (btnResume) btnResume.classList.add('hidden');
+            }
+        }
+        setInterval(updateBusyPauseBanner, 15000);
+
+        function updateStaffLockUI() {
+            const btn = document.getElementById('btn-staff-lock');
+            if (!btn) return;
+            btn.innerText = staffModeLocked ? '🔐 โหมดพนักงาน (ล็อกอยู่)' : '🔓 โหมดเจ้าของร้าน';
+            btn.className = staffModeLocked
+                ? 'px-3.5 py-2 bg-amber-500 text-slate-950 font-extrabold rounded-full text-xs'
+                : 'px-3.5 py-2 bg-slate-700 hover:bg-slate-600 text-amber-300 font-bold rounded-full text-xs';
+        }
+
+        function toggleStaffLockMode() {
+            const pin = String(paymentConfig.ownerPin || '').trim();
+            if (!pin) {
+                alert('กรุณาตั้ง "🔐 รหัส PIN เจ้าของร้าน" ในแท็บตั้งค่าร้านก่อนเปิดใช้โหมดพนักงานครับ');
+                switchTab('settings');
+                return;
+            }
+            if (!staffModeLocked) {
+                staffModeLocked = true;
+                localStorage.setItem(`sapsong_staff_lock_${SHOP_ID}`, '1');
+                updateStaffLockUI();
+                switchTab('orders');
+                alert('🔐 เปิดโหมดพนักงานแล้ว แท็บยอดขาย / คูปอง / ตั้งค่าร้าน จะต้องใส่รหัส PIN เจ้าของร้านครับ');
+            } else {
+                const entered = prompt('กรอกรหัส PIN เจ้าของร้านเพื่อปลดล็อก:');
+                if (entered !== null && entered.trim() === pin) {
+                    staffModeLocked = false;
+                    localStorage.setItem(`sapsong_staff_lock_${SHOP_ID}`, '0');
+                    updateStaffLockUI();
+                    alert('🔓 ปลดล็อกเป็นโหมดเจ้าของร้านแล้วครับ');
+                } else if (entered !== null) {
+                    alert('❌ รหัส PIN ไม่ถูกต้องครับ');
+                }
+            }
+        }
+
+        // ================= โหมดคีย์ออเดอร์หน้าร้าน (Walk-in POS) =================
+        function renderPOSMenus() {
+            const grid = document.getElementById('pos-menus-grid');
+            if (!grid) return;
+            const kw = (document.getElementById('pos-search')?.value || '').trim().toLowerCase();
+            const soldMap = getTodaySoldByMenuName();
+            const list = menus.filter(m => !kw || (m.name || '').toLowerCase().includes(kw));
+            if (list.length === 0) {
+                grid.innerHTML = `<p class="col-span-full text-center text-xs text-slate-400 py-8">ไม่พบเมนู</p>`;
+                return;
+            }
+            grid.innerHTML = list.map((m, idx) => {
+                const origIdx = menus.indexOf(m);
+                const quota = Number(m.dailyQuota || 0);
+                const sold = soldMap[String(m.name || '').trim()] || 0;
+                const isOut = m.available === false || m.isAvailable === false || (quota > 0 && sold >= quota);
+                const basePrice = (Array.isArray(m.sizes) && m.sizes.length > 0) ? Number(m.sizes[0].price || m.price || 0) : Number(m.price || 0);
+                return `
+                    <button type="button" ${isOut ? 'disabled' : `onclick="addToPOSCart(${origIdx})"`} class="text-left p-2.5 rounded-2xl border ${isOut ? 'bg-slate-100 opacity-50 cursor-not-allowed' : 'bg-white hover:border-orange-400 active:scale-95 shadow-sm'} transition flex flex-col justify-between gap-1.5">
+                        <div class="flex items-center gap-2">
+                            ${m.image ? `<img src="${m.image}" class="w-10 h-10 rounded-xl object-cover shrink-0">` : `<div class="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center shrink-0">🍽️</div>`}
+                            <div class="min-w-0">
+                                <p class="font-bold text-slate-800 text-xs truncate">${m.name}</p>
+                                <p class="text-xs font-extrabold text-orange-600">${basePrice.toLocaleString()} บ.</p>
+                            </div>
+                        </div>
+                        ${quota > 0 ? `<span class="text-[10px] font-bold ${sold >= quota ? 'text-red-600' : 'text-slate-500'}">โควตาวันนี้: ${sold}/${quota}</span>` : ''}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function addToPOSCart(menuIdx) {
+            const m = menus[menuIdx];
+            if (!m) return;
+            const price = (Array.isArray(m.sizes) && m.sizes.length > 0) ? Number(m.sizes[0].price || m.price || 0) : Number(m.price || 0);
+            const existing = posCart.find(x => x.name === m.name && x.price === price);
+            if (existing) existing.qty += 1;
+            else posCart.push({ name: m.name, price, qty: 1 });
+            renderPOSCart();
+        }
+
+        function changePOSQty(idx, delta) {
+            if (!posCart[idx]) return;
+            posCart[idx].qty += delta;
+            if (posCart[idx].qty <= 0) posCart.splice(idx, 1);
+            renderPOSCart();
+        }
+
+        function clearPOSCart() { posCart = []; renderPOSCart(); }
+
+        function renderPOSCart() {
+            const box = document.getElementById('pos-cart-list');
+            const cnt = document.getElementById('pos-cart-cnt');
+            const totEl = document.getElementById('pos-grand-total');
+            if (!box) return;
+            const totalQty = posCart.reduce((s, x) => s + x.qty, 0);
+            const totalAmt = posCart.reduce((s, x) => s + (x.price * x.qty), 0);
+            if (cnt) cnt.innerText = totalQty;
+            if (totEl) totEl.innerText = `${totalAmt.toLocaleString()} บ.`;
+            if (posCart.length === 0) {
+                box.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">แตะที่เมนูฝั่งซ้ายเพื่อเพิ่มลงบิล</p>`;
+            } else {
+                box.innerHTML = posCart.map((it, i) => `
+                    <div class="flex justify-between items-center gap-2 bg-slate-50 border rounded-xl px-3 py-2 text-xs">
+                        <div class="min-w-0">
+                            <p class="font-bold text-slate-800 truncate">${it.name}</p>
+                            <p class="text-[11px] text-slate-500">${it.price.toLocaleString()} x ${it.qty} = <strong>${(it.price * it.qty).toLocaleString()} บ.</strong></p>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="changePOSQty(${i}, -1)" class="w-6 h-6 rounded-full bg-white border font-bold text-slate-700">−</button>
+                            <span class="w-5 text-center font-bold">${it.qty}</span>
+                            <button type="button" onclick="changePOSQty(${i}, 1)" class="w-6 h-6 rounded-full bg-orange-500 text-white font-bold">+</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            updatePOSChange();
+        }
+
+        function updatePOSChange() {
+            const pm = document.getElementById('pos-pay-method')?.value || 'cash';
+            const wrap = document.getElementById('pos-cash-calc');
+            if (wrap) wrap.classList.toggle('hidden', pm !== 'cash');
+            const totalAmt = posCart.reduce((s, x) => s + (x.price * x.qty), 0);
+            const recv = Number(document.getElementById('pos-cash-received')?.value || 0);
+            const chg = Math.max(0, recv - totalAmt);
+            const chgEl = document.getElementById('pos-change-amt');
+            if (chgEl) chgEl.innerText = `${chg.toLocaleString()} บ.`;
+        }
+
+        function submitPOSOrder() {
+            if (posCart.length === 0) return alert('กรุณาเลือกเมนูอย่างน้อย 1 รายการครับ');
+            const totalAmt = posCart.reduce((s, x) => s + (x.price * x.qty), 0);
+            const custName = document.getElementById('pos-cust-name').value.trim() || 'ลูกค้าหน้าร้าน (POS)';
+            const tableNo = document.getElementById('pos-table-no').value.trim();
+            const payMethod = document.getElementById('pos-pay-method').value;
+            const orderType = document.getElementById('pos-order-type').value;
+            const now = Date.now();
+            const payload = {
+                orderId: 'POS-' + String(now).slice(-6),
+                shopName: paymentConfig.shopName || SHOP_ID,
+                customerName: custName,
+                customerPhone: '',
+                orderType,
+                tableNo,
+                tableName: tableNo,
+                payMethod,
+                paymentMethod: payMethod,
+                paymentStatus: 'paid',
+                status: 'cooking',
+                items: posCart.map(it => ({ name: it.name, price: it.price, qty: it.qty, total: it.price * it.qty, toppings: [], note: '' })),
+                deliveryFee: 0,
+                total: totalAmt,
+                note: 'คีย์จากหน้า POS หน้าร้าน',
+                createdAt: now
+            };
+            shopRef.child('orders').push(payload).then(() => {
+                clearPOSCart();
+                document.getElementById('pos-cust-name').value = '';
+                document.getElementById('pos-table-no').value = '';
+                document.getElementById('pos-cash-received').value = '';
+                alert(`✅ เปิดบิล POS สำเร็จ! ยอดสุทธิ ${totalAmt.toLocaleString()} บาท`);
+            });
+        }
+
+        // ================= หน้าจอครัวเต็มจอ (KDS Mode) =================
+        function openKDSMode() {
+            document.getElementById('kds-overlay').classList.remove('hidden');
+            renderKDS();
+            if (kdsTimerInterval) clearInterval(kdsTimerInterval);
+            kdsTimerInterval = setInterval(renderKDS, 15000);
+            updateKDSClock();
+        }
+
+        function closeKDSMode() {
+            document.getElementById('kds-overlay').classList.add('hidden');
+            if (kdsTimerInterval) { clearInterval(kdsTimerInterval); kdsTimerInterval = null; }
+        }
+
+        function updateKDSClock() {
+            const el = document.getElementById('kds-clock');
+            if (el) el.innerText = new Date().toLocaleTimeString('th-TH');
+        }
+        setInterval(updateKDSClock, 1000);
+
+        function toggleKDSItemCheck(itemKey) {
+            if (kdsCheckedItems.has(itemKey)) kdsCheckedItems.delete(itemKey);
+            else kdsCheckedItems.add(itemKey);
+            renderKDS();
+        }
+
+        function renderKDS() {
+            const ov = document.getElementById('kds-overlay');
+            if (!ov || ov.classList.contains('hidden')) return;
+            const grid = document.getElementById('kds-grid');
+            const sub = document.getElementById('kds-sub-stat');
+            const active = orders.filter(o => o.status === 'pending' || o.status === 'cooking').slice().reverse();
+            if (sub) sub.innerText = `ออเดอร์ค้างทำ: ${active.length} รายการ`;
+            if (active.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-20 text-slate-400 text-lg font-bold">✅ ไม่มีออเดอร์ค้างทำในครัวตอนนี้</div>`;
+                return;
+            }
+            grid.innerHTML = active.map(o => {
+                const mins = o.createdAt ? Math.max(0, Math.floor((Date.now() - Number(o.createdAt)) / 60000)) : 0;
+                const borderCls = mins >= 15 ? 'border-red-500 bg-red-950/40 animate-pulse' : (mins >= 10 ? 'border-amber-400 bg-slate-900' : 'border-slate-700 bg-slate-900');
+                const isDel = o.orderType === 'delivery';
+                const itemsList = (o.items || []).map((it, idx) => {
+                    const ck = `${o.key}_${idx}`;
+                    const checked = kdsCheckedItems.has(ck);
+                    return `
+                        <label class="flex items-start gap-2.5 p-2 rounded-xl bg-slate-800/80 cursor-pointer ${checked ? 'opacity-40 line-through' : ''}">
+                            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleKDSItemCheck('${ck}')" class="w-5 h-5 mt-0.5 accent-emerald-500">
+                            <div class="text-sm">
+                                <span class="font-extrabold text-white">${it.name}</span> <span class="text-amber-300 font-extrabold">x${it.qty || 1}</span>
+                                ${it.note ? `<p class="text-xs text-amber-200">* ${it.note}</p>` : ''}
+                            </div>
+                        </label>
+                    `;
+                }).join('');
+                return `
+                    <div class="rounded-3xl border-2 ${borderCls} p-4 space-y-3 flex flex-col justify-between">
+                        <div class="space-y-2.5">
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="font-mono text-sm font-extrabold text-amber-300">#${o.orderId || o.key.slice(-6)}</span>
+                                <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${mins >= 15 ? 'bg-red-600 text-white' : 'bg-slate-800 text-amber-300'}">⏱️ ${mins} นาที</span>
+                            </div>
+                            <p class="text-xs text-slate-300 font-bold">👤 ${o.customerName || 'ลูกค้า'} • ${isDel ? '🛵 เดลิเวอรี' : (o.orderType === 'dinein' ? '🍽️ โต๊ะ ' + (o.tableNo || '-') : '🛍️ รับเอง')}</p>
+                            <div class="space-y-1.5">${itemsList}</div>
+                            ${o.note ? `<p class="text-xs bg-amber-500/20 text-amber-200 px-3 py-1.5 rounded-xl font-bold">📝 ${o.note}</p>` : ''}
+                        </div>
+                        <div class="flex gap-2 pt-2 border-t border-slate-800">
+                            ${o.status === 'pending'
+                                ? `<button onclick="setOrderStatus('${o.key}', 'cooking', ${isDel})" class="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-xs font-extrabold">👨‍🍳 เริ่มทำ</button>`
+                                : `<button onclick="setOrderStatus('${o.key}', '${isDel ? 'delivering' : 'completed'}', ${isDel})" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-slate-950 py-2.5 rounded-xl text-xs font-extrabold">${isDel ? '🛵 ทำเสร็จ (ส่งไรเดอร์)' : '✅ ทำเสร็จแล้ว'}</button>`
+                            }
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ================= คูปองส่วนลดหน้าร้าน (Promo Codes) =================
+        function addShopCoupon() {
+            const code = document.getElementById('shp-cp-code').value.trim().toUpperCase();
+            const type = document.getElementById('shp-cp-type').value;
+            const value = Math.max(0, Number(document.getElementById('shp-cp-val').value) || 0);
+            const minOrder = Math.max(0, Number(document.getElementById('shp-cp-min').value) || 0);
+            if (!code) return alert('กรุณากรอกรหัสโค้ดส่วนลดครับ');
+            if (type !== 'free_delivery' && value <= 0) return alert('กรุณากรอกจำนวนส่วนลดครับ');
+            if (shopCoupons.some(c => c.code === code)) return alert('มีโค้ดนี้อยู่แล้วครับ');
+            shopCoupons.push({ id: 'scp-' + Date.now(), code, type, value, minOrder, active: true });
+            shopRef.child('coupons').set(shopCoupons);
+            document.getElementById('shp-cp-code').value = '';
+            document.getElementById('shp-cp-val').value = '';
+            document.getElementById('shp-cp-min').value = '';
+        }
+
+        function toggleShopCoupon(id) {
+            const c = shopCoupons.find(x => x.id === id);
+            if (!c) return;
+            c.active = !c.active;
+            shopRef.child('coupons').set(shopCoupons);
+        }
+
+        function deleteShopCoupon(id) {
+            shopCoupons = shopCoupons.filter(x => x.id !== id);
+            shopRef.child('coupons').set(shopCoupons);
+        }
+
+        function renderShopCoupons() {
+            const box = document.getElementById('shop-coupons-list');
+            if (!box) return;
+            if (shopCoupons.length === 0) { box.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">ยังไม่มีคูปองส่วนลด</p>`; return; }
+            box.innerHTML = shopCoupons.map(c => {
+                const desc = c.type === 'free_delivery' ? '🛵 ส่งฟรี' : (c.type === 'percent' ? `ลด ${c.value}%` : `ลด ${Number(c.value).toLocaleString()} บ.`);
+                return `
+                    <div class="flex justify-between items-center gap-2 bg-slate-50 border px-3 py-2 rounded-xl text-xs">
+                        <div>
+                            <span class="font-mono font-extrabold text-orange-600">${c.code}</span>
+                            <span class="ml-1.5 font-bold text-slate-700">${desc}</span>
+                            ${c.minOrder > 0 ? `<span class="text-[11px] text-slate-500 ml-1">(ขั้นต่ำ ${Number(c.minOrder).toLocaleString()} บ.)</span>` : ''}
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="toggleShopCoupon('${c.id}')" class="${c.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'} px-2.5 py-1 rounded-lg font-bold">${c.active ? 'เปิดใช้' : 'ปิด'}</button>
+                            <button type="button" onclick="deleteShopCoupon('${c.id}')" class="bg-red-100 text-red-700 px-2.5 py-1 rounded-lg font-bold">ลบ</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ================= ทำเนียบลูกค้าประจำ (Customer CRM) =================
+        function renderCRM() {
+            const box = document.getElementById('crm-customers-list');
+            const cntEl = document.getElementById('crm-total-customers');
+            if (!box) return;
+            const map = {};
+            orders.forEach(o => {
+                if (o.status === 'cancelled') return;
+                const phone = String(o.customerPhone || '').replace(/[^0-9]/g, '');
+                const name = String(o.customerName || 'ลูกค้า').trim();
+                const key = phone || name;
+                if (!key || key === 'ลูกค้าหน้าร้าน (POS)') return;
+                if (!map[key]) map[key] = { name, phone, count: 0, total: 0, lastAt: 0 };
+                map[key].count += 1;
+                map[key].total += Number(o.total || 0);
+                if (Number(o.createdAt || 0) > map[key].lastAt) {
+                    map[key].lastAt = Number(o.createdAt || 0);
+                    map[key].name = name;
+                }
+            });
+            const list = Object.values(map).sort((a, b) => b.total - a.total);
+            if (cntEl) cntEl.innerText = `${list.length} คน`;
+            if (list.length === 0) { box.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">ยังไม่มีข้อมูลลูกค้าประจำ</p>`; return; }
+            box.innerHTML = list.slice(0, 30).map((c, i) => `
+                <div class="flex justify-between items-center gap-2 bg-slate-50 border rounded-2xl px-3.5 py-2.5 text-xs">
+                    <div class="min-w-0">
+                        <p class="font-bold text-slate-800 truncate">${i < 3 ? ['🥇', '🥈', '🥉'][i] + ' ' : ''}${c.name} ${c.phone ? `<span class="font-mono text-slate-500">(${c.phone})</span>` : ''}</p>
+                        <p class="text-[11px] text-slate-500">สั่งแล้ว <strong>${c.count} ครั้ง</strong> • ยอดสะสม <strong class="text-orange-600">${c.total.toLocaleString()} บ.</strong></p>
+                    </div>
+                    ${c.phone ? `<a href="tel:${c.phone}" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-full font-bold shrink-0">📞 โทร</a>` : ''}
+                </div>
+            `).join('');
+        }
+
+        // ================= รายจ่ายร้าน & กำไรสุทธิ + ปิดกะประจำวัน =================
+        function addShopExpense() {
+            const category = document.getElementById('exp-cat').value;
+            const desc = document.getElementById('exp-desc').value.trim();
+            const amount = Math.max(0, Number(document.getElementById('exp-amount').value) || 0);
+            if (!desc || amount <= 0) return alert('กรุณากรอกรายละเอียดและจำนวนเงินรายจ่ายครับ');
+            shopRef.child('expenses').push({ category, desc, amount, createdAt: Date.now() }).then(() => {
+                document.getElementById('exp-desc').value = '';
+                document.getElementById('exp-amount').value = '';
+            });
+        }
+
+        function deleteShopExpense(key) {
+            if (confirm('ลบรายการรายจ่ายนี้?')) shopRef.child(`expenses/${key}`).remove();
+        }
+
+        function renderExpensesAndProfit() {
+            const todayStr = formatLocalDateStr(Date.now());
+            const monthStr = todayStr.slice(0, 7);
+            let expToday = 0, expMonth = 0;
+            shopExpenses.forEach(e => {
+                const amt = Number(e.amount || 0);
+                if (e.createdAt) {
+                    const dStr = formatLocalDateStr(Number(e.createdAt));
+                    if (dStr === todayStr) expToday += amt;
+                    if (dStr.startsWith(monthStr)) expMonth += amt;
+                }
+            });
+            let salesToday = 0, salesMonth = 0;
+            getFilteredPaidOrders('all').forEach(o => {
+                const amt = Number(o.total || 0);
+                if (o.createdAt) {
+                    const dStr = formatLocalDateStr(Number(o.createdAt));
+                    if (dStr === todayStr) salesToday += amt;
+                    if (dStr.startsWith(monthStr)) salesMonth += amt;
+                }
+            });
+            const elET = document.getElementById('exp-today');
+            const elNPT = document.getElementById('net-profit-today');
+            const elNPM = document.getElementById('net-profit-month');
+            if (elET) elET.innerText = `${expToday.toLocaleString()} บ.`;
+            if (elNPT) elNPT.innerText = `${(salesToday - expToday).toLocaleString()} บ.`;
+            if (elNPM) elNPM.innerText = `${(salesMonth - expMonth).toLocaleString()} บ.`;
+
+            const box = document.getElementById('expenses-list');
+            if (!box) return;
+            if (shopExpenses.length === 0) {
+                box.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">ยังไม่มีบันทึกรายจ่าย</p>`;
+                return;
+            }
+            box.innerHTML = shopExpenses.slice(0, 20).map(e => `
+                <div class="flex justify-between items-center gap-2 bg-slate-50 border rounded-xl px-3 py-2 text-xs">
+                    <div class="min-w-0">
+                        <span class="font-bold text-slate-800">[${e.category}] ${e.desc}</span>
+                        <span class="text-[10px] text-slate-400 ml-1">${e.createdAt ? new Date(e.createdAt).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : ''}</span>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="font-extrabold text-red-600">-${Number(e.amount || 0).toLocaleString()} บ.</span>
+                        <button type="button" onclick="deleteShopExpense('${e.key}')" class="text-red-500 font-bold">✕</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openShiftCloseModal() {
+            const todayStr = formatLocalDateStr(Date.now());
+            const todayAll = orders.filter(o => o.createdAt && formatLocalDateStr(Number(o.createdAt)) === todayStr);
+            const paidToday = todayAll.filter(o => o.paymentStatus === 'paid' || o.status === 'completed' || o.status === 'done');
+            const cancelCnt = todayAll.filter(o => o.status === 'cancelled').length;
+            let cash = 0, transfer = 0, deliv = 0;
+            paidToday.forEach(o => {
+                const amt = Number(o.total || 0);
+                const pm = o.payMethod || o.paymentMethod || 'cash';
+                if (pm === 'promptpay' || pm === 'transfer') transfer += amt; else cash += amt;
+                deliv += Number(o.deliveryFee || 0);
+            });
+            const expToday = shopExpenses.filter(e => e.createdAt && formatLocalDateStr(Number(e.createdAt)) === todayStr).reduce((s, e) => s + Number(e.amount || 0), 0);
+            const totalSales = cash + transfer;
+            const netProfit = totalSales - expToday;
+            document.getElementById('sc-date').innerText = `${paymentConfig.shopName || SHOP_ID} • วันที่ ${todayStr}`;
+            document.getElementById('shift-close-body').innerHTML = `
+                <div class="flex justify-between"><span>จำนวนบิลสำเร็จวันนี้:</span><strong>${paidToday.length} บิล</strong></div>
+                <div class="flex justify-between text-red-600"><span>จำนวนบิลยกเลิก:</span><strong>${cancelCnt} บิล</strong></div>
+                <hr>
+                <div class="flex justify-between text-emerald-700"><span>💵 เงินสดในลิ้นชัก (Cash):</span><strong>${cash.toLocaleString()} บ.</strong></div>
+                <div class="flex justify-between text-sky-700"><span>📱 ยอดโอน / พร้อมเพย์:</span><strong>${transfer.toLocaleString()} บ.</strong></div>
+                <div class="flex justify-between text-orange-700"><span>🛵 รวมค่าส่งไรเดอร์:</span><strong>${deliv.toLocaleString()} บ.</strong></div>
+                <div class="flex justify-between font-extrabold text-sm text-slate-900 pt-1 border-t"><span>💰 ยอดขายรวมวันนี้:</span><span>${totalSales.toLocaleString()} บ.</span></div>
+                <div class="flex justify-between text-red-600"><span>📒 รายจ่ายวันนี้:</span><strong>-${expToday.toLocaleString()} บ.</strong></div>
+                <div class="flex justify-between font-extrabold text-base text-emerald-700 pt-1.5 border-t border-dashed"><span>✨ กำไรสุทธิวันนี้:</span><span>${netProfit.toLocaleString()} บ.</span></div>
+            `;
+            document.getElementById('shift-close-modal').classList.remove('hidden');
+        }
+
+        function printShiftCloseSlip() {
+            const content = document.getElementById('shift-close-body').innerHTML;
+            const dateStr = document.getElementById('sc-date').innerText;
+            const w = window.open('', '_blank', 'width=360,height=600');
+            if (!w) return window.print();
+            w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>สรุปยอดปิดกะ</title><style>body{font-family:sans-serif;width:72mm;margin:0 auto;padding:8px;font-size:12px;} .flex{display:flex;justify-content:space-between;margin:4px 0;} hr{border:none;border-top:1px dashed #999;margin:8px 0;}</style></head><body><h3 style="text-align:center;margin:0 0 4px;">🌙 ใบสรุปยอดปิดกะ</h3><p style="text-align:center;font-size:11px;margin:0 0 10px;">${dateStr}</p>${content}<p style="text-align:center;font-size:10px;margin-top:14px;">Sapsong HUB POS</p></body></html>`);
+            w.document.close();
+            setTimeout(() => { w.print(); w.close(); }, 250);
+        }
+        renderPOSCart();
+
         // ================= ตั้งค่าร้าน, ค่าส่ง, ช่องทางติดต่อ & แบน IP =================
         function applyLogoUI(b64) {
             const lBox = document.getElementById('login-logo-box'), nLogo = document.getElementById('nav-logo'),
@@ -2587,6 +3288,7 @@
             paymentConfig.promptpayId = document.getElementById('set-promptpay').value.trim();
             paymentConfig.accountName = document.getElementById('set-acc-name').value.trim() || paymentConfig.shopName;
             paymentConfig.receiptFooter = document.getElementById('set-receipt-footer').value.trim() || 'ขอบคุณที่มาอุดหนุนครับ';
+            paymentConfig.ownerPin = document.getElementById('set-owner-pin').value.trim();
             paymentConfig.contacts = draftContacts.map(c => ({ ...c }));
             shopRef.child('paymentConfig').update(paymentConfig)
                 .then(() => alert('บันทึกการตั้งค่าร้านค้าเรียบร้อยแล้วครับ'))

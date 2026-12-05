@@ -314,6 +314,16 @@
                     <input type="text" id="inp-order-note" placeholder="เช่น ขอช้อนส้อม, ถึงแล้วโทรบอก" class="field">
                 </div>
 
+                <!-- ช่องกรอกโค้ดส่วนลด / คูปอง -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1.5">
+                    <label class="block text-xs font-bold text-slate-700">🎟️ โค้ดส่วนลด (ถ้ามี)</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="cart-coupon-code" placeholder="กรอกโค้ด เช่น NEW50" class="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono font-bold uppercase outline-none">
+                        <button type="button" onclick="applyCartCoupon()" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-bold shrink-0">ใช้โค้ด</button>
+                    </div>
+                    <p id="cart-coupon-msg" class="hidden text-[11px] font-bold"></p>
+                </div>
+
                 <!-- วิธีชำระเงิน -->
                 <div class="space-y-2">
                     <label class="label">💳 วิธีชำระเงิน</label>
@@ -620,10 +630,38 @@
             updateStoreScheduleUI();
         });
 
-        // ⏱️ โชว์คิวรอปัจจุบันแบบเรียลไทม์
+        // ⏱️ โชว์คิวรอปัจจุบันแบบเรียลไทม์ + นับโควตาเมนูขายวันนี้
+        let shopCoupons = [];
+        let appliedShopCoupon = null;
+        let todaySoldByMenu = {};
+
+        shopRef.child('coupons').on('value', snap => {
+            const raw = snap.val() || [];
+            shopCoupons = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
+        });
+
         shopRef.child('orders').on('value', snap => {
             const raw = snap.val() || {};
-            const activeCount = Object.values(raw).filter(o => o && (o.status === 'pending' || o.status === 'cooking')).length;
+            const allOrders = Object.values(raw).filter(Boolean);
+            const activeCount = allOrders.filter(o => o.status === 'pending' || o.status === 'cooking').length;
+
+            // นับยอดขายวันนี้ต่อเมนูเพื่อตัดโควตาอัตโนมัติ
+            const nowD = new Date();
+            const todayKey = `${nowD.getFullYear()}-${String(nowD.getMonth() + 1).padStart(2, '0')}-${String(nowD.getDate()).padStart(2, '0')}`;
+            todaySoldByMenu = {};
+            allOrders.forEach(o => {
+                if (o.status === 'cancelled' || !o.createdAt) return;
+                const d = new Date(Number(o.createdAt));
+                const dKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                if (dKey !== todayKey) return;
+                (o.items || []).forEach(it => {
+                    const base = String(it.name || '').split(' [')[0].split(' (+')[0].split(' 👤')[0].trim();
+                    todaySoldByMenu[base] = (todaySoldByMenu[base] || 0) + Number(it.qty || 1);
+                });
+            });
+            renderMenus();
+            renderRecommendedMenus();
+
             const pill = document.getElementById('live-queue-pill');
             if (!pill) return;
             if (activeCount > 0) {
@@ -757,8 +795,12 @@
             return curMin >= openMin || curMin <= closeMin;
         }
 
+        function isPausedBusyMode() {
+            return Number(paymentConfig.pauseUntil || 0) > Date.now();
+        }
+
         function isStoreEffectivelyOpen() {
-            return isStoreOpen && isWithinAutoSchedule();
+            return isStoreOpen && isWithinAutoSchedule() && !isPausedBusyMode();
         }
 
         function updateStoreScheduleUI() {
@@ -776,14 +818,22 @@
             const statusEl = document.getElementById('hdr-status');
             banner.classList.toggle('hidden', openNow);
             if (!openNow) {
-                const outsideSched = isStoreOpen && !isWithinAutoSchedule();
-                const closedText = outsideSched
-                    ? (currentLang === 'en' ? `🔴 Closed now (Open ${paymentConfig.openTime}–${paymentConfig.closeTime})` : `🔴 นอกเวลาทำการ (เปิด ${paymentConfig.openTime}–${paymentConfig.closeTime} น.)`)
-                    : (currentLang === 'en' ? '🔴 Temporarily Closed' : '🔴 ปิดรับออเดอร์ชั่วคราว');
-                statusEl.innerText = closedText;
-                banner.innerText = outsideSched
-                    ? `🕐 ขณะนี้นอกเวลาทำการ (เปิดรับออเดอร์ ${paymentConfig.openTime}–${paymentConfig.closeTime} น.) ดูเมนูไว้ก่อนได้เลยครับ`
-                    : '🔴 ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว ดูเมนูไว้ก่อนได้เลยครับ';
+                if (isPausedBusyMode()) {
+                    const minsLeft = Math.max(1, Math.ceil((Number(paymentConfig.pauseUntil) - Date.now()) / 60000));
+                    statusEl.innerText = currentLang === 'en' ? `⏸️ Busy (~${minsLeft} min)` : `⏸️ พักรับออเดอร์ (~${minsLeft} นาที)`;
+                    banner.innerText = currentLang === 'en'
+                        ? `⏸️ Kitchen is busy — resuming orders in ~${minsLeft} min`
+                        : `⏸️ ร้านพักรับออเดอร์ชั่วคราว (จะเปิดรับอีกครั้งในอีกประมาณ ${minsLeft} นาที)`;
+                } else {
+                    const outsideSched = isStoreOpen && !isWithinAutoSchedule();
+                    const closedText = outsideSched
+                        ? (currentLang === 'en' ? `🔴 Closed now (Open ${paymentConfig.openTime}–${paymentConfig.closeTime})` : `🔴 นอกเวลาทำการ (เปิด ${paymentConfig.openTime}–${paymentConfig.closeTime} น.)`)
+                        : (currentLang === 'en' ? '🔴 Temporarily Closed' : '🔴 ปิดรับออเดอร์ชั่วคราว');
+                    statusEl.innerText = closedText;
+                    banner.innerText = outsideSched
+                        ? `🕐 ขณะนี้นอกเวลาทำการ (เปิดรับออเดอร์ ${paymentConfig.openTime}–${paymentConfig.closeTime} น.) ดูเมนูไว้ก่อนได้เลยครับ`
+                        : '🔴 ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว ดูเมนูไว้ก่อนได้เลยครับ';
+                }
             } else {
                 statusEl.innerText = currentLang === 'en' ? '🟢 Open for Orders' : '🟢 เปิดรับออเดอร์';
             }
@@ -1019,7 +1069,10 @@
 
             grid.innerHTML = list.map((m, idx) => {
                 const menuIdx = menus.indexOf(m);
-                const isSoldOut = m.available === false || m.isAvailable === false;
+                const quota = Number(m.dailyQuota || 0);
+                const soldToday = todaySoldByMenu[String(m.name || '').trim()] || 0;
+                const remainQuota = quota > 0 ? Math.max(0, quota - soldToday) : null;
+                const isSoldOut = m.available === false || m.isAvailable === false || (quota > 0 && soldToday >= quota);
                 const isFav = favoriteMenus.has(m.name);
                 const sizes = getMenuSizes(m);
                 const minP = sizes.length > 0 ? Math.min(...sizes.map(s => Number(s.price || 0))) : Number(m.price || 0);
@@ -1047,6 +1100,7 @@
                             <div>
                                 <h3 class="font-bold text-sm leading-snug line-clamp-2 ${isSoldOut ? 'text-slate-400 line-through' : 'text-slate-800'}">${m.name}</h3>
                                 ${m.description ? `<p class="text-[11px] text-slate-400 line-clamp-1 mt-0.5">${m.description}</p>` : ''}
+                                ${!isSoldOut && remainQuota !== null ? `<p class="text-[10px] font-bold text-amber-700 mt-0.5">📦 เหลือวันนี้ ${remainQuota} ชิ้น</p>` : ''}
                             </div>
                             <div class="flex justify-between items-center pt-1">
                                 <span class="font-extrabold text-sm sm:text-base ${isSoldOut ? 'text-slate-400' : 'text-orange-600'}">${priceLabel}</span>
@@ -1373,8 +1427,37 @@
             return Number(paymentConfig.deliveryFee || 0) || 0;
         }
 
+        function getCartDiscount() {
+            if (!appliedShopCoupon) return 0;
+            const sub = getCartItemsSubtotal();
+            const fee = getActiveDeliveryFee();
+            if (Number(appliedShopCoupon.minOrder || 0) > 0 && sub < Number(appliedShopCoupon.minOrder)) return 0;
+            if (appliedShopCoupon.type === 'free_delivery') return fee;
+            if (appliedShopCoupon.type === 'percent') return Math.min(sub, Math.round(sub * (Number(appliedShopCoupon.value || 0) / 100)));
+            return Math.min(sub, Math.max(0, Number(appliedShopCoupon.value || 0)));
+        }
+
+        function applyCartCoupon() {
+            const code = (document.getElementById('cart-coupon-code')?.value || '').trim().toUpperCase();
+            const msg = document.getElementById('cart-coupon-msg');
+            if (!code) { appliedShopCoupon = null; if (msg) msg.classList.add('hidden'); updateCartUI(); return; }
+            const found = shopCoupons.find(c => c.active !== false && String(c.code || '').toUpperCase() === code);
+            if (!found) {
+                appliedShopCoupon = null;
+                if (msg) { msg.className = 'text-[11px] font-bold text-red-600'; msg.innerText = '❌ ไม่พบโค้ดส่วนลดนี้หรือโค้ดปิดใช้งานแล้ว'; msg.classList.remove('hidden'); }
+            } else if (Number(found.minOrder || 0) > 0 && getCartItemsSubtotal() < Number(found.minOrder)) {
+                appliedShopCoupon = null;
+                if (msg) { msg.className = 'text-[11px] font-bold text-amber-700'; msg.innerText = `⚠️ โค้ดนี้ต้องสั่งขั้นต่ำ ${Number(found.minOrder).toLocaleString()} บาทครับ`; msg.classList.remove('hidden'); }
+            } else {
+                appliedShopCoupon = found;
+                const d = getCartDiscount();
+                if (msg) { msg.className = 'text-[11px] font-bold text-emerald-700'; msg.innerText = `✅ ใช้โค้ด ${found.code} สำเร็จ! ลด ${d.toLocaleString()} บาท`; msg.classList.remove('hidden'); }
+            }
+            updateCartUI();
+        }
+
         function getCartTotal() {
-            return getCartItemsSubtotal() + getActiveDeliveryFee();
+            return Math.max(0, getCartItemsSubtotal() + getActiveDeliveryFee() - getCartDiscount());
         }
 
         function updateCartUI() {
@@ -1971,6 +2054,8 @@
                 deliveryStatus: orderType === 'delivery' ? 'waiting' : '',
                 deliveryDistanceKm: orderType === 'delivery' ? getDeliveryDistanceKm() : null,
                 deliveryFee,
+                couponCode: appliedShopCoupon ? appliedShopCoupon.code : '',
+                discount: getCartDiscount(),
                 note: document.getElementById('inp-order-note').value.trim(),
                 items: cart,
                 total: getCartTotal(),
@@ -2004,6 +2089,9 @@
                 };
                 saveMyOrderLocally(savedRecord);
                 cart = [];
+                appliedShopCoupon = null;
+                const cpInp = document.getElementById('cart-coupon-code'); if (cpInp) cpInp.value = '';
+                const cpMsg = document.getElementById('cart-coupon-msg'); if (cpMsg) cpMsg.classList.add('hidden');
                 slipBase64 = '';
                 slipTransRef = '';
                 document.getElementById('slip-input').value = '';
