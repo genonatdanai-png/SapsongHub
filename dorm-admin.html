@@ -91,8 +91,9 @@
             <!-- แผงฟังก์ชันเพิ่มเติม (กด + เพื่อขยาย / พับเก็บ) -->
             <div id="dorm-tools-panel" class="hidden border-t border-teal-900 bg-teal-950/98 animate-slide-down">
                 <div class="max-w-6xl mx-auto p-3.5">
-                    <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+                    <div class="grid grid-cols-2 sm:grid-cols-7 gap-2">
                         <button onclick="switchTab('rooms')" id="tab-rooms" class="drm-subtab">🚪 ห้องพัก</button>
+                        <button onclick="switchTab('repairs')" id="tab-repairs" class="drm-subtab">🔧 แจ้งซ่อม (<span id="badge-repairs">0</span>)</button>
                         <button onclick="switchTab('revenue')" id="tab-revenue" class="drm-subtab">💰 สรุปรายรับ</button>
                         <button onclick="switchTab('settings')" id="tab-settings" class="drm-subtab">⚙️ ตั้งค่าหอพัก</button>
                         <a id="nav-link-tenant" href="dorm.html" target="_blank" class="drm-subtab !bg-sky-600 hover:!bg-sky-700 !text-white">🏠 หน้าผู้เช่า</a>
@@ -102,6 +103,14 @@
                 </div>
             </div>
         </nav>
+
+        <!-- แบนเนอร์ประกาศจาก Sapsong HUB -->
+        <div id="hub-broadcast-banner" class="hidden max-w-6xl mx-auto px-3 sm:px-5 pt-3">
+            <div id="hub-broadcast-box" class="bg-amber-50 border border-amber-300 text-amber-950 px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center justify-between gap-2 shadow-sm">
+                <span id="hub-broadcast-text">📢 ประกาศจากระบบ</span>
+                <button type="button" onclick="document.getElementById('hub-broadcast-banner').classList.add('hidden')" class="text-xs opacity-60 hover:opacity-100 px-1.5">✕</button>
+            </div>
+        </div>
 
         <main class="max-w-6xl mx-auto p-3 sm:p-5 space-y-5">
 
@@ -113,7 +122,8 @@
                         <input type="month" id="filter-bill-month" onchange="renderBills()" class="px-3 py-1.5 border rounded-xl text-sm font-bold text-teal-800 bg-teal-50 outline-none">
                         <button onclick="document.getElementById('filter-bill-month').value=''; renderBills();" class="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-semibold">ดูทุกเดือน</button>
                     </div>
-                    <div class="flex items-center gap-2 text-xs font-bold">
+                    <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                        <button type="button" onclick="applyAutoLateFees()" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-3 py-1.5 rounded-full transition">⏰ คำนวณค่าปรับล่าช้า</button>
                         <span id="bill-stat-unpaid" class="bg-amber-100 text-amber-900 px-3 py-1 rounded-full">ค้างชำระ/รอตรวจ 0</span>
                         <span id="bill-stat-paid" class="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full">จ่ายแล้ว 0</span>
                     </div>
@@ -129,9 +139,10 @@
                             <h2 class="text-base font-bold text-slate-800">⚡ จดมิเตอร์น้ำ-ไฟ & คำนวณบิลอัตโนมัติ</h2>
                             <p class="text-xs text-slate-500 mt-0.5">ระบบดึงเลขมิเตอร์ครั้งก่อนมาให้อัตโนมัติ กรอกเฉพาะเลขมิเตอร์ล่าสุดแล้วกดออกบิลได้เลย</p>
                         </div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <label class="text-xs font-bold text-slate-700">รอบบิลเดือน:</label>
                             <input type="month" id="meter-billing-month" onchange="renderMeterTable()" class="px-3 py-1.5 border rounded-xl text-sm font-bold text-teal-800 bg-teal-50 outline-none">
+                            <button type="button" onclick="bulkGenerateAllBills()" class="bg-gradient-to-r from-teal-600 to-emerald-600 hover:brightness-110 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-sm">⚡ ออกบิลทั้งตึกในคลิกเดียว</button>
                         </div>
                     </div>
 
@@ -141,7 +152,7 @@
                         <button onclick="switchTab('settings')" class="text-teal-700 underline font-bold ml-auto">แก้ไขอัตราค่าน้ำ-ไฟ</button>
                     </div>
 
-                    <div id="meter-cards-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                    <div id="meter-cards-list" class="overflow-x-auto"></div>
                 </div>
             </div>
 
@@ -190,10 +201,14 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">ค่าส่วนกลาง / ค่าขยะ / ค่าเน็ตประจำเดือน (บาท)</label>
                             <input type="number" id="inp-room-extra" value="0" placeholder="เช่น 100" class="w-full px-3 py-2 border rounded-xl text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">📅 วันหมดสัญญาเช่า (แจ้งเตือนล่วงหน้า 30 วัน)</label>
+                            <input type="date" id="inp-room-contract-end" class="w-full px-3 py-2 border rounded-xl text-sm outline-none">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">หมายเหตุห้องพัก</label>
@@ -207,8 +222,38 @@
                     </div>
                 </div>
 
+                <div id="contract-alert-banner" class="hidden bg-amber-50 border border-amber-300 text-amber-950 p-3.5 rounded-2xl text-xs font-bold space-y-1"></div>
+
                 <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 space-y-3">
                     <div id="rooms-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+            </div>
+
+            <!-- 3.5 แท็บรับเรื่องแจ้งซ่อม & บอร์ดประกาศหอพัก -->
+            <div id="view-repairs" class="hidden space-y-5">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <!-- ตารางรับเรื่องแจ้งซ่อมจากผู้เช่า -->
+                    <div class="lg:col-span-2 bg-white p-5 rounded-3xl shadow-sm border space-y-3">
+                        <h2 class="text-base font-bold text-slate-800">🔧 รายการแจ้งซ่อมจากผู้เช่า</h2>
+                        <div id="admin-repairs-list" class="space-y-3"></div>
+                    </div>
+
+                    <!-- จัดการบอร์ดประกาศหอพัก -->
+                    <div class="bg-white p-5 rounded-3xl shadow-sm border space-y-3">
+                        <h2 class="text-base font-bold text-slate-800">📌 บอร์ดประกาศหอพัก</h2>
+                        <div class="space-y-2">
+                            <select id="ann-icon" class="w-full px-3 py-2 border rounded-xl text-xs font-bold bg-slate-50 outline-none">
+                                <option value="📢">📢 ประกาศทั่วไป</option>
+                                <option value="🚰">🚰 แจ้งล้างแท็งก์ / ปิดน้ำ</option>
+                                <option value="⚡">⚡ แจ้งดับไฟ / ซ่อมไฟ</option>
+                                <option value="📦">📦 แจ้งพัสดุมาถึง</option>
+                            </select>
+                            <input type="text" id="ann-title" placeholder="หัวข้อประกาศ เช่น ล้างแท็งก์น้ำวันอาทิตย์" class="w-full px-3 py-2 border rounded-xl text-xs font-bold outline-none">
+                            <textarea id="ann-detail" rows="2" placeholder="รายละเอียดเพิ่มเติม..." class="w-full px-3 py-2 border rounded-xl text-xs outline-none"></textarea>
+                            <button type="button" onclick="addDormAnnouncement()" class="w-full bg-teal-600 hover:bg-teal-700 text-white py-2 rounded-xl text-xs font-bold">+ โพสต์ประกาศ</button>
+                        </div>
+                        <div id="admin-ann-list" class="space-y-2 pt-2 border-t"></div>
+                    </div>
                 </div>
             </div>
 
@@ -292,6 +337,17 @@
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">⚡ ค่าไฟ (บาท / หน่วย)</label>
                             <input type="number" id="set-elec-rate" value="8" class="w-full px-3.5 py-2 border rounded-xl text-sm font-bold text-amber-700 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">⏰ กำหนดวันชำระเงินของทุกเดือน (เช่น วันที่ 5)</label>
+                            <input type="number" id="set-due-day" min="1" max="28" value="5" class="w-full px-3.5 py-2 border rounded-xl text-sm font-bold text-slate-800 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">💸 ค่าปรับจ่ายล่าช้า (บาท / วัน, 0 = ไม่คิด)</label>
+                            <input type="number" id="set-late-fee-day" min="0" value="50" class="w-full px-3.5 py-2 border rounded-xl text-sm font-bold text-red-700 outline-none">
                         </div>
                     </div>
 
@@ -477,6 +533,8 @@
         let draftContacts = [];
         let rooms = [];
         let bills = [];
+        let repairs = [];
+        let announcements = [];
         let listenersStarted = false;
         let currentRoomShareUrl = '';
         let drnSlipBase64 = '';
@@ -556,6 +614,8 @@
                     accountName: cfg.accountName || SHOP_ID,
                     waterRate: Number(cfg.waterRate) || 18,
                     elecRate: Number(cfg.elecRate) || 8,
+                    dueDay: Number(cfg.dueDay) || 5,
+                    lateFeePerDay: Number(cfg.lateFeePerDay || 0),
                     announcement: cfg.announcement || '',
                     contacts: loadedContacts,
                     autoApproveSlip: false,
@@ -570,6 +630,8 @@
                 document.getElementById('set-acc-name').value = configData.accountName;
                 document.getElementById('set-water-rate').value = configData.waterRate;
                 document.getElementById('set-elec-rate').value = configData.elecRate;
+                document.getElementById('set-due-day').value = configData.dueDay || 5;
+                document.getElementById('set-late-fee-day').value = configData.lateFeePerDay || 0;
                 document.getElementById('set-announcement').value = configData.announcement;
                 document.getElementById('set-require-room-pin').checked = configData.requireRoomPin;
                 document.getElementById('set-mask-tenant-name').checked = configData.maskTenantName;
@@ -591,6 +653,18 @@
                 renderBills();
                 renderMeterTable();
                 renderDormRevenue();
+            });
+
+            dormRef.child('repairs').on('value', snap => {
+                const raw = snap.val() || {};
+                repairs = Object.entries(raw).map(([k, v]) => ({ ...v, key: k })).reverse();
+                renderAdminRepairs();
+            });
+
+            dormRef.child('announcements').on('value', snap => {
+                const raw = snap.val() || [];
+                announcements = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
+                renderAdminAnnouncements();
             });
         }
 
@@ -648,6 +722,8 @@
             configData.accountName = document.getElementById('set-acc-name').value.trim() || configData.dormName;
             configData.waterRate = Math.max(0, Number(document.getElementById('set-water-rate').value) || 0);
             configData.elecRate = Math.max(0, Number(document.getElementById('set-elec-rate').value) || 0);
+            configData.dueDay = Math.max(1, Math.min(28, Number(document.getElementById('set-due-day').value) || 5));
+            configData.lateFeePerDay = Math.max(0, Number(document.getElementById('set-late-fee-day').value) || 0);
             configData.announcement = document.getElementById('set-announcement').value.trim();
             configData.contacts = draftContacts.map(c => ({ ...c }));
             configData.autoApproveSlip = false;
@@ -668,16 +744,17 @@
             const lastWater = Number(document.getElementById('inp-init-water').value) || 0;
             const lastElec = Number(document.getElementById('inp-init-elec').value) || 0;
             const extraFee = Number(document.getElementById('inp-room-extra').value) || 0;
+            const contractEnd = document.getElementById('inp-room-contract-end').value || '';
             const note = document.getElementById('inp-room-note').value.trim();
 
             if (!roomNo) return alert('กรุณากรอกเลขห้องหรือชื่อห้องครับ');
 
             if (editId) {
                 const idx = rooms.findIndex(r => String(r.id) === String(editId));
-                if (idx !== -1) rooms[idx] = { ...rooms[idx], roomNo, rent, tenantName, tenantPhone, roomPin, lastWater, lastElec, extraFee, note };
+                if (idx !== -1) rooms[idx] = { ...rooms[idx], roomNo, rent, tenantName, tenantPhone, roomPin, lastWater, lastElec, extraFee, contractEnd, note };
             } else {
                 if (rooms.some(r => String(r.roomNo).toLowerCase() === roomNo.toLowerCase())) return alert('มีเลขห้องนี้อยู่ในระบบแล้วครับ');
-                rooms.push({ id: 'rm-' + Date.now(), roomNo, rent, tenantName, tenantPhone, roomPin, lastWater, lastElec, extraFee, note });
+                rooms.push({ id: 'rm-' + Date.now(), roomNo, rent, tenantName, tenantPhone, roomPin, lastWater, lastElec, extraFee, contractEnd, note });
             }
 
             db.ref(`dorms_data/${SHOP_ID}/rooms`).set(rooms).then(() => {
@@ -698,6 +775,7 @@
             document.getElementById('inp-init-water').value = r.lastWater || 0;
             document.getElementById('inp-init-elec').value = r.lastElec || 0;
             document.getElementById('inp-room-extra').value = r.extraFee || 0;
+            document.getElementById('inp-room-contract-end').value = r.contractEnd || '';
             document.getElementById('inp-room-note').value = r.note || '';
             document.getElementById('room-form-title').innerText = `✏️ แก้ไขห้อง ${r.roomNo}`;
             document.getElementById('btn-cancel-room').classList.remove('hidden');
@@ -715,6 +793,7 @@
             document.getElementById('inp-init-water').value = '0';
             document.getElementById('inp-init-elec').value = '0';
             document.getElementById('inp-room-extra').value = '0';
+            document.getElementById('inp-room-contract-end').value = '';
             document.getElementById('inp-room-note').value = '';
             document.getElementById('room-form-title').innerText = '➕ เพิ่มห้องพัก / ข้อมูลผู้เช่า';
             document.getElementById('btn-cancel-room').classList.add('hidden');
@@ -751,8 +830,36 @@
                 el.innerHTML = `<p class="text-slate-400 text-sm col-span-full text-center py-6">ยังไม่มีห้องพัก เพิ่มห้องพักด้านบนได้เลยครับ</p>`;
                 return;
             }
+            // แจ้งเตือนสัญญาเช่าใกล้หมดภายใน 30 วัน
+            const todayMs = new Date().setHours(0, 0, 0, 0);
+            const expiringSoon = rooms.filter(r => {
+                if (!r.tenantName || !r.contractEnd) return false;
+                const diffDays = Math.ceil((parseLocalDate(r.contractEnd).getTime() - todayMs) / 86400000);
+                return diffDays <= 30;
+            });
+            const alertBox = document.getElementById('contract-alert-banner');
+            if (alertBox) {
+                if (expiringSoon.length > 0) {
+                    alertBox.classList.remove('hidden');
+                    alertBox.innerHTML = `⚠️ แจ้งเตือนสัญญาเช่าใกล้หมด / หมดแล้ว (${expiringSoon.length} ห้อง): ` +
+                        expiringSoon.map(r => {
+                            const d = Math.ceil((parseLocalDate(r.contractEnd).getTime() - todayMs) / 86400000);
+                            return `<span class="inline-block bg-white px-2 py-0.5 rounded-lg border border-amber-300 mr-1">ห้อง ${r.roomNo} (${d < 0 ? 'หมดแล้ว ' + Math.abs(d) + ' วัน' : 'เหลือ ' + d + ' วัน'})</span>`;
+                        }).join('');
+                } else {
+                    alertBox.classList.add('hidden');
+                }
+            }
+
             el.innerHTML = rooms.map(r => {
                 const isOccupied = Boolean(r.tenantName && r.tenantName.trim());
+                const contractBadge = r.contractEnd
+                    ? (() => {
+                        const d = Math.ceil((parseLocalDate(r.contractEnd).getTime() - todayMs) / 86400000);
+                        const cls = d <= 30 ? 'text-red-600 font-bold' : 'text-slate-500';
+                        return `<p class="text-[11px] ${cls} mt-0.5">📅 หมดสัญญา: ${r.contractEnd}${d <= 30 ? (d < 0 ? ' (หมดแล้ว!)' : ` (เหลือ ${d} วัน)`) : ''}</p>`;
+                    })()
+                    : '';
                 return `
                     <div class="p-4 rounded-2xl border-2 ${isOccupied ? 'bg-white border-teal-200' : 'bg-slate-50 border-slate-200'} flex flex-col justify-between gap-3">
                         <div>
@@ -766,6 +873,7 @@
                             <p class="text-xs text-slate-600 mt-0.5">รหัส PIN ดูบิล: <span class="font-mono font-bold text-teal-800">${r.roomPin || '(ไม่ได้ตั้ง)'}</span></p>
                             <p class="text-xs text-teal-700 font-bold mt-1">ค่าเช่า: ${Number(r.rent || 0).toLocaleString()} บ./เดือน ${r.extraFee > 0 ? `(+อื่นๆ ${r.extraFee}บ.)` : ''}</p>
                             <p class="text-[11px] text-slate-500 mt-1">มิเตอร์ล่าสุด: 💧 ${r.lastWater || 0} | ⚡ ${r.lastElec || 0}</p>
+                            ${contractBadge}
                             ${r.note ? `<p class="text-[11px] text-slate-400 mt-1">${r.note}</p>` : ''}
                         </div>
                         <div class="grid grid-cols-3 gap-1.5 pt-2 border-t">
@@ -784,44 +892,97 @@
             const activeRooms = rooms.filter(r => r.tenantName && r.tenantName.trim());
 
             if (activeRooms.length === 0) {
-                list.innerHTML = `<p class="text-slate-400 text-sm col-span-full text-center py-8">ยังไม่มีห้องที่มีผู้เช่า กรุณาเพิ่มผู้เช่าในแท็บ "ห้องพัก & ผู้เช่า" ก่อนครับ</p>`;
+                list.innerHTML = `<p class="text-slate-400 text-sm text-center py-8">ยังไม่มีห้องที่มีผู้เช่า กรุณาเพิ่มผู้เช่าในแท็บ "ห้องพัก & ผู้เช่า" ก่อนครับ</p>`;
                 return;
             }
 
-            list.innerHTML = activeRooms.map(r => {
-                const alreadyBilled = bills.find(b => b.roomNo === r.roomNo && b.billingMonth === month);
-                return `
-                    <div class="p-4 rounded-2xl border ${alreadyBilled ? 'bg-emerald-50/60 border-emerald-300' : 'bg-slate-50 border-slate-200'} space-y-3">
-                        <div class="flex justify-between items-center">
-                            <div>
-                                <h4 class="font-bold text-slate-800 text-sm">🚪 ห้อง ${r.roomNo} — ${r.tenantName}</h4>
-                                <p class="text-[11px] text-slate-500">ค่าเช่า ${Number(r.rent || 0).toLocaleString()} บ. ${r.extraFee > 0 ? `+ อื่นๆ ${r.extraFee} บ.` : ''}</p>
-                            </div>
-                            ${alreadyBilled ? `<span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full">✅ ออกบิลเดือนนี้แล้ว</span>` : ''}
-                        </div>
+            list.innerHTML = `
+                <table class="w-full text-left text-xs min-w-[700px] border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 border-b">
+                            <th class="p-2.5 rounded-tl-xl">ห้อง / ผู้เช่า</th>
+                            <th class="p-2.5">💧 มิเตอร์น้ำ (เดิม → ใหม่)</th>
+                            <th class="p-2.5">⚡ มิเตอร์ไฟ (เดิม → ใหม่)</th>
+                            <th class="p-2.5 text-right">รวมสุทธิ</th>
+                            <th class="p-2.5 text-center rounded-tr-xl">ออกบิล</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y">
+                        ${activeRooms.map(r => {
+                            const alreadyBilled = bills.find(b => b.roomNo === r.roomNo && b.billingMonth === month);
+                            return `
+                                <tr class="${alreadyBilled ? 'bg-emerald-50/50' : 'hover:bg-slate-50'}">
+                                    <td class="p-2.5">
+                                        <p class="font-bold text-slate-800">🚪 ห้อง ${r.roomNo} ${alreadyBilled ? '<span class="text-[10px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full">✅ ออกแล้ว</span>' : ''}</p>
+                                        <p class="text-[11px] text-slate-500">${r.tenantName} • เช่า ${Number(r.rent || 0).toLocaleString()} บ.</p>
+                                    </td>
+                                    <td class="p-2.5">
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="font-mono text-slate-400 w-10">${r.lastWater || 0}→</span>
+                                            <input type="number" id="mw-${r.id}" oninput="calcRoomMeterPreview('${r.id}')" placeholder="ใหม่" class="w-24 px-2 py-1.5 border rounded-lg font-bold outline-none bg-white">
+                                        </div>
+                                        <p id="mw-calc-${r.id}" class="text-[10px] text-blue-600 mt-0.5">0 หน่วย = 0 บ.</p>
+                                    </td>
+                                    <td class="p-2.5">
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="font-mono text-slate-400 w-10">${r.lastElec || 0}→</span>
+                                            <input type="number" id="me-${r.id}" oninput="calcRoomMeterPreview('${r.id}')" placeholder="ใหม่" class="w-24 px-2 py-1.5 border rounded-lg font-bold outline-none bg-white">
+                                        </div>
+                                        <p id="me-calc-${r.id}" class="text-[10px] text-amber-600 mt-0.5">0 หน่วย = 0 บ.</p>
+                                    </td>
+                                    <td class="p-2.5 text-right font-extrabold text-teal-700 text-sm">
+                                        <span id="mtot-${r.id}">${(Number(r.rent || 0) + Number(r.extraFee || 0)).toLocaleString()}</span> บ.
+                                    </td>
+                                    <td class="p-2.5 text-center">
+                                        <button onclick="issueMonthlyBill('${r.id}')" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold">🧾 ออกบิล</button>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
 
-                        <div class="grid grid-cols-2 gap-2.5 text-xs">
-                            <div class="bg-white p-2.5 rounded-xl border">
-                                <p class="font-bold text-blue-800 mb-1">💧 น้ำ (เดิม: ${r.lastWater || 0})</p>
-                                <input type="number" id="mw-${r.id}" oninput="calcRoomMeterPreview('${r.id}')" placeholder="เลขมิเตอร์ใหม่" class="w-full px-2.5 py-1.5 border rounded-lg font-bold outline-none">
-                                <p id="mw-calc-${r.id}" class="text-[11px] text-slate-500 mt-1">0 หน่วย = 0 บ.</p>
-                            </div>
-                            <div class="bg-white p-2.5 rounded-xl border">
-                                <p class="font-bold text-amber-800 mb-1">⚡ ไฟ (เดิม: ${r.lastElec || 0})</p>
-                                <input type="number" id="me-${r.id}" oninput="calcRoomMeterPreview('${r.id}')" placeholder="เลขมิเตอร์ใหม่" class="w-full px-2.5 py-1.5 border rounded-lg font-bold outline-none">
-                                <p id="me-calc-${r.id}" class="text-[11px] text-slate-500 mt-1">0 หน่วย = 0 บ.</p>
-                            </div>
-                        </div>
+        function bulkGenerateAllBills() {
+            const month = document.getElementById('meter-billing-month').value;
+            if (!month) return alert('กรุณาเลือกรอบบิลเดือนก่อนครับ');
+            const activeRooms = rooms.filter(r => r.tenantName && r.tenantName.trim());
+            const ready = [];
+            for (const r of activeRooms) {
+                const already = bills.find(b => String(b.roomNo) === String(r.roomNo) && b.billingMonth === month);
+                if (already) continue;
+                const rawW = document.getElementById(`mw-${r.id}`)?.value;
+                const rawE = document.getElementById(`me-${r.id}`)?.value;
+                if (rawW === '' || rawE === '' || rawW === undefined || rawE === undefined) continue;
+                const prevW = Number(r.lastWater || 0), prevE = Number(r.lastElec || 0);
+                const currW = Number(rawW), currE = Number(rawE);
+                if (currW < prevW || currE < prevE) continue;
+                ready.push({ r, prevW, prevE, currW, currE });
+            }
+            if (ready.length === 0) return alert('กรุณากรอกเลขมิเตอร์น้ำ-ไฟใหม่อย่างน้อย 1 ห้อง (ที่ยังไม่ได้ออกบิลเดือนนี้) ก่อนกดออกบิลทั้งตึกครับ');
+            if (!confirm(`ยืนยันสร้างบิลประจำเดือน ${month} พร้อมกันจำนวน ${ready.length} ห้อง?`)) return;
 
-                        <div class="flex justify-between items-center pt-2 border-t">
-                            <span class="text-xs font-bold text-slate-700">ยอดรวมบิลนี้: <strong id="mtot-${r.id}" class="text-teal-700 text-base">${(Number(r.rent || 0) + Number(r.extraFee || 0)).toLocaleString()}</strong> บาท</span>
-                            <button onclick="issueMonthlyBill('${r.id}')" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-sm">
-                                🧾 ออกบิลห้อง ${r.roomNo}
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
+            const promises = ready.map(({ r, prevW, prevE, currW, currE }) => {
+                const unitW = currW - prevW, unitE = currE - prevE;
+                const costW = unitW * configData.waterRate, costE = unitE * configData.elecRate;
+                const rent = Number(r.rent || 0), extraFee = Number(r.extraFee || 0);
+                const total = rent + extraFee + costW + costE;
+                r.lastWater = currW;
+                r.lastElec = currE;
+                return db.ref(`dorms_data/${SHOP_ID}/bills`).push({
+                    billId: 'INV-' + month.replace('-', '') + '-' + r.roomNo,
+                    billingMonth: month, roomId: r.id, roomNo: r.roomNo,
+                    tenantName: r.tenantName, tenantPhone: r.tenantPhone || '',
+                    rent, extraFee, prevWater: prevW, currWater: currW, waterUnits: unitW, waterRate: configData.waterRate, waterCost: costW,
+                    prevElec: prevE, currElec: currE, elecUnits: unitE, elecRate: configData.elecRate, elecCost: costE,
+                    lateFee: 0, total, status: 'unpaid', slipImage: '', slipTransRef: '', createdAt: Date.now()
+                });
+            });
+            Promise.all(promises).then(() => {
+                db.ref(`dorms_data/${SHOP_ID}/rooms`).set(rooms);
+                alert(`✅ สร้างบิลทั้งตึกสำเร็จ ${ready.length} ห้องแล้วครับ!`);
+            });
         }
 
         function calcRoomMeterPreview(roomId) {
@@ -928,11 +1089,13 @@
                             <div class="flex justify-between"><span>💧 ค่าน้ำ (${b.prevWater} → ${b.currWater} = ${b.waterUnits} หน่วย):</span><span>${Number(b.waterCost || 0).toLocaleString()} บ.</span></div>
                             <div class="flex justify-between"><span>⚡ ค่าไฟ (${b.prevElec} → ${b.currElec} = ${b.elecUnits} หน่วย):</span><span>${Number(b.elecCost || 0).toLocaleString()} บ.</span></div>
                             ${b.extraFee > 0 ? `<div class="flex justify-between"><span>ค่าส่วนกลาง/อื่นๆ:</span><span>${Number(b.extraFee).toLocaleString()} บ.</span></div>` : ''}
+                            ${Number(b.lateFee || 0) > 0 ? `<div class="flex justify-between text-red-600 font-bold"><span>⏰ ค่าปรับจ่ายล่าช้า:</span><span>${Number(b.lateFee).toLocaleString()} บ.</span></div>` : ''}
                             <div class="flex justify-between font-bold text-sm text-teal-800 pt-1.5 border-t">
                                 <span>ยอดสุทธิ:</span><span>${Number(b.total || 0).toLocaleString()} บาท</span>
                             </div>
                         </div>
-                        <div class="flex flex-wrap gap-2 pt-1">
+                        <div class="flex flex-wrap gap-1.5 pt-1">
+                            <button onclick="copyBillLineMessage('${b.key}')" class="bg-[#06C755] hover:brightness-105 text-white px-3 py-1.5 rounded-xl text-xs font-bold">💬 คัดลอกส่ง LINE</button>
                             ${b.slipImage ? `<button onclick="openSlipByKey('${b.key}')" class="bg-blue-100 text-blue-800 px-3 py-1.5 rounded-xl text-xs font-bold">🔍 ดูสลิป</button>` : ''}
                             ${b.status !== 'paid'
                                 ? `<button onclick="setBillStatus('${b.key}', 'paid')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 rounded-xl text-xs font-bold">✅ ยืนยันรับเงินแล้ว</button>`
@@ -944,6 +1107,140 @@
                 `;
             }).join('');
         }
+
+        function copyBillLineMessage(billKey) {
+            const b = bills.find(x => x.key === billKey);
+            if (!b) return;
+            const baseDir = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
+            const link = `${baseDir}/dorm.html?shop=${encodeURIComponent(SHOP_ID)}&room=${encodeURIComponent(b.roomNo)}`;
+            const msg = [
+                `🏢 ใบแจ้งค่าเช่า ${configData.dormName}`,
+                `🚪 ห้อง ${b.roomNo} (รอบเดือน ${b.billingMonth})`,
+                `• ค่าเช่าห้อง: ${Number(b.rent || 0).toLocaleString()} บ.`,
+                `• ค่าน้ำ (${b.waterUnits || 0} หน่วย): ${Number(b.waterCost || 0).toLocaleString()} บ.`,
+                `• ค่าไฟ (${b.elecUnits || 0} หน่วย): ${Number(b.elecCost || 0).toLocaleString()} บ.`,
+                b.extraFee > 0 ? `• อื่นๆ: ${Number(b.extraFee).toLocaleString()} บ.` : '',
+                Number(b.lateFee || 0) > 0 ? `• ค่าปรับล่าช้า: ${Number(b.lateFee).toLocaleString()} บ.` : '',
+                `💰 ยอดสุทธิ: ${Number(b.total || 0).toLocaleString()} บาท`,
+                `🔗 ดูบิลและสแกนจ่ายที่นี่: ${link}`
+            ].filter(Boolean).join('\n');
+            navigator.clipboard.writeText(msg).then(() => alert(`คัดลอกข้อความแจ้งบิลห้อง ${b.roomNo} เรียบร้อยแล้ว นำไปวางส่งใน LINE ได้เลยครับ!`));
+        }
+
+        function applyAutoLateFees() {
+            const rate = Number(configData.lateFeePerDay || 0);
+            const dueDay = Number(configData.dueDay || 5);
+            if (rate <= 0) return alert('กรุณาตั้งค่า "ค่าปรับจ่ายล่าช้า (บาท/วัน)" ในแท็บตั้งค่าหอพักก่อนครับ');
+            const now = new Date();
+            now.setHours(0, 0, 0, 0);
+            let updated = 0;
+            bills.forEach(b => {
+                if (b.status === 'paid' || !b.billingMonth) return;
+                const [y, m] = b.billingMonth.split('-').map(Number);
+                if (!y || !m) return;
+                const dueDate = new Date(y, m - 1, dueDay);
+                const diffDays = Math.floor((now.getTime() - dueDate.getTime()) / 86400000);
+                if (diffDays > 0) {
+                    const lateFee = diffDays * rate;
+                    const baseTotal = Number(b.rent || 0) + Number(b.waterCost || 0) + Number(b.elecCost || 0) + Number(b.extraFee || 0);
+                    db.ref(`dorms_data/${SHOP_ID}/bills/${b.key}`).update({ lateFee, total: baseTotal + lateFee });
+                    updated++;
+                }
+            });
+            alert(updated > 0 ? `⏰ คำนวณค่าปรับจ่ายล่าช้าอัปเดตให้ ${updated} บิลแล้วครับ` : 'ไม่มีบิลที่เกินกำหนดชำระครับ');
+        }
+
+        // ================= รับเรื่องแจ้งซ่อม & บอร์ดประกาศหอพัก =================
+        function setRepairStatus(key, status) {
+            db.ref(`dorms_data/${SHOP_ID}/repairs/${key}/status`).set(status);
+        }
+
+        function deleteRepair(key) {
+            if (confirm('ลบรายการแจ้งซ่อมนี้?')) db.ref(`dorms_data/${SHOP_ID}/repairs/${key}`).remove();
+        }
+
+        function openRepairImg(key) {
+            const r = repairs.find(x => x.key === key);
+            if (!r || !r.image) return;
+            document.getElementById('slip-modal-img').src = r.image;
+            document.getElementById('slip-modal').classList.remove('hidden');
+        }
+
+        function renderAdminRepairs() {
+            const pendingCnt = repairs.filter(r => r.status !== 'done').length;
+            const badge = document.getElementById('badge-repairs');
+            if (badge) badge.innerText = pendingCnt;
+            const box = document.getElementById('admin-repairs-list');
+            if (!box) return;
+            if (repairs.length === 0) {
+                box.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">ยังไม่มีรายการแจ้งซ่อมจากผู้เช่า</p>`;
+                return;
+            }
+            const stBadge = {
+                pending: `<span class="bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">⏳ รอดำเนินการ</span>`,
+                in_progress: `<span class="bg-sky-100 text-sky-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🔧 กำลังซ่อม</span>`,
+                done: `<span class="bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full text-[11px] font-bold">✅ ซ่อมเสร็จแล้ว</span>`
+            };
+            box.innerHTML = repairs.map(r => `
+                <div class="bg-slate-50 border rounded-2xl p-3.5 text-xs space-y-2">
+                    <div class="flex justify-between items-start gap-2">
+                        <div>
+                            <span class="font-bold text-slate-800 text-sm">🚪 ห้อง ${r.roomNo} • ${r.category}</span>
+                            <p class="text-[11px] text-slate-400">${r.createdAt ? new Date(r.createdAt).toLocaleString('th-TH') : ''}</p>
+                        </div>
+                        ${stBadge[r.status] || stBadge.pending}
+                    </div>
+                    <p class="text-slate-700 bg-white p-2.5 rounded-xl border">${r.description}</p>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${r.image ? `<button onclick="openRepairImg('${r.key}')" class="bg-blue-100 text-blue-800 px-2.5 py-1.5 rounded-lg font-bold">📷 ดูรูป</button>` : ''}
+                        <button onclick="setRepairStatus('${r.key}', 'pending')" class="bg-amber-100 text-amber-900 px-2.5 py-1.5 rounded-lg font-bold">⏳ รอดำเนินการ</button>
+                        <button onclick="setRepairStatus('${r.key}', 'in_progress')" class="bg-sky-600 text-white px-2.5 py-1.5 rounded-lg font-bold">🔧 กำลังซ่อม</button>
+                        <button onclick="setRepairStatus('${r.key}', 'done')" class="bg-emerald-600 text-white px-2.5 py-1.5 rounded-lg font-bold">✅ ซ่อมเสร็จ</button>
+                        <button onclick="deleteRepair('${r.key}')" class="bg-red-100 text-red-700 px-2.5 py-1.5 rounded-lg font-bold ml-auto">ลบ</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addDormAnnouncement() {
+            const icon = document.getElementById('ann-icon').value;
+            const title = document.getElementById('ann-title').value.trim();
+            const detail = document.getElementById('ann-detail').value.trim();
+            if (!title) return alert('กรุณากรอกหัวข้อประกาศครับ');
+            announcements.unshift({ id: 'ann-' + Date.now(), icon, title, detail, date: new Date().toLocaleDateString('th-TH') });
+            db.ref(`dorms_data/${SHOP_ID}/announcements`).set(announcements);
+            document.getElementById('ann-title').value = '';
+            document.getElementById('ann-detail').value = '';
+        }
+
+        function deleteDormAnnouncement(id) {
+            announcements = announcements.filter(a => a.id !== id);
+            db.ref(`dorms_data/${SHOP_ID}/announcements`).set(announcements);
+        }
+
+        function renderAdminAnnouncements() {
+            const box = document.getElementById('admin-ann-list');
+            if (!box) return;
+            if (announcements.length === 0) { box.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-3">ยังไม่มีประกาศ</p>`; return; }
+            box.innerHTML = announcements.map(a => `
+                <div class="flex justify-between items-start gap-2 bg-slate-50 border px-3 py-2 rounded-xl text-xs">
+                    <div>
+                        <p class="font-bold text-slate-800">${a.icon || '📢'} ${a.title}</p>
+                        ${a.detail ? `<p class="text-[11px] text-slate-500">${a.detail}</p>` : ''}
+                    </div>
+                    <button type="button" onclick="deleteDormAnnouncement('${a.id}')" class="text-red-600 font-bold shrink-0">ลบ</button>
+                </div>
+            `).join('');
+        }
+
+        db.ref('sapsong_hub_config/broadcast').on('value', snap => {
+            const b = snap.val();
+            const wrap = document.getElementById('hub-broadcast-banner');
+            const txt = document.getElementById('hub-broadcast-text');
+            if (!wrap || !txt) return;
+            if (b && b.active && b.message) { txt.innerText = `📢 ${b.message}`; wrap.classList.remove('hidden'); }
+            else wrap.classList.add('hidden');
+        });
 
         function renderDormRevenue() {
             const monthStr = getLocalMonthStr();
@@ -1021,7 +1318,7 @@
 
         function switchTab(tab) {
             const primary = ['bills', 'meter'];
-            ['bills', 'meter', 'rooms', 'revenue', 'settings'].forEach(t => {
+            ['bills', 'meter', 'rooms', 'repairs', 'revenue', 'settings'].forEach(t => {
                 document.getElementById('view-' + t).classList.add('hidden');
                 const el = document.getElementById('tab-' + t);
                 if (el) el.className = primary.includes(t) ? 'drm-tab' : 'drm-subtab';

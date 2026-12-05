@@ -82,6 +82,12 @@
             </div>
         </div>
 
+        <!-- แพ็กเกจ Bundle สุดคุ้ม -->
+        <div id="bundles-bar" class="hidden space-y-2">
+            <h2 class="text-sm font-extrabold text-indigo-900 px-1">📦 แพ็กเกจสุดคุ้ม (Bundle)</h2>
+            <div id="bundles-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
         <!-- รายการคอร์สเรียน & ไฟล์ชีท -->
         <div id="courses-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 
@@ -139,6 +145,16 @@
                 </div>
             </div>
 
+            <!-- ช่องกรอกคูปองส่วนลด -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1.5">
+                <label class="block text-[11px] font-bold text-slate-700">🎟️ มีโค้ดส่วนลด? (ถ้ามี)</label>
+                <div class="flex gap-2">
+                    <input type="text" id="buy-coupon-code" placeholder="กรอกโค้ดส่วนลด..." class="flex-1 px-3 py-1.5 bg-white border rounded-xl text-xs font-mono font-bold uppercase outline-none">
+                    <button type="button" onclick="applyCourseCoupon()" class="bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold">ใช้โค้ด</button>
+                </div>
+                <p id="buy-coupon-msg" class="hidden text-[11px] font-bold"></p>
+            </div>
+
             <div class="bg-blue-50/80 border-2 border-blue-200 rounded-2xl p-3.5 space-y-2.5 text-center">
                 <span class="inline-block bg-blue-600 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">PromptPay QR Code</span>
                 <p class="text-xs text-slate-600">บัญชี: <strong id="pay-acc-name">-</strong> (<span id="pay-pp-id" class="font-mono">-</span>)</p>
@@ -158,16 +174,37 @@
         </div>
     </div>
 
-    <!-- Modal เข้าเรียน / ดาวน์โหลดไฟล์ชีท -->
+    <!-- Modal เข้าเรียน / ดาวน์โหลดไฟล์ชีท + ลายน้ำ Dynamic Watermark + ความคืบหน้า -->
     <div id="content-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
-        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-lg w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div class="flex justify-between items-center border-b pb-2.5">
-                <h3 id="cm-title" class="font-bold text-slate-800 text-base truncate">เนื้อหาบทเรียน</h3>
-                <button onclick="document.getElementById('content-modal').classList.add('hidden')" class="text-xl font-bold text-gray-400 px-2">&times;</button>
+        <div onclick="event.stopPropagation()" class="relative bg-white rounded-3xl max-w-lg w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
+            <!-- Dynamic Watermark ป้องกันแคป/แชร์ลิงก์ -->
+            <div id="cm-watermark" class="pointer-events-none select-none absolute inset-0 z-20 overflow-hidden opacity-[0.09] flex flex-wrap items-center justify-around gap-8 -rotate-12 text-slate-900 font-extrabold text-xs"></div>
+
+            <div class="relative z-10 space-y-4">
+                <div class="flex justify-between items-center border-b pb-2.5">
+                    <div class="min-w-0">
+                        <span id="cm-mode-badge" class="hidden text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">🆓 โหมดทดลองเรียนฟรี</span>
+                        <h3 id="cm-title" class="font-bold text-slate-800 text-base truncate">เนื้อหาบทเรียน</h3>
+                    </div>
+                    <button onclick="document.getElementById('content-modal').classList.add('hidden')" class="text-xl font-bold text-gray-400 px-2">&times;</button>
+                </div>
+
+                <!-- แถบความคืบหน้าการเรียน -->
+                <div id="cm-progress-wrap" class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3 space-y-1.5">
+                    <div class="flex justify-between items-center text-xs font-bold text-indigo-950">
+                        <span>📈 ความคืบหน้าการเรียน</span>
+                        <span id="cm-progress-pct" class="text-indigo-700">0%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-white rounded-full overflow-hidden border border-indigo-100">
+                        <div id="cm-progress-bar" class="h-full bg-gradient-to-r from-indigo-600 to-emerald-500 transition-all duration-300" style="width:0%"></div>
+                    </div>
+                    <p id="cm-last-resume" class="hidden text-[11px] text-indigo-700 font-semibold"></p>
+                </div>
+
+                <p id="cm-desc" class="text-xs text-slate-600 bg-slate-50 p-3 rounded-2xl"></p>
+                <div id="cm-links-box" class="space-y-2.5"></div>
+                <button onclick="document.getElementById('content-modal').classList.add('hidden')" class="w-full bg-slate-800 text-white py-2.5 rounded-xl text-xs font-bold">ปิดหน้าต่าง</button>
             </div>
-            <p id="cm-desc" class="text-xs text-slate-600 bg-slate-50 p-3 rounded-2xl"></p>
-            <div id="cm-links-box" class="space-y-2.5"></div>
-            <button onclick="document.getElementById('content-modal').classList.add('hidden')" class="w-full bg-slate-800 text-white py-2.5 rounded-xl text-xs font-bold">ปิดหน้าต่าง</button>
         </div>
     </div>
 
@@ -203,11 +240,17 @@
             accountName: SHOP_ID, announcement: '', contacts: []
         };
         let courses = [];
+        let coupons = [];
+        let bundles = [];
         let orders = [];
         let courseFilter = 'ALL';
         let studentProfile = loadStudentProfile();
 
         let pendingCourse = null;
+        let pendingBundle = null;
+        let appliedCoupon = null;
+        let activeContentCourseId = null;
+        let activeContentPreviewOnly = false;
         let slipBase64 = '';
         let slipTransRef = '';
         let isDuplicateSlip = false;
@@ -354,7 +397,19 @@
         courseBaseRef.child('courses').on('value', snap => {
             const raw = snap.val() || [];
             courses = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
+            renderBundles();
             renderCourses();
+        });
+
+        courseBaseRef.child('coupons').on('value', snap => {
+            const raw = snap.val() || [];
+            coupons = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
+        });
+
+        courseBaseRef.child('bundles').on('value', snap => {
+            const raw = snap.val() || [];
+            bundles = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
+            renderBundles();
         });
 
         courseBaseRef.child('orders').on('value', snap => {
@@ -382,14 +437,79 @@
             renderCourses();
         }
 
+        function getCourseProgressKey(courseId) {
+            const ph = studentProfile && studentProfile.phone ? normalizePhone(studentProfile.phone) : 'guest';
+            return `sapsong_crs_prog_${SHOP_ID}_${ph}_${courseId}`;
+        }
+
+        function loadCourseProgress(courseId) {
+            try { return JSON.parse(localStorage.getItem(getCourseProgressKey(courseId)) || '{"done":[],"last":""}'); }
+            catch (e) { return { done: [], last: '' }; }
+        }
+
+        function saveCourseProgress(courseId, data) {
+            try { localStorage.setItem(getCourseProgressKey(courseId), JSON.stringify(data)); } catch (e) {}
+        }
+
+        function calcCourseProgressPct(course) {
+            const prog = loadCourseProgress(course.id);
+            const total = Array.isArray(course.modules) && course.modules.length > 0 ? course.modules.length : 1;
+            const doneCount = (prog.done || []).length;
+            return Math.min(100, Math.round((doneCount / total) * 100));
+        }
+
         function getCourseAccessState(course) {
             if (Number(course.price || 0) <= 0) return 'unlocked';
             if (!studentProfile || !studentProfile.phone) return 'locked';
             const myPhone = normalizePhone(studentProfile.phone);
-            const myOrders = orders.filter(o => String(o.courseId) === String(course.id) && normalizePhone(o.studentPhone) === myPhone);
-            if (myOrders.some(o => o.status === 'approved' || o.status === 'paid')) return 'unlocked';
+            const myOrders = orders.filter(o => {
+                if (normalizePhone(o.studentPhone) !== myPhone) return false;
+                if (String(o.courseId) === String(course.id)) return true;
+                if (Array.isArray(o.bundleCourseIds) && o.bundleCourseIds.map(String).includes(String(course.id))) return true;
+                return false;
+            });
+            const approvedList = myOrders.filter(o => o.status === 'approved' || o.status === 'paid');
+            if (approvedList.length > 0) {
+                const validOne = approvedList.find(o => !o.isRevoked && (!o.accessExpiry || o.accessExpiry === 'lifetime' || !isExpired(o.accessExpiry)));
+                if (validOne) return 'unlocked';
+                if (approvedList.some(o => o.isRevoked)) return 'revoked';
+                return 'expired';
+            }
             if (myOrders.some(o => o.status === 'pending_review' || o.status === 'pending')) return 'pending';
             return 'locked';
+        }
+
+        function renderBundles() {
+            const bar = document.getElementById('bundles-bar');
+            const grid = document.getElementById('bundles-grid');
+            if (!bar || !grid) return;
+            const activeBundles = bundles.filter(b => b.active !== false);
+            if (activeBundles.length === 0) { bar.classList.add('hidden'); return; }
+            bar.classList.remove('hidden');
+            grid.innerHTML = activeBundles.map(b => {
+                const included = (b.courseIds || []).map(cid => courses.find(c => String(c.id) === String(cid))).filter(Boolean);
+                const fullPrice = included.reduce((s, c) => s + Number(c.price || 0), 0);
+                const saveAmt = Math.max(0, fullPrice - Number(b.price || 0));
+                return `
+                    <div class="bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-3xl p-4 shadow-md flex flex-col justify-between gap-2.5">
+                        <div>
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="text-[10px] font-bold bg-amber-300 text-slate-950 px-2.5 py-0.5 rounded-full">📦 แพ็กเกจเหมา ${included.length} คอร์ส</span>
+                                ${saveAmt > 0 ? `<span class="text-[11px] font-bold text-amber-200">ประหยัด ${saveAmt.toLocaleString()} บ.!</span>` : ''}
+                            </div>
+                            <h3 class="font-extrabold text-base mt-1.5">${b.title}</h3>
+                            <p class="text-[11px] text-indigo-100 mt-0.5 line-clamp-2">รวม: ${included.map(c => c.title).join(' + ')}</p>
+                        </div>
+                        <div class="flex justify-between items-center pt-1">
+                            <div>
+                                ${fullPrice > Number(b.price || 0) ? `<span class="text-xs line-through text-indigo-200 mr-1">${fullPrice.toLocaleString()} บ.</span>` : ''}
+                                <span class="text-lg font-extrabold text-amber-300">${Number(b.price || 0).toLocaleString()} บ.</span>
+                            </div>
+                            <button type="button" onclick="openBuyBundleModal('${b.id}')" class="bg-white hover:bg-amber-300 text-indigo-900 font-bold px-4 py-2 rounded-full text-xs shadow transition">สมัครแพ็กเกจ</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
         function renderCourses() {
@@ -401,7 +521,7 @@
                 if (kw && !(c.title || '').toLowerCase().includes(kw) && !(c.description || '').toLowerCase().includes(kw)) return false;
                 if (courseFilter === 'MY') {
                     const st = getCourseAccessState(c);
-                    return st === 'unlocked' || st === 'pending';
+                    return st === 'unlocked' || st === 'pending' || st === 'expired' || st === 'revoked';
                 }
                 return true;
             });
@@ -415,14 +535,26 @@
                 const state = getCourseAccessState(c);
                 const price = Number(c.price || 0);
                 const typeLabel = c.type === 'file' ? '📄 ไฟล์ชีท/PDF' : '🎬 คอร์สวิดีโอ';
+                const mods = Array.isArray(c.modules) ? c.modules : [];
+                const hasPreview = mods.some(m => m.isFreePreview);
+                const pct = state === 'unlocked' ? calcCourseProgressPct(c) : 0;
 
                 let actionBtn = '';
                 if (state === 'unlocked') {
-                    actionBtn = `<button onclick="openCourseContent('${c.id}')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm">🔓 เข้าเรียน / ดาวน์โหลด</button>`;
+                    actionBtn = `<button onclick="openCourseContent('${c.id}', false)" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm">🔓 เข้าเรียน / ดาวน์โหลด ${pct > 0 ? `(${pct}%)` : ''}</button>`;
                 } else if (state === 'pending') {
                     actionBtn = `<div class="w-full bg-amber-100 text-amber-900 py-2.5 rounded-xl text-xs font-bold text-center">🔍 ส่งสลิปแล้ว (รอผู้สอนตรวจสอบ & ปลดล็อก)</div>`;
+                } else if (state === 'revoked') {
+                    actionBtn = `<div class="w-full bg-red-100 text-red-700 py-2.5 rounded-xl text-xs font-bold text-center">🚫 สิทธิ์เข้าเรียนถูกระงับ กรุณาติดต่อผู้สอน</div>`;
+                } else if (state === 'expired') {
+                    actionBtn = `<button onclick="openBuyModal('${c.id}')" class="w-full bg-amber-500 hover:bg-amber-600 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm">⏳ สิทธิ์หมดอายุ • สมัครต่ออายุ (${price.toLocaleString()} บ.)</button>`;
                 } else {
-                    actionBtn = `<button onclick="openBuyModal('${c.id}')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm">💳 สมัครเรียน (${price.toLocaleString()} บ.)</button>`;
+                    actionBtn = `
+                        <div class="flex gap-1.5">
+                            ${hasPreview ? `<button type="button" onclick="openCourseContent('${c.id}', true)" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-3 py-2.5 rounded-xl text-xs font-bold shrink-0">🆓 ทดลองฟรี</button>` : ''}
+                            <button onclick="openBuyModal('${c.id}')" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm">💳 สมัครเรียน (${price.toLocaleString()} บ.)</button>
+                        </div>
+                    `;
                 }
 
                 return `
@@ -434,11 +566,17 @@
                             }
                             <div class="p-4 space-y-1.5">
                                 <div class="flex justify-between items-center gap-2">
-                                    <span class="text-[10px] font-bold bg-indigo-50 text-indigo-800 px-2.5 py-0.5 rounded-full">${typeLabel}</span>
+                                    <span class="text-[10px] font-bold bg-indigo-50 text-indigo-800 px-2.5 py-0.5 rounded-full">${typeLabel}${mods.length ? ` • ${mods.length} บท` : ''}</span>
                                     <span class="font-bold text-sm ${price > 0 ? 'text-indigo-700' : 'text-emerald-600'}">${price > 0 ? `${price.toLocaleString()} บาท` : 'ฟรี'}</span>
                                 </div>
                                 <h3 class="font-bold text-slate-800 text-base leading-snug">${c.title}</h3>
                                 ${c.description ? `<p class="text-xs text-slate-500 line-clamp-2">${c.description}</p>` : ''}
+                                ${state === 'unlocked' ? `
+                                    <div class="pt-1 space-y-0.5">
+                                        <div class="flex justify-between text-[10px] font-bold text-emerald-700"><span>ความคืบหน้า</span><span>${pct}%</span></div>
+                                        <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>
+                                    </div>
+                                ` : ''}
                             </div>
                         </div>
                         <div class="p-4 pt-0">${actionBtn}</div>
@@ -447,22 +585,103 @@
             }).join('');
         }
 
-        function openCourseContent(courseId) {
+        function renderWatermark() {
+            const wm = document.getElementById('cm-watermark');
+            if (!wm) return;
+            const label = studentProfile && studentProfile.phone
+                ? `${studentProfile.name} • ${studentProfile.phone}`
+                : `${configData.academyName} • Preview`;
+            wm.innerHTML = Array.from({ length: 18 }, () => `<span>${label}</span>`).join('');
+        }
+
+        function toggleLessonDone(courseId, lessonId) {
+            const prog = loadCourseProgress(courseId);
+            const set = new Set(prog.done || []);
+            if (set.has(lessonId)) set.delete(lessonId); else set.add(lessonId);
+            prog.done = Array.from(set);
+            prog.last = lessonId;
+            saveCourseProgress(courseId, prog);
+            openCourseContent(courseId, activeContentPreviewOnly);
+            renderCourses();
+        }
+
+        function markLastLesson(courseId, lessonTitle) {
+            const prog = loadCourseProgress(courseId);
+            prog.last = lessonTitle;
+            saveCourseProgress(courseId, prog);
+        }
+
+        function openCourseContent(courseId, previewOnly = false) {
             const c = courses.find(x => String(x.id) === String(courseId));
             if (!c) return;
-            if (getCourseAccessState(c) !== 'unlocked') return alert('กรุณารอผู้สอนตรวจสอบและปลดล็อกคอร์สก่อนครับ');
+            if (!previewOnly && getCourseAccessState(c) !== 'unlocked') return alert('กรุณารอผู้สอนตรวจสอบและปลดล็อกคอร์สก่อนครับ');
+            activeContentCourseId = courseId;
+            activeContentPreviewOnly = Boolean(previewOnly);
 
+            renderWatermark();
+            document.getElementById('cm-mode-badge').classList.toggle('hidden', !previewOnly);
+            document.getElementById('cm-progress-wrap').classList.toggle('hidden', previewOnly);
             document.getElementById('cm-title').innerText = c.title;
             document.getElementById('cm-desc').innerText = c.description || 'คลิกลิงก์ด้านล่างเพื่อเข้าเรียนหรือดาวน์โหลดเอกสารประกอบการเรียนครับ';
 
+            const prog = loadCourseProgress(c.id);
+            const doneSet = new Set(prog.done || []);
+            const pct = calcCourseProgressPct(c);
+            document.getElementById('cm-progress-pct').innerText = `${pct}%`;
+            document.getElementById('cm-progress-bar').style.width = `${pct}%`;
+            const lastEl = document.getElementById('cm-last-resume');
+            if (prog.last && !previewOnly) {
+                lastEl.innerText = `📍 เรียนล่าสุด: ${prog.last}`;
+                lastEl.classList.remove('hidden');
+            } else {
+                lastEl.classList.add('hidden');
+            }
+
             const box = document.getElementById('cm-links-box');
+            const mods = Array.isArray(c.modules) ? c.modules : [];
             let html = '';
-            if (c.videoUrl) {
-                html += `<a href="${c.videoUrl}" target="_blank" rel="noopener noreferrer" class="block w-full text-center bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-2xl text-sm font-bold shadow-sm">🎬 เปิดลิงก์วิดีโอคอร์สเรียน</a>`;
+
+            if (mods.length > 0) {
+                html += mods.map((m, i) => {
+                    const canOpen = !previewOnly || m.isFreePreview;
+                    const isDone = doneSet.has(m.id);
+                    const safeTitle = String(m.title || '').replace(/'/g, '');
+                    return `
+                        <div class="p-3 rounded-2xl border ${canOpen ? 'bg-slate-50 border-slate-200' : 'bg-slate-100/70 border-slate-200 opacity-65'} space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="flex items-center gap-2 text-xs font-bold text-slate-800 ${!previewOnly ? 'cursor-pointer' : ''}">
+                                    ${!previewOnly ? `<input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleLessonDone('${c.id}', '${m.id}')" class="w-4 h-4 accent-emerald-600">` : ''}
+                                    <span>${i + 1}. ${m.title}</span>
+                                    ${m.isFreePreview ? `<span class="bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded text-[10px]">🆓 ฟรี</span>` : ''}
+                                </label>
+                                ${!canOpen ? `<span class="text-[10px] font-bold text-slate-500">🔒 สมัครเพื่อปลดล็อก</span>` : ''}
+                            </div>
+                            ${canOpen ? `
+                                <div class="flex flex-wrap gap-2">
+                                    ${m.videoUrl ? `<a href="${m.videoUrl}" target="_blank" rel="noopener noreferrer" onclick="markLastLesson('${c.id}', '${safeTitle}')" class="flex-1 text-center bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl text-xs font-bold">🎬 ดูวิดีโอ</a>` : ''}
+                                    ${m.fileUrl ? `<a href="${m.fileUrl}" target="_blank" rel="noopener noreferrer" onclick="markLastLesson('${c.id}', '${safeTitle}')" class="flex-1 text-center bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-xl text-xs font-bold">📄 แบบฝึกหัด / PDF</a>` : ''}
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                const isDone = doneSet.has('main');
+                if (!previewOnly) {
+                    html += `<label class="flex items-center gap-2 bg-emerald-50 border border-emerald-200 p-3 rounded-2xl text-xs font-bold text-emerald-900 cursor-pointer"><input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleLessonDone('${c.id}', 'main')" class="w-4 h-4 accent-emerald-600"> ติ๊กเมื่อเรียนคอร์สนี้จบแล้ว</label>`;
+                }
+                if (c.videoUrl) {
+                    html += `<a href="${c.videoUrl}" target="_blank" rel="noopener noreferrer" class="block w-full text-center bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-2xl text-sm font-bold shadow-sm">🎬 เปิดลิงก์วิดีโอคอร์สเรียน</a>`;
+                }
+                if (c.fileUrl) {
+                    html += `<a href="${c.fileUrl}" target="_blank" rel="noopener noreferrer" class="block w-full text-center bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-2xl text-sm font-bold shadow-sm">📄 ดาวน์โหลดไฟล์ชีท / เอกสาร</a>`;
+                }
             }
-            if (c.fileUrl) {
-                html += `<a href="${c.fileUrl}" target="_blank" rel="noopener noreferrer" class="block w-full text-center bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-2xl text-sm font-bold shadow-sm">📄 ดาวน์โหลดไฟล์ชีท / เอกสาร</a>`;
+
+            if (previewOnly) {
+                html += `<button type="button" onclick="document.getElementById('content-modal').classList.add('hidden'); openBuyModal('${c.id}');" class="w-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white py-3 rounded-2xl text-xs font-bold shadow">💳 สมัครเรียนเพื่อปลดล็อกทุกบท (${Number(c.price || 0).toLocaleString()} บ.)</button>`;
             }
+
             if (!html) {
                 html = `<p class="text-center text-xs text-slate-400 py-4">ผู้สอนยังไม่ได้แนบลิงก์เนื้อหา</p>`;
             }
@@ -486,31 +705,90 @@
             return p + crc16(p);
         }
 
+        function getBuyFinalAmount() {
+            const base = pendingBundle ? Number(pendingBundle.price || 0) : (pendingCourse ? Number(pendingCourse.price || 0) : 0);
+            if (!appliedCoupon) return { base, discount: 0, final: base };
+            const discount = appliedCoupon.type === 'percent'
+                ? Math.round(base * (Number(appliedCoupon.value || 0) / 100))
+                : Number(appliedCoupon.value || 0);
+            const safeDisc = Math.min(base, Math.max(0, discount));
+            return { base, discount: safeDisc, final: Math.max(0, base - safeDisc) };
+        }
+
+        function refreshBuyPriceAndQR() {
+            const { final, discount } = getBuyFinalAmount();
+            document.getElementById('buy-course-price').innerText = `${final.toLocaleString()} บ.${discount > 0 ? ` (-${discount})` : ''}`;
+            const qrBox = document.getElementById('pay-qr-box');
+            qrBox.innerHTML = '';
+            if (configData.promptpayId && final > 0) {
+                new QRCode(qrBox, { text: buildPromptPayQR(configData.promptpayId, final), width: 160, height: 160 });
+            }
+        }
+
+        function applyCourseCoupon() {
+            const code = document.getElementById('buy-coupon-code').value.trim().toUpperCase();
+            const msg = document.getElementById('buy-coupon-msg');
+            if (!code) { appliedCoupon = null; msg.classList.add('hidden'); refreshBuyPriceAndQR(); return; }
+            const found = coupons.find(c => c.active !== false && String(c.code || '').toUpperCase() === code);
+            if (!found) {
+                appliedCoupon = null;
+                msg.className = 'text-[11px] font-bold text-red-600';
+                msg.innerText = '❌ ไม่พบโค้ดส่วนลดนี้หรือโค้ดถูกปิดใช้งานแล้ว';
+                msg.classList.remove('hidden');
+            } else {
+                appliedCoupon = found;
+                msg.className = 'text-[11px] font-bold text-emerald-700';
+                msg.innerText = `✅ ใช้โค้ด ${found.code} สำเร็จ! (ลด ${found.type === 'percent' ? found.value + '%' : Number(found.value).toLocaleString() + ' บ.'})`;
+                msg.classList.remove('hidden');
+            }
+            refreshBuyPriceAndQR();
+        }
+
+        function openBuyBundleModal(bundleId) {
+            const b = bundles.find(x => String(x.id) === String(bundleId));
+            if (!b) return;
+            pendingCourse = null;
+            pendingBundle = b;
+            appliedCoupon = null;
+            slipBase64 = ''; slipTransRef = ''; isDuplicateSlip = false;
+            document.getElementById('slip-input').value = '';
+            document.getElementById('slip-preview').classList.add('hidden');
+            document.getElementById('slip-scan-status').classList.add('hidden');
+            document.getElementById('buy-coupon-code').value = '';
+            document.getElementById('buy-coupon-msg').classList.add('hidden');
+
+            document.getElementById('buy-course-type').innerText = `📦 แพ็กเกจเหมา ${(b.courseIds || []).length} คอร์ส`;
+            document.getElementById('buy-course-title').innerText = b.title;
+            document.getElementById('buy-stu-name').value = studentProfile ? studentProfile.name : '';
+            document.getElementById('buy-stu-phone').value = studentProfile ? studentProfile.phone : '';
+            document.getElementById('pay-acc-name').innerText = configData.accountName || configData.academyName;
+            document.getElementById('pay-pp-id').innerText = configData.promptpayId || '-';
+            refreshBuyPriceAndQR();
+            document.getElementById('buy-modal').classList.remove('hidden');
+        }
+
         function openBuyModal(courseId) {
             const c = courses.find(x => String(x.id) === String(courseId));
             if (!c) return;
             pendingCourse = c;
+            pendingBundle = null;
+            appliedCoupon = null;
             slipBase64 = '';
             slipTransRef = '';
             isDuplicateSlip = false;
             document.getElementById('slip-input').value = '';
             document.getElementById('slip-preview').classList.add('hidden');
             document.getElementById('slip-scan-status').classList.add('hidden');
+            document.getElementById('buy-coupon-code').value = '';
+            document.getElementById('buy-coupon-msg').classList.add('hidden');
 
             document.getElementById('buy-course-type').innerText = c.type === 'file' ? '📄 ไฟล์ชีท/PDF' : '🎬 คอร์สวิดีโอ';
             document.getElementById('buy-course-title').innerText = c.title;
-            const amt = Number(c.price || 0);
-            document.getElementById('buy-course-price').innerText = `${amt.toLocaleString()} บ.`;
             document.getElementById('buy-stu-name').value = studentProfile ? studentProfile.name : '';
             document.getElementById('buy-stu-phone').value = studentProfile ? studentProfile.phone : '';
             document.getElementById('pay-acc-name').innerText = configData.accountName || configData.academyName;
             document.getElementById('pay-pp-id').innerText = configData.promptpayId || '-';
-
-            const qrBox = document.getElementById('pay-qr-box');
-            qrBox.innerHTML = '';
-            if (configData.promptpayId && amt > 0) {
-                new QRCode(qrBox, { text: buildPromptPayQR(configData.promptpayId, amt), width: 160, height: 160 });
-            }
+            refreshBuyPriceAndQR();
             document.getElementById('buy-modal').classList.remove('hidden');
         }
 
@@ -579,7 +857,7 @@
         }
 
         function confirmCoursePurchase() {
-            if (!pendingCourse) return;
+            if (!pendingCourse && !pendingBundle) return;
             if (isDuplicateSlip) return alert('สลิปรหัสนี้ถูกใช้งานไปแล้ว กรุณาใช้สลิปใหม่ครับ');
 
             const stuName = document.getElementById('buy-stu-name').value.trim();
@@ -595,18 +873,24 @@
             btn.disabled = true;
             btn.innerText = 'กำลังส่งสลิป...';
 
-            courseBaseRef.child('orders').push({
+            const { final, discount } = getBuyFinalAmount();
+            const payload = {
                 orderId: 'CRS-' + Date.now().toString().slice(-6),
-                courseId: pendingCourse.id,
-                courseTitle: pendingCourse.title,
-                amount: Number(pendingCourse.price || 0),
+                courseId: pendingBundle ? pendingBundle.id : pendingCourse.id,
+                courseTitle: pendingBundle ? `📦 ${pendingBundle.title}` : pendingCourse.title,
+                bundleCourseIds: pendingBundle ? (pendingBundle.courseIds || []) : [],
+                amount: final,
+                couponCode: appliedCoupon ? appliedCoupon.code : '',
+                discount,
                 studentName: stuName,
                 studentPhone: stuPhone,
                 slipImage: slipBase64,
                 slipTransRef,
                 status: 'pending_review',
                 createdAt: Date.now()
-            }).then(() => {
+            };
+
+            courseBaseRef.child('orders').push(payload).then(() => {
                 document.getElementById('buy-modal').classList.add('hidden');
                 alert('ส่งสลิปเรียบร้อยแล้วครับ! กรุณารอผู้สอนตรวจสอบและกดปลดล็อกคอร์สให้');
             }).catch(err => {

@@ -146,6 +146,14 @@
             </div>
         </nav>
 
+        <!-- แบนเนอร์ประกาศจากศูนย์กลาง Sapsong HUB -->
+        <div id="hub-broadcast-banner" class="hidden max-w-6xl mx-auto px-3.5 sm:px-5 pt-3">
+            <div id="hub-broadcast-box" class="bg-amber-50 border border-amber-300 text-amber-950 px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center justify-between gap-2 shadow-sm">
+                <span id="hub-broadcast-text">📢 ประกาศจากระบบ</span>
+                <button type="button" onclick="document.getElementById('hub-broadcast-banner').classList.add('hidden')" class="text-xs opacity-60 hover:opacity-100 px-1.5">✕</button>
+            </div>
+        </div>
+
         <main class="max-w-6xl mx-auto p-3.5 sm:p-5 space-y-5">
 
             <!-- 1. แท็บออเดอร์ & ตรวจสลิป -->
@@ -366,11 +374,24 @@
                 </div>
             </div>
 
-            <!-- 5. แท็บสรุปยอดขาย -->
+            <!-- 5. แท็บสรุปยอดขาย & Dashboard Analytics -->
             <div id="view-revenue" class="hidden space-y-5">
-                <div>
-                    <h2 class="text-lg font-extrabold text-slate-800">💰 สรุปยอดขายร้าน</h2>
-                    <p class="text-xs text-slate-500">นับเฉพาะออเดอร์ที่ยืนยันรับเงินแล้ว / เสร็จสิ้น (รวมค่าส่งถ้ามี)</p>
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-slate-800">📊 สรุปยอดขาย & กราฟเมนูขายดี</h2>
+                        <p class="text-xs text-slate-500">นับเฉพาะออเดอร์ที่ยืนยันรับเงินแล้ว / เสร็จสิ้น (รวมค่าส่งถ้ามี)</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="rev-period-filter" onchange="renderRevenue()" class="px-3.5 py-2 bg-white border border-slate-200 rounded-full text-xs font-bold text-slate-700 outline-none shadow-sm">
+                            <option value="all">📅 ทั้งหมด</option>
+                            <option value="today">☀️ เฉพาะวันนี้</option>
+                            <option value="7d">📆 7 วันล่าสุด</option>
+                            <option value="month">🗓️ เดือนนี้</option>
+                        </select>
+                        <button type="button" onclick="exportOrdersCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-full text-xs font-bold shadow-sm transition">
+                            📥 Export CSV / Excel
+                        </button>
+                    </div>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
                     <div class="adm-card !p-4 border-l-4 !border-l-emerald-500">
@@ -388,6 +409,43 @@
                     <div class="adm-card !p-4 border-l-4 !border-l-purple-500">
                         <p class="text-slate-500 text-xs">จำนวนออเดอร์ที่สำเร็จ</p>
                         <h3 id="rev-count" class="text-2xl font-extrabold text-purple-600 mt-1">0 บิล</h3>
+                    </div>
+                </div>
+
+                <!-- แยกยอดเงินสด / โอนพร้อมเพย์ -->
+                <div class="adm-card space-y-3">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-sm font-bold text-slate-800">💳 สัดส่วนยอดขาย: เงินสด vs โอน / พร้อมเพย์</h3>
+                        <span id="rev-filter-label" class="text-[11px] font-bold text-slate-500">ช่วงเวลา: ทั้งหมด</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5">
+                            <p class="text-xs font-bold text-emerald-800">💵 เงินสด (Cash)</p>
+                            <p id="rev-cash" class="text-xl font-extrabold text-emerald-700 mt-1">0 บ.</p>
+                            <p id="rev-cash-pct" class="text-[11px] text-emerald-600 font-semibold">0% • 0 บิล</p>
+                        </div>
+                        <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3.5">
+                            <p class="text-xs font-bold text-sky-800">📱 โอน / พร้อมเพย์</p>
+                            <p id="rev-transfer" class="text-xl font-extrabold text-sky-700 mt-1">0 บ.</p>
+                            <p id="rev-transfer-pct" class="text-[11px] text-sky-600 font-semibold">0% • 0 บิล</p>
+                        </div>
+                    </div>
+                    <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex">
+                        <div id="rev-bar-cash" class="bg-emerald-500 h-full transition-all duration-300" style="width:50%"></div>
+                        <div id="rev-bar-transfer" class="bg-sky-500 h-full transition-all duration-300" style="width:50%"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <!-- กราฟยอดขาย 7 วันล่าสุด -->
+                    <div class="adm-card space-y-3">
+                        <h3 class="text-sm font-bold text-slate-800">📈 ยอดขาย 7 วันล่าสุด</h3>
+                        <div id="rev-daily-chart" class="space-y-2.5"></div>
+                    </div>
+                    <!-- กราฟ Top 5 เมนูขายดี -->
+                    <div class="adm-card space-y-3">
+                        <h3 class="text-sm font-bold text-slate-800">🏆 Top 5 เมนูขายดี</h3>
+                        <div id="rev-top5-chart" class="space-y-2.5"></div>
                     </div>
                 </div>
             </div>
@@ -2035,22 +2093,38 @@
             }).join('');
         }
 
-        // ================= สรุปยอดขาย =================
+        // ================= สรุปยอดขาย & Dashboard Analytics =================
+        function getFilteredPaidOrders(period) {
+            const todayStr = formatLocalDateStr(Date.now());
+            const monthStr = todayStr.slice(0, 7);
+            const sevenDaysAgo = Date.now() - (7 * 86400000);
+            return orders.filter(o => {
+                if (!(o.paymentStatus === 'paid' || o.status === 'completed' || o.status === 'done')) return false;
+                if (period === 'all') return true;
+                const ts = Number(o.createdAt || 0);
+                if (!ts) return false;
+                const dStr = formatLocalDateStr(ts);
+                if (period === 'today') return dStr === todayStr;
+                if (period === 'month') return dStr.startsWith(monthStr);
+                if (period === '7d') return ts >= sevenDaysAgo;
+                return true;
+            });
+        }
+
         function renderRevenue() {
             const todayStr = formatLocalDateStr(Date.now());
             const monthStr = todayStr.slice(0, 7);
             let sumToday = 0, sumMonth = 0, sumTotal = 0, cnt = 0;
 
-            orders.forEach(o => {
-                if (o.paymentStatus === 'paid' || o.status === 'completed' || o.status === 'done') {
-                    const amt = Number(o.total || 0);
-                    sumTotal += amt;
-                    cnt++;
-                    if (o.createdAt) {
-                        const dStr = formatLocalDateStr(Number(o.createdAt));
-                        if (dStr === todayStr) sumToday += amt;
-                        if (dStr.startsWith(monthStr)) sumMonth += amt;
-                    }
+            const paidAll = getFilteredPaidOrders('all');
+            paidAll.forEach(o => {
+                const amt = Number(o.total || 0);
+                sumTotal += amt;
+                cnt++;
+                if (o.createdAt) {
+                    const dStr = formatLocalDateStr(Number(o.createdAt));
+                    if (dStr === todayStr) sumToday += amt;
+                    if (dStr.startsWith(monthStr)) sumMonth += amt;
                 }
             });
 
@@ -2058,7 +2132,162 @@
             document.getElementById('rev-month').innerText = `${sumMonth.toLocaleString()} บ.`;
             document.getElementById('rev-total').innerText = `${sumTotal.toLocaleString()} บ.`;
             document.getElementById('rev-count').innerText = `${cnt} บิล`;
+
+            const period = document.getElementById('rev-period-filter')?.value || 'all';
+            const periodNames = { all: 'ทั้งหมด', today: 'วันนี้', '7d': '7 วันล่าสุด', month: 'เดือนนี้' };
+            const lbl = document.getElementById('rev-filter-label');
+            if (lbl) lbl.innerText = `ช่วงเวลา: ${periodNames[period] || 'ทั้งหมด'}`;
+
+            const filtered = getFilteredPaidOrders(period);
+            let cashSum = 0, cashCnt = 0, transferSum = 0, transferCnt = 0;
+            const itemSales = {};
+
+            filtered.forEach(o => {
+                const amt = Number(o.total || 0);
+                const pm = o.payMethod || o.paymentMethod || 'cash';
+                if (pm === 'promptpay' || pm === 'transfer') { transferSum += amt; transferCnt++; }
+                else { cashSum += amt; cashCnt++; }
+
+                if (Array.isArray(o.items)) {
+                    o.items.forEach(it => {
+                        const name = it.name || 'ไม่ระบุชื่อ';
+                        const q = Number(it.qty || 1);
+                        const rev = it.total !== undefined ? Number(it.total) : (Number(it.price || 0) * q);
+                        if (!itemSales[name]) itemSales[name] = { name, qty: 0, rev: 0 };
+                        itemSales[name].qty += q;
+                        itemSales[name].rev += rev;
+                    });
+                }
+            });
+
+            const combined = cashSum + transferSum;
+            const cashPct = combined > 0 ? Math.round((cashSum / combined) * 100) : 0;
+            const transferPct = combined > 0 ? (100 - cashPct) : 0;
+            document.getElementById('rev-cash').innerText = `${cashSum.toLocaleString()} บ.`;
+            document.getElementById('rev-cash-pct').innerText = `${cashPct}% • ${cashCnt} บิล`;
+            document.getElementById('rev-transfer').innerText = `${transferSum.toLocaleString()} บ.`;
+            document.getElementById('rev-transfer-pct').innerText = `${transferPct}% • ${transferCnt} บิล`;
+            document.getElementById('rev-bar-cash').style.width = `${combined > 0 ? cashPct : 50}%`;
+            document.getElementById('rev-bar-transfer').style.width = `${combined > 0 ? transferPct : 50}%`;
+
+            // กราฟยอดขาย 7 วันล่าสุด
+            const dailyMap = {};
+            const dayKeys = [];
+            for (let i = 6; i >= 0; i--) {
+                const k = formatLocalDateStr(Date.now() - i * 86400000);
+                dayKeys.push(k);
+                dailyMap[k] = 0;
+            }
+            paidAll.forEach(o => {
+                if (o.createdAt) {
+                    const k = formatLocalDateStr(Number(o.createdAt));
+                    if (dailyMap[k] !== undefined) dailyMap[k] += Number(o.total || 0);
+                }
+            });
+            const maxDay = Math.max(1, ...dayKeys.map(k => dailyMap[k]));
+            document.getElementById('rev-daily-chart').innerHTML = dayKeys.map(k => {
+                const val = dailyMap[k];
+                const pct = Math.round((val / maxDay) * 100);
+                const shortDate = k.slice(5);
+                return `
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs font-semibold">
+                            <span class="text-slate-600 font-mono">${shortDate}${k === todayStr ? ' (วันนี้)' : ''}</span>
+                            <span class="font-bold text-slate-800">${val.toLocaleString()} บ.</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-orange-500 to-rose-500 rounded-full" style="width:${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // กราฟ Top 5 เมนูขายดี
+            const top5 = Object.values(itemSales).sort((a, b) => b.qty - a.qty).slice(0, 5);
+            const topBox = document.getElementById('rev-top5-chart');
+            if (top5.length === 0) {
+                topBox.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">ยังไม่มีข้อมูลเมนูขายดีในช่วงเวลานี้</p>`;
+            } else {
+                const maxQty = Math.max(1, top5[0].qty);
+                const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
+                topBox.innerHTML = top5.map((it, idx) => {
+                    const pct = Math.round((it.qty / maxQty) * 100);
+                    return `
+                        <div class="space-y-1">
+                            <div class="flex justify-between items-center text-xs gap-2">
+                                <span class="font-bold text-slate-800 truncate">${medals[idx] || ''} ${it.name}</span>
+                                <span class="font-bold text-orange-600 shrink-0">${it.qty} ชิ้น (${it.rev.toLocaleString()} บ.)</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-gradient-to-r from-amber-400 to-orange-500 rounded-full" style="width:${pct}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
         }
+
+        function exportOrdersCSV() {
+            const period = document.getElementById('rev-period-filter')?.value || 'all';
+            const list = getFilteredPaidOrders(period);
+            if (list.length === 0) return alert('ไม่มีออเดอร์ที่ชำระแล้วในช่วงเวลานี้ครับ');
+            const headers = ['เลขที่บิล', 'วันที่-เวลา', 'ชื่อลูกค้า', 'เบอร์โทร', 'ประเภท', 'วิธีชำระเงิน', 'รายการอาหาร', 'ค่าส่ง', 'ยอดสุทธิ'];
+            const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+            const rows = list.map(o => {
+                const dt = o.createdAt ? new Date(Number(o.createdAt)).toLocaleString('th-TH') : '';
+                const pm = (o.payMethod || o.paymentMethod) === 'promptpay' || (o.payMethod || o.paymentMethod) === 'transfer' ? 'โอน/พร้อมเพย์' : 'เงินสด';
+                const itemsText = Array.isArray(o.items) ? o.items.map(it => `${it.name} x${it.qty || 1}`).join(' | ') : '';
+                return [o.orderId || o.key, dt, o.customerName || '', o.customerPhone || '', o.orderType || '', pm, itemsText, Number(o.deliveryFee || 0), Number(o.total || 0)].map(esc).join(',');
+            });
+            const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `sales-${SHOP_ID}-${period}-${formatLocalDateStr(Date.now())}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // แบนเนอร์ประกาศจาก Sapsong HUB
+        db.ref('sapsong_hub_config/broadcast').on('value', snap => {
+            const b = snap.val();
+            const wrap = document.getElementById('hub-broadcast-banner');
+            const box = document.getElementById('hub-broadcast-box');
+            const txt = document.getElementById('hub-broadcast-text');
+            if (!wrap || !box || !txt) return;
+            if (b && b.active && b.message) {
+                const styles = {
+                    info: 'bg-sky-50 border-sky-300 text-sky-950',
+                    warning: 'bg-amber-50 border-amber-300 text-amber-950',
+                    danger: 'bg-red-50 border-red-300 text-red-950',
+                    success: 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                };
+                box.className = `${styles[b.type] || styles.warning} border px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center justify-between gap-2 shadow-sm`;
+                txt.innerText = `📢 ${b.message}`;
+                wrap.classList.remove('hidden');
+            } else {
+                wrap.classList.add('hidden');
+            }
+        });
+
+        // ตรวจสอบสิทธิ์ฟีเจอร์ตามแพ็กเกจ (Starter / Pro / Enterprise) จาก Sapsong HUB
+        db.ref(`sapsong_hub_shops/${SHOP_ID}`).on('value', snap => {
+            const m = snap.val();
+            if (!m) return;
+            const tier = m.packageTier || '';
+            const feat = m.features || {};
+            const themeSel = document.getElementById('set-shop-theme');
+            if (themeSel) themeSel.disabled = feat.customTheme === false;
+            const riderLink = document.getElementById('nav-link-rider');
+            if (riderLink) riderLink.classList.toggle('hidden', feat.gpsRider === false);
+            const revTab = document.getElementById('tab-revenue');
+            if (revTab && feat.analytics === false) revTab.classList.add('hidden');
+            const expEl = document.getElementById('nav-expire');
+            if (expEl && tier && !expEl.innerText.includes(tier.toUpperCase())) {
+                expEl.innerText = `${expEl.innerText ? expEl.innerText + ' • ' : ''}⭐ ${tier.toUpperCase()}`;
+            }
+        });
 
         // ================= ตั้งค่าร้าน, ค่าส่ง, ช่องทางติดต่อ & แบน IP =================
         function applyLogoUI(b64) {

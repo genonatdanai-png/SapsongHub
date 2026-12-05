@@ -234,6 +234,12 @@
     <button class="hub-tab" id="htab-renewals" onclick="switchHubSection('renewals')">🧾 ตรวจสลิปต่ออายุ (<span id="pending-renew-count">0</span>)</button>
   </div>
 
+  <!-- แจ้งเตือนร้านที่ใกล้หมดอายุ (7 วัน / 3 วัน) พร้อมปุ่มคัดลอกทักต่ออายุ -->
+  <div id="expiringAlertBox" class="card" style="display:none; border-left:4px solid #ef4444; background:#fffbeb; padding:14px 18px; margin-bottom:16px;">
+    <div style="font-size:0.9rem; font-weight:700; color:#991b1b; margin-bottom:8px;">⚠️ ร้านที่ใกล้หมดอายุ (≤ 7 วัน / ≤ 3 วัน)</div>
+    <div id="expiringAlertList" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+  </div>
+
   <div id="sec-shops" class="card">
     <div class="card-header">
       <div class="filter-row">
@@ -334,6 +340,30 @@
         <input type="text" id="hub-account-name" placeholder="เช่น ณัฐดนัย ทรัพย์ส่ง (Sapsong HUB)">
       </div>
       <button class="btn btn-primary" onclick="saveHubPaymentConfig()">💾 บันทึกข้อมูลพร้อมเพย์ HUB</button>
+
+      <hr style="margin:24px 0; border:none; border-top:1px solid var(--border);">
+
+      <h3 style="font-size:1rem; font-weight:700; margin-bottom:10px;">📢 ส่งประกาศแจ้งเตือนถึงทุกร้าน (Broadcast Banner)</h3>
+      <p style="font-size:0.82rem; color:var(--muted); margin-bottom:12px;">ข้อความนี้จะแสดงเป็นแถบประกาศที่หน้าหลังบ้านของทุกร้านค้า คอร์ส หอพัก และคลังสินค้าทันที</p>
+      <div class="form-group">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600;">
+          <input type="checkbox" id="bc-active" style="width:auto;"> เปิดแสดงแบนเนอร์ประกาศถึงทุกร้าน
+        </label>
+      </div>
+      <div class="form-group">
+        <label>ประเภทแบนเนอร์</label>
+        <select id="bc-type">
+          <option value="warning">⚠️ แจ้งเตือนทั่วไป (สีเหลือง)</option>
+          <option value="info">ℹ️ ข่าวสารอัปเดตระบบ (สีฟ้า)</option>
+          <option value="success">🎉 โปรโมชัน / ข่าวดี (สีเขียว)</option>
+          <option value="danger">🚨 แจ้งปิดปรับปรุงด่วน (สีแดง)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>ข้อความประกาศ</label>
+        <input type="text" id="bc-message" placeholder="เช่น ระบบจะอัปเดตฟีเจอร์ใหม่คืนนี้เวลา 02:00 น.">
+      </div>
+      <button class="btn btn-primary" onclick="saveHubBroadcast()">📢 บันทึกประกาศถึงทุกร้าน</button>
     </div>
   </div>
 </div>
@@ -449,6 +479,29 @@
           <button type="button" class="btn btn-sm btn-danger" onclick="adjustEditDays(-30)">-30 วัน</button>
           <button type="button" class="btn btn-sm btn-outline" onclick="setExpireToday()">ตั้งเป็นวันนี้</button>
         </div>
+      </div>
+    </div>
+    <div class="form-group" style="background:#f8fafc; border:1px solid var(--border); padding:12px; border-radius:12px;">
+      <label style="font-weight:700; color:var(--primary);">⭐ แพ็กเกจระดับสิทธิ์ (Starter / Pro / Enterprise)</label>
+      <select id="edit-tier" onchange="applyTierPreset(this.value)" style="margin-bottom:8px;">
+        <option value="pro">⭐ Pro (เปิดครบทุกฟีเจอร์ — แนะนำ)</option>
+        <option value="starter">🥉 Starter (พื้นฐาน — ปิด GPS/ธีม)</option>
+        <option value="enterprise">👑 Enterprise (เต็มรูปแบบ VIP)</option>
+      </select>
+      <div style="display:flex; flex-wrap:wrap; gap:10px; font-size:0.8rem;">
+        <label style="display:flex; align-items:center; gap:5px; margin:0; cursor:pointer;"><input type="checkbox" id="edit-feat-gps" style="width:auto;" checked> 🛵 GPS ไรเดอร์</label>
+        <label style="display:flex; align-items:center; gap:5px; margin:0; cursor:pointer;"><input type="checkbox" id="edit-feat-theme" style="width:auto;" checked> 🎨 เปลี่ยนธีมสี</label>
+        <label style="display:flex; align-items:center; gap:5px; margin:0; cursor:pointer;"><input type="checkbox" id="edit-feat-analytics" style="width:auto;" checked> 📊 กราฟยอดขาย</label>
+      </div>
+    </div>
+    <div class="form-group" style="background:#f0fdf4; border:1px solid #bbf7d0; padding:12px; border-radius:12px;">
+      <label style="font-weight:700; color:#166534;">💾 สำรอง & กู้คืนข้อมูลร้านนี้ (JSON Backup / Restore)</label>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm btn-success" onclick="backupCurrentEditShop()">⬇️ ดาวน์โหลด Backup JSON</button>
+        <label class="btn btn-sm btn-outline" style="cursor:pointer; margin:0;">
+          ⬆️ Restore จากไฟล์ JSON
+          <input type="file" accept=".json,application/json" onchange="restoreCurrentEditShop(event)" style="display:none;">
+        </label>
       </div>
     </div>
     <div class="modal-footer">
@@ -593,6 +646,13 @@
       const cfg = snap.val() || {};
       document.getElementById('hub-promptpay-id').value = cfg.promptpayId || '0855750995';
       document.getElementById('hub-account-name').value = cfg.accountName || 'Sapsong HUB';
+      const bc = cfg.broadcast || {};
+      const bcAct = document.getElementById('bc-active');
+      const bcType = document.getElementById('bc-type');
+      const bcMsg = document.getElementById('bc-message');
+      if (bcAct) bcAct.checked = Boolean(bc.active);
+      if (bcType) bcType.value = bc.type || 'warning';
+      if (bcMsg) bcMsg.value = bc.message || '';
     });
 
     db.ref('sapsong_hub_shops').on('value', (snap) => {
@@ -636,11 +696,89 @@
       return alert('กรุณากรอกเบอร์พร้อมเพย์ 10 หลัก หรือเลขบัตรประชาชน 13 หลักให้ถูกต้องครับ');
     }
     if (!accountName) return alert('กรุณากรอกชื่อบัญชีรับเงินครับ');
-    db.ref('sapsong_hub_config').set({
+    db.ref('sapsong_hub_config').update({
       promptpayId, accountName, updatedAt: Date.now()
     }).then(() => {
       showToast('บันทึกเบอร์พร้อมเพย์และชื่อบัญชี HUB เรียบร้อยแล้วครับ!');
     }).catch(err => alert('บันทึกไม่สำเร็จ: ' + err.message));
+  }
+
+  function saveHubBroadcast() {
+    const active = document.getElementById('bc-active').checked;
+    const type = document.getElementById('bc-type').value || 'warning';
+    const message = document.getElementById('bc-message').value.trim();
+    if (active && !message) return alert('กรุณากรอกข้อความประกาศก่อนเปิดใช้งานครับ');
+    db.ref('sapsong_hub_config/broadcast').set({
+      active, type, message, updatedAt: Date.now()
+    }).then(() => showToast(active ? '📢 ส่งประกาศถึงทุกร้านเรียบร้อยแล้ว!' : 'ปิดแบนเนอร์ประกาศแล้วครับ'))
+      .catch(err => alert('บันทึกประกาศไม่สำเร็จ: ' + err.message));
+  }
+
+  function getShopDataRoot(bizType) {
+    if (bizType === 'course') return 'courses_data';
+    if (bizType === 'dorm') return 'dorms_data';
+    if (bizType === 'stock') return 'stocks_data';
+    return 'shops_data';
+  }
+
+  function backupShopByIndex(index) {
+    const shop = shops[index];
+    if (!shop) return;
+    const root = getShopDataRoot(shop.bizType || 'food');
+    db.ref(`${root}/${shop.id}`).once('value').then(snap => {
+      const payload = {
+        backupVersion: 1,
+        exportedAt: new Date().toISOString(),
+        shopMeta: shop,
+        dataRoot: root,
+        data: snap.val() || {}
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup-${shop.id}-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`💾 ดาวน์โหลด Backup ของ "${shop.name}" เรียบร้อย!`);
+    }).catch(err => alert('สำรองข้อมูลไม่สำเร็จ: ' + err.message));
+  }
+
+  function backupCurrentEditShop() {
+    if (currentEditIndex !== null) backupShopByIndex(currentEditIndex);
+  }
+
+  function restoreCurrentEditShop(e) {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file || currentEditIndex === null) return;
+    const shop = shops[currentEditIndex];
+    if (!shop) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        const dataToRestore = parsed && parsed.data !== undefined ? parsed.data : parsed;
+        if (!dataToRestore || typeof dataToRestore !== 'object') return alert('ไฟล์ Backup JSON ไม่ถูกต้องครับ');
+        if (!confirm(`⚠️ ยืนยันกู้คืนข้อมูลจากไฟล์ "${file.name}" ทับข้อมูลเดิมของร้าน "${shop.name}" (${shop.id})?`)) return;
+        const root = getShopDataRoot(shop.bizType || 'food');
+        db.ref(`${root}/${shop.id}`).set(dataToRestore).then(() => {
+          showToast(`✅ กู้คืนข้อมูลร้าน "${shop.name}" สำเร็จแล้ว!`);
+        }).catch(err => alert('กู้คืนไม่สำเร็จ: ' + err.message));
+      } catch (err) {
+        alert('ไม่สามารถอ่านไฟล์ JSON ได้: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function copyExpiryReminder(index) {
+    const shop = shops[index];
+    if (!shop) return;
+    const daysLeft = getDaysRemaining(shop.expireDate);
+    const statusText = daysLeft < 0 ? `หมดอายุไปแล้ว ${Math.abs(daysLeft)} วัน` : (daysLeft === 0 ? 'จะหมดอายุวันนี้' : `จะหมดอายุในอีก ${daysLeft} วัน (${shop.expireDate})`);
+    const msg = `สวัสดีครับคุณลูกค้า (${shop.name}) 🙏\nระบบ Sapsong HUB ของท่าน${statusText}\nสามารถกดต่ออายุและแนบสลิปได้เองจากหน้าหลังบ้านของร้านเลยครับ ขอบคุณที่ใช้บริการครับ 😊`;
+    navigator.clipboard.writeText(msg).then(() => showToast(`💬 คัดลอกข้อความทักต่ออายุ "${shop.name}" แล้วครับ`));
   }
 
   function saveShopItem(shop) {
@@ -843,6 +981,7 @@
               ${allowFree30 ? '🎁 ปิดฟรี 1 ด.' : '🎁 ให้ฟรี 1 ด.'}
             </button>
             <button class="btn btn-sm btn-info" onclick="openEditModal(${index})">✏️ แก้ไข</button>
+            <button class="btn btn-sm btn-outline" onclick="backupShopByIndex(${index})" title="สำรองข้อมูล JSON">💾 Backup</button>
             <button class="btn btn-sm ${shop.isSuspended ? 'btn-primary' : 'btn-warning'}" onclick="toggleSuspend(${index})">
               ${shop.isSuspended ? 'เปิดใช้งาน' : 'ระงับ'}
             </button>
@@ -856,6 +995,30 @@
     document.getElementById('stat-total').innerText = shops.length;
     document.getElementById('stat-active').innerText = activeCount;
     document.getElementById('stat-alert').innerText = alertCount;
+
+    // กล่องแจ้งเตือนร้านที่ใกล้หมดอายุ (<= 7 วัน / <= 3 วัน)
+    const expBox = document.getElementById('expiringAlertBox');
+    const expList = document.getElementById('expiringAlertList');
+    if (expBox && expList) {
+      const expiring = shops
+        .map((s, idx) => ({ s, idx, days: s.planKey === 'lifetime' ? 99999 : getDaysRemaining(s.expireDate) }))
+        .filter(x => !x.s.isSuspended && x.s.planKey !== 'lifetime' && x.days <= 7)
+        .sort((a, b) => a.days - b.days);
+      if (expiring.length > 0) {
+        expBox.style.display = 'block';
+        expList.innerHTML = expiring.map(({ s, idx, days }) => {
+          const urgent = days <= 3;
+          const lbl = days < 0 ? `หมดแล้ว ${Math.abs(days)} วัน` : (days === 0 ? 'หมดวันนี้!' : `เหลือ ${days} วัน`);
+          return `<div style="display:flex; align-items:center; gap:8px; background:${urgent ? '#fef2f2' : '#ffffff'}; border:1px solid ${urgent ? '#fca5a5' : '#fde68a'}; padding:6px 10px; border-radius:10px; font-size:0.78rem;">
+            <strong style="color:${urgent ? '#b91c1c' : '#92400e'};">${s.name}</strong>
+            <span>(${lbl})</span>
+            <button class="btn btn-sm btn-primary" style="padding:3px 8px; font-size:0.72rem;" onclick="copyExpiryReminder(${idx})">💬 คัดลอกทักต่ออายุ</button>
+          </div>`;
+        }).join('');
+      } else {
+        expBox.style.display = 'none';
+      }
+    }
   }
 
   function toggleAddCustomFields() {
@@ -929,8 +1092,25 @@
     document.getElementById('edit-price').value = Number(shop.price || 0);
     const dateInput = document.getElementById('edit-expire');
     dateInput.value = shop.expireDate === '9999-12-31' ? addDaysToDate(new Date(), 30) : shop.expireDate;
+    document.getElementById('edit-tier').value = shop.packageTier || 'pro';
+    const feat = shop.features || {};
+    document.getElementById('edit-feat-gps').checked = feat.gpsRider !== false;
+    document.getElementById('edit-feat-theme').checked = feat.customTheme !== false;
+    document.getElementById('edit-feat-analytics').checked = feat.analytics !== false;
     handleEditPlanChange();
     document.getElementById('editModal').style.display = 'flex';
+  }
+
+  function applyTierPreset(tier) {
+    if (tier === 'starter') {
+      document.getElementById('edit-feat-gps').checked = false;
+      document.getElementById('edit-feat-theme').checked = false;
+      document.getElementById('edit-feat-analytics').checked = true;
+    } else {
+      document.getElementById('edit-feat-gps').checked = true;
+      document.getElementById('edit-feat-theme').checked = true;
+      document.getElementById('edit-feat-analytics').checked = true;
+    }
   }
 
   function handleEditPlanChange() {
@@ -959,6 +1139,12 @@
     shop.planKey = isLifetime ? 'lifetime' : 'custom';
     shop.price = isLifetime ? 0 : (Number(document.getElementById('edit-price').value) || 0);
     shop.expireDate = isLifetime ? '9999-12-31' : document.getElementById('edit-expire').value;
+    shop.packageTier = document.getElementById('edit-tier').value || 'pro';
+    shop.features = {
+      gpsRider: document.getElementById('edit-feat-gps').checked,
+      customTheme: document.getElementById('edit-feat-theme').checked,
+      analytics: document.getElementById('edit-feat-analytics').checked
+    };
 
     saveShopItem(shop);
     closeModal('editModal');

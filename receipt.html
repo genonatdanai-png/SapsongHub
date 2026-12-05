@@ -6,6 +6,7 @@
     <title>ใบเสร็จรับเงิน - Sapsong HUB</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -15,10 +16,17 @@
         @media screen and (max-width: 768px) { input, select, textarea { font-size: 16px !important; } }
         @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
         .animate-slide-down { animation: slideDown .22s cubic-bezier(.2,.8,.2,1) both; }
+        body.thermal-58 .receipt-paper { max-width: 58mm !important; margin: 0 auto !important; border-radius: 0 !important; font-size: 11px !important; }
+        body.thermal-58 .receipt-paper .p-5, body.thermal-58 .receipt-paper .sm\:p-6 { padding: 8px !important; }
+        body.thermal-80 .receipt-paper { max-width: 80mm !important; margin: 0 auto !important; border-radius: 0 !important; font-size: 12px !important; }
+        body.thermal-80 .receipt-paper .p-5, body.thermal-80 .receipt-paper .sm\:p-6 { padding: 12px !important; }
         @media print {
+            @page { margin: 0; }
             body { background: #ffffff !important; padding: 0 !important; }
             .no-print { display: none !important; }
-            .receipt-paper { box-shadow: none !important; border: none !important; max-width: 80mm !important; margin: 0 auto !important; }
+            .receipt-paper { box-shadow: none !important; border: none !important; border-radius: 0 !important; max-width: 80mm !important; margin: 0 auto !important; }
+            body.thermal-58 .receipt-paper { max-width: 58mm !important; }
+            body.thermal-80 .receipt-paper { max-width: 80mm !important; }
         }
     </style>
 </head>
@@ -42,8 +50,11 @@
                     ← กลับหน้าร้าน
                 </a>
                 <div class="flex items-center gap-1.5">
-                    <button onclick="downloadReceiptPNG()" class="bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 text-white px-4 py-2.5 rounded-full text-xs font-bold shadow-md shadow-emerald-500/20 transition">
-                        💾 บันทึกรูป
+                    <button onclick="downloadReceiptPNG()" class="bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 text-white px-3.5 py-2.5 rounded-full text-xs font-bold shadow-md shadow-emerald-500/20 transition">
+                        📥 บันทึกใบเสร็จ
+                    </button>
+                    <button onclick="shareReceiptToLine()" class="bg-[#06C755] hover:brightness-105 text-white px-3 py-2.5 rounded-full text-xs font-bold shadow-md shadow-emerald-500/20 transition">
+                        💬 LINE
                     </button>
                     <button type="button" onclick="toggleReceiptTools()" id="btn-rc-tools" title="เครื่องมือเพิ่มเติม" class="w-10 h-10 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-base shadow-sm flex items-center justify-center transition">
                         <span id="rc-tools-icon" class="inline-block transition-transform duration-200">+</span>
@@ -52,9 +63,14 @@
             </div>
 
             <!-- แผงเครื่องมือเพิ่มเติม (พับเก็บได้) -->
-            <div id="rc-tools-panel" class="hidden bg-white p-3 rounded-2xl shadow-sm border border-slate-200 space-y-2.5 animate-slide-down">
+            <div id="rc-tools-panel" class="hidden bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200 space-y-2.5 animate-slide-down">
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button onclick="printThermal('58')" class="bg-slate-900 hover:bg-slate-800 text-white py-2 rounded-xl text-[11px] font-bold transition">🖨️ สลิป 58mm</button>
+                    <button onclick="printThermal('80')" class="bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-xl text-[11px] font-bold transition">🖨️ สลิป 80mm</button>
+                    <button onclick="setThermalMode('normal')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded-xl text-[11px] font-bold transition">📄 โหมดปกติ</button>
+                </div>
                 <div class="flex gap-2">
-                    <button onclick="window.print()" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white py-2 rounded-full text-xs font-bold transition">🖨️ พิมพ์ใบเสร็จ</button>
+                    <button onclick="toggleQrTarget()" id="btn-qr-mode" class="flex-1 bg-amber-100 hover:bg-amber-200 text-amber-900 py-2 rounded-full text-xs font-bold transition">🔄 QR: สั่งซ้ำ</button>
                     <button onclick="navigator.clipboard.writeText(window.location.href).then(()=>alert('คัดลอกลิงก์ใบเสร็จแล้วครับ'))" class="flex-1 bg-sky-100 hover:bg-sky-200 text-sky-900 py-2 rounded-full text-xs font-bold transition">🔗 คัดลอกลิงก์บิล</button>
                 </div>
                 <div id="history-bar" class="hidden pt-2 border-t border-slate-100 space-y-1.5">
@@ -124,7 +140,11 @@
                 <span id="rc-total" class="text-2xl font-bold text-amber-600">0 บาท</span>
             </div>
 
-            <div class="text-center pt-2 border-t border-dashed space-y-1">
+            <div class="text-center pt-3 border-t border-dashed space-y-2">
+                <div class="flex flex-col items-center justify-center gap-1.5 pt-1">
+                    <div id="rc-qr-box" class="p-1.5 bg-white border border-slate-200 rounded-xl inline-block"></div>
+                    <p id="rc-qr-caption" class="text-[11px] font-bold text-slate-600">สแกนเพื่อสั่งซ้ำ</p>
+                </div>
                 <p id="rc-footer" class="text-xs text-gray-600 font-medium">ขอบคุณที่มาอุดหนุนครับ</p>
                 <p class="text-[10px] text-gray-400">Powered by Sapsong HUB</p>
             </div>
@@ -428,10 +448,13 @@
                 const noteHtml = it.note
                     ? `<p class="text-[11px] text-amber-700">* ${it.note}</p>`
                     : '';
+                const ordererHtml = it.orderer
+                    ? `<span class="inline-block bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded text-[10px] font-bold ml-1">👤 ${it.orderer}</span>`
+                    : '';
                 return `
                 <div class="flex justify-between items-start gap-2">
                     <div>
-                        <p class="font-bold text-slate-800">${it.name}</p>
+                        <p class="font-bold text-slate-800">${it.name}${ordererHtml}</p>
                         ${toppingsHtml}
                         ${noteHtml}
                         <p class="text-[11px] text-gray-400">${price.toLocaleString()} x ${qty}</p>
@@ -455,6 +478,60 @@
             const calcTotal = (target.items || []).reduce((s, it) => s + (it.total !== undefined ? Number(it.total) : (Number(it.price || 0) * Number(it.qty || 1))), 0) + delivFee;
             const totalVal = target.total !== undefined ? Number(target.total) : calcTotal;
             document.getElementById('rc-total').innerText = `${totalVal.toLocaleString()} บาท`;
+            renderReceiptQR(target);
+        }
+
+        let qrTargetMode = 'reorder'; // 'reorder' | 'track'
+        function toggleQrTarget() {
+            qrTargetMode = qrTargetMode === 'reorder' ? 'track' : 'reorder';
+            const btn = document.getElementById('btn-qr-mode');
+            if (btn) btn.innerText = qrTargetMode === 'reorder' ? '🔄 QR: สั่งซ้ำ' : '📍 QR: ดูบิล/ติดตาม';
+            renderReceiptQR(getActiveReceiptTarget());
+        }
+
+        function renderReceiptQR(target) {
+            const box = document.getElementById('rc-qr-box');
+            const cap = document.getElementById('rc-qr-caption');
+            if (!box || typeof QRCode === 'undefined') return;
+            box.innerHTML = '';
+            const baseDir = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
+            const billId = target && (target.orderId || target.id) ? (target.orderId || target.id) : '';
+            const qrUrl = qrTargetMode === 'track' && billId
+                ? `${baseDir}receipt.html?shop=${encodeURIComponent(SHOP_ID)}&bill=${encodeURIComponent(billId)}`
+                : `${baseDir}index.html?shop=${encodeURIComponent(SHOP_ID)}`;
+            if (cap) cap.innerText = qrTargetMode === 'track' && billId ? 'สแกนเพื่อเปิดบิล / ติดตามสถานะ' : 'สแกนเพื่อกลับมาสั่งซ้ำ';
+            try {
+                new QRCode(box, { text: qrUrl, width: 96, height: 96, colorDark: '#0f172a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+            } catch (e) {}
+        }
+
+        function setThermalMode(mode) {
+            document.body.classList.remove('thermal-58', 'thermal-80');
+            if (mode === '58') document.body.classList.add('thermal-58');
+            if (mode === '80') document.body.classList.add('thermal-80');
+        }
+
+        function printThermal(size) {
+            setThermalMode(size);
+            setTimeout(() => window.print(), 150);
+        }
+
+        function shareReceiptToLine() {
+            const target = getActiveReceiptTarget();
+            const shopTitle = paymentConfig.shopName || (target && target.shopName) || hubShopName;
+            const billId = target && (target.orderId || target.id) ? (target.orderId || target.id) : '';
+            const totalText = document.getElementById('rc-total')?.innerText || '';
+            const shareUrl = billId
+                ? `${window.location.origin}${window.location.pathname}?shop=${encodeURIComponent(SHOP_ID)}&bill=${encodeURIComponent(billId)}`
+                : window.location.href;
+            const msg = `🧾 ใบเสร็จร้าน ${shopTitle}\nเลขที่บิล: ${billId || '-'}\nยอดสุทธิ: ${totalText}\nดูใบเสร็จ: ${shareUrl}`;
+            if (navigator.share) {
+                navigator.share({ title: `ใบเสร็จ ${shopTitle}`, text: msg, url: shareUrl }).catch(() => {
+                    window.open(`https://line.me/R/msg/text/?${encodeURIComponent(msg)}`, '_blank');
+                });
+            } else {
+                window.open(`https://line.me/R/msg/text/?${encodeURIComponent(msg)}`, '_blank');
+            }
         }
 
         function downloadReceiptPNG() {

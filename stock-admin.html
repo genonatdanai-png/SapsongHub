@@ -11,6 +11,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -122,32 +123,50 @@
             </div>
         </nav>
 
+        <!-- แบนเนอร์ประกาศจาก Sapsong HUB -->
+        <div id="hub-broadcast-banner" class="hidden max-w-6xl mx-auto px-3 sm:px-5 pt-3">
+            <div id="hub-broadcast-box" class="bg-amber-50 border border-amber-300 text-amber-950 px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center justify-between gap-2 shadow-sm">
+                <span id="hub-broadcast-text">📢 ประกาศจากระบบ</span>
+                <button type="button" onclick="document.getElementById('hub-broadcast-banner').classList.add('hidden')" class="text-xs opacity-60 hover:opacity-100 px-1.5">✕</button>
+            </div>
+        </div>
+
         <main class="max-w-6xl mx-auto p-3 sm:p-5 space-y-4">
 
             <!-- 1. แท็บสต็อกสินค้า & Dashboard -->
             <div id="view-stock" class="space-y-4">
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3">
                     <div class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-sm border-l-4 border-emerald-500">
                         <p class="text-slate-500 text-[11px] sm:text-xs">รายการสินค้าทั้งหมด</p>
                         <h3 id="stat-total-items" class="text-lg sm:text-xl font-bold text-slate-800 mt-0.5">0 รายการ</h3>
                     </div>
                     <div class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-sm border-l-4 border-red-500">
-                        <p class="text-slate-500 text-[11px] sm:text-xs">สินค้าใกล้หมด / หมด</p>
+                        <p class="text-slate-500 text-[11px] sm:text-xs">ใกล้หมด / ใกล้หมดอายุ</p>
                         <h3 id="stat-low-items" class="text-lg sm:text-xl font-bold text-red-600 mt-0.5">0 รายการ</h3>
                     </div>
                     <div class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-sm border-l-4 border-blue-500">
                         <p class="text-slate-500 text-[11px] sm:text-xs">มูลค่าสต็อก (ทุน)</p>
                         <h3 id="stat-cost-val" class="text-lg sm:text-xl font-bold text-blue-600 mt-0.5">0 บ.</h3>
                     </div>
-                    <div class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-sm border-l-4 border-amber-500">
+                    <div class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-sm border-l-4 border-teal-500">
+                        <p class="text-slate-500 text-[11px] sm:text-xs">กำไรคาดการณ์</p>
+                        <h3 id="stat-profit-val" class="text-lg sm:text-xl font-bold text-teal-600 mt-0.5">0 บ.</h3>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1 bg-white p-3.5 sm:p-4 rounded-2xl shadow-sm border-l-4 border-amber-500">
                         <p class="text-slate-500 text-[11px] sm:text-xs">เงินรับคืนสะสม</p>
                         <h3 id="stat-cash-returned" class="text-lg sm:text-xl font-bold text-amber-600 mt-0.5">0 บ.</h3>
                     </div>
                 </div>
 
-                <!-- แถบค้นหาและกรอง -->
+                <!-- แบนเนอร์แจ้งเตือนสินค้าใกล้หมดอายุ / หมดอายุแล้ว -->
+                <div id="stock-expiry-banner" class="hidden bg-red-50 border border-red-200 text-red-900 px-4 py-3 rounded-2xl text-xs font-bold space-y-1"></div>
+
+                <!-- แถบค้นหา, สแกนบาร์โค้ด และกรอง -->
                 <div class="bg-white p-3 rounded-2xl shadow-sm border flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
-                    <input type="search" id="search-stock" oninput="renderStockGrid()" placeholder="🔍 ค้นหาชื่อสินค้า หรือรหัส SKU..." class="flex-1 px-3.5 py-2.5 border rounded-xl text-sm outline-none focus:border-emerald-500">
+                    <div class="flex gap-2 flex-1">
+                        <input type="search" id="search-stock" oninput="renderStockGrid()" placeholder="🔍 ค้นหาชื่อสินค้า หรือรหัส SKU/บาร์โค้ด..." class="flex-1 px-3.5 py-2.5 border rounded-xl text-sm outline-none focus:border-emerald-500">
+                        <button type="button" onclick="openBarcodeScanner('search')" class="bg-slate-900 hover:bg-slate-800 active:scale-95 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold shrink-0">📷 สแกน</button>
+                    </div>
                     <div class="flex gap-2">
                         <select id="filter-stock-cat" onchange="renderStockGrid()" class="flex-1 sm:flex-none px-3 py-2.5 border rounded-xl text-xs font-bold bg-slate-50 outline-none">
                             <option value="ALL">📂 ทุกหมวดหมู่</option>
@@ -212,8 +231,11 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสสินค้า / SKU</label>
-                            <input type="text" id="inp-sku" placeholder="เช่น STK-001" class="w-full px-3 py-2.5 border rounded-xl text-sm font-mono font-bold outline-none">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสสินค้า / SKU / บาร์โค้ด</label>
+                            <div class="flex gap-1.5">
+                                <input type="text" id="inp-sku" placeholder="เช่น STK-001" class="w-full px-3 py-2.5 border rounded-xl text-sm font-mono font-bold outline-none">
+                                <button type="button" onclick="openBarcodeScanner('fill_sku')" class="bg-slate-900 text-white px-3 rounded-xl text-xs font-bold shrink-0" title="สแกนบาร์โค้ด">📷</button>
+                            </div>
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อสินค้า *</label>
@@ -248,11 +270,17 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-3 bg-slate-50 p-3 rounded-2xl border">
-                        <img id="item-img-preview" src="" class="hidden w-14 h-14 rounded-xl object-cover border shrink-0">
-                        <div class="min-w-0 flex-1">
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">📸 ถ่ายรูป / เลือกรูปสินค้า (ไม่บังคับ)</label>
-                            <input type="file" accept="image/*" onchange="handleItemImgUpload(event)" class="block w-full text-xs text-slate-500">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="bg-slate-50 p-3 rounded-2xl border">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">📅 วันหมดอายุสินค้า (ไม่บังคับ — เตือนล่วงหน้า 14 วัน)</label>
+                            <input type="date" id="inp-expiry" class="w-full px-3 py-2 bg-white border rounded-xl text-sm outline-none">
+                        </div>
+                        <div class="flex items-center gap-3 bg-slate-50 p-3 rounded-2xl border">
+                            <img id="item-img-preview" src="" class="hidden w-14 h-14 rounded-xl object-cover border shrink-0">
+                            <div class="min-w-0 flex-1">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">📸 ถ่ายรูป / เลือกรูปสินค้า (ไม่บังคับ)</label>
+                                <input type="file" accept="image/*" onchange="handleItemImgUpload(event)" class="block w-full text-xs text-slate-500">
+                            </div>
                         </div>
                     </div>
 
@@ -351,6 +379,19 @@
                     <span class="text-[10px] mt-1">ตั้งค่า</span>
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- Modal สแกน Barcode / QR Code ด้วยกล้องมือถือ -->
+    <div id="scanner-modal" onclick="closeBarcodeScanner()" class="hidden fixed inset-0 bg-black/80 z-[60] flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-sm w-full p-5 space-y-3 shadow-2xl">
+            <div class="flex justify-between items-center border-b pb-2.5">
+                <h3 class="font-bold text-slate-800 text-base">📷 สแกน Barcode / QR Code</h3>
+                <button type="button" onclick="closeBarcodeScanner()" class="text-2xl font-bold text-slate-400 px-2">&times;</button>
+            </div>
+            <div id="barcode-reader-box" class="w-full rounded-2xl overflow-hidden bg-slate-900 min-h-[240px]"></div>
+            <p class="text-[11px] text-slate-500 text-center">ส่องกล้องไปที่บาร์โค้ดหรือ QR ของสินค้าเพื่อค้นหา/รับเข้า/เบิกออกทันที</p>
+            <button type="button" onclick="closeBarcodeScanner()" class="w-full bg-slate-200 text-slate-800 py-2.5 rounded-xl text-xs font-bold">ปิดกล้อง</button>
         </div>
     </div>
 
@@ -749,13 +790,14 @@
             const unit = document.getElementById('inp-unit').value.trim() || 'ชิ้น';
             const cost = Math.max(0, Number(document.getElementById('inp-cost').value) || 0);
             const price = Math.max(0, Number(document.getElementById('inp-price').value) || 0);
+            const expiryDate = document.getElementById('inp-expiry').value || '';
 
             if (!name) return alert('กรุณากรอกชื่อสินค้าครับ');
 
             const id = editId || ('itm-' + Date.now());
             const existing = items.find(x => x.id === id);
             const payload = {
-                id, sku: sku || id.slice(-6).toUpperCase(), name, category, qty, minQty, unit, cost, price,
+                id, sku: sku || id.slice(-6).toUpperCase(), name, category, qty, minQty, unit, cost, price, expiryDate,
                 image: draftItemImg || (existing ? existing.image || '' : ''),
                 updatedAt: Date.now()
             };
@@ -786,6 +828,7 @@
             document.getElementById('inp-unit').value = it.unit || 'ชิ้น';
             document.getElementById('inp-cost').value = it.cost || 0;
             document.getElementById('inp-price').value = it.price || 0;
+            document.getElementById('inp-expiry').value = it.expiryDate || '';
             draftItemImg = it.image || '';
             const p = document.getElementById('item-img-preview');
             if (draftItemImg) { p.src = draftItemImg; p.classList.remove('hidden'); } else p.classList.add('hidden');
@@ -803,6 +846,7 @@
             document.getElementById('inp-unit').value = 'ชิ้น';
             document.getElementById('inp-cost').value = '0';
             document.getElementById('inp-price').value = '0';
+            document.getElementById('inp-expiry').value = '';
             draftItemImg = '';
             document.getElementById('item-img-preview').classList.add('hidden');
             document.getElementById('item-form-title').innerText = '➕ เพิ่มสินค้าใหม่เข้าคลัง';
@@ -821,21 +865,40 @@
             const cat = document.getElementById('filter-stock-cat').value;
             const lowOnly = document.getElementById('filter-low-only').checked;
 
-            let lowCount = 0, totalCost = 0;
+            let lowCount = 0, totalCost = 0, totalProfit = 0;
+            const todayMs = new Date().setHours(0, 0, 0, 0);
+            const expiringItems = [];
             items.forEach(it => {
                 const q = Number(it.qty || 0);
                 if (q <= Number(it.minQty || 0)) lowCount++;
                 totalCost += q * Number(it.cost || 0);
+                if (Number(it.price || 0) > 0) totalProfit += q * (Number(it.price || 0) - Number(it.cost || 0));
+                if (it.expiryDate && q > 0) {
+                    const diff = Math.ceil((parseLocalDate(it.expiryDate).getTime() - todayMs) / 86400000);
+                    if (diff <= 14) expiringItems.push({ ...it, diffDays: diff });
+                }
             });
+
+            const expBanner = document.getElementById('stock-expiry-banner');
+            if (expBanner) {
+                if (expiringItems.length > 0) {
+                    expBanner.classList.remove('hidden');
+                    expBanner.innerHTML = `⏳ แจ้งเตือนสินค้าใกล้หมดอายุ / หมดอายุแล้ว (${expiringItems.length} รายการ): ` +
+                        expiringItems.map(x => `<span class="inline-block bg-white border border-red-200 px-2 py-0.5 rounded-lg mr-1">${x.name} (${x.diffDays < 0 ? 'หมดอายุแล้ว!' : 'อีก ' + x.diffDays + ' วัน'})</span>`).join('');
+                } else {
+                    expBanner.classList.add('hidden');
+                }
+            }
 
             const totalCashReturned = logs
                 .filter(l => l.type === 'return_cash')
                 .reduce((s, l) => s + Number(l.cashAmount || 0), 0);
 
-            document.getElementById('badge-low-stock').innerText = lowCount;
+            document.getElementById('badge-low-stock').innerText = lowCount + expiringItems.length;
             document.getElementById('stat-total-items').innerText = `${items.length} รายการ`;
-            document.getElementById('stat-low-items').innerText = `${lowCount} รายการ`;
+            document.getElementById('stat-low-items').innerText = `${lowCount} / ${expiringItems.length} รายการ`;
             document.getElementById('stat-cost-val').innerText = `${totalCost.toLocaleString()} บ.`;
+            document.getElementById('stat-profit-val').innerText = `${totalProfit.toLocaleString()} บ.`;
             document.getElementById('stat-cash-returned').innerText = `${totalCashReturned.toLocaleString()} บ.`;
 
             const list = items.filter(it => {
@@ -875,6 +938,7 @@
                                 </div>
                                 <h4 class="font-bold text-slate-800 text-sm truncate mt-0.5">${it.name}</h4>
                                 <p class="text-[11px] text-slate-500">${it.category || 'ทั่วไป'} • ทุน ${Number(it.cost || 0).toLocaleString()} / ขาย ${Number(it.price || 0).toLocaleString()} บ.</p>
+                                ${it.expiryDate ? `<p class="text-[11px] font-bold ${Math.ceil((parseLocalDate(it.expiryDate).getTime() - todayMs) / 86400000) <= 14 ? 'text-red-600' : 'text-slate-400'}">📅 หมดอายุ: ${it.expiryDate}</p>` : ''}
                                 <p class="text-sm font-bold mt-1 ${isLow ? 'text-red-600' : 'text-emerald-700'}">คงเหลือ: ${q.toLocaleString()} ${it.unit || 'ชิ้น'}</p>
                             </div>
                         </div>
@@ -888,6 +952,69 @@
                 `;
             }).join('');
         }
+
+        // ================= สแกน Barcode / QR ด้วยกล้องมือถือ =================
+        let html5QrInstance = null;
+        let scannerMode = 'search';
+
+        function openBarcodeScanner(mode = 'search') {
+            scannerMode = mode;
+            if (typeof Html5Qrcode === 'undefined') return alert('ไม่พบไลบรารีสแกนบาร์โค้ด กรุณาตรวจสอบอินเทอร์เน็ตครับ');
+            document.getElementById('scanner-modal').classList.remove('hidden');
+            setTimeout(() => {
+                try {
+                    html5QrInstance = new Html5Qrcode('barcode-reader-box');
+                    html5QrInstance.start(
+                        { facingMode: 'environment' },
+                        { fps: 10, qrbox: { width: 220, height: 140 } },
+                        (decodedText) => {
+                            const code = String(decodedText || '').trim();
+                            closeBarcodeScanner();
+                            if (!code) return;
+                            if (scannerMode === 'fill_sku') {
+                                document.getElementById('inp-sku').value = code;
+                                return;
+                            }
+                            const found = items.find(it => String(it.sku || '').toLowerCase() === code.toLowerCase() || String(it.id) === code);
+                            if (found) {
+                                openAdjustModal(found.id, 'out');
+                            } else {
+                                document.getElementById('search-stock').value = code;
+                                renderStockGrid();
+                                if (confirm(`ไม่พบรหัส "${code}" ในคลัง ต้องการเพิ่มเป็นสินค้าใหม่เลยไหม?`)) {
+                                    resetItemForm();
+                                    document.getElementById('inp-sku').value = code;
+                                    switchTab('manage');
+                                }
+                            }
+                        },
+                        () => {}
+                    ).catch(err => {
+                        alert('ไม่สามารถเปิดกล้องได้ (ต้องเปิดผ่าน HTTPS หรืออนุญาตสิทธิ์กล้อง): ' + err);
+                        closeBarcodeScanner();
+                    });
+                } catch (e) {
+                    alert('เปิดกล้องสแกนไม่สำเร็จครับ');
+                    closeBarcodeScanner();
+                }
+            }, 150);
+        }
+
+        function closeBarcodeScanner() {
+            document.getElementById('scanner-modal').classList.add('hidden');
+            if (html5QrInstance) {
+                html5QrInstance.stop().then(() => { html5QrInstance.clear(); html5QrInstance = null; }).catch(() => { html5QrInstance = null; });
+            }
+        }
+
+        db.ref('sapsong_hub_config/broadcast').on('value', snap => {
+            const b = snap.val();
+            const wrap = document.getElementById('hub-broadcast-banner');
+            const txt = document.getElementById('hub-broadcast-text');
+            if (!wrap || !txt) return;
+            if (b && b.active && b.message) { txt.innerText = `📢 ${b.message}`; wrap.classList.remove('hidden'); }
+            else wrap.classList.add('hidden');
+        });
 
         // ================= ปรับยอดสต็อก (รับเข้า / เบิกออกพร้อมชื่อผู้เบิก / ตั้งยอด) =================
         function openAdjustModal(id, type = 'in') {
