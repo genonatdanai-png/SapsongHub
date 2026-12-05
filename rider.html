@@ -816,6 +816,7 @@
                             <p class="text-slate-800">${o.deliveryAddress || o.address || 'ตามหมุดพิกัดแผนที่'}</p>
                             ${o.deliveryLat && o.deliveryLng ? `<p class="font-mono text-[11px] text-slate-500">พิกัด: ${Number(o.deliveryLat).toFixed(5)}, ${Number(o.deliveryLng).toFixed(5)}</p>` : ''}
                             ${o.note ? `<p class="text-amber-900 font-medium pt-1">📝 หมายเหตุ: ${o.note}</p>` : ''}
+                            ${o.quickMessage ? `<p class="bg-sky-100 text-sky-900 font-bold px-2.5 py-1.5 rounded-xl mt-1">💬 ข้อความด่วนจากลูกค้า: ${o.quickMessage}</p>` : ''}
                         </div>
 
                         <div class="bg-slate-50 p-3 rounded-2xl text-xs space-y-1 text-slate-700">

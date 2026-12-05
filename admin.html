@@ -258,10 +258,13 @@
                             <label class="block text-xs font-semibold text-slate-600 mb-1">รายละเอียดสั้นๆ</label>
                             <input type="text" id="inp-menu-desc" placeholder="เช่น ไข่ดาวกรอบๆ เผ็ดกลาง" class="adm-field">
                         </div>
-                        <div class="flex items-center gap-3 pt-4">
+                        <div class="flex flex-wrap items-center gap-4 pt-4">
                             <img id="menu-img-preview" src="" class="hidden w-12 h-12 rounded-xl object-cover border">
                             <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
                                 <input type="checkbox" id="inp-menu-avail" checked class="w-4 h-4 accent-orange-600"> เปิดขายเมนูนี้
+                            </label>
+                            <label class="flex items-center gap-2 text-xs font-bold text-amber-700 cursor-pointer">
+                                <input type="checkbox" id="inp-menu-rec" class="w-4 h-4 accent-amber-500"> 🔥 เมนูแนะนำ / ขายดี
                             </label>
                         </div>
                     </div>
@@ -429,14 +432,18 @@
                             <span class="text-xs font-bold text-orange-950">📏 คิดค่าส่งตามระยะทาง (จับพิกัด GPS ลูกค้าเทียบพิกัดร้าน)</span>
                             <button type="button" id="btn-pin-shop-gps" onclick="pinShopCurrentLocation()" class="bg-sky-600 hover:bg-sky-700 text-white px-3.5 py-1.5 rounded-full text-xs font-bold shadow-sm">📍 ปักหมุดตำแหน่งร้านฉัน</button>
                         </div>
-                        <div class="grid grid-cols-2 gap-2.5">
+                        <div class="grid grid-cols-3 gap-2.5">
                             <div>
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">ค่าส่งเริ่มต้น (บาท)</label>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">ค่าส่งเริ่มต้น (บ.)</label>
                                 <input type="number" id="set-delivery-base" min="0" value="0" class="adm-field bg-white font-bold text-orange-700">
                             </div>
                             <div>
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">ค่าส่งต่อกิโลเมตร (บาท/กม.)</label>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">ต่อ กม. (บ./กม.)</label>
                                 <input type="number" id="set-delivery-perkm" min="0" step="0.5" value="10" class="adm-field bg-white font-bold text-orange-700">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-red-700 mb-1">ส่งไกลสุด (กม.)</label>
+                                <input type="number" id="set-max-delivery-km" min="0" step="0.5" value="0" placeholder="0=ไม่จำกัด" class="adm-field bg-white font-bold text-red-600">
                             </div>
                         </div>
                         <div class="grid grid-cols-2 gap-2.5">
@@ -464,6 +471,37 @@
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">🧾 ข้อความท้ายใบเสร็จ</label>
                         <input type="text" id="set-receipt-footer" placeholder="เช่น ขอบคุณที่มาอุดหนุนครับ" class="adm-field">
+                    </div>
+
+                    <!-- ธีมสีหน้าร้าน & เวลาเปิด-ปิดอัตโนมัติ -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
+                            <label class="block text-xs font-bold text-slate-800">🎨 ธีมสีหน้าร้านลูกค้า</label>
+                            <select id="set-shop-theme" class="adm-field bg-white text-xs font-bold">
+                                <option value="orange">🍊 ส้ม–ชมพู (มาตรฐานร้านอาหาร)</option>
+                                <option value="emerald">🍵 เขียวชาเขียว (คาเฟ่/คลีน)</option>
+                                <option value="coffee">☕ น้ำตาลกาแฟ (คาเฟ่/เบเกอรี)</option>
+                                <option value="pink">🍓 ชมพูพาสเทล (ขนมหวาน/ชานม)</option>
+                                <option value="sky">🧊 ฟ้าสดใส (เครื่องดื่ม/ซีฟู้ด)</option>
+                                <option value="dark">🖤 ดำทองพรีเมียม (ปิ้งย่าง/บาร์)</option>
+                            </select>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
+                            <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+                                <input type="checkbox" id="set-auto-schedule" class="w-4 h-4 accent-orange-600">
+                                <span>🕐 เปิด–ปิดร้านอัตโนมัติตามเวลา</span>
+                            </label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-[10px] text-slate-500 mb-0.5">เวลาเปิด</label>
+                                    <input type="time" id="set-open-time" value="09:00" class="w-full px-2.5 py-1.5 border rounded-xl text-xs font-bold bg-white outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] text-slate-500 mb-0.5">เวลาปิด</label>
+                                    <input type="time" id="set-close-time" value="21:00" class="w-full px-2.5 py-1.5 border rounded-xl text-xs font-bold bg-white outline-none">
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- ช่องทางการติดต่อร้านค้า -->
@@ -1267,8 +1305,13 @@
                     deliveryPricingMode: cfg.deliveryPricingMode || 'flat',
                     deliveryBaseFee: Number(cfg.deliveryBaseFee || 0),
                     deliveryFeePerKm: Number(cfg.deliveryFeePerKm || 0),
+                    maxDeliveryKm: Number(cfg.maxDeliveryKm || 0),
                     shopLat: cfg.shopLat !== undefined && cfg.shopLat !== null ? cfg.shopLat : '',
                     shopLng: cfg.shopLng !== undefined && cfg.shopLng !== null ? cfg.shopLng : '',
+                    shopTheme: cfg.shopTheme || 'orange',
+                    autoScheduleEnabled: Boolean(cfg.autoScheduleEnabled),
+                    openTime: cfg.openTime || '09:00',
+                    closeTime: cfg.closeTime || '21:00',
                     receiptFooter: cfg.receiptFooter || 'ขอบคุณที่มาอุดหนุนครับ',
                     contacts: loadedContacts
                 };
@@ -1280,8 +1323,13 @@
                 document.getElementById('set-delivery-fee').value = paymentConfig.deliveryFee;
                 document.getElementById('set-delivery-base').value = paymentConfig.deliveryBaseFee;
                 document.getElementById('set-delivery-perkm').value = paymentConfig.deliveryFeePerKm;
+                document.getElementById('set-max-delivery-km').value = paymentConfig.maxDeliveryKm;
                 document.getElementById('set-shop-lat').value = paymentConfig.shopLat;
                 document.getElementById('set-shop-lng').value = paymentConfig.shopLng;
+                document.getElementById('set-shop-theme').value = paymentConfig.shopTheme;
+                document.getElementById('set-auto-schedule').checked = paymentConfig.autoScheduleEnabled;
+                document.getElementById('set-open-time').value = paymentConfig.openTime;
+                document.getElementById('set-close-time').value = paymentConfig.closeTime;
                 document.getElementById('set-promptpay').value = paymentConfig.promptpayId;
                 document.getElementById('set-acc-name').value = paymentConfig.accountName;
                 document.getElementById('set-receipt-footer').value = paymentConfig.receiptFooter;
@@ -1665,8 +1713,9 @@
 
                         <div class="bg-slate-50 p-3 rounded-xl text-xs space-y-1 text-slate-700">
                             ${itemsHtml}
-                            ${Number(o.deliveryFee || 0) > 0 ? `<div class="flex justify-between text-orange-700"><span>• ค่าส่งไรเดอร์</span><span>${Number(o.deliveryFee).toLocaleString()} บ.</span></div>` : ''}
+                            ${Number(o.deliveryFee || 0) > 0 ? `<div class="flex justify-between text-orange-700"><span>• ค่าส่งไรเดอร์${o.deliveryDistanceKm ? ` (${o.deliveryDistanceKm} กม.)` : ''}</span><span>${Number(o.deliveryFee).toLocaleString()} บ.</span></div>` : ''}
                             ${o.note ? `<p class="text-amber-800 font-semibold pt-1 border-t">📝 หมายเหตุ: ${o.note}</p>` : ''}
+                            ${o.quickMessage ? `<p class="bg-sky-100 text-sky-900 font-bold px-2.5 py-1.5 rounded-lg mt-1">💬 ข้อความด่วนจากลูกค้า: ${o.quickMessage}</p>` : ''}
                         </div>
 
                         <div class="flex flex-wrap gap-1.5 pt-1">
@@ -1765,11 +1814,12 @@
             const category = document.getElementById('inp-menu-cat').value;
             const description = document.getElementById('inp-menu-desc').value.trim();
             const available = document.getElementById('inp-menu-avail').checked;
+            const isRecommended = document.getElementById('inp-menu-rec').checked;
             if (!name) return alert('กรุณากรอกชื่อเมนูครับ');
 
             const item = {
                 name, price, sizes: draftMenuSizes.map(s => ({ ...s })),
-                category, description, available,
+                category, description, available, isRecommended,
                 image: draftMenuImg || (idx !== '' ? (menus[idx].image || '') : '')
             };
             if (idx !== '') menus[Number(idx)] = { ...menus[Number(idx)], ...item };
@@ -1788,6 +1838,7 @@
             document.getElementById('inp-menu-cat').value = m.category || '';
             document.getElementById('inp-menu-desc').value = m.description || '';
             document.getElementById('inp-menu-avail').checked = m.available !== false;
+            document.getElementById('inp-menu-rec').checked = Boolean(m.isRecommended);
             draftMenuImg = m.image || '';
             const p = document.getElementById('menu-img-preview');
             if (draftMenuImg) { p.src = draftMenuImg; p.classList.remove('hidden'); } else p.classList.add('hidden');
@@ -1805,10 +1856,17 @@
             renderDraftSizes();
             document.getElementById('inp-menu-desc').value = '';
             document.getElementById('inp-menu-avail').checked = true;
+            document.getElementById('inp-menu-rec').checked = false;
             draftMenuImg = '';
             document.getElementById('menu-img-preview').classList.add('hidden');
             document.getElementById('menu-form-title').innerText = '➕ เพิ่มเมนูใหม่';
             document.getElementById('btn-cancel-menu').classList.add('hidden');
+        }
+
+        function toggleMenuRecommended(idx) {
+            if (!menus[idx]) return;
+            menus[idx].isRecommended = !Boolean(menus[idx].isRecommended);
+            shopRef.child('menus').set(menus);
         }
 
         function toggleMenuSoldOut(idx) {
@@ -1843,6 +1901,7 @@
                             ${szText ? `<p class="text-[10px] text-slate-500 truncate">${szText}</p>` : ''}
                             <div class="flex flex-wrap gap-1.5 mt-1.5">
                                 <button onclick="toggleMenuSoldOut(${i})" class="${isSoldOut ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-red-600 hover:bg-red-700 text-white'} px-2.5 py-1 rounded-lg text-[11px] font-bold">${isSoldOut ? '🟢 เปิดขาย' : '🔴 สินค้าหมด'}</button>
+                                <button onclick="toggleMenuRecommended(${i})" class="${m.isRecommended ? 'bg-amber-400 text-slate-950' : 'bg-slate-100 text-slate-600'} px-2.5 py-1 rounded-lg text-[11px] font-bold">${m.isRecommended ? '🔥 แนะนำ' : '☆ แนะนำ'}</button>
                                 <button onclick="editMenu(${i})" class="bg-amber-100 text-amber-900 px-2.5 py-1 rounded-lg text-[11px] font-bold">แก้ไข</button>
                                 <button onclick="deleteMenu(${i})" class="bg-red-100 text-red-700 px-2.5 py-1 rounded-lg text-[11px] font-bold">ลบ</button>
                             </div>
@@ -2116,8 +2175,13 @@
             paymentConfig.deliveryFee = Math.max(0, Number(document.getElementById('set-delivery-fee').value) || 0);
             paymentConfig.deliveryBaseFee = Math.max(0, Number(document.getElementById('set-delivery-base').value) || 0);
             paymentConfig.deliveryFeePerKm = Math.max(0, Number(document.getElementById('set-delivery-perkm').value) || 0);
+            paymentConfig.maxDeliveryKm = Math.max(0, Number(document.getElementById('set-max-delivery-km').value) || 0);
             paymentConfig.shopLat = shopLatRaw !== '' ? Number(shopLatRaw) : null;
             paymentConfig.shopLng = shopLngRaw !== '' ? Number(shopLngRaw) : null;
+            paymentConfig.shopTheme = document.getElementById('set-shop-theme').value || 'orange';
+            paymentConfig.autoScheduleEnabled = document.getElementById('set-auto-schedule').checked;
+            paymentConfig.openTime = document.getElementById('set-open-time').value || '09:00';
+            paymentConfig.closeTime = document.getElementById('set-close-time').value || '21:00';
             paymentConfig.promptpayId = document.getElementById('set-promptpay').value.trim();
             paymentConfig.accountName = document.getElementById('set-acc-name').value.trim() || paymentConfig.shopName;
             paymentConfig.receiptFooter = document.getElementById('set-receipt-footer').value.trim() || 'ขอบคุณที่มาอุดหนุนครับ';
