@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#1e1b4b">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SAPSONG LOTTO">
+    <script src="./pwa-register.js" defer></script>
+    <title>แผงสลากออนไลน์ - Sapsong HUB</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        body { font-family: 'Prompt', sans-serif; background: #f8fafc; color: #0f172a; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .digit-box {
+            width: 44px; height: 52px; text-align: center; font-size: 24px; font-weight: 800;
+            border-radius: 14px; border: 2px solid #cbd5e1; background: #ffffff; color: #0f172a;
+            outline: none; transition: all 0.15s;
+        }
+        .digit-box:focus { border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25); transform: translateY(-1px); }
+        .ticket-card {
+            background: linear-gradient(145deg, #ffffff 0%, #fffbeb 100%);
+            border: 1.5px solid #fde68a;
+        }
+        .watermark-stamp {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(2px);
+        }
+    </style>
+</head>
+<body class="pb-28">
+    <!-- Lock Overlay -->
+    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 z-[100] bg-slate-950/95 text-white flex items-center justify-center p-6 text-center">
+        <div class="max-w-sm space-y-3">
+            <div class="text-5xl">🔒</div>
+            <h2 id="sapsong-lock-title" class="text-xl font-extrabold">แผงสลากยังไม่พร้อมให้บริการ</h2>
+            <p id="sapsong-lock-msg" class="text-sm text-slate-300"></p>
+        </div>
+    </div>
+
+    <!-- Broadcast Banner -->
+    <div id="hub-broadcast-bar" class="hidden bg-amber-500 text-slate-950 text-xs font-bold text-center py-2 px-4">
+        <span id="hub-broadcast-text"></span>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-gradient-to-br from-slate-950 via-indigo-950 to-amber-950 text-white sticky top-0 z-30 shadow-lg">
+        <div class="max-w-4xl mx-auto px-4 py-3.5">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                    <img id="shop-logo" src="" alt="Logo" class="hidden w-11 h-11 rounded-2xl object-cover bg-white p-0.5 border border-amber-400/50 shrink-0">
+                    <div class="min-w-0">
+                        <h1 id="shop-name-title" class="text-base sm:text-lg font-extrabold truncate text-amber-300">🎟️ แผงสลากออนไลน์</h1>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span id="draw-date-badge" class="text-[11px] bg-amber-400/20 border border-amber-400/40 text-amber-200 px-2 py-0.5 rounded-full font-bold">📅 งวดปัจจุบัน</span>
+                            <span id="panel-status-badge" class="text-[11px] bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 px-2 py-0.5 rounded-full font-bold">🟢 เปิดแผง</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="btn-vault-open" onclick="openVaultModal()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 px-3 py-2 rounded-xl text-xs font-extrabold shadow flex items-center gap-1">
+                        🏦 ตู้เซฟ <span id="vault-count-badge" class="bg-slate-950 text-amber-300 px-1.5 py-0.5 rounded-full text-[10px]">0</span>
+                    </button>
+                    <button id="btn-auth-open" onclick="openAuthModal('login')" class="bg-white/15 hover:bg-white/25 border border-white/20 text-white px-3 py-2 rounded-xl text-xs font-bold">
+                        👤 เข้าสู่ระบบ
+                    </button>
+                </div>
+            </div>
+
+            <!-- Announcement -->
+            <div id="announcement-bar" class="hidden mt-2.5 bg-white/10 border border-amber-300/30 rounded-xl px-3 py-1.5 text-xs text-amber-100">
+                📢 <span id="announcement-text"></span>
+            </div>
+
+            <!-- Latest Draw Result Strip -->
+            <div id="result-strip" class="hidden mt-2.5 bg-gradient-to-r from-amber-500/20 to-emerald-500/20 border border-amber-400/40 rounded-xl px-3 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-extrabold text-amber-300">🏆 ผลสลากงวด <span id="res-draw-label"></span>:</span>
+                    <span>รางวัลที่ 1: <strong id="res-p1" class="text-white font-mono text-xs">-</strong></span>
+                    <span>ท้าย 2 ตัว: <strong id="res-b2" class="text-amber-200 font-mono text-xs">-</strong></span>
+                </div>
+                <button onclick="openVaultModal(true)" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-2.5 py-1 rounded-lg font-extrabold text-[11px]">🎉 ตรวจสลากของฉัน</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 pt-4 space-y-4">
+        <!-- 6-Digit Search Panel -->
+        <section class="bg-white rounded-3xl shadow-sm border border-slate-200 p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="text-sm font-extrabold text-slate-800">🔍 ค้นหาเลขเด็ด 6 หลัก (เว้นว่างช่องไหนก็ได้)</h2>
+                <button onclick="clearDigitSearch()" class="text-xs font-bold text-rose-600 hover:underline">ล้างเลข</button>
+            </div>
+            <div class="flex justify-center gap-1.5 sm:gap-2.5" id="digit-inputs-wrap">
+                <input id="d0" type="tel" maxlength="1" inputmode="numeric" placeholder="•" oninput="onDigitInput(0)" onkeydown="onDigitKey(event,0)" class="digit-box">
+                <input id="d1" type="tel" maxlength="1" inputmode="numeric" placeholder="•" oninput="onDigitInput(1)" onkeydown="onDigitKey(event,1)" class="digit-box">
+                <input id="d2" type="tel" maxlength="1" inputmode="numeric" placeholder="•" oninput="onDigitInput(2)" onkeydown="onDigitKey(event,2)" class="digit-box">
+                <input id="d3" type="tel" maxlength="1" inputmode="numeric" placeholder="•" oninput="onDigitInput(3)" onkeydown="onDigitKey(event,3)" class="digit-box">
+                <input id="d4" type="tel" maxlength="1" inputmode="numeric" placeholder="•" oninput="onDigitInput(4)" onkeydown="onDigitKey(event,4)" class="digit-box">
+                <input id="d5" type="tel" maxlength="1" inputmode="numeric" placeholder="•" oninput="onDigitInput(5)" onkeydown="onDigitKey(event,5)" class="digit-box">
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+                    <button onclick="focusQuickSearch('back2')" class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold shrink-0">🎯 เน้นท้าย 2 ตัว</button>
+                    <button onclick="focusQuickSearch('back3')" class="px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-900 text-[11px] font-bold shrink-0">🎯 เน้นท้าย 3 ตัว</button>
+                    <button onclick="focusQuickSearch('front3')" class="px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-900 text-[11px] font-bold shrink-0">🎯 เน้นหน้า 3 ตัว</button>
+                </div>
+                <span id="search-count-label" class="text-[11px] font-bold text-slate-500">พร้อมขาย 0 ชุด</span>
+            </div>
+
+            <!-- Set Filters -->
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pt-1 border-t border-slate-100">
+                <button onclick="setSetFilter('ALL')" id="f-ALL" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white shrink-0">ทั้งหมด</button>
+                <button onclick="setSetFilter('1')" id="f-1" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 shrink-0">🎟️ ใบเดี่ยว</button>
+                <button onclick="setSetFilter('2')" id="f-2" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 shrink-0">🔥 ชุด 2 ใบ</button>
+                <button onclick="setSetFilter('3+')" id="f-3+" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 shrink-0">💎 ชุด 3-5+ ใบ</button>
+                <button onclick="setSetFilter('HOT')" id="f-HOT" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 shrink-0">⭐ เลขดัง/มงคล</button>
+            </div>
+        </section>
+
+        <!-- Contact Strip -->
+        <div id="contacts-bar" class="hidden flex flex-wrap gap-2"></div>
+
+        <!-- Tickets Grid -->
+        <section>
+            <div id="tickets-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="col-span-full bg-white rounded-3xl p-10 text-center text-slate-400 text-sm border">
+                    กำลังโหลดแผงสลาก...
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Floating Cart Bar -->
+    <div id="cart-bar" class="hidden fixed bottom-4 left-4 right-4 max-w-4xl mx-auto z-30">
+        <button onclick="openCheckoutModal()" class="w-full bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white rounded-2xl p-3.5 shadow-2xl flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <span id="cart-count" class="bg-slate-950 text-amber-300 font-extrabold text-sm px-2.5 py-1 rounded-xl">0</span>
+                <div class="text-left">
+                    <div class="font-extrabold text-sm leading-tight">ตะกร้าสลากของคุณ</div>
+                    <div id="cart-hold-note" class="text-[11px] text-amber-100">แตะเพื่อเลือกวิธีรับและชำระเงิน</div>
+                </div>
+            </div>
+            <div class="text-right">
+                <div id="cart-total" class="font-extrabold text-lg leading-tight">0 ฿</div>
+                <div class="text-[11px] font-bold underline">ชำระเงิน →</div>
+            </div>
+        </button>
+    </div>
+
+    <!-- Member Auth Modal (Phone + 6-digit PIN Auto Registration) -->
+    <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-extrabold text-slate-900">👤 สมาชิกตู้เซฟสลาก</h3>
+                    <p class="text-xs text-slate-500">สมัครฟรีด้วยเบอร์โทร + รหัส PIN 6 หลัก (ระบบสร้าง ID ให้อัตโนมัติ)</p>
+                </div>
+                <button onclick="closeAuthModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold">✕</button>
+            </div>
+
+            <!-- Logged-in Profile View -->
+            <div id="auth-profile-view" class="hidden space-y-3">
+                <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5 text-sm space-y-1">
+                    <div class="font-extrabold text-indigo-950" id="prof-name-disp">-</div>
+                    <div class="text-xs text-indigo-700 font-mono" id="prof-phone-disp">-</div>
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-xs font-bold text-slate-600">ชื่อ-นามสกุลจริง (สำหรับประทับตราใบสลาก)</label>
+                    <input id="prof-name" type="text" class="w-full px-3.5 py-2.5 border rounded-xl text-sm">
+                    <label class="block text-xs font-bold text-slate-600">ที่อยู่จัดส่งใบสลากจริง (กรณีให้ส่งทางไปรษณีย์)</label>
+                    <textarea id="prof-address" rows="2" placeholder="บ้านเลขที่ ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์" class="w-full px-3.5 py-2 border rounded-xl text-sm"></textarea>
+                    <label class="block text-xs font-bold text-slate-600">เลขบัญชี / พร้อมเพย์รับเงินรางวัล (ไม่บังคับ)</label>
+                    <input id="prof-payout" type="text" placeholder="เช่น กสิกร 123-4-56789-0 หรือ พร้อมเพย์" class="w-full px-3.5 py-2.5 border rounded-xl text-sm">
+                </div>
+                <div class="flex gap-2 pt-1">
+                    <button onclick="saveMemberProfile()" class="flex-1 bg-indigo-900 hover:bg-indigo-800 text-white py-2.5 rounded-xl font-bold text-sm">💾 บันทึกโปรไฟล์</button>
+                    <button onclick="logoutMember()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 px-4 py-2.5 rounded-xl font-bold text-sm">ออกจากระบบ</button>
+                </div>
+            </div>
+
+            <!-- Guest Login / Register View -->
+            <div id="auth-guest-view" class="space-y-3">
+                <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-2xl">
+                    <button id="tab-login" onclick="switchAuthTab('login')" class="py-2 rounded-xl text-xs font-extrabold bg-white text-slate-900 shadow-sm">🔑 เข้าสู่ระบบ</button>
+                    <button id="tab-register" onclick="switchAuthTab('register')" class="py-2 rounded-xl text-xs font-extrabold text-slate-500">✨ สมัครสมาชิกใหม่</button>
+                </div>
+
+                <div class="space-y-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">📱 เบอร์โทรศัพท์ (ใช้เป็น ID)</label>
+                        <input id="auth-phone" type="tel" maxlength="10" inputmode="numeric" placeholder="08xxxxxxxx" class="w-full px-3.5 py-2.5 border rounded-xl text-sm font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">🔒 รหัสผ่าน / PIN 6 หลักขึ้นไป</label>
+                        <input id="auth-pin" type="password" inputmode="numeric" placeholder="เช่น 123456" class="w-full px-3.5 py-2.5 border rounded-xl text-sm font-mono">
+                    </div>
+                    <div id="auth-register-fields" class="hidden space-y-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">🪪 ชื่อ-นามสกุลจริง (ไว้ยืนยันรับเงินรางวัล)</label>
+                            <input id="auth-name" type="text" placeholder="เช่น สมชาย ใจดี" class="w-full px-3.5 py-2.5 border rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">📦 ที่อยู่จัดส่ง (ไม่บังคับ — กรอกทีหลังได้)</label>
+                            <textarea id="auth-address" rows="2" placeholder="กรณีต้องการให้ส่งใบจริงทางไปรษณีย์" class="w-full px-3.5 py-2 border rounded-xl text-sm"></textarea>
+                        </div>
+                    </div>
+                    <p id="auth-err" class="hidden text-xs font-bold text-rose-600 bg-rose-50 px-3 py-2 rounded-xl"></p>
+                    <button id="btn-auth-submit" onclick="submitMemberAuth()" class="w-full bg-gradient-to-r from-indigo-900 to-slate-900 text-amber-300 py-3 rounded-xl font-extrabold text-sm shadow">
+                        เข้าสู่ระบบ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Checkout Modal -->
+    <div id="checkout-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+        <div class="bg-white w-full max-w-lg rounded-3xl p-5 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-slate-900">🧾 ยืนยันสั่งซื้อสลาก</h3>
+                <button onclick="closeCheckoutModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold">✕</button>
+            </div>
+
+            <div id="co-items-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
+
+            <!-- Receive Mode -->
+            <div class="space-y-2">
+                <label class="block text-xs font-extrabold text-slate-700">เลือกวิธีรับสลาก</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="rm-vault" onclick="setReceiveMode('vault')" class="p-3 rounded-2xl border-2 border-amber-500 bg-amber-50 text-left">
+                        <div class="font-extrabold text-xs text-amber-950">🏦 ฝากตู้เซฟร้าน</div>
+                        <div class="text-[11px] text-amber-800">ฟรี! ประทับชื่อบนสลาก</div>
+                    </button>
+                    <button type="button" id="rm-ship" onclick="setReceiveMode('shipping')" class="p-3 rounded-2xl border-2 border-slate-200 bg-white text-left">
+                        <div class="font-extrabold text-xs text-slate-800">📦 ส่งใบจริงถึงบ้าน</div>
+                        <div id="rm-ship-fee-label" class="text-[11px] text-slate-500">ค่าส่ง +50 บ.</div>
+                    </button>
+                </div>
+                <div id="co-ship-wrap" class="hidden space-y-1.5 pt-1">
+                    <label class="block text-xs font-bold text-slate-600">📍 ที่อยู่จัดส่งใบสลากจริง *</label>
+                    <textarea id="co-address" rows="2" placeholder="บ้านเลขที่ ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์" class="w-full px-3.5 py-2 border rounded-xl text-sm"></textarea>
+                </div>
+            </div>
+
+            <!-- Summary -->
+            <div class="bg-slate-50 rounded-2xl p-3.5 text-sm space-y-1 border">
+                <div class="flex justify-between"><span>ค่าสลาก (<span id="co-leaf-count">0</span> ใบ)</span><span id="co-sub">0 บ.</span></div>
+                <div id="co-ship-row" class="hidden flex justify-between text-orange-700"><span>ค่าจัดส่ง EMS/ขนส่ง</span><span id="co-ship-fee">0 บ.</span></div>
+                <div class="flex justify-between font-extrabold text-base text-slate-900 pt-1.5 border-t"><span>ยอดโอนสุทธิ</span><span id="co-grand-total" class="text-amber-600">0 ฿</span></div>
+            </div>
+
+            <!-- PromptPay QR + Slip -->
+            <div class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3.5 space-y-3 text-center">
+                <div class="text-xs font-extrabold text-indigo-950">📱 สแกนพร้อมเพย์ชำระเงิน</div>
+                <div id="co-qr-box" class="bg-white p-2.5 rounded-2xl inline-block shadow-sm border"></div>
+                <div class="text-xs text-slate-700">
+                    <div id="co-acc-name" class="font-bold">-</div>
+                    <div id="co-pp-id" class="font-mono text-indigo-700 font-bold">-</div>
+                </div>
+                <div class="text-left space-y-1.5">
+                    <label class="block text-xs font-extrabold text-slate-700">📸 แนบรูปสลิปโอนเงิน *</label>
+                    <input type="file" id="co-slip-file" accept="image/*" onchange="handleSlipUpload(this)" class="w-full text-xs bg-white border rounded-xl p-2">
+                    <p id="co-slip-status" class="hidden text-[11px] font-bold"></p>
+                    <img id="co-slip-preview" src="" alt="Slip" class="hidden max-h-44 mx-auto rounded-xl border shadow-sm">
+                </div>
+            </div>
+
+            <button id="btn-submit-lotto" onclick="submitLottoOrder()" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white py-3.5 rounded-2xl font-extrabold text-sm shadow-lg">
+                ✅ ยืนยันส่งคำสั่งซื้อสลาก
+            </button>
+        </div>
+    </div>
+
+    <!-- My Vault & Prize Checker Modal -->
+    <div id="vault-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+        <div class="bg-white w-full max-w-2xl rounded-3xl p-5 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-lg font-extrabold text-slate-900">🏦 ตู้เซฟสลากของฉัน</h3>
+                    <p id="vault-owner-sub" class="text-xs text-slate-500">ตรวจสอบสลากที่ซื้อไว้และตรวจรางวัลอัตโนมัติ</p>
+                </div>
+                <button onclick="closeVaultModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold">✕</button>
+            </div>
+
+            <div id="vault-win-banner" class="hidden bg-gradient-to-r from-emerald-500 to-teal-600 text-white p-4 rounded-2xl shadow">
+                <div class="font-extrabold text-base">🎉 ยินดีด้วย! คุณถูกรางวัล!</div>
+                <div id="vault-win-summary" class="text-xs text-emerald-50 mt-1"></div>
+            </div>
+
+            <div id="vault-orders-list" class="space-y-3"></div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast-box" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[90] bg-slate-900 text-amber-300 px-4 py-2.5 rounded-full text-xs font-extrabold shadow-xl"></div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+            authDomain: "sapsonghub.firebaseapp.com",
+            databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "sapsonghub",
+            storageBucket: "sapsonghub.firebasestorage.app",
+            messagingSenderId: "448301529212",
+            appId: "1:448301529212:web:7366898a663dcbd556f1f9",
+            measurementId: "G-0SPWW0K3WD"
+        };
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const auth = firebase.auth();
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const SHOP_ID = (urlParams.get('shop') || 'demo-lotto').toLowerCase();
+        const lottoRef = db.ref(`lottos_data/${SHOP_ID}`);
+
+        let configData = {
+            shopLogo: '', shopName: SHOP_ID, drawDate: 'งวดปัจจุบัน',
+            promptpayId: '0855750995', accountName: SHOP_ID,
+            shippingFee: 50, isOpen: true, announcement: '', contacts: []
+        };
+        let tickets = [];
+        let allOrders = [];
+        let drawResult = null;
+        let cart = []; // array of ticket keys
+        let setFilter = 'ALL';
+        let receiveMode = 'vault';
+        let slipBase64 = '';
+        let slipTransRef = '';
+
+        let currentMember = null; // { uid, phone, name, address, payoutAccount }
+        let authMode = 'login';
+        let pendingAfterAuth = null;
+
+        function showToast(msg) {
+            const el = document.getElementById('toast-box');
+            el.innerText = msg;
+            el.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+        }
+
+        function parseLocalDate(d) {
+            const p = String(d || '').split('-').map(Number);
+            if (p.length === 3 && !p.some(isNaN)) return new Date(p[0], p[1] - 1, p[2]);
+            const dt = new Date(d); dt.setHours(0, 0, 0, 0); return dt;
+        }
+        function isExpired(d) {
+            if (!d || d === '9999-12-31') return false;
+            const t = new Date(); t.setHours(0, 0, 0, 0);
+            return t > parseLocalDate(d);
+        }
+        function showLock(title, msg) {
+            document.getElementById('sapsong-lock-title').innerText = title;
+            document.getElementById('sapsong-lock-msg').innerText = msg;
+            document.getElementById('sapsong-lock-overlay').classList.remove('hidden');
+        }
+
+        // PromptPay EMVCo QR generator
+        function crc16(str) {
+            let crc = 0xFFFF;
+            for (let i = 0; i < str.length; i++) {
+                crc ^= str.charCodeAt(i) << 8;
+                for (let j = 0; j < 8; j++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+                crc &= 0xFFFF;
+            }
+            return crc.toString(16).toUpperCase().padStart(4, '0');
+        }
+        function generatePromptPayPayload(target, amount) {
+            const clean = String(target || '').replace(/[^0-9]/g, '');
+            const targetField = clean.length >= 13
+                ? `0213${clean.slice(0, 13)}`
+                : `01130066${clean.replace(/^0/, '')}`;
+            const merchantInfo = `0016A000000677010111${targetField}`;
+            const f29 = `29${String(merchantInfo.length).padStart(2, '0')}${merchantInfo}`;
+            const amtStr = Number(amount || 0).toFixed(2);
+            const f54 = amount > 0 ? `54${String(amtStr.length).padStart(2, '0')}${amtStr}` : '';
+            const body = `000201010212${f29}5303764${f54}5802TH6304`;
+            return body + crc16(body);
+        }
+
+        // ================= Auth (Phone + 6-digit PIN) =================
+        function cleanPhone(p) { return String(p || '').replace(/[^0-9]/g, ''); }
+        function phoneToEmail(phone) { return `${cleanPhone(phone)}@lotto.ss.com`; }
+
+        auth.onAuthStateChanged(user => {
+            if (user && user.email && user.email.endsWith('@lotto.ss.com')) {
+                const phone = user.email.split('@')[0];
+                lottoRef.child(`members/${user.uid}`).on('value', snap => {
+                    const m = snap.val() || {};
+                    currentMember = {
+                        uid: user.uid,
+                        phone: m.phone || phone,
+                        name: m.name || phone,
+                        address: m.address || '',
+                        payoutAccount: m.payoutAccount || ''
+                    };
+                    updateAuthHeaderUI();
+                    renderVault();
+                    if (pendingAfterAuth) {
+                        const fn = pendingAfterAuth;
+                        pendingAfterAuth = null;
+                        fn();
+                    }
+                });
+            } else {
+                currentMember = null;
+                updateAuthHeaderUI();
+                renderVault();
+            }
+        });
+
+        function updateAuthHeaderUI() {
+            const btn = document.getElementById('btn-auth-open');
+            if (currentMember) {
+                btn.innerText = `👤 ${currentMember.name.slice(0, 12)}`;
+            } else {
+                btn.innerText = '👤 เข้าสู่ระบบ';
+            }
+            const myCount = getMyOwnedOrders().reduce((acc, o) => acc + (Array.isArray(o.tickets) ? o.tickets.reduce((s, t) => s + Number(t.setCount || 1), 0) : 0), 0);
+            document.getElementById('vault-count-badge').innerText = myCount;
+        }
+
+        function openAuthModal(tab) {
+            document.getElementById('auth-err').classList.add('hidden');
+            if (currentMember) {
+                document.getElementById('auth-profile-view').classList.remove('hidden');
+                document.getElementById('auth-guest-view').classList.add('hidden');
+                document.getElementById('prof-name-disp').innerText = currentMember.name;
+                document.getElementById('prof-phone-disp').innerText = `ID / เบอร์โทร: ${currentMember.phone}`;
+                document.getElementById('prof-name').value = currentMember.name;
+                document.getElementById('prof-address').value = currentMember.address || '';
+                document.getElementById('prof-payout').value = currentMember.payoutAccount || '';
+            } else {
+                document.getElementById('auth-profile-view').classList.add('hidden');
+                document.getElementById('auth-guest-view').classList.remove('hidden');
+                switchAuthTab(tab || 'login');
+            }
+            document.getElementById('auth-modal').classList.remove('hidden');
+        }
+        function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
+
+        function switchAuthTab(mode) {
+            authMode = mode;
+            const isReg = mode === 'register';
+            document.getElementById('tab-login').className = !isReg ? 'py-2 rounded-xl text-xs font-extrabold bg-white text-slate-900 shadow-sm' : 'py-2 rounded-xl text-xs font-extrabold text-slate-500';
+            document.getElementById('tab-register').className = isReg ? 'py-2 rounded-xl text-xs font-extrabold bg-white text-slate-900 shadow-sm' : 'py-2 rounded-xl text-xs font-extrabold text-slate-500';
+            document.getElementById('auth-register-fields').classList.toggle('hidden', !isReg);
+            document.getElementById('btn-auth-submit').innerText = isReg ? '✨ สมัครสมาชิกและเข้าสู่ระบบทันที' : '🔑 เข้าสู่ระบบ';
+            document.getElementById('auth-err').classList.add('hidden');
+        }
+
+        function submitMemberAuth() {
+            const phone = cleanPhone(document.getElementById('auth-phone').value);
+            const pin = document.getElementById('auth-pin').value.trim();
+            const errEl = document.getElementById('auth-err');
+            errEl.classList.add('hidden');
+
+            if (phone.length < 9 || phone.length > 10) {
+                errEl.innerText = 'กรุณากรอกเบอร์โทรศัพท์ 9-10 หลักให้ถูกต้อง'; errEl.classList.remove('hidden'); return;
+            }
+            if (pin.length < 6) {
+                errEl.innerText = 'กรุณาตั้ง/กรอกรหัสผ่านอย่างน้อย 6 หลักครับ'; errEl.classList.remove('hidden'); return;
+            }
+
+            const btn = document.getElementById('btn-auth-submit');
+            btn.disabled = true;
+            const email = phoneToEmail(phone);
+
+            if (authMode === 'register') {
+                const name = document.getElementById('auth-name').value.trim();
+                const address = document.getElementById('auth-address').value.trim();
+                if (!name) {
+                    btn.disabled = false;
+                    errEl.innerText = 'กรุณากรอกชื่อ-นามสกุลจริงสำหรับยืนยันสลาก'; errEl.classList.remove('hidden'); return;
+                }
+                auth.createUserWithEmailAndPassword(email, pin).then(cred => {
+                    return lottoRef.child(`members/${cred.user.uid}`).set({
+                        uid: cred.user.uid, phone, name, address, payoutAccount: '', createdAt: Date.now()
+                    });
+                }).then(() => {
+                    closeAuthModal();
+                    showToast('✅ สมัครสมาชิกสำเร็จ! สร้าง ID ให้เรียบร้อยแล้ว');
+                }).catch(err => {
+                    errEl.innerText = err.code === 'auth/email-already-in-use'
+                        ? 'เบอร์โทรนี้สมัครสมาชิกไว้แล้ว กรุณาสลับไปแท็บ "เข้าสู่ระบบ"'
+                        : ('สมัครไม่สำเร็จ: ' + err.message);
+                    errEl.classList.remove('hidden');
+                }).finally(() => { btn.disabled = false; });
+            } else {
+                auth.signInWithEmailAndPassword(email, pin).then(cred => {
+                    // Ensure member record exists in this shop if registered on another shop
+                    lottoRef.child(`members/${cred.user.uid}`).once('value', snap => {
+                        if (!snap.exists()) {
+                            lottoRef.child(`members/${cred.user.uid}`).set({
+                                uid: cred.user.uid, phone, name: phone, address: '', payoutAccount: '', createdAt: Date.now()
+                            });
+                        }
+                    });
+                    closeAuthModal();
+                    showToast('✅ เข้าสู่ระบบสำเร็จ');
+                }).catch(() => {
+                    errEl.innerText = 'เบอร์โทรหรือรหัสผ่านไม่ถูกต้อง (หากยังไม่เคยสมัคร กดแท็บ "สมัครสมาชิกใหม่")';
+                    errEl.classList.remove('hidden');
+                }).finally(() => { btn.disabled = false; });
+            }
+        }
+
+        function saveMemberProfile() {
+            if (!currentMember) return;
+            const name = document.getElementById('prof-name').value.trim();
+            const address = document.getElementById('prof-address').value.trim();
+            const payoutAccount = document.getElementById('prof-payout').value.trim();
+            if (!name) return alert('กรุณากรอกชื่อ-นามสกุลครับ');
+            lottoRef.child(`members/${currentMember.uid}`).update({ name, address, payoutAccount }).then(() => {
+                showToast('💾 บันทึกโปรไฟล์เรียบร้อย');
+                closeAuthModal();
+            });
+        }
+
+        function logoutMember() {
+            auth.signOut().then(() => {
+                closeAuthModal();
+                showToast('ออกจากระบบแล้ว');
+            });
+        }
+
+        // ================= Search & Filter =================
+        function onDigitInput(idx) {
+            const el = document.getElementById('d' + idx);
+            el.value = el.value.replace(/[^0-9]/g, '').slice(-1);
+            if (el.value && idx < 5) document.getElementById('d' + (idx + 1)).focus();
+            renderTickets();
+        }
+        function onDigitKey(e, idx) {
+            if (e.key === 'Backspace' && !document.getElementById('d' + idx).value && idx > 0) {
+                document.getElementById('d' + (idx - 1)).focus();
+            }
+        }
+        function clearDigitSearch() {
+            for (let i = 0; i < 6; i++) document.getElementById('d' + i).value = '';
+            renderTickets();
+        }
+        function focusQuickSearch(mode) {
+            clearDigitSearch();
+            if (mode === 'back2') document.getElementById('d4').focus();
+            else if (mode === 'back3') document.getElementById('d3').focus();
+            else document.getElementById('d0').focus();
+        }
+        function setSetFilter(f) {
+            setFilter = f;
+            ['ALL', '1', '2', '3+', 'HOT'].forEach(k => {
+                const btn = document.getElementById('f-' + k);
+                if (!btn) return;
+                btn.className = k === f
+                    ? 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white shrink-0'
+                    : 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 shrink-0';
+            });
+            renderTickets();
+        }
+
+        function getDigitPattern() {
+            const arr = [];
+            for (let i = 0; i < 6; i++) arr.push(document.getElementById('d' + i).value.trim());
+            return arr;
+        }
+
+        function isReservedByOther(t) {
+            if (!t || !t.reservedUntil || Date.now() > Number(t.reservedUntil)) return false;
+            if (currentMember && t.reservedBy === currentMember.uid) return false;
+            return true;
+        }
+
+        function renderTickets() {
+            const grid = document.getElementById('tickets-grid');
+            const pattern = getDigitPattern();
+            const available = tickets.filter(t => t && t.status !== 'sold');
+
+            const filtered = available.filter(t => {
+                const num = String(t.number || '').padStart(6, '0');
+                for (let i = 0; i < 6; i++) {
+                    if (pattern[i] && num[i] !== pattern[i]) return false;
+                }
+                const sc = Number(t.setCount || 1);
+                if (setFilter === '1' && sc !== 1) return false;
+                if (setFilter === '2' && sc !== 2) return false;
+                if (setFilter === '3+' && sc < 3) return false;
+                if (setFilter === 'HOT' && !t.isHot) return false;
+                return true;
+            });
+
+            document.getElementById('search-count-label').innerText = `พร้อมขาย ${filtered.length} ชุด`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-3xl p-10 text-center text-slate-400 text-sm border">ไม่พบเลขสลากที่ตรงเงื่อนไข ลองล้างช่องค้นหาดูนะครับ</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(t => {
+                const inCart = cart.includes(t.key);
+                const lockedOther = isReservedByOther(t);
+                const sc = Number(t.setCount || 1);
+                const price = Number(t.price || 80);
+                const numStr = String(t.number || '000000').padStart(6, '0');
+                const prizeMax = sc * 6;
+                return `
+                    <div class="ticket-card rounded-3xl p-3.5 shadow-sm flex flex-col justify-between gap-3 relative overflow-hidden">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${sc > 1 ? 'bg-rose-600 text-white' : 'bg-indigo-900 text-amber-300'}">${sc > 1 ? `🔥 ชุด ${sc} ใบ (${prizeMax} ล้าน)` : '🎟️ ใบเดี่ยว (6 ล้าน)'}</span>
+                                ${t.isHot ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400 text-slate-950">⭐ เลขดัง</span>' : ''}
+                            </div>
+                            <span class="font-extrabold text-base text-amber-700">${price.toLocaleString()} ฿</span>
+                        </div>
+
+                        ${t.photo ? `
+                            <div class="relative rounded-2xl overflow-hidden border border-amber-200 bg-slate-900">
+                                <img src="${t.photo}" alt="${numStr}" class="w-full h-36 object-cover">
+                                <div class="watermark-stamp absolute bottom-1.5 right-1.5 text-[10px] font-bold text-amber-200 px-2 py-0.5 rounded-lg">
+                                    ✓ ${configData.shopName || SHOP_ID}
+                                </div>
+                            </div>
+                        ` : `
+                            <div class="rounded-2xl bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 border border-dashed border-amber-400 py-4 px-3 text-center">
+                                <div class="text-[10px] font-bold text-amber-800 tracking-wider uppercase">สลากกินแบ่งรัฐบาล • ${configData.drawDate || 'งวดปัจจุบัน'}</div>
+                                <div class="font-mono text-3xl sm:text-4xl font-extrabold tracking-[0.22em] text-slate-900 mt-1">${numStr}</div>
+                            </div>
+                        `}
+
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <div class="font-mono text-xl font-extrabold tracking-widest text-slate-900">${numStr}</div>
+                                <div class="text-[11px] text-slate-500">${t.drawDate || configData.drawDate || 'งวดปัจจุบัน'}</div>
+                            </div>
+                            ${lockedOther ? `
+                                <button disabled class="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-500 text-xs font-extrabold cursor-not-allowed">🔒 มีคนเลือกอยู่</button>
+                            ` : (inCart ? `
+                                <button onclick="toggleCart('${t.key}')" class="px-3.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-extrabold">✓ อยู่ในตะกร้า (นำออก)</button>
+                            ` : `
+                                <button onclick="toggleCart('${t.key}')" ${configData.isOpen === false ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-900 to-slate-900 hover:from-indigo-800 hover:to-slate-800 text-amber-300 text-xs font-extrabold shadow disabled:opacity-40">
+                                    + หยิบใส่ตะกร้า
+                                </button>
+                            `)}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleCart(key) {
+            if (configData.isOpen === false) return showToast('🔴 ขณะนี้แผงปิดรับออเดอร์ชั่วคราว');
+            const t = tickets.find(x => x.key === key);
+            if (!t || t.status === 'sold') return showToast('ใบนี้ถูกขายไปแล้วครับ');
+            if (isReservedByOther(t)) return showToast('🔒 ใบนี้กำลังมีลูกค้าท่านอื่นเลือกอยู่');
+
+            const idx = cart.indexOf(key);
+            if (idx >= 0) {
+                cart.splice(idx, 1);
+                if (currentMember && t.reservedBy === currentMember.uid) {
+                    lottoRef.child(`tickets/${key}`).update({ reservedBy: '', reservedUntil: 0 }).catch(() => {});
+                }
+            } else {
+                cart.push(key);
+                if (currentMember) {
+                    lottoRef.child(`tickets/${key}`).update({
+                        reservedBy: currentMember.uid,
+                        reservedUntil: Date.now() + 10 * 60 * 1000
+                    }).catch(() => {});
+                }
+                showToast(`🎟️ หยิบเลข ${t.number} ใส่ตะกร้าแล้ว`);
+            }
+            renderTickets();
+            updateCartBar();
+        }
+
+        function getCartTickets() {
+            cart = cart.filter(k => {
+                const t = tickets.find(x => x.key === k);
+                return t && t.status !== 'sold' && !isReservedByOther(t);
+            });
+            return cart.map(k => tickets.find(x => x.key === k)).filter(Boolean);
+        }
+
+        function updateCartBar() {
+            const items = getCartTickets();
+            const bar = document.getElementById('cart-bar');
+            if (items.length === 0) { bar.classList.add('hidden'); return; }
+            const totalLeaves = items.reduce((s, t) => s + Number(t.setCount || 1), 0);
+            const sum = items.reduce((s, t) => s + Number(t.price || 80), 0);
+            document.getElementById('cart-count').innerText = `${totalLeaves} ใบ`;
+            document.getElementById('cart-total').innerText = `${sum.toLocaleString()} ฿`;
+            bar.classList.remove('hidden');
+        }
+
+        // ================= Checkout =================
+        function openCheckoutModal() {
+            const items = getCartTickets();
+            if (items.length === 0) return showToast('ยังไม่มีสลากในตะกร้าครับ');
+            if (!currentMember) {
+                pendingAfterAuth = () => openCheckoutModal();
+                showToast('กรุณาสมัครสมาชิกหรือเข้าสู่ระบบก่อนชำระเงินครับ');
+                openAuthModal('register');
+                return;
+            }
+            // Refresh hold lock for 10 mins
+            items.forEach(t => {
+                lottoRef.child(`tickets/${t.key}`).update({
+                    reservedBy: currentMember.uid,
+                    reservedUntil: Date.now() + 10 * 60 * 1000
+                }).catch(() => {});
+            });
+
+            document.getElementById('co-address').value = currentMember.address || '';
+            document.getElementById('rm-ship-fee-label').innerText = `ค่าส่ง +${Number(configData.shippingFee || 50)} บ.`;
+            slipBase64 = '';
+            slipTransRef = '';
+            document.getElementById('co-slip-file').value = '';
+            document.getElementById('co-slip-preview').classList.add('hidden');
+            document.getElementById('co-slip-status').classList.add('hidden');
+
+            setReceiveMode(receiveMode);
+            renderCheckoutSummary();
+            document.getElementById('checkout-modal').classList.remove('hidden');
+        }
+        function closeCheckoutModal() { document.getElementById('checkout-modal').classList.add('hidden'); }
+
+        function setReceiveMode(mode) {
+            receiveMode = mode;
+            const isShip = mode === 'shipping';
+            document.getElementById('rm-vault').className = !isShip ? 'p-3 rounded-2xl border-2 border-amber-500 bg-amber-50 text-left' : 'p-3 rounded-2xl border-2 border-slate-200 bg-white text-left';
+            document.getElementById('rm-ship').className = isShip ? 'p-3 rounded-2xl border-2 border-amber-500 bg-amber-50 text-left' : 'p-3 rounded-2xl border-2 border-slate-200 bg-white text-left';
+            document.getElementById('co-ship-wrap').classList.toggle('hidden', !isShip);
+            renderCheckoutSummary();
+        }
+
+        function renderCheckoutSummary() {
+            const items = getCartTickets();
+            const listEl = document.getElementById('co-items-list');
+            listEl.innerHTML = items.map(t => `
+                <div class="flex items-center justify-between bg-amber-50/70 border border-amber-200 rounded-2xl px-3 py-2 text-xs">
+                    <div>
+                        <span class="font-mono font-extrabold text-sm text-slate-900 tracking-wider">${t.number}</span>
+                        <span class="text-slate-500 ml-1">(ชุด ${t.setCount || 1} ใบ)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-amber-700">${Number(t.price || 80).toLocaleString()} ฿</span>
+                        <button onclick="toggleCart('${t.key}'); renderCheckoutSummary();" class="text-rose-500 font-bold">✕</button>
+                    </div>
+                </div>
+            `).join('');
+
+            const leaves = items.reduce((s, t) => s + Number(t.setCount || 1), 0);
+            const sub = items.reduce((s, t) => s + Number(t.price || 80), 0);
+            const shipFee = receiveMode === 'shipping' ? Number(configData.shippingFee || 50) : 0;
+            const grand = sub + shipFee;
+
+            document.getElementById('co-leaf-count').innerText = leaves;
+            document.getElementById('co-sub').innerText = `${sub.toLocaleString()} บ.`;
+            document.getElementById('co-ship-row').classList.toggle('hidden', shipFee <= 0);
+            document.getElementById('co-ship-fee').innerText = `${shipFee.toLocaleString()} บ.`;
+            document.getElementById('co-grand-total').innerText = `${grand.toLocaleString()} ฿`;
+
+            document.getElementById('co-acc-name').innerText = configData.accountName || configData.shopName || SHOP_ID;
+            document.getElementById('co-pp-id').innerText = `พร้อมเพย์: ${configData.promptpayId || '-'}`;
+
+            const qrBox = document.getElementById('co-qr-box');
+            qrBox.innerHTML = '';
+            if (configData.promptpayId && grand > 0) {
+                new QRCode(qrBox, {
+                    text: generatePromptPayPayload(configData.promptpayId, grand),
+                    width: 170, height: 170
+                });
+            }
+        }
+
+        function handleSlipUpload(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const st = document.getElementById('co-slip-status');
+            st.className = 'text-[11px] font-bold text-indigo-700';
+            st.innerText = '🔍 กำลังตรวจสอบสลิป...';
+            st.classList.remove('hidden');
+
+            const reader = new FileReader();
+            reader.onload = ev => {
+                const img = new Image();
+                img.onload = () => {
+                    const c = document.createElement('canvas');
+                    const maxW = 720;
+                    const scale = Math.min(1, maxW / img.width);
+                    c.width = Math.round(img.width * scale);
+                    c.height = Math.round(img.height * scale);
+                    const ctx = c.getContext('2d');
+                    ctx.drawImage(img, 0, 0, c.width, c.height);
+                    slipBase64 = c.toDataURL('image/jpeg', 0.72);
+                    const prev = document.getElementById('co-slip-preview');
+                    prev.src = slipBase64;
+                    prev.classList.remove('hidden');
+
+                    try {
+                        const imgData = ctx.getImageData(0, 0, c.width, c.height);
+                        const qr = jsQR(imgData.data, c.width, c.height);
+                        if (qr && qr.data) {
+                            slipTransRef = qr.data.slice(0, 120);
+                            const dup = allOrders.find(o => o.slipTransRef && o.slipTransRef === slipTransRef && o.status !== 'cancelled');
+                            if (dup) {
+                                slipBase64 = '';
+                                slipTransRef = '';
+                                prev.classList.add('hidden');
+                                st.className = 'text-[11px] font-bold text-rose-600';
+                                st.innerText = '❌ สลิปนี้เคยถูกใช้สั่งซื้อไปแล้ว กรุณาใช้สลิปใหม่ครับ';
+                                return;
+                            }
+                            st.className = 'text-[11px] font-bold text-emerald-700';
+                            st.innerText = '✅ อ่าน QR สลิปผ่าน (ไม่ซ้ำในระบบ)';
+                        } else {
+                            slipTransRef = '';
+                            st.className = 'text-[11px] font-bold text-amber-700';
+                            st.innerText = '⚠️ แนบสลิปแล้ว (รอแอดมินตรวจสอบด้วยตา)';
+                        }
+                    } catch (e) {
+                        st.innerText = '✅ แนบสลิปแล้ว';
+                    }
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function submitLottoOrder() {
+            if (!currentMember) return openAuthModal('login');
+            const items = getCartTickets();
+            if (items.length === 0) return alert('สลากในตะกร้าถูกขายไปแล้วครับ');
+            const shippingAddress = receiveMode === 'shipping' ? document.getElementById('co-address').value.trim() : '';
+            if (receiveMode === 'shipping' && !shippingAddress) return alert('กรุณากรอกที่อยู่จัดส่งใบสลากจริงครับ');
+            if (!slipBase64) return alert('กรุณาแนบรูปสลิปโอนเงินก่อนส่งคำสั่งซื้อครับ');
+
+            const sub = items.reduce((s, t) => s + Number(t.price || 80), 0);
+            const shipFee = receiveMode === 'shipping' ? Number(configData.shippingFee || 50) : 0;
+            const total = sub + shipFee;
+
+            const btn = document.getElementById('btn-submit-lotto');
+            btn.disabled = true;
+            btn.innerText = 'กำลังบันทึกคำสั่งซื้อ...';
+
+            const payload = {
+                orderCode: 'LOT-' + Date.now().toString().slice(-6),
+                memberUid: currentMember.uid,
+                customerName: currentMember.name,
+                customerPhone: currentMember.phone,
+                receiveMode,
+                shippingAddress,
+                shippingFee: shipFee,
+                trackingNo: '',
+                drawDate: configData.drawDate || 'งวดปัจจุบัน',
+                tickets: items.map(t => ({
+                    key: t.key, number: t.number, setCount: Number(t.setCount || 1),
+                    price: Number(t.price || 80), photo: t.photo || ''
+                })),
+                total,
+                slipImage: slipBase64,
+                slipTransRef,
+                status: 'pending_review',
+                createdAt: Date.now()
+            };
+
+            if (shippingAddress && shippingAddress !== currentMember.address) {
+                lottoRef.child(`members/${currentMember.uid}/address`).set(shippingAddress).catch(() => {});
+            }
+
+            lottoRef.child('orders').push(payload).then(() => {
+                cart = [];
+                updateCartBar();
+                closeCheckoutModal();
+                renderTickets();
+                alert('🎉 ส่งคำสั่งซื้อสลากเรียบร้อยแล้วครับ!\nแอดมินกำลังตรวจสลิปและประทับตราเข้าตู้เซฟให้คุณทันที');
+                openVaultModal();
+            }).catch(err => {
+                alert('ส่งคำสั่งซื้อไม่สำเร็จ: ' + err.message);
+            }).finally(() => {
+                btn.disabled = false;
+                btn.innerText = '✅ ยืนยันส่งคำสั่งซื้อสลาก';
+            });
+        }
+
+        // ================= Vault & Prize Checker =================
+        function getMyOwnedOrders() {
+            if (!currentMember) return [];
+            return allOrders.filter(o => o.memberUid === currentMember.uid || o.customerPhone === currentMember.phone);
+        }
+
+        function checkTicketPrize(numStr, setCount, res) {
+            if (!res) return null;
+            const n = String(numStr || '').padStart(6, '0');
+            const sc = Number(setCount || 1);
+            const wins = [];
+            let amount = 0;
+            if (res.prize1 && n === String(res.prize1).trim()) { wins.push('🏆 รางวัลที่ 1'); amount += 6000000 * sc; }
+            const f3 = Array.isArray(res.front3) ? res.front3 : String(res.front3 || '').split(/[,\s]+/).filter(Boolean);
+            if (f3.includes(n.slice(0, 3))) { wins.push('🎉 เลขหน้า 3 ตัว'); amount += 4000 * sc; }
+            const b3 = Array.isArray(res.back3) ? res.back3 : String(res.back3 || '').split(/[,\s]+/).filter(Boolean);
+            if (b3.includes(n.slice(-3))) { wins.push('🎉 เลขท้าย 3 ตัว'); amount += 4000 * sc; }
+            if (res.back2 && n.slice(-2) === String(res.back2).trim()) { wins.push('🎊 เลขท้าย 2 ตัว'); amount += 2000 * sc; }
+            return wins.length > 0 ? { labels: wins, amount } : null;
+        }
+
+        function openVaultModal(highlightCheck) {
+            if (!currentMember) {
+                pendingAfterAuth = () => openVaultModal(highlightCheck);
+                openAuthModal('login');
+                return;
+            }
+            renderVault();
+            document.getElementById('vault-modal').classList.remove('hidden');
+            if (highlightCheck) showToast('🔍 ตรวจรางวัลสลากทั้งหมดในตู้เซฟให้แล้วครับ');
+        }
+        function closeVaultModal() { document.getElementById('vault-modal').classList.add('hidden'); }
+
+        function renderVault() {
+            const box = document.getElementById('vault-orders-list');
+            const winBanner = document.getElementById('vault-win-banner');
+            if (!currentMember) {
+                box.innerHTML = `<div class="text-center text-slate-400 text-sm py-8">กรุณาเข้าสู่ระบบเพื่อเปิดตู้เซฟสลากของคุณ</div>`;
+                winBanner.classList.add('hidden');
+                return;
+            }
+            document.getElementById('vault-owner-sub').innerText = `ตู้เซฟของ: ${currentMember.name} (${currentMember.phone})`;
+            const mine = getMyOwnedOrders();
+            if (mine.length === 0) {
+                box.innerHTML = `<div class="text-center text-slate-400 text-sm py-8">ยังไม่มีสลากในตู้เซฟ ลองเลือกเลขเด็ดจากแผงดูนะครับ</div>`;
+                winBanner.classList.add('hidden');
+                return;
+            }
+
+            let totalWinAmount = 0;
+            let totalWinCount = 0;
+
+            box.innerHTML = mine.map(o => {
+                const stMap = {
+                    pending_review: '<span class="bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full text-[11px] font-bold">⏳ รอตรวจสลิป</span>',
+                    approved: '<span class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">✅ ยืนยันสิทธิ์แล้ว</span>',
+                    cancelled: '<span class="bg-rose-100 text-rose-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">❌ ยกเลิก</span>'
+                };
+                const itemsHtml = (Array.isArray(o.tickets) ? o.tickets : []).map(t => {
+                    const win = (o.status === 'approved' && drawResult && (!drawResult.drawDate || drawResult.drawDate === o.drawDate))
+                        ? checkTicketPrize(t.number, t.setCount, drawResult)
+                        : null;
+                    if (win) { totalWinAmount += win.amount; totalWinCount++; }
+                    return `
+                        <div class="rounded-2xl p-3 border ${win ? 'bg-emerald-50 border-emerald-400' : 'bg-amber-50/50 border-amber-200'} space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <span class="font-mono text-xl font-extrabold tracking-widest text-slate-900">${t.number}</span>
+                                    <span class="text-xs font-bold text-slate-600 ml-1">ชุด ${t.setCount || 1} ใบ</span>
+                                </div>
+                                <span class="text-xs font-extrabold text-amber-700">${Number(t.price || 80).toLocaleString()} ฿</span>
+                            </div>
+                            ${t.photo ? `
+                                <div class="relative rounded-xl overflow-hidden border">
+                                    <img src="${t.photo}" class="w-full max-h-40 object-cover">
+                                    <div class="watermark-stamp absolute bottom-1.5 left-1.5 right-1.5 text-[10px] font-bold text-amber-200 px-2.5 py-1 rounded-lg flex justify-between">
+                                        <span>🪪 กรรมสิทธิ์: ${o.customerName} (${o.customerPhone})</span>
+                                        <span>✓ ${configData.shopName}</span>
+                                    </div>
+                                </div>
+                            ` : `
+                                <div class="text-[11px] text-indigo-900 font-bold bg-indigo-50 px-2.5 py-1 rounded-lg">
+                                    🪪 ประทับตราสิทธิ์: ${o.customerName} (${o.customerPhone}) • ${configData.shopName}
+                                </div>
+                            `}
+                            ${win ? `<div class="bg-emerald-600 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl">🎉 ${win.labels.join(' + ')} • รับเงินรางวัล ${win.amount.toLocaleString()} บาท!</div>` : ''}
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="border rounded-3xl p-4 space-y-3 bg-white shadow-sm">
+                        <div class="flex items-center justify-between flex-wrap gap-2">
+                            <div>
+                                <span class="font-mono text-xs font-extrabold text-slate-500">#${o.orderCode || o.key.slice(-6)}</span>
+                                <span class="text-xs text-slate-400 ml-1">• ${o.drawDate || ''}</span>
+                            </div>
+                            ${stMap[o.status] || ''}
+                        </div>
+                        <div class="space-y-2">${itemsHtml}</div>
+                        <div class="flex flex-wrap justify-between items-center text-xs text-slate-600 pt-2 border-t gap-2">
+                            <span>${o.receiveMode === 'shipping' ? `📦 จัดส่งใบจริง${o.trackingNo ? ` • เลขพัสดุ: <strong class="text-indigo-700 font-mono">${o.trackingNo}</strong>` : ' (รอจัดส่ง)'}` : '🏦 ฝากเก็บในตู้เซฟร้าน'}</span>
+                            <span class="font-extrabold text-slate-900">รวม ${Number(o.total || 0).toLocaleString()} ฿</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (totalWinAmount > 0) {
+                document.getElementById('vault-win-summary').innerText = `ถูกรางวัลทั้งหมด ${totalWinCount} ชุด รวมยอดเงินรางวัล ${totalWinAmount.toLocaleString()} บาท! ติดต่อแผงเพื่อรับเงินรางวัลได้เลยครับ`;
+                winBanner.classList.remove('hidden');
+            } else {
+                winBanner.classList.add('hidden');
+            }
+        }
+
+        // ================= Firebase Listeners =================
+        db.ref('sapsong_hub_config/broadcast').on('value', snap => {
+            const b = snap.val();
+            const bar = document.getElementById('hub-broadcast-bar');
+            if (b && b.enabled && b.text) {
+                document.getElementById('hub-broadcast-text').innerText = b.text;
+                bar.classList.remove('hidden');
+            } else bar.classList.add('hidden');
+        });
+
+        db.ref(`sapsong_hub_shops/${SHOP_ID}`).on('value', snap => {
+            const m = snap.val();
+            if (!m) return showLock('ไม่พบแผงสลากในระบบ', `รหัส "${SHOP_ID}" ยังไม่ได้ลงทะเบียนใน Sapsong HUB`);
+            if (m.isSuspended) return showLock('แผงถูกระงับชั่วคราว', `แผง "${m.name}" ถูกระงับการใช้งาน`);
+            if (m.planKey !== 'lifetime' && isExpired(m.expireDate)) return showLock('แพ็กเกจหมดอายุแล้ว', `หมดอายุเมื่อวันที่ ${m.expireDate}`);
+            document.getElementById('sapsong-lock-overlay').classList.add('hidden');
+            if (!configData.shopName || configData.shopName === SHOP_ID) {
+                document.getElementById('shop-name-title').innerText = `🎟️ ${m.name}`;
+                document.title = `${m.name} - แผงสลากออนไลน์`;
+            }
+        });
+
+        lottoRef.child('config').on('value', snap => {
+            const c = snap.val() || {};
+            configData = { ...configData, ...c };
+            const titleName = configData.shopName || SHOP_ID;
+            document.getElementById('shop-name-title').innerText = `🎟️ ${titleName}`;
+            document.title = `${titleName} - แผงสลากออนไลน์`;
+            document.getElementById('draw-date-badge').innerText = `📅 ${configData.drawDate || 'งวดปัจจุบัน'}`;
+
+            const stBadge = document.getElementById('panel-status-badge');
+            if (configData.isOpen === false) {
+                stBadge.innerText = '🔴 ปิดแผงชั่วคราว';
+                stBadge.className = 'text-[11px] bg-rose-500/20 border border-rose-400/40 text-rose-200 px-2 py-0.5 rounded-full font-bold';
+            } else {
+                stBadge.innerText = '🟢 เปิดแผง';
+                stBadge.className = 'text-[11px] bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 px-2 py-0.5 rounded-full font-bold';
+            }
+
+            const logo = document.getElementById('shop-logo');
+            if (configData.shopLogo) { logo.src = configData.shopLogo; logo.classList.remove('hidden'); }
+            else logo.classList.add('hidden');
+
+            const ann = document.getElementById('announcement-bar');
+            if (configData.announcement) {
+                document.getElementById('announcement-text').innerText = configData.announcement;
+                ann.classList.remove('hidden');
+            } else ann.classList.add('hidden');
+
+            const cBar = document.getElementById('contacts-bar');
+            const contacts = Array.isArray(configData.contacts) ? configData.contacts.filter(x => x && x.value) : [];
+            if (contacts.length > 0) {
+                cBar.innerHTML = contacts.map(ct => {
+                    const href = ct.type === 'phone' ? `tel:${ct.value}` : (ct.value.startsWith('http') ? ct.value : `https://${ct.value}`);
+                    return `<a href="${href}" target="_blank" class="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 shadow-sm hover:bg-amber-50">📞 ${ct.label || ct.value}</a>`;
+                }).join('');
+                cBar.classList.remove('hidden');
+            } else cBar.classList.add('hidden');
+
+            renderTickets();
+        });
+
+        lottoRef.child('tickets').on('value', snap => {
+            const raw = snap.val() || {};
+            tickets = Object.entries(raw).map(([k, v]) => ({ ...v, key: k })).reverse();
+            renderTickets();
+            updateCartBar();
+        });
+
+        lottoRef.child('orders').on('value', snap => {
+            const raw = snap.val() || {};
+            allOrders = Object.entries(raw).map(([k, v]) => ({ ...v, key: k })).reverse();
+            updateAuthHeaderUI();
+            renderVault();
+        });
+
+        lottoRef.child('results').on('value', snap => {
+            drawResult = snap.val() || null;
+            const strip = document.getElementById('result-strip');
+            if (drawResult && (drawResult.prize1 || drawResult.back2)) {
+                document.getElementById('res-draw-label').innerText = drawResult.drawDate || configData.drawDate || '';
+                document.getElementById('res-p1').innerText = drawResult.prize1 || '-';
+                document.getElementById('res-b2').innerText = drawResult.back2 || '-';
+                strip.classList.remove('hidden');
+            } else {
+                strip.classList.add('hidden');
+            }
+            renderVault();
+        });
+    </script>
+</body>
+</html>

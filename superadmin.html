@@ -258,6 +258,7 @@
         <button class="filter-pill" id="pill-stock" onclick="setBizFilter('stock')">📦 คลังสินค้า & สต็อก</button>
         <button class="filter-pill" id="pill-court" onclick="setBizFilter('court')">⚽ สนามกีฬา</button>
         <button class="filter-pill" id="pill-tailor" onclick="setBizFilter('tailor')">✂️ ร้านตัดเสื้อผ้า</button>
+        <button class="filter-pill" id="pill-lotto" onclick="setBizFilter('lotto')">🎟️ แผงลอตเตอรี่</button>
       </div>
       <input type="text" class="search-box" id="searchInput" placeholder="ค้นหาชื่อ หรือ ID..." onkeyup="renderTable()">
     </div>
@@ -391,6 +392,7 @@
         <option value="stock">📦 ระบบคลังสินค้า & สต็อก (stock-admin.html)</option>
         <option value="court">⚽ ระบบจองสนามกีฬา / แบดมินตัน / ฟุตบอล (court.html / court-admin.html)</option>
         <option value="tailor">✂️ ระบบร้านตัดเสื้อผ้า / ตัดสูท / แก้ทรง (tailor.html / tailor-admin.html)</option>
+        <option value="lotto">🎟️ ระบบขายลอตเตอรี่ / แผงสลากออนไลน์ (lotto.html / lotto-admin.html)</option>
       </select>
     </div>
     <div class="form-group">
@@ -456,6 +458,7 @@
         <option value="stock">📦 ระบบคลังสินค้า & สต็อก</option>
         <option value="court">⚽ ระบบจองสนามกีฬา / แบดมินตัน / ฟุตบอล</option>
         <option value="tailor">✂️ ระบบร้านตัดเสื้อผ้า / ตัดสูท / แก้ทรง</option>
+        <option value="lotto">🎟️ ระบบขายลอตเตอรี่ / แผงสลากออนไลน์</option>
       </select>
     </div>
     <div class="form-group">
@@ -734,6 +737,7 @@
     if (bizType === 'stock') return 'stocks_data';
     if (bizType === 'court') return 'courts_data';
     if (bizType === 'tailor') return 'tailors_data';
+    if (bizType === 'lotto') return 'lottos_data';
     return 'shops_data';
   }
 
@@ -837,7 +841,7 @@
 
   function setBizFilter(type) {
     currentBizFilter = type;
-    ['ALL', 'food', 'course', 'dorm', 'stock', 'court', 'tailor'].forEach(k => {
+    ['ALL', 'food', 'course', 'dorm', 'stock', 'court', 'tailor', 'lotto'].forEach(k => {
       document.getElementById('pill-' + k).classList.toggle('active', k === type);
     });
     renderTable();
@@ -912,6 +916,18 @@
         backLabel: '✂️ หลังบ้านช่าง',
         bizBadge: `<span class="biz-stock" style="background:#fce7f3;color:#9d174d;">✂️ ร้านตัดเสื้อผ้า</span>`,
         bizText: 'ระบบร้านตัดเย็บเสื้อผ้า / ตัดสูท / แก้ทรง'
+      };
+    }
+    if (bizType === 'lotto') {
+      return {
+        frontUrl: `${baseDir}/lotto.html?shop=${id}`,
+        backUrl: `${baseDir}/lotto-admin.html?shop=${id}`,
+        riderUrl: '',
+        receiptUrl: '',
+        frontLabel: '🎟️ หน้าแผงสลาก',
+        backLabel: '⚙️ หลังบ้านแผง',
+        bizBadge: `<span class="biz-stock" style="background:#fef3c7;color:#92400e;">🎟️ แผงลอตเตอรี่</span>`,
+        bizText: 'ระบบขายสลากกินแบ่งรัฐบาล / แผงลอตเตอรี่ออนไลน์'
       };
     }
     return {

@@ -78,6 +78,8 @@
     'court-admin.html':  { name: 'SAPSONG HUB — แอดมินสนามกีฬา', short: 'แอดมินสนาม', isShopPage: true, suffix: 'แอดมิน' },
     'tailor.html':       { name: 'SAPSONG HUB — ร้านตัดเสื้อผ้า', short: 'ตัดเสื้อผ้า', isShopPage: true },
     'tailor-admin.html': { name: 'SAPSONG HUB — แอดมินตัดเสื้อ', short: 'แอดมินตัดเสื้อ', isShopPage: true, suffix: 'แอดมิน' },
+    'lotto.html':        { name: 'SAPSONG HUB — แผงสลากออนไลน์', short: 'แผงสลาก', isShopPage: true },
+    'lotto-admin.html':  { name: 'SAPSONG HUB — แอดมินแผงสลาก', short: 'แอดมินแผงสลาก', isShopPage: true, suffix: 'แอดมิน' },
     'receipt.html':      { name: 'SAPSONG HUB — ใบเสร็จรับเงิน', short: 'ใบเสร็จ', isShopPage: true }
   };
 
@@ -86,7 +88,7 @@
   function extractShopNameFromTitle(rawTitle) {
     if (!rawTitle) return '';
     const cleaned = rawTitle
-      .replace(/\s*[-–—|]\s*(Sapsong\s*HUB|สั่งอาหารออนไลน์|คอร์สเรียนออนไลน์|แจ้งบิลค่าเช่า|จองสนามกีฬา|ร้านตัดเสื้อผ้า|สั่งตัดเสื้อผ้า|ระบบ.*).*$/i, '')
+      .replace(/\s*[-–—|]\s*(Sapsong\s*HUB|สั่งอาหารออนไลน์|คอร์สเรียนออนไลน์|แจ้งบิลค่าเช่า|จองสนามกีฬา|ร้านตัดเสื้อผ้า|สั่งตัดเสื้อผ้า|แผงสลากออนไลน์|ระบบ.*).*$/i, '')
       .trim();
     if (!cleaned || /^(Sapsong\s*HUB|ระบบ|คอร์สเรียน|ใบเสร็จ)/i.test(cleaned)) return '';
     return cleaned;
