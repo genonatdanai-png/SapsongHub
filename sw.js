@@ -3,7 +3,7 @@
  * - Cache-First for static PWA icons & helper scripts
  * - Supports OS Push Notifications & Notification Click routing
  */
-const CACHE_NAME = 'sapsong-hub-pwa-v2';
+const CACHE_NAME = 'sapsong-hub-pwa-v4';
 const STATIC_ASSETS = [
   './manifest.json',
   './pwa-register.js',
@@ -48,12 +48,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static PWA assets: Cache-First
-  if (
-    url.pathname.includes('/icons/') ||
-    url.pathname.endsWith('manifest.json') ||
-    url.pathname.endsWith('pwa-register.js')
-  ) {
+  // Static icons: Cache-First
+  if (url.pathname.includes('/icons/')) {
     event.respondWith(
       caches.match(req).then((cached) => {
         if (cached) return cached;
@@ -69,8 +65,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML pages: Network-First with offline cache fallback
-  if (req.mode === 'navigate' || url.pathname.endsWith('.html')) {
+  // HTML pages, manifest.json & pwa-register.js: Network-First so updates apply immediately
+  if (
+    req.mode === 'navigate' ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('manifest.json') ||
+    url.pathname.endsWith('pwa-register.js')
+  ) {
     event.respondWith(
       fetch(req)
         .then((res) => {

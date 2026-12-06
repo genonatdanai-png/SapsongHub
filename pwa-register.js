@@ -12,38 +12,82 @@
   let deferredPrompt = null;
   let swRegistration = null;
 
-  // 0. Dynamic per-page Manifest so installing from ANY page (e.g. superadmin.html, admin.html, rider.html)
-  // opens that exact page (and preserves ?shop=... query params) as its own standalone app!
-  (function applyPerPageManifest() {
+  // 0. Dynamic per-page & per-shop Manifest:
+  // - Opens exact page + ?shop=... query param
+  // - Automatically adopts the customer's shop name once loaded from Firebase (via document.title)
+  const pageMap = {
+    'superadmin.html':   { name: 'SAPSONG HUB — Super Admin', short: 'HUB Admin', isShopPage: false },
+    'admin.html':        { name: 'SAPSONG HUB — แอดมินร้านอาหาร', short: 'แอดมินร้าน', isShopPage: true, suffix: 'แอดมิน' },
+    'rider.html':        { name: 'SAPSONG HUB — ไรเดอร์', short: 'ไรเดอร์', isShopPage: true, suffix: 'ไรเดอร์' },
+    'index.html':        { name: 'SAPSONG HUB — สั่งอาหารออนไลน์', short: 'SAPSONG HUB', isShopPage: true },
+    'course.html':       { name: 'SAPSONG HUB — คอร์สออนไลน์', short: 'คอร์สเรียน', isShopPage: true },
+    'course-admin.html': { name: 'SAPSONG HUB — แอดมินคอร์ส', short: 'แอดมินคอร์ส', isShopPage: true, suffix: 'แอดมิน' },
+    'dorm.html':         { name: 'SAPSONG HUB — หอพัก', short: 'บิลหอพัก', isShopPage: true },
+    'dorm-admin.html':   { name: 'SAPSONG HUB — แอดมินหอพัก', short: 'แอดมินหอพัก', isShopPage: true, suffix: 'แอดมิน' },
+    'stock-admin.html':  { name: 'SAPSONG HUB — สต็อกสินค้า', short: 'สต็อกสินค้า', isShopPage: true, suffix: 'สต็อก' },
+    'court.html':        { name: 'SAPSONG HUB — จองสนามกีฬา', short: 'จองสนาม', isShopPage: true },
+    'court-admin.html':  { name: 'SAPSONG HUB — แอดมินสนามกีฬา', short: 'แอดมินสนาม', isShopPage: true, suffix: 'แอดมิน' },
+    'tailor.html':       { name: 'SAPSONG HUB — ร้านตัดเสื้อผ้า', short: 'ตัดเสื้อผ้า', isShopPage: true },
+    'tailor-admin.html': { name: 'SAPSONG HUB — แอดมินตัดเสื้อ', short: 'แอดมินตัดเสื้อ', isShopPage: true, suffix: 'แอดมิน' },
+    'receipt.html':      { name: 'SAPSONG HUB — ใบเสร็จรับเงิน', short: 'ใบเสร็จ', isShopPage: true }
+  };
+
+  let currentAppInfo = { name: '', shortName: '', icon: '' };
+
+  function extractShopNameFromTitle(rawTitle) {
+    if (!rawTitle) return '';
+    const cleaned = rawTitle
+      .replace(/\s*[-–—|]\s*(Sapsong\s*HUB|สั่งอาหารออนไลน์|คอร์สเรียนออนไลน์|แจ้งบิลค่าเช่า|จองสนามกีฬา|ร้านตัดเสื้อผ้า|สั่งตัดเสื้อผ้า|ระบบ.*).*$/i, '')
+      .trim();
+    if (!cleaned || /^(Sapsong\s*HUB|ระบบ|คอร์สเรียน|ใบเสร็จ)/i.test(cleaned)) return '';
+    return cleaned;
+  }
+
+  function applyDynamicManifest(customInfo) {
     try {
       if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
-      const pageMap = {
-        'superadmin.html': { name: 'SAPSONG HUB — Super Admin', short: 'HUB Admin' },
-        'admin.html':      { name: 'SAPSONG HUB — แอดมินร้านอาหาร', short: 'แอดมินร้าน' },
-        'rider.html':      { name: 'SAPSONG HUB — ไรเดอร์', short: 'ไรเดอร์' },
-        'course.html':     { name: 'SAPSONG HUB — คอร์สออนไลน์', short: 'คอร์สเรียน' },
-        'course-admin.html': { name: 'SAPSONG HUB — แอดมินคอร์ส', short: 'แอดมินคอร์ส' },
-        'dorm.html':       { name: 'SAPSONG HUB — หอพัก', short: 'บิลหอพัก' },
-        'dorm-admin.html': { name: 'SAPSONG HUB — แอดมินหอพัก', short: 'แอดมินหอพัก' },
-        'stock-admin.html': { name: 'SAPSONG HUB — สต็อกสินค้า', short: 'สต็อกสินค้า' },
-        'court.html':      { name: 'SAPSONG HUB — จองสนามกีฬา', short: 'จองสนาม' },
-        'court-admin.html': { name: 'SAPSONG HUB — แอดมินสนามกีฬา', short: 'แอดมินสนาม' },
-        'tailor.html':     { name: 'SAPSONG HUB — ร้านตัดเสื้อผ้า', short: 'ตัดเสื้อผ้า' },
-        'tailor-admin.html': { name: 'SAPSONG HUB — แอดมินตัดเสื้อ', short: 'แอดมินตัดเสื้อ' },
-        'receipt.html':    { name: 'SAPSONG HUB — ใบเสร็จรับเงิน', short: 'ใบเสร็จ' }
-      };
       const file = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-      const meta = pageMap[file] || { name: 'SAPSONG HUB — ทรัพย์ส่ง ฮับ', short: 'SAPSONG HUB' };
+      const meta = pageMap[file] || { name: 'SAPSONG HUB — ทรัพย์ส่ง ฮับ', short: 'SAPSONG HUB', isShopPage: true };
+
+      const params = new URLSearchParams(location.search);
+      const shopParam = (params.get('shop') || params.get('id') || '').trim();
+      const titleShop = meta.isShopPage ? extractShopNameFromTitle(document.title) : '';
+
+      let appName = (customInfo && customInfo.name) || '';
+      let shortName = (customInfo && customInfo.shortName) || '';
+
+      if (!appName) {
+        if (titleShop) {
+          appName = meta.suffix ? `${titleShop} (${meta.suffix})` : titleShop;
+          shortName = shortName || titleShop;
+        } else if (meta.isShopPage && shopParam) {
+          appName = meta.suffix ? `${shopParam} (${meta.suffix})` : shopParam;
+          shortName = shortName || shopParam;
+        } else {
+          appName = meta.name;
+          shortName = shortName || meta.short;
+        }
+      }
+      if (!shortName) shortName = appName;
+      if (shortName.length > 20) shortName = shortName.slice(0, 20).trim();
+
+      const icon192 = (customInfo && customInfo.icon) || new URL('./icons/icon-192.png', location.href).href;
+      const icon512 = (customInfo && customInfo.icon) || new URL('./icons/icon-512.png', location.href).href;
+
+      // Avoid redundant DOM updates if unchanged
+      if (currentAppInfo.name === appName && currentAppInfo.shortName === shortName && currentAppInfo.icon === icon192) {
+        return;
+      }
+      currentAppInfo = { name: appName, shortName, icon: icon192 };
+
       const baseScope = new URL('./', location.href).href;
-      const icon192 = new URL('./icons/icon-192.png', location.href).href;
-      const icon512 = new URL('./icons/icon-512.png', location.href).href;
       const themeEl = document.querySelector('meta[name="theme-color"]');
       const themeColor = (themeEl && themeEl.getAttribute('content')) || '#0f172a';
 
       const dynamicManifest = {
         id: location.origin + location.pathname + location.search,
-        name: meta.name,
-        short_name: meta.short,
+        name: appName,
+        short_name: shortName,
         start_url: location.href,
         scope: baseScope,
         display: 'standalone',
@@ -67,8 +111,28 @@
       } else if (document.head) {
         document.head.appendChild(newLink);
       }
+
+      // Sync iOS Home Screen title as well
+      let iosTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+      if (!iosTitle && document.head) {
+        iosTitle = document.createElement('meta');
+        iosTitle.name = 'apple-mobile-web-app-title';
+        document.head.appendChild(iosTitle);
+      }
+      if (iosTitle) iosTitle.setAttribute('content', shortName);
     } catch (e) {}
-  })();
+  }
+
+  // Apply immediately on load, then auto-update whenever Firebase sets document.title to the shop's name
+  applyDynamicManifest();
+  const titleEl = document.querySelector('title');
+  if (titleEl && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(() => applyDynamicManifest()).observe(titleEl, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+  }
 
   // 1. Register Service Worker (requires HTTPS or localhost)
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
@@ -174,7 +238,7 @@
   }
 
   function showInstallBar() {
-    if (isStandalone() || isDismissed()) return;
+    if (!document.body || isStandalone() || isDismissed()) return;
     if (document.getElementById('sapsong-pwa-bar')) return;
     ensureStyles();
 
@@ -199,6 +263,7 @@
   }
 
   function showIOSModal() {
+    if (!document.body) return;
     ensureStyles();
     if (document.getElementById('sapsong-pwa-ios-modal')) return;
     const modal = document.createElement('div');
@@ -249,6 +314,9 @@
   // Public API for all SAPSONG HUB pages
   window.SapsongPWA = {
     isStandalone,
+    setAppInfo(info) {
+      applyDynamicManifest(info || {});
+    },
     async install() {
       if (deferredPrompt) {
         deferredPrompt.prompt();
