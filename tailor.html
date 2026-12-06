@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#881337">
+    <title>สั่งตัดเสื้อผ้า & ติดตามงานตัด - Sapsong HUB</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; touch-action: manipulation; overflow-x: hidden; }
+        @media screen and (max-width: 768px) { input, select, textarea { font-size: 16px !important; } }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .hero-pattern { background-image: radial-gradient(rgba(255,255,255,.15) 1px, transparent 1px); background-size: 18px 18px; }
+        #pay-qr-box img, #pay-qr-box canvas, #tk-qr-box img, #tk-qr-box canvas { margin: 0 auto; border-radius: 0.75rem; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-slide-down { animation: slideDown .22s cubic-bezier(.2,.8,.2,1) both; }
+    </style>
+</head>
+<body class="bg-stone-50 min-h-screen pb-16 text-slate-800 antialiased">
+
+    <!-- Lock Gate (Sapsong HUB) -->
+    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
+        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-[2rem] shadow-2xl space-y-3">
+            <div class="text-5xl">🔒</div>
+            <h2 id="sapsong-lock-title" class="text-xl font-bold">ปิดให้บริการชั่วคราว</h2>
+            <p id="sapsong-lock-msg" class="text-sm text-slate-400">ระบบร้านตัดเสื้อผ้าปิดให้บริการชั่วคราว</p>
+        </div>
+    </div>
+
+    <!-- Hero Header -->
+    <header class="relative overflow-hidden text-white">
+        <div class="absolute inset-0 bg-gradient-to-br from-rose-900 via-pink-900 to-slate-900"></div>
+        <div class="absolute inset-0 hero-pattern opacity-50"></div>
+        <div class="absolute -top-24 -right-16 w-72 h-72 bg-amber-300/15 rounded-full blur-3xl"></div>
+        <div class="relative max-w-5xl mx-auto px-4 pt-6 pb-14 sm:pt-9 sm:pb-16 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div class="flex items-center gap-4 overflow-hidden">
+                <div class="relative w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-white/95 shadow-xl ring-4 ring-white/25 flex items-center justify-center text-3xl overflow-hidden shrink-0">
+                    <span>✂️</span>
+                    <img id="hdr-logo" src="" class="hidden absolute inset-0 w-full h-full object-cover bg-white">
+                </div>
+                <div class="truncate space-y-1">
+                    <span class="inline-flex items-center text-[10px] font-semibold uppercase tracking-wider bg-white/20 backdrop-blur px-2.5 py-0.5 rounded-full">✨ Bespoke Tailor & Atelier</span>
+                    <h1 id="hdr-title" class="text-xl sm:text-3xl font-extrabold truncate">กำลังโหลดร้านตัดเสื้อ...</h1>
+                    <p id="hdr-sub" class="text-xs text-rose-100">สั่งตัดชุด วัดตัว นัดลองชุด & ติดตามสถานะออนไลน์</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+                <button type="button" onclick="openTrackModal()" class="bg-gradient-to-r from-amber-300 to-amber-400 hover:brightness-105 text-slate-950 font-extrabold text-xs px-4 py-2.5 rounded-full shadow-lg transition">
+                    🧵 ติดตามสถานะชุด (<span id="my-order-cnt">0</span>)
+                </button>
+                <button type="button" onclick="openOrderModal(null)" class="bg-white/15 hover:bg-white/25 backdrop-blur border border-white/25 text-white font-bold text-xs px-4 py-2.5 rounded-full transition">
+                    ➕ สั่งตัดแบบกำหนดเอง
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="relative max-w-5xl mx-auto px-4 -mt-8 space-y-4">
+
+        <!-- ประกาศจากร้าน -->
+        <div id="announcement-bar" class="hidden bg-amber-50 border border-amber-200 text-amber-950 px-4 py-3 rounded-2xl text-xs sm:text-sm font-medium shadow-sm">
+            📢 <span id="announcement-text"></span>
+        </div>
+
+        <!-- ช่องทางการติดต่อร้าน -->
+        <div id="dynamic-contact-bar" class="hidden bg-white p-3.5 rounded-3xl shadow-sm border border-rose-100 space-y-2.5">
+            <button type="button" onclick="toggleTailorContacts()" class="w-full flex justify-between items-center text-xs sm:text-sm font-bold text-slate-700">
+                <span>📞 ติดต่อช่าง / สอบถามคิวตัดชุด</span>
+                <span id="tailor-contact-icon" class="w-7 h-7 rounded-full bg-rose-50 text-rose-700 flex items-center justify-center text-base font-bold transition-transform duration-200">+</span>
+            </button>
+            <div id="contact-buttons-wrap" class="hidden flex flex-wrap gap-2 w-full pt-1 animate-slide-down"></div>
+        </div>
+
+        <!-- ค้นหาและหมวดหมู่แบบชุด -->
+        <div class="bg-white p-3.5 rounded-3xl shadow-sm border border-slate-200 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+            <input type="search" id="search-catalog" oninput="renderCatalog()" placeholder="🔍 ค้นหาแบบชุด เช่น ชุดสูท, ปกติขาว, ชุดราตรี, แก้ทรง..." class="flex-1 px-4 py-2 bg-stone-50 border border-slate-200 rounded-full text-sm outline-none focus:border-rose-500">
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+                <button type="button" onclick="setCatFilter('ALL')" id="cf-ALL" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-rose-800 text-white shrink-0">ทั้งหมด</button>
+                <button type="button" onclick="setCatFilter('suit')" id="cf-suit" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 shrink-0">🤵 สูท/ข้าราชการ</button>
+                <button type="button" onclick="setCatFilter('dress')" id="cf-dress" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 shrink-0">👗 ชุดราตรี/เดรส</button>
+                <button type="button" onclick="setCatFilter('shirt')" id="cf-shirt" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 shrink-0">👔 เชิ้ต/กางเกง</button>
+                <button type="button" onclick="setCatFilter('alter')" id="cf-alter" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 shrink-0">🪡 แก้ทรง</button>
+            </div>
+        </div>
+
+        <!-- แค็ตตาล็อกแบบชุด -->
+        <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="col-span-full bg-white p-10 rounded-3xl border text-center text-slate-400 text-sm">กำลังโหลดแบบชุด...</div>
+        </div>
+
+    </main>
+
+    <!-- Modal สั่งตัดชุด / นัดวัดตัว / แนบสลิปมัดจำ -->
+    <div id="order-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-[2rem] max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-2.5">
+                <h3 class="font-extrabold text-slate-800 text-base">✂️ สั่งตัดชุด / นัดวัดตัว</h3>
+                <button type="button" onclick="document.getElementById('order-modal').classList.add('hidden')" class="text-2xl font-bold text-slate-400 px-2">&times;</button>
+            </div>
+
+            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 space-y-1">
+                <p id="om-style-name" class="font-extrabold text-rose-950 text-sm">สั่งตัดแบบกำหนดเอง</p>
+                <p id="om-style-meta" class="text-[11px] text-rose-800">ราคาประเมินตามแบบ</p>
+            </div>
+
+            <div id="om-custom-title-wrap" class="hidden">
+                <label class="block text-xs font-bold text-slate-700 mb-1">ระบุชื่อแบบชุด / งานที่ต้องการ *</label>
+                <input type="text" id="om-custom-title" placeholder="เช่น ตัดชุดปกติขาวผู้ชาย / แก้เอวกางเกง" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none">
+            </div>
+
+            <!-- เลือกเนื้อผ้า -->
+            <div class="space-y-1">
+                <label class="block text-xs font-bold text-slate-700">🧵 เลือกเนื้อผ้า</label>
+                <select id="om-fabric" onchange="updateOrderEstimate()" class="w-full px-3 py-2 border rounded-xl text-xs font-bold bg-slate-50 outline-none">
+                    <option value="">นำผ้ามาเอง / เลือกผ้าหน้าร้าน (+0 บ.)</option>
+                </select>
+            </div>
+
+            <!-- เลือกวิธีวัดตัว -->
+            <div class="space-y-2">
+                <label class="block text-xs font-bold text-slate-700">📏 การวัดตัว / สัดส่วน</label>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <button type="button" id="m-mode-appt" onclick="setMeasureMode('appointment')" class="py-2 rounded-xl font-bold border-2 border-rose-600 bg-rose-50 text-rose-900">📅 นัดมาวัดตัวที่ร้าน</button>
+                    <button type="button" id="m-mode-self" onclick="setMeasureMode('self')" class="py-2 rounded-xl font-bold border border-slate-200 bg-white text-slate-600">📏 กรอกสัดส่วนเอง</button>
+                </div>
+
+                <div id="m-appt-box" class="bg-slate-50 border rounded-2xl p-3 grid grid-cols-2 gap-2 text-xs">
+                    <div>
+                        <label class="block font-semibold text-slate-600 mb-1">วันนัดวัดตัว</label>
+                        <input type="date" id="om-appt-date" class="w-full px-2.5 py-1.5 bg-white border rounded-xl font-bold outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-600 mb-1">เวลานัด</label>
+                        <input type="time" id="om-appt-time" value="13:00" class="w-full px-2.5 py-1.5 bg-white border rounded-xl font-bold outline-none">
+                    </div>
+                </div>
+
+                <div id="m-self-box" class="hidden bg-slate-50 border rounded-2xl p-3 grid grid-cols-3 gap-2 text-xs">
+                    <div><label class="block text-[10px] font-bold text-slate-500">อก (นิ้ว)</label><input type="text" id="ms-chest" placeholder="36" class="w-full px-2 py-1.5 bg-white border rounded-lg text-center font-bold"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-500">เอว (นิ้ว)</label><input type="text" id="ms-waist" placeholder="28" class="w-full px-2 py-1.5 bg-white border rounded-lg text-center font-bold"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-500">สะโพก (นิ้ว)</label><input type="text" id="ms-hip" placeholder="38" class="w-full px-2 py-1.5 bg-white border rounded-lg text-center font-bold"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-500">ไหล่ (นิ้ว)</label><input type="text" id="ms-shoulder" placeholder="16" class="w-full px-2 py-1.5 bg-white border rounded-lg text-center font-bold"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-500">ยาวแขน</label><input type="text" id="ms-sleeve" placeholder="23" class="w-full px-2 py-1.5 bg-white border rounded-lg text-center font-bold"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-500">ยาวชุด/ขา</label><input type="text" id="ms-length" placeholder="39" class="w-full px-2 py-1.5 bg-white border rounded-lg text-center font-bold"></div>
+                </div>
+            </div>
+
+            <!-- รูปเรฟเฟอเรนซ์ & หมายเหตุ -->
+            <div class="space-y-2 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">📸 แนบรูปเรฟเฟอเรนซ์ / แบบชุดที่ต้องการ (ถ้ามี)</label>
+                    <input type="file" id="om-ref-input" accept="image/*" onchange="handleRefPhoto(event)" class="block w-full text-xs text-slate-500">
+                    <img id="om-ref-prev" src="" class="hidden mt-2 w-full max-h-36 object-contain rounded-xl border bg-slate-50">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">📝 หมายเหตุถึงช่าง & วันที่ต้องการใช้ชุด</label>
+                    <input type="text" id="om-note" placeholder="เช่น ขอซับใน, ผ่าหลัง, ใช้ชุดวันที่ 25 นี้" class="w-full px-3 py-2 border rounded-xl outline-none">
+                </div>
+            </div>
+
+            <!-- ข้อมูลลูกค้า -->
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ชื่อ-นามสกุล *</label>
+                    <input type="text" id="om-cust-name" placeholder="เช่น คุณกวาง" class="w-full px-3 py-2 border rounded-xl outline-none">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">เบอร์โทรติดต่อ *</label>
+                    <input type="tel" id="om-cust-phone" placeholder="08xxxxxxxx" class="w-full px-3 py-2 border rounded-xl font-mono font-bold outline-none">
+                </div>
+            </div>
+
+            <!-- สรุปราคา & มัดจำ PromptPay -->
+            <div class="bg-slate-50 border rounded-2xl p-3 text-xs space-y-1">
+                <div class="flex justify-between"><span>ราคาประเมินรวม:</span><strong id="om-total-est">0 บาท</strong></div>
+                <div id="om-dep-row" class="hidden flex justify-between text-rose-700 font-extrabold text-sm"><span>ยอดโอนมัดจำตอนนี้:</span><span id="om-dep-now">0 บาท</span></div>
+            </div>
+
+            <div id="om-pay-box" class="hidden bg-blue-50/80 border-2 border-blue-200 rounded-2xl p-3.5 space-y-2.5 text-center">
+                <span class="inline-block bg-blue-600 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">PromptPay มัดจำจองคิวตัด</span>
+                <p class="text-xs text-slate-600">บัญชี: <strong id="pay-acc-name">-</strong> (<span id="pay-pp-id" class="font-mono">-</span>)</p>
+                <div id="pay-qr-box" class="bg-white p-2 rounded-xl border inline-block"></div>
+                <div class="text-left bg-white p-2.5 rounded-xl border space-y-1.5">
+                    <label class="block text-xs font-bold text-slate-700">📎 แนบสลิปมัดจำ (ถ้าโอนตอนนี้)</label>
+                    <input type="file" id="slip-input" accept="image/*" onchange="processSlipImage(event)" class="block w-full text-xs text-slate-500">
+                    <div id="slip-scan-status" class="hidden p-2 rounded-xl text-xs font-semibold"></div>
+                    <img id="slip-preview" src="" class="hidden w-full max-h-32 object-contain rounded-lg border">
+                </div>
+            </div>
+
+            <button type="button" id="btn-submit-tailor" onclick="submitTailorOrder()" class="w-full bg-gradient-to-r from-rose-700 to-pink-700 hover:brightness-110 text-white py-3.5 rounded-2xl font-extrabold text-sm shadow-lg transition">
+                ✅ ส่งใบสั่งตัด / จองคิววัดตัว
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal ติดตามสถานะชุดแบบเรียลไทม์ (Live 6-Step Tracker) -->
+    <div id="track-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-[2rem] max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-2.5">
+                <h3 class="font-extrabold text-slate-800 text-base">🧵 ติดตามสถานะการตัดเย็บ</h3>
+                <button type="button" onclick="document.getElementById('track-modal').classList.add('hidden')" class="text-2xl font-bold text-slate-400 px-2">&times;</button>
+            </div>
+            <div class="flex gap-2">
+                <input type="text" id="track-search-inp" placeholder="กรอกเบอร์โทร หรือ รหัสใบงาน (TLR-...)" class="flex-1 px-3.5 py-2 border rounded-xl text-xs font-bold outline-none">
+                <button type="button" onclick="renderTrackedOrders()" class="bg-rose-800 text-white px-4 py-2 rounded-xl text-xs font-bold">ค้นหา</button>
+            </div>
+            <div id="tracked-orders-list" class="space-y-3"></div>
+        </div>
+    </div>
+
+    <!-- Modal E-Ticket QR ใบรับงาน -->
+    <div id="ticket-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/80 z-[60] flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-[2rem] max-w-sm w-full p-6 text-center space-y-3 shadow-2xl">
+            <span class="inline-block bg-rose-100 text-rose-800 text-xs font-extrabold px-3 py-1 rounded-full">🎫 ใบรับงานสั่งตัดชุด</span>
+            <h3 id="tk-title" class="font-extrabold text-lg text-slate-900">-</h3>
+            <p id="tk-sub" class="text-xs text-slate-500">-</p>
+            <div class="bg-slate-50 p-3 rounded-2xl border-2 border-dashed border-rose-300 inline-block">
+                <div id="tk-qr-box"></div>
+            </div>
+            <p id="tk-code" class="font-mono text-sm font-extrabold text-rose-700">-</p>
+            <button type="button" onclick="document.getElementById('ticket-modal').classList.add('hidden')" class="w-full bg-slate-900 text-white py-2.5 rounded-xl text-xs font-bold">ปิด</button>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+            authDomain: "sapsonghub.firebaseapp.com",
+            databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "sapsonghub",
+            storageBucket: "sapsonghub.firebasestorage.app",
+            messagingSenderId: "448301529212",
+            appId: "1:448301529212:web:7366898a663dcbd556f1f9",
+            measurementId: "G-0SPWW0K3WD"
+        };
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const SHOP_ID = (urlParams.get('shop') || 'demo-tailor').toLowerCase();
+        const MY_ORDER_KEY = `sapsong_tailor_orders_${SHOP_ID}`;
+
+        const CAT_META = {
+            suit: { icon: '🤵', label: 'สูท / ข้าราชการ' },
+            dress: { icon: '👗', label: 'ชุดราตรี / เดรส' },
+            shirt: { icon: '👔', label: 'เชิ้ต / กางเกง' },
+            alter: { icon: '🪡', label: 'งานแก้ทรง' }
+        };
+        const STAGE_STEPS = [
+            { key: 'received', label: 'รับงาน/วัดตัว', icon: '📏' },
+            { key: 'cutting', label: 'ตัดผ้า', icon: '✂️' },
+            { key: 'sewing', label: 'เย็บชุด', icon: '🧵' },
+            { key: 'fitting', label: 'ลองชุด', icon: '🪞' },
+            { key: 'finishing', label: 'รีด/เก็บงาน', icon: '✨' },
+            { key: 'ready', label: 'เสร็จพร้อมรับ', icon: '✅' }
+        ];
+        const CHANNEL_STYLE = {
+            phone: { icon: '📞', cls: 'bg-emerald-600 text-white' },
+            line: { icon: '💬', cls: 'bg-green-500 text-white' },
+            facebook: { icon: '📘', cls: 'bg-blue-600 text-white' },
+            ig: { icon: '📸', cls: 'bg-pink-600 text-white' },
+            other: { icon: '🔗', cls: 'bg-slate-800 text-white' }
+        };
+
+        let configData = { shopLogo: '', shopName: SHOP_ID, promptpayId: '0855750995', accountName: SHOP_ID, depositPercent: 50, announcement: '', contacts: [] };
+        let catalog = [];
+        let fabrics = [];
+        let orders = [];
+        let catFilter = 'ALL';
+        let activeCatalogItem = null;
+        let measureMode = 'appointment';
+        let draftRefPhoto = '';
+        let slipBase64 = '';
+        let slipTransRef = '';
+
+        function parseLocalDate(d) {
+            const p = String(d || '').split('-').map(Number);
+            if (p.length === 3 && !p.some(isNaN)) return new Date(p[0], p[1] - 1, p[2]);
+            const dt = new Date(d); dt.setHours(0, 0, 0, 0); return dt;
+        }
+        function isExpired(d) {
+            if (!d || d === '9999-12-31') return false;
+            const t = new Date(); t.setHours(0, 0, 0, 0);
+            return t > parseLocalDate(d);
+        }
+        function showLock(title, msg) {
+            document.getElementById('sapsong-lock-title').innerText = title;
+            document.getElementById('sapsong-lock-msg').innerText = msg;
+            document.getElementById('sapsong-lock-overlay').classList.remove('hidden');
+        }
+
+        db.ref('sapsong_hub_shops/' + SHOP_ID).on('value', snap => {
+            const m = snap.val();
+            if (!m) return showLock('ไม่พบร้านตัดเสื้อในระบบ', `รหัส "${SHOP_ID}" ยังไม่ได้ลงทะเบียนใน Sapsong HUB`);
+            if (m.isSuspended) return showLock('ปิดให้บริการชั่วคราว', `ร้าน "${m.name}" งดให้บริการชั่วคราว`);
+            if (m.planKey !== 'lifetime' && isExpired(m.expireDate)) return showLock('หมดอายุการใช้งาน', `แพ็กเกจหมดอายุเมื่อ ${m.expireDate}`);
+            document.getElementById('sapsong-lock-overlay').classList.add('hidden');
+            if (!configData.shopName || configData.shopName === SHOP_ID) {
+                document.getElementById('hdr-title').innerText = m.name || SHOP_ID;
+                document.title = `${m.name || SHOP_ID} - ร้านตัดเสื้อผ้า`;
+            }
+        });
+
+        const tailorRef = db.ref(`tailors_data/${SHOP_ID}`);
+
+        tailorRef.child('config').on('value', snap => {
+            const cfg = snap.val() || {};
+            configData = {
+                shopLogo: cfg.shopLogo || '',
+                shopName: cfg.shopName || SHOP_ID,
+                promptpayId: cfg.promptpayId || '0855750995',
+                accountName: cfg.accountName || cfg.shopName || SHOP_ID,
+                depositPercent: Number(cfg.depositPercent ?? 50),
+                announcement: cfg.announcement || '',
+                contacts: Array.isArray(cfg.contacts) ? cfg.contacts : []
+            };
+            document.title = `${configData.shopName} - สั่งตัดเสื้อผ้า`;
+            document.getElementById('hdr-title').innerText = configData.shopName;
+            const logo = document.getElementById('hdr-logo');
+            if (configData.shopLogo) { logo.src = configData.shopLogo; logo.classList.remove('hidden'); } else logo.classList.add('hidden');
+            const ann = document.getElementById('announcement-bar');
+            if (configData.announcement) { document.getElementById('announcement-text').innerText = configData.announcement; ann.classList.remove('hidden'); } else ann.classList.add('hidden');
+            renderContacts();
+        });
+
+        tailorRef.child('catalog').on('value', snap => {
+            const raw = snap.val() || [];
+            catalog = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
+            renderCatalog();
+        });
+
+        tailorRef.child('fabrics').on('value', snap => {
+            const raw = snap.val() || [];
+            fabrics = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
+        });
+
+        tailorRef.child('orders').on('value', snap => {
+            const raw = snap.val() || {};
+            orders = Object.entries(raw).map(([k, v]) => ({ ...v, key: k })).reverse();
+            updateMyOrderBadge();
+            if (!document.getElementById('track-modal').classList.contains('hidden')) renderTrackedOrders();
+        });
+
+        function buildContactHref(ch, raw) {
+            const v = String(raw || '').trim();
+            if (!v) return '';
+            if (ch === 'phone') return `tel:${v.replace(/[^0-9+]/g, '')}`;
+            if (v.startsWith('http://') || v.startsWith('https://')) return v;
+            const h = v.replace(/^@+/, '');
+            if (ch === 'line') return `https://line.me/ti/p/~${h}`;
+            if (ch === 'ig') return `https://instagram.com/${h}`;
+            if (ch === 'facebook') return `https://facebook.com/${h}`;
+            return `https://${v}`;
+        }
+
+        function toggleTailorContacts() {
+            const w = document.getElementById('contact-buttons-wrap');
+            const ic = document.getElementById('tailor-contact-icon');
+            const open = w.classList.contains('hidden');
+            w.classList.toggle('hidden', !open);
+            if (ic) ic.style.transform = open ? 'rotate(45deg)' : 'rotate(0deg)';
+        }
+
+        function renderContacts() {
+            const bar = document.getElementById('dynamic-contact-bar');
+            const wrap = document.getElementById('contact-buttons-wrap');
+            const items = (configData.contacts || []).filter(c => c && c.value);
+            if (items.length === 0) { bar.classList.add('hidden'); return; }
+            wrap.innerHTML = items.map(c => {
+                const st = CHANNEL_STYLE[c.channel] || CHANNEL_STYLE.other;
+                const href = buildContactHref(c.channel, c.value);
+                return `<a href="${href}" ${c.channel === 'phone' ? '' : 'target="_blank"'} class="flex-1 sm:flex-none text-center ${st.cls} text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm">${st.icon} ${c.label || c.value}</a>`;
+            }).join('');
+            bar.classList.remove('hidden');
+        }
+
+        function setCatFilter(c) {
+            catFilter = c;
+            ['ALL', 'suit', 'dress', 'shirt', 'alter'].forEach(k => {
+                const el = document.getElementById('cf-' + k);
+                if (el) el.className = k === c
+                    ? 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-rose-800 text-white shrink-0'
+                    : 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 shrink-0';
+            });
+            renderCatalog();
+        }
+
+        function renderCatalog() {
+            const kw = document.getElementById('search-catalog').value.trim().toLowerCase();
+            const grid = document.getElementById('catalog-grid');
+            const list = catalog.filter(it => {
+                if (it.active === false) return false;
+                if (catFilter !== 'ALL' && it.category !== catFilter) return false;
+                if (kw && !(it.name || '').toLowerCase().includes(kw) && !(it.description || '').toLowerCase().includes(kw)) return false;
+                return true;
+            });
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-10 rounded-3xl border text-center space-y-3"><p class="text-slate-400 text-sm">ยังไม่มีแบบชุดในหมวดนี้</p><button type="button" onclick="openOrderModal(null)" class="bg-rose-800 text-white px-5 py-2.5 rounded-full text-xs font-bold">➕ สั่งตัดแบบกำหนดเอง / นัดวัดตัว</button></div>`;
+                return;
+            }
+            grid.innerHTML = list.map(it => {
+                const cm = CAT_META[it.category] || { icon: '✂️', label: 'งานตัดเย็บ' };
+                return `
+                    <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden flex flex-col justify-between">
+                        <div>
+                            ${it.image
+                                ? `<img src="${it.image}" class="w-full h-44 object-cover bg-stone-100">`
+                                : `<div class="w-full h-40 bg-gradient-to-br from-rose-50 to-amber-50 flex items-center justify-center text-5xl">${cm.icon}</div>`
+                            }
+                            <div class="p-4 space-y-1.5">
+                                <div class="flex justify-between items-center gap-2">
+                                    <span class="text-[10px] font-bold bg-rose-50 text-rose-800 px-2.5 py-0.5 rounded-full">${cm.icon} ${cm.label}</span>
+                                    <span class="text-[11px] font-semibold text-slate-500">⏱️ ~${it.leadDays || 7} วัน</span>
+                                </div>
+                                <h3 class="font-extrabold text-slate-800 text-base">${it.name}</h3>
+                                ${it.description ? `<p class="text-xs text-slate-500 line-clamp-2">${it.description}</p>` : ''}
+                                <p class="font-extrabold text-rose-700 text-base pt-1">เริ่มต้น ${Number(it.price || 0).toLocaleString()} บาท</p>
+                            </div>
+                        </div>
+                        <div class="p-4 pt-0">
+                            <button type="button" onclick="openOrderModal('${it.id}')" class="w-full bg-gradient-to-r from-rose-700 to-pink-700 hover:brightness-110 text-white py-2.5 rounded-2xl text-xs font-extrabold shadow-sm">✂️ สั่งตัด / นัดวัดตัว</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function setMeasureMode(mode) {
+            measureMode = mode;
+            document.getElementById('m-mode-appt').className = mode === 'appointment' ? 'py-2 rounded-xl font-bold border-2 border-rose-600 bg-rose-50 text-rose-900' : 'py-2 rounded-xl font-bold border border-slate-200 bg-white text-slate-600';
+            document.getElementById('m-mode-self').className = mode === 'self' ? 'py-2 rounded-xl font-bold border-2 border-rose-600 bg-rose-50 text-rose-900' : 'py-2 rounded-xl font-bold border border-slate-200 bg-white text-slate-600';
+            document.getElementById('m-appt-box').classList.toggle('hidden', mode !== 'appointment');
+            document.getElementById('m-self-box').classList.toggle('hidden', mode !== 'self');
+        }
+
+        function openOrderModal(catId) {
+            activeCatalogItem = catId ? catalog.find(x => String(x.id) === String(catId)) : null;
+            draftRefPhoto = ''; slipBase64 = ''; slipTransRef = '';
+            document.getElementById('om-ref-input').value = '';
+            document.getElementById('om-ref-prev').classList.add('hidden');
+            document.getElementById('slip-input').value = '';
+            document.getElementById('slip-preview').classList.add('hidden');
+            document.getElementById('slip-scan-status').classList.add('hidden');
+            document.getElementById('om-note').value = '';
+            document.getElementById('om-appt-date').value = new Date().toISOString().slice(0, 10);
+            setMeasureMode('appointment');
+
+            const custWrap = document.getElementById('om-custom-title-wrap');
+            if (activeCatalogItem) {
+                document.getElementById('om-style-name').innerText = activeCatalogItem.name;
+                document.getElementById('om-style-meta').innerText = `เริ่มต้น ${Number(activeCatalogItem.price || 0).toLocaleString()} บาท • ใช้เวลาประมาณ ${activeCatalogItem.leadDays || 7} วัน`;
+                custWrap.classList.add('hidden');
+            } else {
+                document.getElementById('om-style-name').innerText = 'สั่งตัดแบบกำหนดเอง / งานแก้ทรง';
+                document.getElementById('om-style-meta').innerText = 'ช่างจะประเมินราคาตามแบบและเนื้อผ้าครับ';
+                custWrap.classList.remove('hidden');
+                document.getElementById('om-custom-title').value = '';
+            }
+
+            const fabSel = document.getElementById('om-fabric');
+            fabSel.innerHTML = `<option value="">นำผ้ามาเอง / เลือกผ้าหน้าร้าน (+0 บ.)</option>` +
+                fabrics.filter(f => Number(f.yards || 0) > 0).map(f => `<option value="${f.id}">${f.name} (+${Number(f.extraPrice || 0).toLocaleString()} บ.)</option>`).join('');
+
+            try {
+                const prof = JSON.parse(localStorage.getItem(`sapsong_tailor_prof_${SHOP_ID}`) || 'null');
+                if (prof) {
+                    if (prof.name) document.getElementById('om-cust-name').value = prof.name;
+                    if (prof.phone) document.getElementById('om-cust-phone').value = prof.phone;
+                }
+            } catch (e) {}
+
+            document.getElementById('pay-acc-name').innerText = configData.accountName || configData.shopName;
+            document.getElementById('pay-pp-id').innerText = configData.promptpayId || '-';
+            updateOrderEstimate();
+            document.getElementById('order-modal').classList.remove('hidden');
+        }
+
+        function crc16(data) {
+            let crc = 0xFFFF;
+            for (let i = 0; i < data.length; i++) { crc ^= data.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) crc = ((crc & 0x8000) !== 0) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF; }
+            return crc.toString(16).toUpperCase().padStart(4, '0');
+        }
+        function tlv(t, v) { return `${t}${v.length.toString().padStart(2,'0')}${v}`; }
+        function buildPromptPayQR(id, amt) {
+            const clean = String(id || '').replace(/[^0-9]/g, '');
+            const target = (clean.length === 10 && clean.startsWith('0')) ? tlv('01', '0066' + clean.substring(1)) : tlv('02', clean);
+            const m = tlv('00', 'A000000677010111') + target;
+            let p = tlv('00','01') + tlv('01', amt>0?'12':'11') + tlv('29', m) + tlv('53','764');
+            if (amt > 0) p += tlv('54', Number(amt).toFixed(2));
+            p += tlv('58','TH') + '6304';
+            return p + crc16(p);
+        }
+
+        function calcOrderAmounts() {
+            const base = activeCatalogItem ? Number(activeCatalogItem.price || 0) : 0;
+            const fabId = document.getElementById('om-fabric').value;
+            const fab = fabrics.find(f => String(f.id) === String(fabId));
+            const fabExtra = fab ? Number(fab.extraPrice || 0) : 0;
+            const total = base + fabExtra;
+            const depPct = Number(configData.depositPercent || 0);
+            const depositNow = total > 0 ? ((depPct > 0 && depPct < 100) ? Math.round(total * (depPct / 100)) : total) : 0;
+            return { total, depositNow, depPct, fabName: fab ? fab.name : 'นำผ้ามาเอง / เลือกหน้าร้าน' };
+        }
+
+        function updateOrderEstimate() {
+            const { total, depositNow, depPct } = calcOrderAmounts();
+            document.getElementById('om-total-est').innerText = total > 0 ? `${total.toLocaleString()} บาท` : 'ประเมินราคาหน้าร้าน';
+            const depRow = document.getElementById('om-dep-row');
+            const payBox = document.getElementById('om-pay-box');
+            if (depositNow > 0 && configData.promptpayId) {
+                document.getElementById('om-dep-now').innerText = `${depositNow.toLocaleString()} บาท${depPct > 0 && depPct < 100 ? ` (${depPct}%)` : ''}`;
+                depRow.classList.remove('hidden');
+                payBox.classList.remove('hidden');
+                const qr = document.getElementById('pay-qr-box');
+                qr.innerHTML = '';
+                new QRCode(qr, { text: buildPromptPayQR(configData.promptpayId, depositNow), width: 150, height: 150 });
+            } else {
+                depRow.classList.add('hidden');
+                payBox.classList.add('hidden');
+            }
+        }
+
+        function handleRefPhoto(e) {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); const w = 500, h = Math.round((img.height / img.width) * 500) || 500; c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h); draftRefPhoto = c.toDataURL('image/jpeg', 0.72); const p = document.getElementById('om-ref-prev'); p.src = draftRefPhoto; p.classList.remove('hidden'); }; img.src = ev.target.result; };
+            r.readAsDataURL(f);
+        }
+
+        function processSlipImage(e) {
+            const f = e.target.files[0]; if (!f) return;
+            const st = document.getElementById('slip-scan-status');
+            st.className = 'p-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700';
+            st.innerText = '🔍 กำลังตรวจสอบสลิป...'; st.classList.remove('hidden');
+            const r = new FileReader();
+            r.onload = ev => {
+                const img = new Image();
+                img.onload = () => {
+                    try {
+                        const sc = document.createElement('canvas'); const max = 700;
+                        let sw = img.width, sh = img.height;
+                        if (sw > max || sh > max) { if (sw > sh) { sh = Math.round(sh * max / sw); sw = max; } else { sw = Math.round(sw * max / sh); sh = max; } }
+                        sc.width = sw; sc.height = sh;
+                        const ctx = sc.getContext('2d'); ctx.drawImage(img, 0, 0, sw, sh);
+                        const qr = (typeof jsQR === 'function') ? jsQR(ctx.getImageData(0, 0, sw, sh).data, sw, sh) : null;
+                        const vc = document.createElement('canvas'); const w = 480, h = Math.round((img.height / img.width) * 480) || 480;
+                        vc.width = w; vc.height = h; vc.getContext('2d').drawImage(img, 0, 0, w, h);
+                        slipBase64 = vc.toDataURL('image/jpeg', 0.72);
+                        const p = document.getElementById('slip-preview'); p.src = slipBase64; p.classList.remove('hidden');
+                        if (qr && qr.data) {
+                            const m = qr.data.match(/02\d{2}([A-Za-z0-9]{10,})/);
+                            slipTransRef = m ? m[1] : qr.data.slice(-16);
+                            st.className = 'p-2 rounded-xl text-xs font-bold bg-blue-100 text-blue-900';
+                            st.innerText = `✅ พบ QR สลิป (Ref: ${slipTransRef.slice(-8)})`;
+                        } else {
+                            st.className = 'p-2 rounded-xl text-xs font-semibold bg-amber-100 text-amber-800';
+                            st.innerText = '⚠️ แนบสลิปแล้ว รอทางร้านตรวจสอบ';
+                        }
+                    } catch (err) { st.innerText = '⚠️ แนบสลิปแล้ว รอทางร้านตรวจสอบ'; }
+                };
+                img.src = ev.target.result;
+            };
+            r.readAsDataURL(f);
+        }
+
+        function submitTailorOrder() {
+            const custName = document.getElementById('om-cust-name').value.trim();
+            const custPhone = document.getElementById('om-cust-phone').value.trim();
+            const styleName = activeCatalogItem ? activeCatalogItem.name : document.getElementById('om-custom-title').value.trim();
+            if (!styleName) return alert('กรุณาระบุชื่อแบบชุดหรือบริการที่ต้องการครับ');
+            if (!custName || custPhone.length < 9) return alert('กรุณากรอกชื่อและเบอร์โทรติดต่อให้ครบครับ');
+
+            try { localStorage.setItem(`sapsong_tailor_prof_${SHOP_ID}`, JSON.stringify({ name: custName, phone: custPhone })); } catch (e) {}
+            const { total, depositNow, fabName } = calcOrderAmounts();
+            const leadDays = activeCatalogItem ? Number(activeCatalogItem.leadDays || 7) : 7;
+            const due = new Date(); due.setDate(due.getDate() + leadDays);
+            const dueDate = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-${String(due.getDate()).padStart(2, '0')}`;
+
+            const measurements = measureMode === 'self' ? {
+                chest: document.getElementById('ms-chest').value.trim(),
+                waist: document.getElementById('ms-waist').value.trim(),
+                hip: document.getElementById('ms-hip').value.trim(),
+                shoulder: document.getElementById('ms-shoulder').value.trim(),
+                sleeve: document.getElementById('ms-sleeve').value.trim(),
+                length: document.getElementById('ms-length').value.trim()
+            } : {};
+
+            const btn = document.getElementById('btn-submit-tailor');
+            btn.disabled = true; btn.innerText = 'กำลังส่งใบสั่งตัด...';
+
+            const orderCode = 'TLR-' + Date.now().toString().slice(-6);
+            const payload = {
+                orderCode, styleName, fabricName: fabName,
+                measureMode,
+                appointmentDate: measureMode === 'appointment' ? document.getElementById('om-appt-date').value : '',
+                appointmentTime: measureMode === 'appointment' ? document.getElementById('om-appt-time').value : '',
+                measurements, refPhoto: draftRefPhoto,
+                note: document.getElementById('om-note').value.trim(),
+                customerName: custName, customerPhone: custPhone,
+                total, paidAmount: slipBase64 ? depositNow : 0,
+                slipImage: slipBase64, slipTransRef,
+                dueDate, stage: 'received', createdAt: Date.now()
+            };
+
+            const ref = tailorRef.child('orders').push();
+            ref.set(payload).then(() => {
+                saveLocalOrder({ ...payload, key: ref.key });
+                document.getElementById('order-modal').classList.add('hidden');
+                openTicketQR(orderCode, payload);
+            }).catch(err => alert('ส่งไม่สำเร็จ: ' + err.message))
+              .finally(() => { btn.disabled = false; btn.innerText = '✅ ส่งใบสั่งตัด / จองคิววัดตัว'; });
+        }
+
+        function getLocalOrders() { try { return JSON.parse(localStorage.getItem(MY_ORDER_KEY) || '[]'); } catch (e) { return []; } }
+        function saveLocalOrder(rec) { const a = getLocalOrders(); a.unshift(rec); localStorage.setItem(MY_ORDER_KEY, JSON.stringify(a.slice(0, 20))); updateMyOrderBadge(); }
+        function updateMyOrderBadge() { document.getElementById('my-order-cnt').innerText = getLocalOrders().length; }
+
+        function openTrackModal() {
+            document.getElementById('track-modal').classList.remove('hidden');
+            renderTrackedOrders();
+        }
+
+        function renderTrackedOrders() {
+            const kw = (document.getElementById('track-search-inp').value || '').trim().toLowerCase();
+            const box = document.getElementById('tracked-orders-list');
+            let list = [];
+            if (kw) {
+                const cleanPhone = kw.replace(/[^0-9]/g, '');
+                list = orders.filter(o =>
+                    String(o.orderCode || '').toLowerCase().includes(kw) ||
+                    (cleanPhone.length >= 4 && String(o.customerPhone || '').replace(/[^0-9]/g, '').includes(cleanPhone))
+                );
+            } else {
+                list = getLocalOrders().map(lo => orders.find(x => x.key === lo.key || x.orderCode === lo.orderCode) || lo);
+            }
+            if (list.length === 0) {
+                box.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">ไม่พบรายการงานตัด (ลองกรอกเบอร์โทรหรือรหัสใบงาน TLR-...)</p>`;
+                return;
+            }
+            box.innerHTML = list.map(o => {
+                const curIdx = Math.max(0, STAGE_STEPS.findIndex(s => s.key === (o.stage || 'received')));
+                const isDelivered = o.stage === 'delivered';
+                const rem = Math.max(0, Number(o.total || 0) - Number(o.paidAmount || 0));
+                const stepsHtml = STAGE_STEPS.map((st, idx) => {
+                    const done = isDelivered || idx <= curIdx;
+                    return `<div class="flex flex-col items-center text-center flex-1"><div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${done ? 'bg-rose-700 text-white' : 'bg-slate-200 text-slate-400'}">${st.icon}</div><span class="text-[9px] mt-1 font-bold ${done ? 'text-rose-900' : 'text-slate-400'}">${st.label}</span></div>`;
+                }).join('');
+                return `
+                    <div class="bg-slate-50 border rounded-2xl p-3.5 text-xs space-y-2.5">
+                        <div class="flex justify-between items-start gap-2">
+                            <div>
+                                <span class="font-mono font-extrabold text-rose-700">#${o.orderCode}</span>
+                                <h4 class="font-bold text-slate-800 text-sm">${o.styleName}</h4>
+                                <p class="text-[11px] text-slate-500">ผ้า: ${o.fabricName || '-'} • กำหนดรับ: <strong>${o.dueDate || '-'}</strong></p>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isDelivered ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-800'}">${isDelivered ? '🎉 รับชุดแล้ว' : STAGE_STEPS[curIdx].label}</span>
+                        </div>
+                        <div class="flex justify-between gap-1 pt-1">${stepsHtml}</div>
+                        <div class="flex justify-between items-center pt-2 border-t text-[11px]">
+                            <span>ยอดรวม <strong>${Number(o.total || 0).toLocaleString()} บ.</strong> ${rem > 0 ? `<span class="text-amber-700">(ค้างวันรับ ${rem.toLocaleString()} บ.)</span>` : '<span class="text-emerald-700">(ชำระครบแล้ว)</span>'}</span>
+                            <button type="button" onclick="openTicketQRByCode('${o.orderCode}')" class="bg-slate-900 text-white px-2.5 py-1 rounded-lg font-bold">🎫 QR รับชุด</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openTicketQRByCode(code) {
+            const o = orders.find(x => x.orderCode === code) || getLocalOrders().find(x => x.orderCode === code);
+            if (o) openTicketQR(code, o);
+        }
+
+        function openTicketQR(code, o) {
+            document.getElementById('tk-title').innerText = o.styleName;
+            document.getElementById('tk-sub').innerText = `👤 ${o.customerName} • กำหนดรับ ${o.dueDate || '-'}`;
+            document.getElementById('tk-code').innerText = `รหัสใบงาน: ${code}`;
+            const qr = document.getElementById('tk-qr-box'); qr.innerHTML = '';
+            new QRCode(qr, { text: `${SHOP_ID}|${code}`, width: 160, height: 160 });
+            document.getElementById('ticket-modal').classList.remove('hidden');
+        }
+
+        updateMyOrderBadge();
+    </script>
+</body>
+</html>

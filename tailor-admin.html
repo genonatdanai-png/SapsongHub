@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#4c0519">
+    <title>ระบบหลังบ้านร้านตัดเสื้อผ้า - Sapsong HUB</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style type="text/tailwindcss">
+        @layer components {
+            .tlr-tab { @apply px-3.5 py-2 rounded-full text-xs font-semibold transition bg-rose-900/80 hover:bg-rose-800 text-rose-100 whitespace-nowrap; }
+            .tlr-tab-active { @apply px-3.5 py-2 rounded-full text-xs font-bold transition bg-gradient-to-r from-amber-300 to-amber-400 text-slate-950 shadow-md whitespace-nowrap; }
+            .tlr-subtab { @apply px-3.5 py-2.5 rounded-2xl text-xs font-semibold transition bg-rose-900/80 hover:bg-rose-800 text-rose-100 flex items-center justify-center gap-1.5; }
+            .tlr-subtab-active { @apply px-3.5 py-2.5 rounded-2xl text-xs font-bold transition bg-gradient-to-r from-amber-300 to-amber-400 text-slate-950 shadow-md flex items-center justify-center gap-1.5; }
+        }
+    </style>
+    <style>
+        body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; touch-action: manipulation; overflow-x: hidden; }
+        @media screen and (max-width: 768px) { input, select, textarea { font-size: 16px !important; } }
+        #trn-qr-box img, #trn-qr-box canvas { margin: 0 auto; border-radius: 0.75rem; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-slide-down { animation: slideDown .22s cubic-bezier(.2,.8,.2,1) both; }
+    </style>
+</head>
+<body class="bg-stone-50 min-h-screen pb-16 text-slate-800 antialiased">
+
+    <!-- Lock Gate (Sapsong HUB) -->
+    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
+        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-[2rem] shadow-2xl space-y-4">
+            <div class="text-5xl">🔒</div>
+            <h2 id="sapsong-lock-title" class="text-xl font-bold text-white">บัญชีถูกระงับการใช้งาน</h2>
+            <p id="sapsong-lock-msg" class="text-sm text-slate-400">แพ็กเกจหมดอายุหรือถูกระงับชั่วคราว</p>
+            <button type="button" onclick="openTailorRenewModal()" class="bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-bold px-6 py-3 rounded-full text-xs shadow-lg">
+                🔄 ต่ออายุแพ็กเกจ & แนบสลิป
+            </button>
+        </div>
+    </div>
+
+    <!-- หน้าล็อกอินช่าง / เจ้าของร้าน -->
+    <div id="login-screen" class="fixed inset-0 bg-gradient-to-br from-rose-950 via-slate-900 to-pink-950 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-[2rem] max-w-sm w-full p-7 shadow-2xl space-y-5 text-center border border-slate-100">
+            <div id="login-logo-box" class="w-16 h-16 bg-gradient-to-br from-rose-100 to-pink-100 text-rose-700 rounded-2xl flex items-center justify-center text-3xl mx-auto overflow-hidden shadow-inner">✂️</div>
+            <div>
+                <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full mb-1">Sapsong Tailor</span>
+                <h1 class="text-xl font-extrabold text-slate-900">ระบบหลังบ้านร้านตัดเสื้อผ้า</h1>
+                <p class="text-xs text-slate-500 mt-1">เข้าสู่ระบบด้วยบัญชีที่ลงทะเบียนกับ Sapsong HUB</p>
+            </div>
+            <form onsubmit="handleLogin(event)" class="space-y-3 text-left">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">อีเมลร้านตัดเสื้อ</label>
+                    <input type="email" id="login-email" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold outline-none focus:bg-white focus:border-rose-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน</label>
+                    <input type="password" id="login-pass" required placeholder="••••••••" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold outline-none focus:bg-white focus:border-rose-600">
+                </div>
+                <p id="login-err" class="hidden text-xs text-red-600 font-semibold text-center"></p>
+                <button type="submit" class="w-full bg-gradient-to-r from-rose-700 to-pink-700 hover:brightness-110 text-white font-bold py-3.5 rounded-full text-sm shadow-lg transition">เข้าสู่ระบบหลังบ้านช่าง</button>
+            </form>
+            <a id="link-front" href="tailor.html" class="inline-block text-xs text-slate-400 hover:text-rose-600 font-medium transition">← ไปยังหน้าสั่งตัดสำหรับลูกค้า</a>
+        </div>
+    </div>
+
+    <!-- เนื้อหาหลักหลังบ้าน -->
+    <div id="main-app" class="hidden">
+        <nav class="bg-rose-950/95 backdrop-blur-xl text-white shadow-lg sticky top-0 z-40 border-b border-rose-900">
+            <div class="max-w-6xl mx-auto px-3.5 py-3 flex justify-between items-center gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <img id="nav-logo" src="" class="hidden w-10 h-10 rounded-2xl object-cover bg-white ring-2 ring-white/20 shrink-0">
+                    <div class="min-w-0">
+                        <h1 id="nav-title" class="font-bold text-sm sm:text-base truncate">หลังบ้านร้านตัดเสื้อ</h1>
+                        <p id="nav-expire" class="text-[11px] text-rose-300 truncate"></p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="switchTab('orders')" id="tab-orders" class="tlr-tab-active">✂️ <span class="hidden sm:inline">คิวงานตัด</span> (<span id="badge-active">0</span>)</button>
+                    <button type="button" onclick="switchTab('measurements')" id="tab-measurements" class="tlr-tab">📐 <span class="hidden sm:inline">สมุดสัดส่วน</span></button>
+                    <button type="button" onclick="toggleTailorTools()" id="btn-tailor-tools" class="flex items-center gap-1 px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 transition">
+                        <span id="tailor-tools-icon" class="inline-block text-base leading-none transition-transform duration-200">+</span>
+                        <span class="hidden sm:inline">ฟังก์ชัน</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="tailor-tools-panel" class="hidden border-t border-rose-900 bg-rose-950/98 animate-slide-down">
+                <div class="max-w-6xl mx-auto p-3.5 grid grid-cols-2 sm:grid-cols-6 gap-2">
+                    <button type="button" onclick="switchTab('catalog')" id="tab-catalog" class="tlr-subtab">👗 แบบชุด & ผ้า</button>
+                    <button type="button" onclick="switchTab('revenue')" id="tab-revenue" class="tlr-subtab">💰 สรุปรายรับ</button>
+                    <button type="button" onclick="switchTab('settings')" id="tab-settings" class="tlr-subtab">⚙️ ตั้งค่าร้าน</button>
+                    <a id="nav-link-front" href="tailor.html" target="_blank" class="tlr-subtab !bg-sky-600 hover:!bg-sky-700 !text-white">👗 หน้าสั่งตัด</a>
+                    <button type="button" onclick="openTailorRenewModal(); closeTailorTools();" class="tlr-subtab !bg-emerald-500/20 !text-emerald-300 hover:!bg-emerald-500/30">🔄 ต่ออายุ</button>
+                    <button type="button" onclick="logout()" class="tlr-subtab !bg-red-600/90 hover:!bg-red-600 !text-white">🚪 ออก</button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- แบนเนอร์ประกาศจาก Sapsong HUB -->
+        <div id="hub-broadcast-banner" class="hidden max-w-6xl mx-auto px-3 sm:px-5 pt-3">
+            <div class="bg-amber-50 border border-amber-300 text-amber-950 px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center justify-between gap-2 shadow-sm">
+                <span id="hub-broadcast-text">📢 ประกาศจากระบบ</span>
+                <button type="button" onclick="document.getElementById('hub-broadcast-banner').classList.add('hidden')" class="text-xs opacity-60 px-1.5">✕</button>
+            </div>
+        </div>
+
+        <main class="max-w-6xl mx-auto p-3 sm:p-5 space-y-5">
+
+            <!-- 1. แท็บคิวงานตัด & นัดลองชุด -->
+            <div id="view-orders" class="space-y-4">
+                <!-- แจ้งเตือนงานใกล้ถึงกำหนดส่ง -->
+                <div id="deadline-alert-banner" class="hidden bg-red-50 border border-red-200 text-red-900 p-3.5 rounded-2xl text-xs font-bold space-y-1"></div>
+
+                <div class="bg-white p-3.5 rounded-3xl shadow-sm border flex flex-wrap justify-between items-center gap-2">
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="setOrderFilter('active')" id="of-active" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-rose-800 text-white">✂️ กำลังทำ</button>
+                        <button type="button" onclick="setOrderFilter('fitting')" id="of-fitting" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">🪞 ลองชุด</button>
+                        <button type="button" onclick="setOrderFilter('ready')" id="of-ready" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">✅ พร้อมรับ</button>
+                        <button type="button" onclick="setOrderFilter('delivered')" id="of-delivered" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">🎉 ส่งมอบแล้ว</button>
+                        <button type="button" onclick="setOrderFilter('all')" id="of-all" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">📋 ทั้งหมด</button>
+                    </div>
+                    <button type="button" onclick="openWalkinModal()" class="bg-gradient-to-r from-rose-700 to-pink-700 hover:brightness-110 text-white px-4 py-2 rounded-full text-xs font-extrabold shadow-sm">
+                        ➕ เปิดใบสั่งตัดหน้าร้าน
+                    </button>
+                </div>
+
+                <div id="orders-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- 2. แท็บสมุดสัดส่วนลูกค้าประจำ (Customer Measurement Book) -->
+            <div id="view-measurements" class="hidden space-y-4">
+                <div class="bg-white p-5 rounded-3xl shadow-sm border space-y-4">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <div>
+                            <h2 class="text-base font-extrabold text-slate-800">📐 สมุดบันทึกสัดส่วนลูกค้าประจำ (<span id="meas-cnt">0</span> คน)</h2>
+                            <p class="text-[11px] text-slate-500">บันทึกครั้งเดียว ดึงมาใช้ได้ทุกครั้งที่ลูกค้ากลับมาตัดชุดใหม่</p>
+                        </div>
+                        <input type="search" id="search-meas" oninput="renderMeasurements()" placeholder="🔍 ค้นหาชื่อหรือเบอร์โทร..." class="px-3.5 py-2 bg-slate-50 border rounded-full text-xs outline-none w-56">
+                    </div>
+
+                    <div class="bg-rose-50/60 border border-rose-200 rounded-2xl p-4 space-y-3">
+                        <input type="hidden" id="edit-meas-key" value="">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                            <input type="text" id="mb-name" placeholder="ชื่อลูกค้า *" class="px-3 py-2 bg-white border rounded-xl font-bold outline-none">
+                            <input type="tel" id="mb-phone" placeholder="เบอร์โทร (ใช้ค้นหาไซส์) *" class="px-3 py-2 bg-white border rounded-xl font-mono font-bold outline-none">
+                            <input type="text" id="mb-note" placeholder="หมายเหตุรูปร่าง เช่น ไหล่ตก, ชอบทรงหลวม" class="px-3 py-2 bg-white border rounded-xl outline-none">
+                        </div>
+                        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-xs">
+                            <div><label class="block text-[10px] font-bold text-slate-500">รอบคอ</label><input type="text" id="mb-neck" class="w-full px-2 py-1.5 bg-white border rounded-lg text-center font-bold"></div>
+                            <div><label class="block text-[10px] font-bold text-slate-500">ไหล่/บ่า</label><input type="text" id="mb-shoulder" class="w-full px-2 py-1.5 bg-white border rounded-lg text-center font-bold"></div>
+                            <div><label class="block text-[10px] font-bold text-slate-500">รอบอก</label><input type="text" id="mb-chest" class="w-full px-2 py-1.5 bg-white border rounded-lg text-center font-bold"></div>
+                            <div><label class="block text-[10px] font-bold text-slate-500">รอบเอว</label><input type="text" id="mb-waist" class="w-full px-2 py-1.5 bg-white border rounded-lg text-center font-bold"></div>
+                            <div><label class="block text-[10px] font-bold text-slate-500">สะโพก</label><input type="text" id="mb-hip" class="w-full px-2 py-1.5 bg-white border rounded-lg text-center font-bold"></div>
+                            <div><label class="block text-[10px] font-bold text-slate-500">ต้นแขน</label><input type="text" id="mb-bicep" class="w-full px-2 py-1.5 bg-white border rounded-lg text-center font-bold"></div>
+                            <div><label class="block text-[10px] font-bold text-slate-500">ยาวแขน</label><input type="text" id="mb-sleeve" class="w-full px-2 py-1.5 bg-white border rounded-lg text-center font-bold"></div>
+                            <div><label class="block text-[10px] font-bold text-slate-500">ยาวเสื้อ</label><input type="text" id="mb-topLen" class="w-full px-2 py-1.5 bg-white border rounded-lg text-center font-bold"></div>
+                            <div><label class="block text-[10px] font-bold text-slate-500">เป้ากางเกง</label><input type="text" id="mb-crotch" class="w-full px-2 py-1.5 bg-white border rounded-lg text-center font-bold"></div>
+                            <div><label class="block text-[10px] font-bold text-slate-500">ยาวกางเกง/ชุด</label><input type="text" id="mb-length" class="w-full px-2 py-1.5 bg-white border rounded-lg text-center font-bold"></div>
+                            <div><label class="block text-[10px] font-bold text-slate-500">ปลายขา</label><input type="text" id="mb-hem" class="w-full px-2 py-1.5 bg-white border rounded-lg text-center font-bold"></div>
+                            <div class="flex items-end"><button type="button" onclick="saveMeasurementBook()" class="w-full bg-rose-700 hover:bg-rose-800 text-white py-1.5 rounded-lg font-bold">💾 บันทึกไซส์</button></div>
+                        </div>
+                    </div>
+
+                    <div id="measurements-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                </div>
+            </div>
+
+            <!-- 3. แท็บแบบชุด & สต็อกม้วนผ้า -->
+            <div id="view-catalog" class="hidden space-y-5">
+                <div class="bg-white p-5 rounded-3xl shadow-sm border space-y-4">
+                    <h2 id="cat-form-title" class="text-base font-extrabold text-slate-800">➕ เพิ่มแบบชุด / บริการตัดเย็บ</h2>
+                    <input type="hidden" id="edit-cat-id" value="">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อแบบชุด / บริการ *</label>
+                            <input type="text" id="inp-cat-name" placeholder="เช่น ตัดชุดสูทสากล 2 ชิ้น / ชุดปกติขาว / แก้ทรงกางเกง" class="w-full px-3 py-2 border rounded-xl text-sm font-bold outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">หมวดหมู่</label>
+                            <select id="inp-cat-type" class="w-full px-3 py-2 border rounded-xl text-sm bg-white outline-none">
+                                <option value="suit">🤵 สูท / ข้าราชการ</option>
+                                <option value="dress">👗 ชุดราตรี / เดรส</option>
+                                <option value="shirt">👔 เชิ้ต / กางเกง</option>
+                                <option value="alter">🪡 แก้ทรง</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ราคาเริ่มต้น (บาท) *</label>
+                            <input type="number" id="inp-cat-price" value="1500" min="0" class="w-full px-3 py-2 border rounded-xl text-sm font-bold text-rose-700 outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ระยะเวลาตัดโดยประมาณ (วัน)</label>
+                            <input type="number" id="inp-cat-days" value="7" min="1" class="w-full px-3 py-2 border rounded-xl text-sm font-bold outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">รายละเอียดสั้นๆ</label>
+                            <input type="text" id="inp-cat-desc" placeholder="เช่น รวมซับใน ลองชุดฟรี 1 ครั้ง" class="w-full px-3 py-2 border rounded-xl text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">รูปตัวอย่างแบบชุด</label>
+                            <input type="file" accept="image/*" onchange="handleCatImgUpload(event)" class="text-xs text-slate-500 pt-1">
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="saveCatalogItem()" class="bg-rose-700 hover:bg-rose-800 text-white px-5 py-2.5 rounded-xl text-xs font-bold">💾 บันทึกแบบชุด</button>
+                        <button type="button" onclick="resetCatalogForm()" id="btn-cancel-cat" class="hidden bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-xs font-bold">ยกเลิก</button>
+                    </div>
+                    <div id="admin-catalog-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-3 border-t"></div>
+                </div>
+
+                <!-- สต็อกม้วนผ้า -->
+                <div class="bg-white p-5 rounded-3xl shadow-sm border space-y-3">
+                    <h3 class="text-sm font-extrabold text-slate-800">🧵 สต็อกม้วนผ้า (Fabric Inventory)</h3>
+                    <div class="grid grid-cols-2 sm:grid-cols-12 gap-2">
+                        <input type="text" id="fab-name" placeholder="ชื่อผ้า / สี เช่น ผ้าเสิร์จสีกรม, ผ้าวูลดำ" class="col-span-2 sm:col-span-5 px-3 py-2 border rounded-xl text-xs font-bold outline-none">
+                        <input type="number" id="fab-price" min="0" placeholder="ราคาเพิ่ม/ชุด (บ.)" class="sm:col-span-3 px-3 py-2 border rounded-xl text-xs font-bold text-rose-700 outline-none">
+                        <input type="number" id="fab-yards" min="0" step="0.5" placeholder="จำนวนหลา" class="sm:col-span-2 px-3 py-2 border rounded-xl text-xs font-bold outline-none">
+                        <button type="button" onclick="addFabricItem()" class="col-span-2 sm:col-span-2 bg-slate-900 hover:bg-slate-800 text-white py-2 rounded-xl text-xs font-bold">+ เพิ่มผ้า</button>
+                    </div>
+                    <div id="admin-fabrics-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                </div>
+            </div>
+
+            <!-- 4. แท็บสรุปรายรับ -->
+            <div id="view-revenue" class="hidden space-y-5">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <h2 class="text-lg font-extrabold text-slate-800">💰 สรุปรายรับร้านตัดเสื้อผ้า</h2>
+                    <button type="button" onclick="exportTailorCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-full text-xs font-bold shadow-sm">📥 Export CSV / Excel</button>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-emerald-500">
+                        <p class="text-slate-500 text-xs">ยอดรับเงินแล้วทั้งหมด</p>
+                        <h3 id="rev-paid" class="text-xl font-extrabold text-emerald-600 mt-1">0 บ.</h3>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-amber-500">
+                        <p class="text-slate-500 text-xs">ยอดค้างเก็บวันรับชุด</p>
+                        <h3 id="rev-pending" class="text-xl font-extrabold text-amber-600 mt-1">0 บ.</h3>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-rose-500">
+                        <p class="text-slate-500 text-xs">มูลค่างานรวมทั้งหมด</p>
+                        <h3 id="rev-total" class="text-xl font-extrabold text-rose-700 mt-1">0 บ.</h3>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-purple-500">
+                        <p class="text-slate-500 text-xs">จำนวนงานตัดทั้งหมด</p>
+                        <h3 id="rev-count" class="text-xl font-extrabold text-purple-600 mt-1">0 ชุด</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. แท็บตั้งค่าร้าน -->
+            <div id="view-settings" class="hidden">
+                <div class="bg-white p-5 sm:p-6 rounded-3xl shadow-sm border max-w-2xl space-y-4">
+                    <h2 class="text-base font-extrabold text-slate-800">⚙️ ตั้งค่าร้านตัดเสื้อผ้า, % มัดจำ & พร้อมเพย์</h2>
+                    <div class="flex items-center gap-4 bg-slate-50 p-3.5 rounded-2xl border">
+                        <div class="w-16 h-16 rounded-2xl bg-white border flex items-center justify-center overflow-hidden shrink-0">
+                            <img id="set-logo-preview" src="" class="hidden w-full h-full object-cover">
+                            <span id="set-logo-ph" class="text-[11px] text-slate-400">โลโก้</span>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">อัปโหลดโลโก้ร้าน</label>
+                            <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="text-xs text-slate-500">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อร้านตัดเสื้อผ้า</label>
+                            <input type="text" id="set-shop-name" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">เบอร์พร้อมเพย์รับเงิน</label>
+                            <input type="text" id="set-promptpay" class="w-full px-3.5 py-2 border rounded-xl text-sm font-mono font-bold outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อบัญชีรับเงิน</label>
+                            <input type="text" id="set-acc-name" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">มัดจำก่อนเริ่มตัด (% เช่น 50)</label>
+                            <input type="number" id="set-deposit-pct" min="0" max="100" value="50" class="w-full px-3.5 py-2 border rounded-xl text-sm font-bold text-rose-700 outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">📢 ประกาศหน้าร้าน</label>
+                        <input type="text" id="set-announcement" placeholder="เช่น รับตัดด่วนภายใน 3 วัน / นัดลองชุดฟรี" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none">
+                    </div>
+                    <button type="button" onclick="saveTailorSettings()" class="bg-rose-700 hover:bg-rose-800 text-white px-6 py-2.5 rounded-xl text-sm font-bold">💾 บันทึกการตั้งค่าร้าน</button>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modal เปิดใบสั่งตัดหน้าร้าน (Walk-in + ดึงไซส์เก่าจากสมุดสัดส่วน) -->
+    <div id="walkin-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-md w-full p-5 space-y-3.5 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="font-extrabold text-slate-800 text-base">➕ เปิดใบสั่งตัดหน้าร้าน (Walk-in)</h3>
+                <button type="button" onclick="document.getElementById('walkin-modal').classList.add('hidden')" class="text-2xl font-bold text-slate-400 px-2">&times;</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">เบอร์โทรลูกค้า</label>
+                    <div class="flex gap-1">
+                        <input type="tel" id="wk-phone" placeholder="08x..." class="w-full px-2.5 py-2 border rounded-xl font-mono font-bold outline-none">
+                        <button type="button" onclick="pullSavedMeasurementForWalkin()" class="bg-rose-100 text-rose-800 px-2 rounded-xl font-bold shrink-0" title="ดึงไซส์เดิม">📐</button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ชื่อลูกค้า *</label>
+                    <input type="text" id="wk-name" placeholder="ชื่อลูกค้า" class="w-full px-2.5 py-2 border rounded-xl font-bold outline-none">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">แบบชุด / งานตัด *</label>
+                    <input type="text" id="wk-style" placeholder="เช่น สูทสีกรม 2 ชิ้น" class="w-full px-2.5 py-2 border rounded-xl font-bold outline-none">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ชนิดผ้า</label>
+                    <input type="text" id="wk-fabric" placeholder="เช่น ผ้าวูลดำ" class="w-full px-2.5 py-2 border rounded-xl outline-none">
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-xs">
+                <div><label class="block font-bold text-slate-700 mb-1">ราคารวม (บ.)</label><input type="number" id="wk-total" value="1500" class="w-full px-2.5 py-2 border rounded-xl font-bold text-rose-700 outline-none"></div>
+                <div><label class="block font-bold text-slate-700 mb-1">มัดจำแล้ว (บ.)</label><input type="number" id="wk-paid" value="500" class="w-full px-2.5 py-2 border rounded-xl font-bold text-emerald-700 outline-none"></div>
+                <div><label class="block font-bold text-slate-700 mb-1">วันนัดรับ *</label><input type="date" id="wk-due" class="w-full px-2 py-2 border rounded-xl font-bold outline-none"></div>
+            </div>
+            <p id="wk-meas-hint" class="hidden text-[11px] bg-emerald-50 border border-emerald-200 text-emerald-800 p-2 rounded-xl font-bold"></p>
+            <input type="text" id="wk-note" placeholder="หมายเหตุเพิ่มเติม (เช่น ชอบทรงเข้ารูป, ผ่าหลัง)" class="w-full px-3 py-2 border rounded-xl text-xs outline-none">
+            <button type="button" onclick="submitWalkinOrder()" class="w-full bg-rose-700 hover:bg-rose-800 text-white py-3 rounded-xl text-sm font-extrabold">✅ บันทึกใบสั่งตัด</button>
+        </div>
+    </div>
+
+    <!-- Modal ดูรูป (สลิป / รูปเรฟเฟอเรนซ์) -->
+    <div id="img-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3">
+            <h3 id="img-modal-title" class="font-bold text-sm text-slate-800">รูปภาพ</h3>
+            <img id="img-modal-src" src="" class="w-full max-h-[70vh] object-contain rounded-xl bg-slate-100">
+            <button type="button" onclick="document.getElementById('img-modal').classList.add('hidden')" class="w-full bg-slate-800 text-white py-2 rounded-xl text-xs font-bold">ปิด</button>
+        </div>
+    </div>
+
+    <!-- Modal ต่ออายุแพ็กเกจกับ Sapsong HUB -->
+    <div id="tailor-renew-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 z-[100000] flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-2.5">
+                <div>
+                    <h3 class="font-bold text-slate-900 text-base">🔄 ต่ออายุแพ็กเกจร้านตัดเสื้อ</h3>
+                    <p id="trn-info" class="text-xs text-slate-500">-</p>
+                </div>
+                <button type="button" onclick="document.getElementById('tailor-renew-modal').classList.add('hidden')" class="text-2xl font-bold text-gray-400 px-2">&times;</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">แพ็กเกจ</label>
+                    <select id="trn-preset" onchange="onTailorRenewPresetChange()" class="w-full px-3 py-2 border rounded-xl font-bold bg-slate-50 outline-none">
+                        <option value="30|299">1 เดือน (299 บ.)</option>
+                        <option value="180|1649">6 เดือน (1,649 บ.)</option>
+                        <option value="365|2990">1 ปี (2,990 บ.)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ยอดชำระ (บ.)</label>
+                    <input type="number" id="trn-amount" readonly value="299" class="w-full px-3 py-2 border rounded-xl font-bold text-rose-800 bg-slate-100 outline-none">
+                </div>
+            </div>
+            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 text-center space-y-2.5">
+                <p class="text-xs font-bold text-rose-950">พร้อมเพย์ (<span id="trn-pp-display" class="font-mono">-</span>)</p>
+                <p class="text-[11px] text-rose-900">ชื่อบัญชี: <strong id="trn-acc-display">Sapsong HUB</strong></p>
+                <div id="trn-qr-box" class="bg-white p-2 rounded-xl border inline-block"></div>
+                <div class="text-left bg-white p-3 rounded-xl border space-y-2">
+                    <label class="block text-xs font-bold text-slate-700">📎 แนบสลิปโอนเงิน *</label>
+                    <input type="file" id="trn-slip-input" accept="image/*" onchange="processTailorRenewSlip(event)" class="block w-full text-xs text-slate-500">
+                    <img id="trn-slip-prev" src="" class="hidden w-full max-h-32 object-contain rounded-lg border">
+                </div>
+            </div>
+            <button type="button" onclick="submitTailorRenewRequest()" class="w-full bg-rose-700 hover:bg-rose-800 text-white py-3 rounded-xl font-bold text-sm shadow-md">📤 ส่งคำขอต่ออายุให้ HUB ตรวจสอบ</button>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+            authDomain: "sapsonghub.firebaseapp.com",
+            databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "sapsonghub",
+            storageBucket: "sapsonghub.firebasestorage.app",
+            messagingSenderId: "448301529212",
+            appId: "1:448301529212:web:7366898a663dcbd556f1f9",
+            measurementId: "G-0SPWW0K3WD"
+        };
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.database();
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const SHOP_ID = (urlParams.get('shop') || 'demo-tailor').toLowerCase();
+        const SUPER_ADMIN_EMAIL = 'admingeno@ss.com';
+        const EXPECTED_EMAIL = `${SHOP_ID}@ss.com`;
+
+        document.getElementById('link-front').href = `tailor.html?shop=${encodeURIComponent(SHOP_ID)}`;
+        document.getElementById('nav-link-front').href = `tailor.html?shop=${encodeURIComponent(SHOP_ID)}`;
+        document.getElementById('login-email').placeholder = EXPECTED_EMAIL;
+
+        function formatLocalYMD(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+        function parseLocalDate(d) {
+            const p = String(d || '').split('-').map(Number);
+            if (p.length === 3 && !p.some(isNaN)) return new Date(p[0], p[1] - 1, p[2]);
+            const dt = new Date(d); dt.setHours(0, 0, 0, 0); return dt;
+        }
+        function isExpired(d) {
+            if (!d || d === '9999-12-31') return false;
+            const t = new Date(); t.setHours(0, 0, 0, 0);
+            return t > parseLocalDate(d);
+        }
+
+        const STAGES = [
+            { key: 'received', label: '📏 รับงาน/วัดตัว' },
+            { key: 'cutting', label: '✂️ กำลังตัดผ้า' },
+            { key: 'sewing', label: '🧵 กำลังเย็บ' },
+            { key: 'fitting', label: '🪞 นัดลองชุด' },
+            { key: 'finishing', label: '✨ รีด/เก็บงาน' },
+            { key: 'ready', label: '✅ เสร็จพร้อมรับ' },
+            { key: 'delivered', label: '🎉 ส่งมอบแล้ว' }
+        ];
+
+        let hubPaymentConfig = { promptpayId: '0855750995', accountName: 'Sapsong HUB' };
+        let shopMeta = { id: SHOP_ID, name: SHOP_ID };
+        let configData = { shopLogo: '', shopName: SHOP_ID, promptpayId: '0855750995', accountName: SHOP_ID, depositPercent: 50, announcement: '', contacts: [] };
+        let catalog = [];
+        let fabrics = [];
+        let measurements = [];
+        let orders = [];
+        let orderFilter = 'active';
+        let draftCatImg = '';
+        let walkinPulledMeas = {};
+        let trnSlipBase64 = '';
+        let listenersStarted = false;
+
+        db.ref('sapsong_hub_config').on('value', snap => {
+            const cfg = snap.val() || {};
+            hubPaymentConfig = { promptpayId: cfg.promptpayId || '0855750995', accountName: cfg.accountName || 'Sapsong HUB' };
+            const b = cfg.broadcast;
+            const wrap = document.getElementById('hub-broadcast-banner');
+            const txt = document.getElementById('hub-broadcast-text');
+            if (wrap && txt) {
+                if (b && b.active && b.message) { txt.innerText = `📢 ${b.message}`; wrap.classList.remove('hidden'); }
+                else wrap.classList.add('hidden');
+            }
+        });
+
+        auth.onAuthStateChanged(user => {
+            const email = user && user.email ? user.email.toLowerCase() : '';
+            if (user && (email === SUPER_ADMIN_EMAIL || email === EXPECTED_EMAIL)) {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                startListeners();
+            } else {
+                if (user) auth.signOut();
+                document.getElementById('login-screen').classList.remove('hidden');
+                document.getElementById('main-app').classList.add('hidden');
+            }
+        });
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const pass = document.getElementById('login-pass').value;
+            const err = document.getElementById('login-err'); err.classList.add('hidden');
+            auth.signInWithEmailAndPassword(email, pass).catch(() => { err.innerText = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'; err.classList.remove('hidden'); });
+        }
+        function logout() { auth.signOut(); }
+        function showLock(title, msg) {
+            document.getElementById('sapsong-lock-title').innerText = title;
+            document.getElementById('sapsong-lock-msg').innerText = msg;
+            document.getElementById('sapsong-lock-overlay').classList.remove('hidden');
+        }
+
+        const tailorRef = db.ref(`tailors_data/${SHOP_ID}`);
+
+        function startListeners() {
+            if (listenersStarted) return;
+            listenersStarted = true;
+
+            db.ref('sapsong_hub_shops/' + SHOP_ID).on('value', snap => {
+                const m = snap.val();
+                if (!m) return showLock('ไม่พบร้านตัดเสื้อในระบบ', `รหัส "${SHOP_ID}" ยังไม่ได้ลงทะเบียนใน Sapsong HUB`);
+                shopMeta = m;
+                if (m.isSuspended) return showLock('บัญชีถูกระงับชั่วคราว', `ร้าน "${m.name}" ถูกระงับการใช้งาน`);
+                if (m.planKey !== 'lifetime' && isExpired(m.expireDate)) return showLock('แพ็กเกจหมดอายุแล้ว', `หมดอายุเมื่อ ${m.expireDate}`);
+                document.getElementById('sapsong-lock-overlay').classList.add('hidden');
+                document.getElementById('nav-title').innerText = `${m.name} (ช่างตัดเสื้อ)`;
+                document.getElementById('nav-expire').innerText = m.planKey === 'lifetime' ? '♾️ ตลอดชีพ' : `หมดอายุ: ${m.expireDate}`;
+            });
+
+            tailorRef.child('config').on('value', snap => {
+                const cfg = snap.val() || {};
+                configData = {
+                    shopLogo: cfg.shopLogo || '',
+                    shopName: cfg.shopName || shopMeta.name || SHOP_ID,
+                    promptpayId: cfg.promptpayId || '0855750995',
+                    accountName: cfg.accountName || cfg.shopName || SHOP_ID,
+                    depositPercent: Number(cfg.depositPercent ?? 50),
+                    announcement: cfg.announcement || '',
+                    contacts: Array.isArray(cfg.contacts) ? cfg.contacts : []
+                };
+                applyLogoUI(configData.shopLogo);
+                document.getElementById('set-shop-name').value = configData.shopName;
+                document.getElementById('set-promptpay').value = configData.promptpayId;
+                document.getElementById('set-acc-name').value = configData.accountName;
+                document.getElementById('set-deposit-pct').value = configData.depositPercent;
+                document.getElementById('set-announcement').value = configData.announcement;
+            });
+
+            tailorRef.child('catalog').on('value', snap => {
+                const raw = snap.val() || [];
+                catalog = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
+                renderAdminCatalog();
+            });
+
+            tailorRef.child('fabrics').on('value', snap => {
+                const raw = snap.val() || [];
+                fabrics = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
+                renderAdminFabrics();
+            });
+
+            tailorRef.child('measurements').on('value', snap => {
+                const raw = snap.val() || {};
+                measurements = Object.entries(raw).map(([k, v]) => ({ ...v, key: k })).reverse();
+                renderMeasurements();
+            });
+
+            tailorRef.child('orders').on('value', snap => {
+                const raw = snap.val() || {};
+                orders = Object.entries(raw).map(([k, v]) => ({ ...v, key: k })).reverse();
+                renderOrders();
+                renderRevenue();
+            });
+        }
+
+        function toggleTailorTools() {
+            const p = document.getElementById('tailor-tools-panel');
+            const ic = document.getElementById('tailor-tools-icon');
+            const open = p.classList.contains('hidden');
+            p.classList.toggle('hidden', !open);
+            if (ic) ic.style.transform = open ? 'rotate(45deg)' : 'rotate(0deg)';
+        }
+        function closeTailorTools() {
+            document.getElementById('tailor-tools-panel').classList.add('hidden');
+            const ic = document.getElementById('tailor-tools-icon');
+            if (ic) ic.style.transform = 'rotate(0deg)';
+        }
+        function switchTab(tab) {
+            const primary = ['orders', 'measurements'];
+            ['orders', 'measurements', 'catalog', 'revenue', 'settings'].forEach(t => {
+                document.getElementById('view-' + t).classList.add('hidden');
+                const el = document.getElementById('tab-' + t);
+                if (el) el.className = primary.includes(t) ? 'tlr-tab' : 'tlr-subtab';
+            });
+            document.getElementById('view-' + tab).classList.remove('hidden');
+            const act = document.getElementById('tab-' + tab);
+            if (act) act.className = primary.includes(tab) ? 'tlr-tab-active' : 'tlr-subtab-active';
+            closeTailorTools();
+        }
+
+        // ================= คิวงานตัด & ใบงานช่าง =================
+        function setOrderFilter(f) {
+            orderFilter = f;
+            ['active', 'fitting', 'ready', 'delivered', 'all'].forEach(k => {
+                document.getElementById('of-' + k).className = k === f
+                    ? 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-rose-800 text-white'
+                    : 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700';
+            });
+            renderOrders();
+        }
+
+        function setOrderStage(key, stage) { tailorRef.child(`orders/${key}/stage`).set(stage); }
+        function collectOrderBalance(key) {
+            const o = orders.find(x => x.key === key);
+            if (!o) return;
+            const rem = Math.max(0, Number(o.total || 0) - Number(o.paidAmount || 0));
+            if (!confirm(`ยืนยันรับยอดเงินคงเหลือ ${rem.toLocaleString()} บาท ครบแล้ว?`)) return;
+            tailorRef.child(`orders/${key}/paidAmount`).set(Number(o.total || 0));
+        }
+        function deleteOrder(key) { if (confirm('ยืนยันการลบใบสั่งตัดนี้?')) tailorRef.child(`orders/${key}`).remove(); }
+        function openImgModal(title, src) {
+            document.getElementById('img-modal-title').innerText = title;
+            document.getElementById('img-modal-src').src = src;
+            document.getElementById('img-modal').classList.remove('hidden');
+        }
+        function openOrderPhoto(key, kind) {
+            const o = orders.find(x => x.key === key);
+            if (!o) return;
+            if (kind === 'slip' && o.slipImage) openImgModal(`สลิปมัดจำ #${o.orderCode}`, o.slipImage);
+            if (kind === 'ref' && o.refPhoto) openImgModal(`รูปเรฟเฟอเรนซ์ #${o.orderCode}`, o.refPhoto);
+        }
+
+        function copyReadyLineMsg(key) {
+            const o = orders.find(x => x.key === key);
+            if (!o) return;
+            const rem = Math.max(0, Number(o.total || 0) - Number(o.paidAmount || 0));
+            const msg = `✨ สวัสดีครับคุณ ${o.customerName}\nชุด "${o.styleName}" (#${o.orderCode}) ของทางร้าน ${configData.shopName} ตัดเย็บเสร็จเรียบร้อยพร้อมรับแล้วครับ!\n${rem > 0 ? `💰 ยอดคงเหลือวันรับชุด: ${rem.toLocaleString()} บาท` : '✅ ชำระเงินครบแล้ว'}\nเชิญแวะมารับชุดได้เลยครับ 🙏`;
+            navigator.clipboard.writeText(msg).then(() => alert('คัดลอกข้อความแจ้งลูกค้าชุดเสร็จแล้ว ส่งเข้า LINE ได้เลยครับ!'));
+        }
+
+        function printJobSheet(key) {
+            const o = orders.find(x => x.key === key);
+            if (!o) return;
+            const m = o.measurements || {};
+            const mRows = Object.entries(m).filter(([, v]) => v).map(([k, v]) => `<tr><td style="padding:4px 8px;border:1px solid #ccc;">${k}</td><td style="padding:4px 8px;border:1px solid #ccc;font-weight:bold;">${v}</td></tr>`).join('');
+            const w = window.open('', '_blank', 'width=680,height=820');
+            if (!w) return alert('กรุณาอนุญาตป๊อปอัพเพื่อพิมพ์ใบงานครับ');
+            w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>ใบงานช่าง #${o.orderCode}</title><style>body{font-family:sans-serif;padding:20px;color:#111;} table{border-collapse:collapse;width:100%;margin-top:8px;}</style></head><body>
+                <h2 style="margin:0;">✂️ ใบสั่งตัดสำหรับช่าง (Workshop Job Sheet)</h2>
+                <p style="margin:4px 0 12px;color:#555;">${configData.shopName} • รหัส #${o.orderCode} • <strong>กำหนดรับ: ${o.dueDate || '-'}</strong></p>
+                <p><strong>ลูกค้า:</strong> ${o.customerName} (${o.customerPhone || '-'})</p>
+                <p><strong>แบบชุด:</strong> ${o.styleName} | <strong>ผ้า:</strong> ${o.fabricName || '-'}</p>
+                ${o.note ? `<p><strong>หมายเหตุ:</strong> ${o.note}</p>` : ''}
+                ${mRows ? `<h4>📐 ตารางสัดส่วน</h4><table>${mRows}</table>` : '<p><em>(รอวัดตัวหน้าร้าน)</em></p>'}
+                ${o.refPhoto ? `<div style="margin-top:12px;"><h4>📸 รูปเรฟเฟอเรนซ์</h4><img src="${o.refPhoto}" style="max-width:280px;max-height:280px;border:1px solid #ddd;border-radius:8px;"></div>` : ''}
+            </body></html>`);
+            w.document.close();
+            setTimeout(() => { w.print(); w.close(); }, 300);
+        }
+
+        function renderOrders() {
+            const activeCnt = orders.filter(o => o.stage !== 'delivered').length;
+            document.getElementById('badge-active').innerText = activeCnt;
+
+            // แจ้งเตือนงานใกล้ถึงกำหนดส่ง (<= 3 วัน)
+            const todayMs = new Date().setHours(0, 0, 0, 0);
+            const urgent = orders.filter(o => {
+                if (o.stage === 'delivered' || o.stage === 'ready' || !o.dueDate) return false;
+                const diff = Math.ceil((parseLocalDate(o.dueDate).getTime() - todayMs) / 86400000);
+                return diff <= 3;
+            });
+            const dlBanner = document.getElementById('deadline-alert-banner');
+            if (urgent.length > 0) {
+                dlBanner.classList.remove('hidden');
+                dlBanner.innerHTML = `⏰ งานใกล้ถึงกำหนดส่ง / เลยกำหนด (${urgent.length} ชุด): ` +
+                    urgent.map(o => {
+                        const d = Math.ceil((parseLocalDate(o.dueDate).getTime() - todayMs) / 86400000);
+                        return `<span class="inline-block bg-white border border-red-200 px-2 py-0.5 rounded-lg mr-1">${o.customerName} (${o.styleName}: ${d < 0 ? 'เลยแล้ว ' + Math.abs(d) + ' วัน!' : (d === 0 ? 'ครบวันนี้!' : 'อีก ' + d + ' วัน')})</span>`;
+                    }).join('');
+            } else {
+                dlBanner.classList.add('hidden');
+            }
+
+            const list = orders.filter(o => {
+                if (orderFilter === 'active') return !['ready', 'delivered'].includes(o.stage);
+                if (orderFilter === 'fitting') return o.stage === 'fitting';
+                if (orderFilter === 'ready') return o.stage === 'ready';
+                if (orderFilter === 'delivered') return o.stage === 'delivered';
+                return true;
+            });
+
+            const grid = document.getElementById('orders-grid');
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded-3xl border text-center text-slate-400 text-sm">ไม่มีคิวงานในหมวดนี้</div>`;
+                return;
+            }
+
+            grid.innerHTML = list.map(o => {
+                const rem = Math.max(0, Number(o.total || 0) - Number(o.paidAmount || 0));
+                const mTxt = o.measurements && Object.values(o.measurements).some(Boolean)
+                    ? Object.entries(o.measurements).filter(([, v]) => v).map(([k, v]) => `${k}:${v}`).join(' | ')
+                    : (o.appointmentDate ? `📅 นัดวัดตัว ${o.appointmentDate} ${o.appointmentTime || ''}` : 'รอวัดตัว');
+                const stageOpts = STAGES.map(s => `<option value="${s.key}" ${(o.stage || 'received') === s.key ? 'selected' : ''}>${s.label}</option>`).join('');
+                return `
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border space-y-2.5">
+                        <div class="flex justify-between items-start gap-2">
+                            <div>
+                                <span class="font-mono text-xs text-slate-400">#${o.orderCode || o.key.slice(-6)} • กำหนดรับ: <strong class="text-rose-700">${o.dueDate || '-'}</strong></span>
+                                <h4 class="font-bold text-slate-800 text-base">${o.styleName}</h4>
+                                <p class="text-xs text-slate-600">👤 ${o.customerName} (${o.customerPhone || '-'})</p>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <p class="font-extrabold text-rose-700 text-base">${Number(o.total || 0).toLocaleString()} ฿</p>
+                                <p class="text-[10px] font-bold ${rem > 0 ? 'text-amber-700' : 'text-emerald-700'}">${rem > 0 ? `ค้าง ${rem.toLocaleString()} บ.` : '✅ ครบแล้ว'}</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-50 p-3 rounded-xl text-xs space-y-1 text-slate-700">
+                            <p>🧵 ผ้า: <strong>${o.fabricName || '-'}</strong></p>
+                            <p class="text-rose-900 font-semibold">📐 ${mTxt}</p>
+                            ${o.note ? `<p class="text-amber-800">📝 ${o.note}</p>` : ''}
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                            <select onchange="setOrderStage('${o.key}', this.value)" class="px-2.5 py-1.5 bg-rose-50 border border-rose-200 rounded-xl text-xs font-bold text-rose-900 outline-none">${stageOpts}</select>
+                            <button type="button" onclick="printJobSheet('${o.key}')" class="bg-slate-900 text-white px-2.5 py-1.5 rounded-xl text-xs font-bold">🖨️ ใบงานช่าง</button>
+                            ${o.refPhoto ? `<button type="button" onclick="openOrderPhoto('${o.key}', 'ref')" class="bg-pink-100 text-pink-800 px-2.5 py-1.5 rounded-xl text-xs font-bold">📸 เรฟ</button>` : ''}
+                            ${o.slipImage ? `<button type="button" onclick="openOrderPhoto('${o.key}', 'slip')" class="bg-blue-100 text-blue-800 px-2.5 py-1.5 rounded-xl text-xs font-bold">🔍 สลิป</button>` : ''}
+                            ${rem > 0 ? `<button type="button" onclick="collectOrderBalance('${o.key}')" class="bg-amber-500 text-white px-2.5 py-1.5 rounded-xl text-xs font-bold">💵 รับครบ</button>` : ''}
+                            <button type="button" onclick="copyReadyLineMsg('${o.key}')" class="bg-[#06C755] text-white px-2.5 py-1.5 rounded-xl text-xs font-bold">💬 LINE</button>
+                            <button type="button" onclick="deleteOrder('${o.key}')" class="bg-red-100 text-red-700 px-2.5 py-1.5 rounded-xl text-xs font-bold ml-auto">ลบ</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ================= เปิดใบสั่งตัดหน้าร้าน (Walk-in) =================
+        function openWalkinModal() {
+            walkinPulledMeas = {};
+            const d = new Date(); d.setDate(d.getDate() + 7);
+            document.getElementById('wk-due').value = formatLocalYMD(d);
+            document.getElementById('wk-phone').value = '';
+            document.getElementById('wk-name').value = '';
+            document.getElementById('wk-style').value = '';
+            document.getElementById('wk-fabric').value = '';
+            document.getElementById('wk-note').value = '';
+            document.getElementById('wk-meas-hint').classList.add('hidden');
+            document.getElementById('walkin-modal').classList.remove('hidden');
+        }
+
+        function pullSavedMeasurementForWalkin() {
+            const ph = document.getElementById('wk-phone').value.replace(/[^0-9]/g, '');
+            if (ph.length < 4) return alert('กรุณากรอกเบอร์โทรลูกค้าก่อนกดดึงไซส์ครับ');
+            const found = measurements.find(m => String(m.phone || '').replace(/[^0-9]/g, '').includes(ph));
+            if (!found) return alert('ยังไม่พบประวัติสัดส่วนของเบอร์นี้ในสมุดสัดส่วนครับ');
+            document.getElementById('wk-name').value = found.name || '';
+            walkinPulledMeas = found.sizes || {};
+            const hint = document.getElementById('wk-meas-hint');
+            hint.innerText = `✅ ดึงสัดส่วนเดิมของ "${found.name}" มาใส่ใบงานเรียบร้อย!`;
+            hint.classList.remove('hidden');
+        }
+
+        function submitWalkinOrder() {
+            const customerName = document.getElementById('wk-name').value.trim();
+            const customerPhone = document.getElementById('wk-phone').value.trim();
+            const styleName = document.getElementById('wk-style').value.trim();
+            const fabricName = document.getElementById('wk-fabric').value.trim() || 'ผ้าหน้าร้าน';
+            const total = Math.max(0, Number(document.getElementById('wk-total').value) || 0);
+            const paidAmount = Math.max(0, Number(document.getElementById('wk-paid').value) || 0);
+            const dueDate = document.getElementById('wk-due').value;
+            const note = document.getElementById('wk-note').value.trim();
+            if (!customerName || !styleName) return alert('กรุณากรอกชื่อลูกค้าและแบบชุดครับ');
+            tailorRef.child('orders').push({
+                orderCode: 'TLR-' + Date.now().toString().slice(-6),
+                styleName, fabricName, measureMode: 'walkin',
+                measurements: walkinPulledMeas, refPhoto: '', note,
+                customerName, customerPhone, total, paidAmount,
+                slipImage: '', slipTransRef: '', dueDate, stage: 'received', createdAt: Date.now()
+            }).then(() => {
+                document.getElementById('walkin-modal').classList.add('hidden');
+                alert('✅ เปิดใบสั่งตัดหน้าร้านเรียบร้อยแล้วครับ!');
+            });
+        }
+
+        // ================= สมุดสัดส่วนลูกค้าประจำ =================
+        function saveMeasurementBook() {
+            const name = document.getElementById('mb-name').value.trim();
+            const phone = document.getElementById('mb-phone').value.trim();
+            const note = document.getElementById('mb-note').value.trim();
+            if (!name || !phone) return alert('กรุณากรอกชื่อและเบอร์โทรลูกค้าครับ');
+            const sizes = {
+                คอ: document.getElementById('mb-neck').value.trim(),
+                ไหล่: document.getElementById('mb-shoulder').value.trim(),
+                อก: document.getElementById('mb-chest').value.trim(),
+                เอว: document.getElementById('mb-waist').value.trim(),
+                สะโพก: document.getElementById('mb-hip').value.trim(),
+                ต้นแขน: document.getElementById('mb-bicep').value.trim(),
+                ยาวแขน: document.getElementById('mb-sleeve').value.trim(),
+                ยาวเสื้อ: document.getElementById('mb-topLen').value.trim(),
+                เป้า: document.getElementById('mb-crotch').value.trim(),
+                ยาวชุด: document.getElementById('mb-length').value.trim(),
+                ปลายขา: document.getElementById('mb-hem').value.trim()
+            };
+            const key = document.getElementById('edit-meas-key').value || ('m-' + Date.now());
+            tailorRef.child(`measurements/${key}`).set({ name, phone, note, sizes, updatedAt: Date.now() }).then(() => {
+                document.getElementById('edit-meas-key').value = '';
+                ['mb-name','mb-phone','mb-note','mb-neck','mb-shoulder','mb-chest','mb-waist','mb-hip','mb-bicep','mb-sleeve','mb-topLen','mb-crotch','mb-length','mb-hem'].forEach(id => document.getElementById(id).value = '');
+                alert('📐 บันทึกสัดส่วนลูกค้าเรียบร้อยแล้วครับ');
+            });
+        }
+
+        function deleteMeasurement(key) { if (confirm('ลบข้อมูลสัดส่วนลูกค้ารายนี้?')) tailorRef.child(`measurements/${key}`).remove(); }
+
+        function renderMeasurements() {
+            const kw = (document.getElementById('search-meas')?.value || '').trim().toLowerCase();
+            const list = measurements.filter(m => !kw || (m.name || '').toLowerCase().includes(kw) || (m.phone || '').toLowerCase().includes(kw));
+            document.getElementById('meas-cnt').innerText = measurements.length;
+            const box = document.getElementById('measurements-list');
+            if (list.length === 0) { box.innerHTML = `<p class="col-span-full text-xs text-slate-400 text-center py-6">ยังไม่มีประวัติสัดส่วนลูกค้า</p>`; return; }
+            box.innerHTML = list.map(m => {
+                const sTxt = Object.entries(m.sizes || {}).filter(([, v]) => v).map(([k, v]) => `<span class="bg-white border px-2 py-0.5 rounded text-[11px]"><strong>${k}:</strong> ${v}</span>`).join(' ');
+                return `
+                    <div class="bg-slate-50 border rounded-2xl p-3.5 text-xs space-y-2">
+                        <div class="flex justify-between items-start gap-2">
+                            <div>
+                                <p class="font-extrabold text-slate-800 text-sm">👤 ${m.name} <span class="font-mono text-rose-700 text-xs">(${m.phone})</span></p>
+                                ${m.note ? `<p class="text-[11px] text-slate-500">📝 ${m.note}</p>` : ''}
+                            </div>
+                            <button type="button" onclick="deleteMeasurement('${m.key}')" class="text-red-600 font-bold">ลบ</button>
+                        </div>
+                        <div class="flex flex-wrap gap-1">${sTxt || '<span class="text-slate-400">-</span>'}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ================= แบบชุด & สต็อกม้วนผ้า =================
+        function handleCatImgUpload(e) {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; c.getContext('2d').drawImage(img, 0, 0, 400, 300); draftCatImg = c.toDataURL('image/jpeg', 0.8); }; img.src = ev.target.result; };
+            r.readAsDataURL(f);
+        }
+        function saveCatalogItem() {
+            const editId = document.getElementById('edit-cat-id').value;
+            const name = document.getElementById('inp-cat-name').value.trim();
+            const category = document.getElementById('inp-cat-type').value;
+            const price = Math.max(0, Number(document.getElementById('inp-cat-price').value) || 0);
+            const leadDays = Math.max(1, Number(document.getElementById('inp-cat-days').value) || 7);
+            const description = document.getElementById('inp-cat-desc').value.trim();
+            if (!name) return alert('กรุณากรอกชื่อแบบชุดครับ');
+            if (editId) {
+                const idx = catalog.findIndex(x => String(x.id) === String(editId));
+                if (idx !== -1) catalog[idx] = { ...catalog[idx], name, category, price, leadDays, description, image: draftCatImg || catalog[idx].image || '' };
+            } else {
+                catalog.push({ id: 'cat-' + Date.now(), name, category, price, leadDays, description, image: draftCatImg, active: true });
+            }
+            tailorRef.child('catalog').set(catalog).then(() => { resetCatalogForm(); alert('บันทึกแบบชุดเรียบร้อยครับ'); });
+        }
+        function resetCatalogForm() {
+            document.getElementById('edit-cat-id').value = '';
+            document.getElementById('inp-cat-name').value = '';
+            document.getElementById('inp-cat-desc').value = '';
+            draftCatImg = '';
+            document.getElementById('cat-form-title').innerText = '➕ เพิ่มแบบชุด / บริการตัดเย็บ';
+            document.getElementById('btn-cancel-cat').classList.add('hidden');
+        }
+        function deleteCatalogItem(id) {
+            if (confirm('ลบแบบชุดนี้?')) { catalog = catalog.filter(x => String(x.id) !== String(id)); tailorRef.child('catalog').set(catalog); }
+        }
+        function renderAdminCatalog() {
+            const box = document.getElementById('admin-catalog-list');
+            if (catalog.length === 0) { box.innerHTML = `<p class="col-span-full text-xs text-slate-400 text-center py-4">ยังไม่มีแบบชุดในแค็ตตาล็อก</p>`; return; }
+            box.innerHTML = catalog.map(it => `
+                <div class="p-3 rounded-2xl border bg-slate-50 flex justify-between items-center gap-2 text-xs">
+                    <div class="min-w-0">
+                        <p class="font-bold text-slate-800 truncate">${it.name}</p>
+                        <p class="text-rose-700 font-bold">${Number(it.price || 0).toLocaleString()} บ. • ~${it.leadDays || 7} วัน</p>
+                    </div>
+                    <button type="button" onclick="deleteCatalogItem('${it.id}')" class="bg-red-100 text-red-700 px-2.5 py-1 rounded-lg font-bold shrink-0">ลบ</button>
+                </div>
+            `).join('');
+        }
+
+        function addFabricItem() {
+            const name = document.getElementById('fab-name').value.trim();
+            const extraPrice = Math.max(0, Number(document.getElementById('fab-price').value) || 0);
+            const yards = Math.max(0, Number(document.getElementById('fab-yards').value) || 0);
+            if (!name) return alert('กรุณากรอกชื่อผ้าครับ');
+            fabrics.push({ id: 'fab-' + Date.now(), name, extraPrice, yards });
+            tailorRef.child('fabrics').set(fabrics);
+            document.getElementById('fab-name').value = '';
+            document.getElementById('fab-price').value = '';
+            document.getElementById('fab-yards').value = '';
+        }
+        function adjustFabricYards(id, delta) {
+            const f = fabrics.find(x => x.id === id);
+            if (!f) return;
+            f.yards = Math.max(0, Number(f.yards || 0) + delta);
+            tailorRef.child('fabrics').set(fabrics);
+        }
+        function deleteFabricItem(id) {
+            fabrics = fabrics.filter(x => x.id !== id);
+            tailorRef.child('fabrics').set(fabrics);
+        }
+        function renderAdminFabrics() {
+            const box = document.getElementById('admin-fabrics-list');
+            if (fabrics.length === 0) { box.innerHTML = `<p class="col-span-full text-xs text-slate-400 text-center py-3">ยังไม่มีสต็อกผ้า</p>`; return; }
+            box.innerHTML = fabrics.map(f => `
+                <div class="flex justify-between items-center bg-slate-50 border px-3 py-2 rounded-xl text-xs gap-2">
+                    <div class="min-w-0">
+                        <p class="font-bold text-slate-800 truncate">${f.name} (+${Number(f.extraPrice || 0).toLocaleString()} บ.)</p>
+                        <p class="text-[11px] font-bold ${Number(f.yards) <= 5 ? 'text-red-600' : 'text-emerald-700'}">คงเหลือ: ${f.yards} หลา</p>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="adjustFabricYards('${f.id}', -1)" class="w-6 h-6 bg-white border rounded font-bold">−</button>
+                        <button type="button" onclick="adjustFabricYards('${f.id}', 1)" class="w-6 h-6 bg-rose-700 text-white rounded font-bold">+</button>
+                        <button type="button" onclick="deleteFabricItem('${f.id}')" class="text-red-600 font-bold px-1.5">✕</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ================= สรุปรายรับ & Export CSV =================
+        function renderRevenue() {
+            let paid = 0, pending = 0, total = 0;
+            orders.forEach(o => {
+                const t = Number(o.total || 0), p = Number(o.paidAmount || 0);
+                total += t; paid += p; pending += Math.max(0, t - p);
+            });
+            document.getElementById('rev-paid').innerText = `${paid.toLocaleString()} บ.`;
+            document.getElementById('rev-pending').innerText = `${pending.toLocaleString()} บ.`;
+            document.getElementById('rev-total').innerText = `${total.toLocaleString()} บ.`;
+            document.getElementById('rev-count').innerText = `${orders.length} ชุด`;
+        }
+
+        function exportTailorCSV() {
+            if (orders.length === 0) return alert('ยังไม่มีรายการงานตัดครับ');
+            const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+            const headers = ['รหัสงาน', 'ลูกค้า', 'เบอร์โทร', 'แบบชุด', 'ผ้า', 'กำหนดรับ', 'สถานะ', 'ราคารวม', 'รับแล้ว'];
+            const rows = orders.map(o => [o.orderCode, o.customerName, o.customerPhone, o.styleName, o.fabricName, o.dueDate, o.stage, o.total, o.paidAmount].map(esc).join(','));
+            const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = `tailor-${SHOP_ID}-${formatLocalYMD()}.csv`; a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ================= ตั้งค่าร้าน & ต่ออายุ =================
+        function applyLogoUI(b64) {
+            const lb = document.getElementById('login-logo-box'), nl = document.getElementById('nav-logo'),
+                  sp = document.getElementById('set-logo-preview'), sph = document.getElementById('set-logo-ph');
+            if (b64) { lb.innerHTML = `<img src="${b64}" class="w-full h-full object-cover">`; nl.src = b64; nl.classList.remove('hidden'); sp.src = b64; sp.classList.remove('hidden'); sph.classList.add('hidden'); }
+            else { lb.innerHTML = '✂️'; nl.classList.add('hidden'); sp.classList.add('hidden'); sph.classList.remove('hidden'); }
+        }
+        function handleLogoUpload(e) {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = 200; c.height = 200; c.getContext('2d').drawImage(img, 0, 0, 200, 200); configData.shopLogo = c.toDataURL('image/jpeg', 0.85); applyLogoUI(configData.shopLogo); }; img.src = ev.target.result; };
+            r.readAsDataURL(f);
+        }
+        function saveTailorSettings() {
+            configData.shopName = document.getElementById('set-shop-name').value.trim() || SHOP_ID;
+            configData.promptpayId = document.getElementById('set-promptpay').value.trim();
+            configData.accountName = document.getElementById('set-acc-name').value.trim() || configData.shopName;
+            configData.depositPercent = Math.max(0, Math.min(100, Number(document.getElementById('set-deposit-pct').value) || 0));
+            configData.announcement = document.getElementById('set-announcement').value.trim();
+            tailorRef.child('config').update(configData).then(() => alert('บันทึกการตั้งค่าร้านตัดเสื้อเรียบร้อยแล้วครับ'));
+        }
+
+        function crc16(data) { let crc = 0xFFFF; for (let i = 0; i < data.length; i++) { crc ^= data.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) crc = ((crc & 0x8000) !== 0) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF; } return crc.toString(16).toUpperCase().padStart(4, '0'); }
+        function tlv(t, v) { return `${t}${v.length.toString().padStart(2,'0')}${v}`; }
+        function buildPromptPayQR(id, amt) {
+            const clean = String(id || '').replace(/[^0-9]/g, '');
+            const target = (clean.length === 10 && clean.startsWith('0')) ? tlv('01', '0066' + clean.substring(1)) : tlv('02', clean);
+            const m = tlv('00', 'A000000677010111') + target;
+            let p = tlv('00','01') + tlv('01', amt>0?'12':'11') + tlv('29', m) + tlv('53','764');
+            if (amt > 0) p += tlv('54', Number(amt).toFixed(2));
+            p += tlv('58','TH') + '6304';
+            return p + crc16(p);
+        }
+        function openTailorRenewModal() {
+            trnSlipBase64 = '';
+            document.getElementById('trn-info').innerText = `${shopMeta.name || SHOP_ID} (${SHOP_ID})`;
+            document.getElementById('trn-pp-display').innerText = hubPaymentConfig.promptpayId;
+            document.getElementById('trn-acc-display').innerText = hubPaymentConfig.accountName;
+            document.getElementById('trn-slip-input').value = '';
+            document.getElementById('trn-slip-prev').classList.add('hidden');
+            onTailorRenewPresetChange();
+            document.getElementById('tailor-renew-modal').classList.remove('hidden');
+        }
+        function onTailorRenewPresetChange() {
+            const [, amt] = document.getElementById('trn-preset').value.split('|').map(Number);
+            document.getElementById('trn-amount').value = amt;
+            const qr = document.getElementById('trn-qr-box'); qr.innerHTML = '';
+            if (hubPaymentConfig.promptpayId && amt > 0) new QRCode(qr, { text: buildPromptPayQR(hubPaymentConfig.promptpayId, amt), width: 150, height: 150 });
+        }
+        function processTailorRenewSlip(e) {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); const w = 450, h = Math.round((img.height / img.width) * 450) || 450; c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h); trnSlipBase64 = c.toDataURL('image/jpeg', 0.72); const p = document.getElementById('trn-slip-prev'); p.src = trnSlipBase64; p.classList.remove('hidden'); }; img.src = ev.target.result; };
+            r.readAsDataURL(f);
+        }
+        function submitTailorRenewRequest() {
+            if (!trnSlipBase64) return alert('กรุณาแนบสลิปโอนเงินก่อนครับ');
+            const [days, amount] = document.getElementById('trn-preset').value.split('|').map(Number);
+            db.ref('sapsong_hub_renewals').push({
+                shopId: SHOP_ID, shopName: shopMeta.name || SHOP_ID, bizType: 'tailor',
+                days, amount, slipImage: trnSlipBase64, status: 'pending', createdAt: Date.now()
+            }).then(() => {
+                document.getElementById('tailor-renew-modal').classList.add('hidden');
+                alert('ส่งคำขอต่ออายุเรียบร้อยแล้วครับ รอ Sapsong HUB ตรวจสอบ');
+            });
+        }
+    </script>
+</body>
+</html>
