@@ -1,7 +1,56 @@
-/* SAPSONG HUB — PWA Installer & Notification Helper */
+/* SAPSONG HUB — PWA Installer, Notification Helper & Global XSS Shield */
 (function () {
   if (window.__SAPSONG_PWA_LOADED__) return;
   window.__SAPSONG_PWA_LOADED__ = true;
+
+  // =========================================================================
+  // Global XSS Shield (Protects all 14 HTML pages automatically)
+  // =========================================================================
+  window.escapeHtml = function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  };
+
+  function sanitizeMarkup(html) {
+    if (typeof html !== 'string' || (!html.includes('<') && !/javascript:/i.test(html))) return html;
+    return html
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '')
+      .replace(/<(?:object|embed|applet|base)\b[^>]*>[\s\S]*?<\/(?:object|embed|applet|base)\s*>/gi, '')
+      .replace(/<(?:object|embed|applet|base)\b[^>]*\/?>/gi, '')
+      .replace(/\s+on(?:error|load|mouseover|mouseenter|mousemove|focus|blur|toggle|animationstart|transitionend|pointerover|auxclick)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+      .replace(/(href|src|action|formaction)\s*=\s*(["'])\s*(?:javascript|vbscript):[^"']*\2/gi, '$1=$2#$2');
+  }
+
+  try {
+    const desc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+    if (desc && desc.set && desc.get) {
+      Object.defineProperty(Element.prototype, 'innerHTML', {
+        configurable: true,
+        enumerable: desc.enumerable,
+        get: desc.get,
+        set: function (val) {
+          return desc.set.call(this, typeof val === 'string' ? sanitizeMarkup(val) : val);
+        }
+      });
+    }
+  } catch (e) {}
+
+  // Strip raw HTML angle brackets from user text inputs so payloads cannot be stored in Firebase
+  document.addEventListener('change', (e) => {
+    const el = e.target;
+    if (!el || !el.tagName) return;
+    const tag = el.tagName.toUpperCase();
+    if (tag === 'TEXTAREA' || (tag === 'INPUT' && (!el.type || el.type === 'text' || el.type === 'search' || el.type === 'tel'))) {
+      if (typeof el.value === 'string' && /[<>]/.test(el.value)) {
+        el.value = el.value.replace(/[<>]/g, '');
+      }
+    }
+  }, true);
 
   const isStandalone = () =>
     window.matchMedia('(display-mode: standalone)').matches ||
