@@ -12,6 +12,64 @@
   let deferredPrompt = null;
   let swRegistration = null;
 
+  // 0. Dynamic per-page Manifest so installing from ANY page (e.g. superadmin.html, admin.html, rider.html)
+  // opens that exact page (and preserves ?shop=... query params) as its own standalone app!
+  (function applyPerPageManifest() {
+    try {
+      if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
+      const pageMap = {
+        'superadmin.html': { name: 'SAPSONG HUB — Super Admin', short: 'HUB Admin' },
+        'admin.html':      { name: 'SAPSONG HUB — แอดมินร้านอาหาร', short: 'แอดมินร้าน' },
+        'rider.html':      { name: 'SAPSONG HUB — ไรเดอร์', short: 'ไรเดอร์' },
+        'course.html':     { name: 'SAPSONG HUB — คอร์สออนไลน์', short: 'คอร์สเรียน' },
+        'course-admin.html': { name: 'SAPSONG HUB — แอดมินคอร์ส', short: 'แอดมินคอร์ส' },
+        'dorm.html':       { name: 'SAPSONG HUB — หอพัก', short: 'บิลหอพัก' },
+        'dorm-admin.html': { name: 'SAPSONG HUB — แอดมินหอพัก', short: 'แอดมินหอพัก' },
+        'stock-admin.html': { name: 'SAPSONG HUB — สต็อกสินค้า', short: 'สต็อกสินค้า' },
+        'court.html':      { name: 'SAPSONG HUB — จองสนามกีฬา', short: 'จองสนาม' },
+        'court-admin.html': { name: 'SAPSONG HUB — แอดมินสนามกีฬา', short: 'แอดมินสนาม' },
+        'tailor.html':     { name: 'SAPSONG HUB — ร้านตัดเสื้อผ้า', short: 'ตัดเสื้อผ้า' },
+        'tailor-admin.html': { name: 'SAPSONG HUB — แอดมินตัดเสื้อ', short: 'แอดมินตัดเสื้อ' },
+        'receipt.html':    { name: 'SAPSONG HUB — ใบเสร็จรับเงิน', short: 'ใบเสร็จ' }
+      };
+      const file = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+      const meta = pageMap[file] || { name: 'SAPSONG HUB — ทรัพย์ส่ง ฮับ', short: 'SAPSONG HUB' };
+      const baseScope = new URL('./', location.href).href;
+      const icon192 = new URL('./icons/icon-192.png', location.href).href;
+      const icon512 = new URL('./icons/icon-512.png', location.href).href;
+      const themeEl = document.querySelector('meta[name="theme-color"]');
+      const themeColor = (themeEl && themeEl.getAttribute('content')) || '#0f172a';
+
+      const dynamicManifest = {
+        id: location.origin + location.pathname + location.search,
+        name: meta.name,
+        short_name: meta.short,
+        start_url: location.href,
+        scope: baseScope,
+        display: 'standalone',
+        orientation: 'portrait-primary',
+        background_color: '#ffffff',
+        theme_color: themeColor,
+        lang: 'th',
+        icons: [
+          { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+          { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+        ]
+      };
+
+      const encoded = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(dynamicManifest));
+      const oldLink = document.querySelector('link[rel="manifest"]');
+      const newLink = document.createElement('link');
+      newLink.rel = 'manifest';
+      newLink.href = encoded;
+      if (oldLink && oldLink.parentNode) {
+        oldLink.parentNode.replaceChild(newLink, oldLink);
+      } else if (document.head) {
+        document.head.appendChild(newLink);
+      }
+    } catch (e) {}
+  })();
+
   // 1. Register Service Worker (requires HTTPS or localhost)
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     window.addEventListener('load', () => {
