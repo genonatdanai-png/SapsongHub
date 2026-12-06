@@ -165,7 +165,7 @@
                 </div>
             </div>
 
-            <!-- ข้อมูลลูกค้า -->
+            <!-- ข้อมูลลูกค้า & การรับชุด (รับหน้าร้าน / ส่งพัสดุออนไลน์) -->
             <div class="grid grid-cols-2 gap-2.5 text-xs">
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">ชื่อ-นามสกุล *</label>
@@ -174,6 +174,19 @@
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">เบอร์โทรติดต่อ *</label>
                     <input type="tel" id="om-cust-phone" placeholder="08xxxxxxxx" class="w-full px-3 py-2 border rounded-xl font-mono font-bold outline-none">
+                </div>
+            </div>
+
+            <div class="space-y-2 text-xs">
+                <label class="block font-bold text-slate-700">📦 วิธีรับชุดเมื่อตัดเสร็จ</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="r-mode-pickup" onclick="setReceiveMode('pickup')" class="py-2 rounded-xl font-bold border-2 border-rose-600 bg-rose-50 text-rose-900">🏪 มารับเองที่ร้าน</button>
+                    <button type="button" id="r-mode-shipping" onclick="setReceiveMode('shipping')" class="py-2 rounded-xl font-bold border border-slate-200 bg-white text-slate-600">🚚 จัดส่งพัสดุถึงบ้าน</button>
+                </div>
+                <div id="om-shipping-box" class="hidden bg-sky-50/70 border border-sky-200 rounded-2xl p-3 space-y-1.5">
+                    <label class="block font-bold text-sky-950">🏠 ที่อยู่จัดส่งพัสดุ (ชื่อผู้รับ / บ้านเลขที่ / ต. / อ. / จ. / รหัสไปรษณีย์) *</label>
+                    <textarea id="om-shipping-address" rows="2" placeholder="เช่น 99/12 ถ.เพชรเกษม ต.ห้วยยอด อ.ห้วยยอด จ.ตรัง 92130" class="w-full px-3 py-2 bg-white border border-sky-200 rounded-xl text-xs outline-none"></textarea>
+                    <p id="om-shipping-fee-hint" class="text-[11px] font-bold text-sky-800"></p>
                 </div>
             </div>
 
@@ -278,6 +291,7 @@
         let catFilter = 'ALL';
         let activeCatalogItem = null;
         let measureMode = 'appointment';
+        let receiveMode = 'pickup';
         let draftRefPhoto = '';
         let slipBase64 = '';
         let slipTransRef = '';
@@ -320,6 +334,7 @@
                 promptpayId: cfg.promptpayId || '0855750995',
                 accountName: cfg.accountName || cfg.shopName || SHOP_ID,
                 depositPercent: Number(cfg.depositPercent ?? 50),
+                shippingFee: Number(cfg.shippingFee || 0),
                 announcement: cfg.announcement || '',
                 contacts: Array.isArray(cfg.contacts) ? cfg.contacts : []
             };
@@ -442,6 +457,17 @@
             document.getElementById('m-self-box').classList.toggle('hidden', mode !== 'self');
         }
 
+        function setReceiveMode(mode) {
+            receiveMode = mode;
+            document.getElementById('r-mode-pickup').className = mode === 'pickup' ? 'py-2 rounded-xl font-bold border-2 border-rose-600 bg-rose-50 text-rose-900' : 'py-2 rounded-xl font-bold border border-slate-200 bg-white text-slate-600';
+            document.getElementById('r-mode-shipping').className = mode === 'shipping' ? 'py-2 rounded-xl font-bold border-2 border-rose-600 bg-rose-50 text-rose-900' : 'py-2 rounded-xl font-bold border border-slate-200 bg-white text-slate-600';
+            document.getElementById('om-shipping-box').classList.toggle('hidden', mode !== 'shipping');
+            const fee = Number(configData.shippingFee || 0);
+            const hint = document.getElementById('om-shipping-fee-hint');
+            if (hint) hint.innerText = fee > 0 ? `🚚 ค่าจัดส่งพัสดุ: +${fee.toLocaleString()} บาท` : '🚚 จัดส่งพัสดุฟรี!';
+            updateOrderEstimate();
+        }
+
         function openOrderModal(catId) {
             activeCatalogItem = catId ? catalog.find(x => String(x.id) === String(catId)) : null;
             draftRefPhoto = ''; slipBase64 = ''; slipTransRef = '';
@@ -453,6 +479,7 @@
             document.getElementById('om-note').value = '';
             document.getElementById('om-appt-date').value = new Date().toISOString().slice(0, 10);
             setMeasureMode('appointment');
+            setReceiveMode('pickup');
 
             const custWrap = document.getElementById('om-custom-title-wrap');
             if (activeCatalogItem) {
@@ -475,6 +502,7 @@
                 if (prof) {
                     if (prof.name) document.getElementById('om-cust-name').value = prof.name;
                     if (prof.phone) document.getElementById('om-cust-phone').value = prof.phone;
+                    if (prof.address) document.getElementById('om-shipping-address').value = prof.address;
                 }
             } catch (e) {}
 
@@ -505,10 +533,11 @@
             const fabId = document.getElementById('om-fabric').value;
             const fab = fabrics.find(f => String(f.id) === String(fabId));
             const fabExtra = fab ? Number(fab.extraPrice || 0) : 0;
-            const total = base + fabExtra;
+            const shipFee = receiveMode === 'shipping' ? Number(configData.shippingFee || 0) : 0;
+            const total = base + fabExtra + shipFee;
             const depPct = Number(configData.depositPercent || 0);
             const depositNow = total > 0 ? ((depPct > 0 && depPct < 100) ? Math.round(total * (depPct / 100)) : total) : 0;
-            return { total, depositNow, depPct, fabName: fab ? fab.name : 'นำผ้ามาเอง / เลือกหน้าร้าน' };
+            return { total, depositNow, depPct, shipFee, fabName: fab ? fab.name : 'นำผ้ามาเอง / เลือกหน้าร้าน' };
         }
 
         function updateOrderEstimate() {
@@ -575,12 +604,14 @@
         function submitTailorOrder() {
             const custName = document.getElementById('om-cust-name').value.trim();
             const custPhone = document.getElementById('om-cust-phone').value.trim();
+            const shippingAddress = receiveMode === 'shipping' ? document.getElementById('om-shipping-address').value.trim() : '';
             const styleName = activeCatalogItem ? activeCatalogItem.name : document.getElementById('om-custom-title').value.trim();
             if (!styleName) return alert('กรุณาระบุชื่อแบบชุดหรือบริการที่ต้องการครับ');
             if (!custName || custPhone.length < 9) return alert('กรุณากรอกชื่อและเบอร์โทรติดต่อให้ครบครับ');
+            if (receiveMode === 'shipping' && !shippingAddress) return alert('กรุณากรอกที่อยู่สำหรับจัดส่งพัสดุให้ครบถ้วนครับ');
 
-            try { localStorage.setItem(`sapsong_tailor_prof_${SHOP_ID}`, JSON.stringify({ name: custName, phone: custPhone })); } catch (e) {}
-            const { total, depositNow, fabName } = calcOrderAmounts();
+            try { localStorage.setItem(`sapsong_tailor_prof_${SHOP_ID}`, JSON.stringify({ name: custName, phone: custPhone, address: shippingAddress })); } catch (e) {}
+            const { total, depositNow, shipFee, fabName } = calcOrderAmounts();
             const leadDays = activeCatalogItem ? Number(activeCatalogItem.leadDays || 7) : 7;
             const due = new Date(); due.setDate(due.getDate() + leadDays);
             const dueDate = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-${String(due.getDate()).padStart(2, '0')}`;
@@ -600,7 +631,7 @@
             const orderCode = 'TLR-' + Date.now().toString().slice(-6);
             const payload = {
                 orderCode, styleName, fabricName: fabName,
-                measureMode,
+                measureMode, receiveMode, shippingAddress, shippingFee: shipFee, trackingNo: '',
                 appointmentDate: measureMode === 'appointment' ? document.getElementById('om-appt-date').value : '',
                 appointmentTime: measureMode === 'appointment' ? document.getElementById('om-appt-time').value : '',
                 measurements, refPhoto: draftRefPhoto,
@@ -665,6 +696,7 @@
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isDelivered ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-800'}">${isDelivered ? '🎉 รับชุดแล้ว' : STAGE_STEPS[curIdx].label}</span>
                         </div>
                         <div class="flex justify-between gap-1 pt-1">${stepsHtml}</div>
+                        ${o.receiveMode === 'shipping' ? `<div class="bg-sky-50 border border-sky-200 rounded-xl p-2 text-[11px] text-sky-900">🚚 <strong>จัดส่งพัสดุ:</strong> ${o.shippingAddress || '-'}${o.trackingNo ? `<div class="mt-0.5 font-mono font-extrabold text-sky-700">📦 เลขพัสดุ: ${o.trackingNo}</div>` : ''}</div>` : ''}
                         <div class="flex justify-between items-center pt-2 border-t text-[11px]">
                             <span>ยอดรวม <strong>${Number(o.total || 0).toLocaleString()} บ.</strong> ${rem > 0 ? `<span class="text-amber-700">(ค้างวันรับ ${rem.toLocaleString()} บ.)</span>` : '<span class="text-emerald-700">(ชำระครบแล้ว)</span>'}</span>
                             <button type="button" onclick="openTicketQRByCode('${o.orderCode}')" class="bg-slate-900 text-white px-2.5 py-1 rounded-lg font-bold">🎫 QR รับชุด</button>
