@@ -1,0 +1,60 @@
+{
+  "name": "SAPSONG HUB — ทรัพย์ส่ง ฮับ",
+  "short_name": "SAPSONG HUB",
+  "description": "แพลตฟอร์มบริหารจัดการธุรกิจครบวงจร: ร้านอาหาร เดลิเวอรี่ คอร์สออนไลน์ หอพัก สต็อกสินค้า จองสนามกีฬา และร้านตัดเสื้อผ้า",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#0f172a",
+  "lang": "th",
+  "dir": "ltr",
+  "categories": ["business", "productivity", "shopping", "food"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "หน้าร้านอาหาร & สั่งซื้อ",
+      "short_name": "หน้าร้าน",
+      "url": "./index.html",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "หลังบ้านจัดการร้าน",
+      "short_name": "แอดมินร้าน",
+      "url": "./admin.html",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "ระบบไรเดอร์จัดส่ง",
+      "short_name": "ไรเดอร์",
+      "url": "./rider.html",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "ระบบจองสนามกีฬา",
+      "short_name": "จองสนาม",
+      "url": "./court.html",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Super Admin HUB",
+      "short_name": "Super Admin",
+      "url": "./superadmin.html",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
