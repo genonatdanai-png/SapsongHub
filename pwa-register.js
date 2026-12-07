@@ -97,7 +97,68 @@
     'receipt.html':      { name: 'SAPSONG HUB — ใบเสร็จรับเงิน', short: 'ใบเสร็จ', isShopPage: true }
   };
 
-  let currentAppInfo = { name: '', shortName: '', icon: '' };
+  let currentAppInfo = { name: '', shortName: '', icon192: '', icon512: '' };
+  let detectedShopLogoSrc = '';
+  let generatedShopIcons = null; // { src, icon192, icon512 }
+
+  function buildSquareIconDataUrl(img, size) {
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, size, size);
+    const pad = Math.round(size * 0.06);
+    const avail = size - pad * 2;
+    const scale = Math.min(avail / img.width, avail / img.height);
+    const dw = Math.round(img.width * scale);
+    const dh = Math.round(img.height * scale);
+    const dx = Math.floor((size - dw) / 2);
+    const dy = Math.floor((size - dh) / 2);
+    ctx.drawImage(img, dx, dy, dw, dh);
+    return c.toDataURL('image/png');
+  }
+
+  function syncShopLogoIcons(logoSrc) {
+    if (!logoSrc || logoSrc === detectedShopLogoSrc) return;
+    if (!logoSrc.startsWith('data:image/') && !logoSrc.startsWith('http')) return;
+    detectedShopLogoSrc = logoSrc;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const i192 = buildSquareIconDataUrl(img, 192);
+        const i512 = buildSquareIconDataUrl(img, 512);
+        generatedShopIcons = { src: logoSrc, icon192: i192, icon512: i512 };
+        // Update Apple Touch Icon (iPhone/iPad) & Favicon
+        const appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
+        if (appleIcon) appleIcon.href = i192;
+        const favIcon = document.querySelector('link[rel="icon"]');
+        if (favIcon) favIcon.href = i192;
+        const barImg = document.querySelector('#sapsong-pwa-bar img');
+        if (barImg) barImg.src = i192;
+        applyDynamicManifest();
+      } catch (e) {}
+    };
+    img.src = logoSrc;
+  }
+
+  function watchShopLogoElement() {
+    const file = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    if (file === 'superadmin.html') return;
+    const checkLogo = () => {
+      const el = document.getElementById('hdr-logo') || document.getElementById('shop-logo');
+      if (el && el.getAttribute('src') && !el.classList.contains('hidden')) {
+        syncShopLogoIcons(el.getAttribute('src'));
+      }
+    };
+    checkLogo();
+    if (typeof MutationObserver !== 'undefined') {
+      const el = document.getElementById('hdr-logo') || document.getElementById('shop-logo');
+      if (el) {
+        new MutationObserver(checkLogo).observe(el, { attributes: true, attributeFilter: ['src', 'class'] });
+      }
+    }
+  }
 
   function extractShopNameFromTitle(rawTitle) {
     if (!rawTitle) return '';
@@ -138,14 +199,14 @@
       if (!shortName) shortName = appName;
       if (shortName.length > 20) shortName = shortName.slice(0, 20).trim();
 
-      const icon192 = (customInfo && customInfo.icon) || new URL('./icons/icon-192.png', location.href).href;
-      const icon512 = (customInfo && customInfo.icon) || new URL('./icons/icon-512.png', location.href).href;
+      const icon192 = (customInfo && customInfo.icon) || (generatedShopIcons && generatedShopIcons.icon192) || new URL('./icons/icon-192.png', location.href).href;
+      const icon512 = (customInfo && customInfo.icon) || (generatedShopIcons && generatedShopIcons.icon512) || new URL('./icons/icon-512.png', location.href).href;
 
       // Avoid redundant DOM updates if unchanged
-      if (currentAppInfo.name === appName && currentAppInfo.shortName === shortName && currentAppInfo.icon === icon192) {
+      if (currentAppInfo.name === appName && currentAppInfo.shortName === shortName && currentAppInfo.icon192 === icon192) {
         return;
       }
-      currentAppInfo = { name: appName, shortName, icon: icon192 };
+      currentAppInfo = { name: appName, shortName, icon192, icon512 };
 
       const baseScope = new URL('./', location.href).href;
       const themeEl = document.querySelector('meta[name="theme-color"]');
@@ -191,8 +252,11 @@
     } catch (e) {}
   }
 
-  // Apply immediately on load, then auto-update whenever Firebase sets document.title to the shop's name
+  // Apply immediately on load, then auto-update whenever Firebase sets document.title or shop logo
   applyDynamicManifest();
+  watchShopLogoElement();
+  window.addEventListener('DOMContentLoaded', watchShopLogoElement);
+  window.addEventListener('load', watchShopLogoElement);
   const titleEl = document.querySelector('title');
   if (titleEl && typeof MutationObserver !== 'undefined') {
     new MutationObserver(() => applyDynamicManifest()).observe(titleEl, {
@@ -312,8 +376,9 @@
 
     const bar = document.createElement('div');
     bar.id = 'sapsong-pwa-bar';
+    const barIcon = (generatedShopIcons && generatedShopIcons.icon192) || './icons/icon-192.png';
     bar.innerHTML = `
-      <img src="./icons/icon-192.png" alt="SAPSONG HUB">
+      <img src="${barIcon}" alt="SAPSONG HUB">
       <button id="sapsong-pwa-install-btn" type="button">📲 ติดตั้งแอป</button>
       <button id="sapsong-pwa-close-btn" type="button" aria-label="ปิด">✕</button>
     `;

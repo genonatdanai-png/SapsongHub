@@ -3,7 +3,7 @@
  * - Cache-First for static PWA icons & helper scripts
  * - Supports OS Push Notifications & Notification Click routing
  */
-const CACHE_NAME = 'sapsong-hub-pwa-v11';
+const CACHE_NAME = 'sapsong-hub-pwa-v12';
 const STATIC_ASSETS = [
   './manifest.json',
   './pwa-register.js',
