@@ -4,7 +4,7 @@
  * - superadmin.html uses manifest-superadmin.json (keeps SAPSONG HUB logo & start_url)
  * - Network-First for HTML & JS so updates always apply immediately
  */
-const CACHE_NAME = 'sapsong-hub-pwa-v15';
+const CACHE_NAME = 'sapsong-hub-pwa-v16';
 const DB_BASE = 'https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app';
 
 const STATIC_ASSETS = [
@@ -223,22 +223,52 @@ self.addEventListener('fetch', (event) => {
 });
 
 self.addEventListener('push', (event) => {
-  let data = { title: 'SAPSONG HUB', body: 'มีการแจ้งเตือนใหม่เข้ามาในระบบ', url: './index.html' };
-  if (event.data) {
-    try { data = Object.assign(data, event.data.json()); } catch (e) { data.body = event.data.text() || data.body; }
-  }
-  event.waitUntil(
-    self.registration.showNotification(data.title, {
+  event.waitUntil((async () => {
+    let data = { title: '🔔 SAPSONG HUB', body: 'มีออเดอร์หรือรายการใหม่เข้ามาในระบบ!', url: './admin.html' };
+    if (event.data) {
+      try { data = Object.assign(data, event.data.json()); } catch (e) { data.body = event.data.text() || data.body; }
+    } else {
+      // Fetch latest alert text saved for this device's subscribed shop
+      try {
+        const cache = await caches.open(CACHE_NAME);
+        const metaRes = await cache.match('./_push_meta.json');
+        if (metaRes) {
+          const meta = await metaRes.json();
+          if (meta && meta.shopId) {
+            const alertRes = await fetch(`${DB_BASE}/push_alerts/${encodeURIComponent(meta.shopId)}.json`);
+            if (alertRes.ok) {
+              const alertData = await alertRes.json();
+              if (alertData && alertData.title) {
+                data.title = alertData.title;
+                data.body = alertData.body || data.body;
+                data.url = alertData.url || meta.url || data.url;
+              }
+            }
+          }
+        }
+      } catch (e) {}
+    }
+    return self.registration.showNotification(data.title, {
       body: data.body,
       icon: './icons/icon-192.png',
       badge: './icons/icon-192.png',
-      vibrate: [200, 100, 200],
-      data: { url: data.url || './index.html' }
-    })
-  );
+      vibrate: [250, 100, 250, 100, 250],
+      requireInteraction: true,
+      data: { url: data.url || './admin.html' }
+    });
+  })());
 });
 
 self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SET_PUSH_SHOP') {
+    caches.open(CACHE_NAME).then((cache) => {
+      cache.put('./_push_meta.json', new Response(JSON.stringify({
+        shopId: event.data.shopId,
+        url: event.data.url || './admin.html'
+      }), { headers: { 'Content-Type': 'application/json' } }));
+    });
+    return;
+  }
   if (event.data && event.data.type === 'SHOW_NOTIFICATION') {
     const { title, body, url } = event.data;
     self.registration.showNotification(title || 'SAPSONG HUB', {

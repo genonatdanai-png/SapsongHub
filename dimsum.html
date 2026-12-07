@@ -912,6 +912,14 @@
             };
 
             dimRef.child('orders').push(payload).then(() => {
+                if (window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+                    window.SapsongPWA.triggerShopPush(
+                        SHOP_ID,
+                        `🥟 ออเดอร์ใหม่ (${payload.orderMode === 'takeaway' ? 'กลับบ้าน' : 'โต๊ะ ' + payload.tableNo})`,
+                        `${payload.customerName} • ยอด ${Number(payload.total || 0).toLocaleString()} บาท`,
+                        `./dimsum-admin.html?shop=${SHOP_ID}`
+                    );
+                }
                 cart = [];
                 updateCartBar();
                 closeCartModal();

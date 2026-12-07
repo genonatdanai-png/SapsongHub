@@ -961,6 +961,14 @@
             }
 
             lottoRef.child('orders').push(payload).then(() => {
+                if (window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+                    window.SapsongPWA.triggerShopPush(
+                        SHOP_ID,
+                        `🎟️ ออเดอร์สลากใหม่ #${payload.orderCode}`,
+                        `คุณ ${payload.customerName} • ยอด ${Number(payload.total || 0).toLocaleString()} บาท`,
+                        `./lotto-admin.html?shop=${SHOP_ID}`
+                    );
+                }
                 cart = [];
                 updateCartBar();
                 closeCheckoutModal();

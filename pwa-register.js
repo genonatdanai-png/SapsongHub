@@ -506,8 +506,155 @@
   });
 
   // Public API for all SAPSONG HUB pages
+  const VAPID_PUBLIC_KEY = 'BKn_c8KfwJGrwzykLMtbensCm7mmkDGSLotlUYooiTKtFD9Cmy-UNv-hPQWz4kQirH3AwONgu7xaNWUTyqnxJoI';
+  const DB_BASE_URL = 'https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app';
+  let cachedPushWorkerUrl = null;
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+    return outputArray;
+  }
+
+  function getCurrentShopIdForPush() {
+    const file = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    const params = new URLSearchParams(location.search);
+    return (params.get('shop') || params.get('id') || (file === 'index.html' || file === 'admin.html' || file === 'rider.html' ? 'pangnawat' : '')).trim().toLowerCase();
+  }
+
+  function isAdminOrRiderPage() {
+    const file = (location.pathname.split('/').pop() || '').toLowerCase();
+    return file.includes('-admin.html') || file === 'admin.html' || file === 'rider.html';
+  }
+
+  const DEFAULT_PUSH_WORKER_URL = 'https://sapsong-push.genonatdanai.workers.dev';
+  async function getPushWorkerUrl() {
+    if (cachedPushWorkerUrl !== null) return cachedPushWorkerUrl;
+    try {
+      const r = await fetch(`${DB_BASE_URL}/sapsong_hub_config/pushWorkerUrl.json`);
+      const u = r.ok ? await r.json() : '';
+      cachedPushWorkerUrl = (typeof u === 'string' && u.startsWith('http')) ? u.trim() : DEFAULT_PUSH_WORKER_URL;
+    } catch (e) { cachedPushWorkerUrl = DEFAULT_PUSH_WORKER_URL; }
+    return cachedPushWorkerUrl;
+  }
+
+  async function subscribeBackgroundPush() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      alert('เบราว์เซอร์นี้ยังไม่รองรับแจ้งเตือนปิดจอ (บน iPhone/iPad กรุณาเพิ่มลงหน้าจอโฮมผ่าน Safari ก่อนแล้วเปิดจากไอคอนแอปครับ)');
+      return false;
+    }
+    const shopId = getCurrentShopIdForPush();
+    if (!shopId) return alert('ไม่พบรหัสร้าน (?shop=...)');
+
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      alert('กรุณากดอนุญาต (Allow) การแจ้งเตือนเพื่อรับออเดอร์ขณะปิดหน้าจอครับ');
+      return false;
+    }
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
+      }
+      const subJson = sub.toJSON();
+      let devId = localStorage.getItem('sapsong_push_devid') || ('dev_' + Math.random().toString(36).slice(2, 10));
+      localStorage.setItem('sapsong_push_devid', devId);
+
+      // Save subscription to Firebase & inform Service Worker which shop this device listens to
+      await fetch(`${DB_BASE_URL}/push_subscriptions/${encodeURIComponent(shopId)}/${devId}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          endpoint: subJson.endpoint,
+          keys: subJson.keys || {},
+          page: location.pathname.split('/').pop() || 'admin.html',
+          updatedAt: Date.now()
+        })
+      });
+      if (reg.active) {
+        reg.active.postMessage({ type: 'SET_PUSH_SHOP', shopId, url: location.href });
+      }
+      localStorage.setItem(`sapsong_push_on_${shopId}`, '1');
+      updatePushPillUI(true);
+      alert('✅ เปิดแจ้งเตือนปิดหน้าจอเรียบร้อยแล้ว!\nเมื่อมีออเดอร์ใหม่จะเด้งแจ้งเตือนแม้ล็อกจอมือถือหรือปิดแอปครับ');
+      return true;
+    } catch (e) {
+      alert('เปิดแจ้งเตือนไม่สำเร็จ: ' + e.message);
+      return false;
+    }
+  }
+
+  async function triggerShopPush(shopId, title, body, url) {
+    try {
+      const sid = String(shopId || getCurrentShopIdForPush() || '').trim().toLowerCase();
+      if (!sid) return false;
+      // 1. Save latest alert text in Firebase so sw.js displays exact Thai message
+      await fetch(`${DB_BASE_URL}/push_alerts/${encodeURIComponent(sid)}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: String(title || 'SAPSONG HUB').slice(0, 120),
+          body: String(body || 'มีรายการใหม่เข้ามาในระบบ').slice(0, 220),
+          url: url || './admin.html?shop=' + encodeURIComponent(sid),
+          createdAt: Date.now()
+        })
+      });
+      // 2. Wake all subscribed admin/rider devices via Cloudflare Worker
+      const workerUrl = await getPushWorkerUrl();
+      if (!workerUrl) return false;
+      fetch(workerUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shopId: sid })
+      }).catch(() => {});
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function updatePushPillUI(isOn) {
+    const btn = document.getElementById('sapsong-push-pill-btn');
+    if (!btn) return;
+    if (isOn) {
+      btn.innerText = '🔔 แจ้งเตือนปิดจอ: เปิดอยู่';
+      btn.style.background = 'linear-gradient(135deg, #059669, #10b981)';
+    } else {
+      btn.innerText = '🔔 เปิดแจ้งเตือนปิดจอ';
+      btn.style.background = 'linear-gradient(135deg, #f59e0b, #ea580c)';
+    }
+  }
+
+  function mountAdminPushPill() {
+    if (!document.body || !isAdminOrRiderPage()) return;
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
+    if (document.getElementById('sapsong-push-pill-btn')) return;
+    const shopId = getCurrentShopIdForPush();
+    if (!shopId) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'sapsong-push-pill-btn';
+    btn.type = 'button';
+    btn.style.cssText = 'position:fixed;right:14px;bottom:16px;z-index:99985;color:#fff;border:none;border-radius:9999px;padding:9px 14px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(15,23,42,0.35);font-family:Prompt,system-ui,sans-serif;';
+    btn.addEventListener('click', () => subscribeBackgroundPush());
+    document.body.appendChild(btn);
+
+    const alreadyOn = ('Notification' in window && Notification.permission === 'granted' && localStorage.getItem(`sapsong_push_on_${shopId}`) === '1');
+    updatePushPillUI(alreadyOn);
+  }
+  window.addEventListener('load', () => setTimeout(mountAdminPushPill, 1200));
+
   window.SapsongPWA = {
     isStandalone,
+    subscribeBackgroundPush,
+    triggerShopPush,
     setAppInfo(info) {
       applyDynamicManifest(info || {});
     },

@@ -2207,6 +2207,14 @@
 
             const newOrderRef = shopRef.child('orders').push();
             newOrderRef.set(orderPayload).then(() => {
+                if (window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+                    window.SapsongPWA.triggerShopPush(
+                        SHOP_ID,
+                        `🔔 ออเดอร์ใหม่ #${orderPayload.orderId}`,
+                        `คุณ ${orderPayload.customerName || 'ลูกค้า'} • ยอด ${Number(orderPayload.total || 0).toLocaleString()} บาท`,
+                        `./admin.html?shop=${SHOP_ID}`
+                    );
+                }
                 const savedRecord = {
                     key: newOrderRef.key,
                     orderId: orderPayload.orderId,
