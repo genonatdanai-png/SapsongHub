@@ -773,6 +773,12 @@
                         </div>
                     </div>
 
+                    <!-- ข้อความประกาศ / แจ้งวันหยุดร้าน (ตัววิ่งช้าๆ หน้าร้าน) -->
+                    <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5 space-y-1.5">
+                        <label class="block text-xs font-bold text-amber-950">📢 ข้อความประกาศ / แจ้งวันหยุดร้าน (ตัววิ่งช้าๆ หน้าร้านลูกค้า)</label>
+                        <input type="text" id="set-announcement" placeholder="เช่น 📢 แจ้งหยุดร้านวันที่ 10-12 ธ.ค. นี้ครับ เปิดบริการปกติวันที่ 13 ธ.ค. (เว้นว่างเพื่อซ่อน)" class="w-full px-3 py-2 border border-amber-200 rounded-xl text-xs bg-white outline-none focus:border-amber-500">
+                    </div>
+
                     <!-- ช่องทางการติดต่อร้านค้า -->
                     <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-3">
                         <div class="flex justify-between items-center">
@@ -1705,6 +1711,39 @@
 
         const shopRef = db.ref(`shops_data/${SHOP_ID}`);
 
+        function isAdminWithinAutoSchedule() {
+            if (!paymentConfig.autoScheduleEnabled || !paymentConfig.openTime || !paymentConfig.closeTime) return true;
+            const now = new Date();
+            const curMin = now.getHours() * 60 + now.getMinutes();
+            const [oh, om] = String(paymentConfig.openTime).split(':').map(Number);
+            const [ch, cm] = String(paymentConfig.closeTime).split(':').map(Number);
+            if ([oh, om, ch, cm].some(isNaN)) return true;
+            const openMin = oh * 60 + om;
+            const closeMin = ch * 60 + cm;
+            if (openMin === closeMin) return true;
+            if (openMin < closeMin) return curMin >= openMin && curMin < closeMin;
+            return curMin >= openMin || curMin < closeMin;
+        }
+
+        function renderStoreStatusButton() {
+            const btn = document.getElementById('btn-store-status');
+            if (!btn) return;
+            if (!isStoreOpen) {
+                btn.innerText = '🔴 ปิดร้าน (ตั้งปิดเอง)';
+                btn.className = 'px-3 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-full text-xs transition';
+            } else if (paymentConfig.autoScheduleEnabled && !isAdminWithinAutoSchedule()) {
+                btn.innerText = `🕐 ปิดออโต้ (${paymentConfig.openTime}-${paymentConfig.closeTime})`;
+                btn.className = 'px-3 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-full text-xs transition';
+            } else if (paymentConfig.autoScheduleEnabled) {
+                btn.innerText = `🟢 เปิดออโต้ (${paymentConfig.openTime}-${paymentConfig.closeTime})`;
+                btn.className = 'px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-full text-xs transition';
+            } else {
+                btn.innerText = '🟢 ร้านเปิดอยู่';
+                btn.className = 'px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-full text-xs transition';
+            }
+        }
+        setInterval(renderStoreStatusButton, 10000);
+
         function renderDeliveryStatusButton() {
             const btn = document.getElementById('btn-delivery-status');
             if (!btn) return;
@@ -1772,6 +1811,7 @@
                 document.getElementById('set-auto-schedule').checked = paymentConfig.autoScheduleEnabled;
                 document.getElementById('set-open-time').value = paymentConfig.openTime;
                 document.getElementById('set-close-time').value = paymentConfig.closeTime;
+                if (document.getElementById('set-announcement')) document.getElementById('set-announcement').value = paymentConfig.announcement || '';
                 document.getElementById('set-promptpay').value = paymentConfig.promptpayId;
                 document.getElementById('set-acc-name').value = paymentConfig.accountName;
                 document.getElementById('set-receipt-footer').value = paymentConfig.receiptFooter;
@@ -1779,15 +1819,12 @@
                 toggleDeliveryModeUI();
                 updateBusyPauseBanner();
                 updateStaffLockUI();
+                renderStoreStatusButton();
             });
 
             shopRef.child('isStoreOpen').on('value', snap => {
                 isStoreOpen = snap.val() !== false;
-                const btn = document.getElementById('btn-store-status');
-                btn.innerText = isStoreOpen ? '🟢 ร้านเปิดอยู่' : '🔴 ร้านปิดอยู่';
-                btn.className = isStoreOpen
-                    ? 'px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-full text-xs transition'
-                    : 'px-3 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-full text-xs transition';
+                renderStoreStatusButton();
             });
 
             shopRef.child('isDeliveryOpen').on('value', snap => {
@@ -3348,13 +3385,20 @@
             paymentConfig.autoScheduleEnabled = document.getElementById('set-auto-schedule').checked;
             paymentConfig.openTime = document.getElementById('set-open-time').value || '09:00';
             paymentConfig.closeTime = document.getElementById('set-close-time').value || '21:00';
+            paymentConfig.announcement = (document.getElementById('set-announcement')?.value || '').trim();
             paymentConfig.promptpayId = document.getElementById('set-promptpay').value.trim();
             paymentConfig.accountName = document.getElementById('set-acc-name').value.trim() || paymentConfig.shopName;
             paymentConfig.receiptFooter = document.getElementById('set-receipt-footer').value.trim() || 'ขอบคุณที่มาอุดหนุนครับ';
             paymentConfig.ownerPin = document.getElementById('set-owner-pin').value.trim();
             paymentConfig.contacts = draftContacts.map(c => ({ ...c }));
             shopRef.child('paymentConfig').update(paymentConfig)
-                .then(() => alert('บันทึกการตั้งค่าร้านค้าเรียบร้อยแล้วครับ'))
+                .then(() => {
+                    if (paymentConfig.autoScheduleEnabled && !isStoreOpen) {
+                        shopRef.child('isStoreOpen').set(true);
+                    }
+                    renderStoreStatusButton();
+                    alert('บันทึกการตั้งค่าร้านค้าเรียบร้อยแล้วครับ');
+                })
                 .catch(err => alert('บันทึกไม่สำเร็จ: ' + err.message));
         }
 

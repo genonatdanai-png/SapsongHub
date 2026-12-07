@@ -37,6 +37,10 @@
             background: rgba(15, 23, 42, 0.72);
             backdrop-filter: blur(2px);
         }
+        .marquee-wrap { overflow: hidden; white-space: nowrap; position: relative; }
+        .marquee-track { display: inline-block; padding-left: 100%; animation: slowMarquee 22s linear infinite; }
+        .marquee-wrap:hover .marquee-track { animation-play-state: paused; }
+        @keyframes slowMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
     </style>
 </head>
 <body class="pb-28">
@@ -79,9 +83,9 @@
                 </div>
             </div>
 
-            <!-- Announcement -->
-            <div id="announcement-bar" class="hidden mt-2.5 bg-white/10 border border-amber-300/30 rounded-xl px-3 py-1.5 text-xs text-amber-100">
-                📢 <span id="announcement-text"></span>
+            <!-- Announcement (Slow Scrolling Marquee) -->
+            <div id="announcement-bar" class="hidden marquee-wrap mt-2.5 bg-white/10 border border-amber-300/30 rounded-xl px-3 py-1.5 text-xs text-amber-100 font-bold">
+                <span id="announcement-text" class="marquee-track"></span>
             </div>
 
             <!-- Latest Draw Result Strip -->
@@ -330,7 +334,7 @@
         let configData = {
             shopLogo: '', shopName: SHOP_ID, drawDate: 'งวดปัจจุบัน',
             promptpayId: '0855750995', accountName: SHOP_ID,
-            shippingFee: 50, isOpen: true, announcement: '', contacts: []
+            shippingFee: 50, isOpen: true, autoScheduleEnabled: false, openTime: '06:00', closeTime: '14:30', announcement: '', contacts: []
         };
         let tickets = [];
         let allOrders = [];
@@ -650,7 +654,7 @@
                             ` : (inCart ? `
                                 <button onclick="toggleCart('${t.key}')" class="px-3.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-extrabold">✓ อยู่ในตะกร้า (นำออก)</button>
                             ` : `
-                                <button onclick="toggleCart('${t.key}')" ${configData.isOpen === false ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-900 to-slate-900 hover:from-indigo-800 hover:to-slate-800 text-amber-300 text-xs font-extrabold shadow disabled:opacity-40">
+                                <button onclick="toggleCart('${t.key}')" ${!isLottoOpenNow() ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-900 to-slate-900 hover:from-indigo-800 hover:to-slate-800 text-amber-300 text-xs font-extrabold shadow disabled:opacity-40">
                                     + หยิบใส่ตะกร้า
                                 </button>
                             `)}
@@ -660,8 +664,35 @@
             }).join('');
         }
 
+        function isLottoWithinSchedule() {
+            if (!configData.autoScheduleEnabled || !configData.openTime || !configData.closeTime) return true;
+            const now = new Date();
+            const curMin = now.getHours() * 60 + now.getMinutes();
+            const [oh, om] = String(configData.openTime).split(':').map(Number);
+            const [ch, cm] = String(configData.closeTime).split(':').map(Number);
+            if ([oh, om, ch, cm].some(isNaN)) return true;
+            const openMin = oh * 60 + om, closeMin = ch * 60 + cm;
+            if (openMin === closeMin) return true;
+            return openMin < closeMin ? (curMin >= openMin && curMin < closeMin) : (curMin >= openMin || curMin < closeMin);
+        }
+        function isLottoOpenNow() { return configData.isOpen !== false && isLottoWithinSchedule(); }
+        function updateLottoStatusBadge() {
+            const stBadge = document.getElementById('panel-status-badge');
+            if (!stBadge) return;
+            if (!isLottoOpenNow()) {
+                stBadge.innerText = (configData.isOpen !== false && configData.autoScheduleEnabled)
+                    ? `🕐 ปิดแผงออโต้ (${configData.openTime}-${configData.closeTime})`
+                    : '🔴 ปิดแผงชั่วคราว';
+                stBadge.className = 'text-[11px] bg-rose-500/20 border border-rose-400/40 text-rose-200 px-2 py-0.5 rounded-full font-bold';
+            } else {
+                stBadge.innerText = configData.autoScheduleEnabled ? `🟢 เปิดแผง (${configData.openTime}-${configData.closeTime})` : '🟢 เปิดแผง';
+                stBadge.className = 'text-[11px] bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 px-2 py-0.5 rounded-full font-bold';
+            }
+        }
+        setInterval(() => { updateLottoStatusBadge(); renderTickets(); }, 10000);
+
         function toggleCart(key) {
-            if (configData.isOpen === false) return showToast('🔴 ขณะนี้แผงปิดรับออเดอร์ชั่วคราว');
+            if (!isLottoOpenNow()) return showToast(configData.autoScheduleEnabled ? `🕐 นอกเวลาเปิดแผง (${configData.openTime}–${configData.closeTime} น.)` : '🔴 ขณะนี้แผงปิดรับออเดอร์ชั่วคราว');
             const t = tickets.find(x => x.key === key);
             if (!t || t.status === 'sold') return showToast('ใบนี้ถูกขายไปแล้วครับ');
             if (isReservedByOther(t)) return showToast('🔒 ใบนี้กำลังมีลูกค้าท่านอื่นเลือกอยู่');
@@ -1041,15 +1072,7 @@
             document.getElementById('shop-name-title').innerText = `🎟️ ${titleName}`;
             document.title = `${titleName} - แผงสลากออนไลน์`;
             document.getElementById('draw-date-badge').innerText = `📅 ${configData.drawDate || 'งวดปัจจุบัน'}`;
-
-            const stBadge = document.getElementById('panel-status-badge');
-            if (configData.isOpen === false) {
-                stBadge.innerText = '🔴 ปิดแผงชั่วคราว';
-                stBadge.className = 'text-[11px] bg-rose-500/20 border border-rose-400/40 text-rose-200 px-2 py-0.5 rounded-full font-bold';
-            } else {
-                stBadge.innerText = '🟢 เปิดแผง';
-                stBadge.className = 'text-[11px] bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 px-2 py-0.5 rounded-full font-bold';
-            }
+            updateLottoStatusBadge();
 
             const logo = document.getElementById('shop-logo');
             if (configData.shopLogo) { logo.src = configData.shopLogo; logo.classList.remove('hidden'); }
@@ -1057,7 +1080,7 @@
 
             const ann = document.getElementById('announcement-bar');
             if (configData.announcement) {
-                document.getElementById('announcement-text').innerText = configData.announcement;
+                document.getElementById('announcement-text').innerText = `📢 ${configData.announcement}`;
                 ann.classList.remove('hidden');
             } else ann.classList.add('hidden');
 

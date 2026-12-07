@@ -63,6 +63,10 @@
             pointer-events: none; border-radius: 2px;
             animation: confettiFall 2.1s ease-out forwards;
         }
+        .marquee-wrap { overflow: hidden; white-space: nowrap; position: relative; }
+        .marquee-track { display: inline-block; padding-left: 100%; animation: slowMarquee 22s linear infinite; }
+        .marquee-wrap:hover .marquee-track { animation-play-state: paused; }
+        @keyframes slowMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
     </style>
 </head>
 <body class="pb-28">
@@ -103,9 +107,9 @@
                 </div>
             </div>
 
-            <!-- Announcement -->
-            <div id="announcement-bar" class="hidden bg-white/10 border border-amber-300/30 rounded-xl px-3 py-1.5 text-xs text-amber-100">
-                📢 <span id="announcement-text"></span>
+            <!-- Announcement (Slow Scrolling Marquee) -->
+            <div id="announcement-bar" class="hidden marquee-wrap bg-white/10 border border-amber-300/30 rounded-xl px-3 py-1.5 text-xs text-amber-100 font-bold">
+                <span id="announcement-text" class="marquee-track"></span>
             </div>
 
             <!-- Mode / Locked Table Indicator -->
@@ -324,7 +328,7 @@
             drink:      { icon: '🧋', label: 'น้ำ/ของทอด', cls: 'bg-sky-100 text-sky-900' }
         };
 
-        let configData = { shopName: SHOP_ID, shopLogo: '', tableCount: 15, promoBuy: 10, promoFree: 1, promoEnabled: true, isOpen: true, announcement: '' };
+        let configData = { shopName: SHOP_ID, shopLogo: '', tableCount: 15, promoBuy: 10, promoFree: 1, promoEnabled: true, isOpen: true, autoScheduleEnabled: false, openTime: '06:00', closeTime: '14:00', announcement: '' };
         let menus = [];
         let allOrders = [];
         let stationFilter = 'ALL';
@@ -659,8 +663,37 @@
             ];
         }
 
+        function isDimsumWithinSchedule() {
+            if (!configData.autoScheduleEnabled || !configData.openTime || !configData.closeTime) return true;
+            const now = new Date();
+            const curMin = now.getHours() * 60 + now.getMinutes();
+            const [oh, om] = String(configData.openTime).split(':').map(Number);
+            const [ch, cm] = String(configData.closeTime).split(':').map(Number);
+            if ([oh, om, ch, cm].some(isNaN)) return true;
+            const openMin = oh * 60 + om, closeMin = ch * 60 + cm;
+            if (openMin === closeMin) return true;
+            return openMin < closeMin ? (curMin >= openMin && curMin < closeMin) : (curMin >= openMin || curMin < closeMin);
+        }
+        function isDimsumOpenNow() {
+            return configData.isOpen !== false && isDimsumWithinSchedule();
+        }
+        function updateDimsumScheduleBanner() {
+            const openNow = isDimsumOpenNow();
+            const modeBadge = document.getElementById('mode-badge');
+            if (modeBadge) {
+                if (!openNow) {
+                    modeBadge.innerText = (configData.isOpen !== false && configData.autoScheduleEnabled)
+                        ? `🕐 นอกเวลา (${configData.openTime}-${configData.closeTime})`
+                        : '🔴 ร้านปิดชั่วคราว';
+                } else {
+                    modeBadge.innerText = orderMode === 'dinein' ? `🍽️ โต๊ะ ${currentTable}` : '🛍️ สั่งกลับบ้าน';
+                }
+            }
+        }
+        setInterval(updateDimsumScheduleBanner, 10000);
+
         function openModModal(menuKey) {
-            if (configData.isOpen === false) return showToast('🔴 ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว');
+            if (!isDimsumOpenNow()) return showToast(configData.autoScheduleEnabled ? `🕐 นอกเวลาทำการ (เปิด ${configData.openTime}–${configData.closeTime} น.)` : '🔴 ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว');
             const m = menus.find(x => x.key === menuKey);
             if (!m) return;
             activeMenu = m;
@@ -981,10 +1014,11 @@
             else logo.classList.add('hidden');
             const ann = document.getElementById('announcement-bar');
             if (configData.announcement) {
-                document.getElementById('announcement-text').innerText = configData.announcement;
+                document.getElementById('announcement-text').innerText = `📢 ${configData.announcement}`;
                 ann.classList.remove('hidden');
             } else ann.classList.add('hidden');
             populateTableDropdown();
+            updateDimsumScheduleBanner();
             renderTableBill();
         });
 

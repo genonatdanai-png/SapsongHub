@@ -238,6 +238,15 @@
                         <label class="flex items-center gap-2 text-xs font-bold text-emerald-800 cursor-pointer">
                             <input id="cfg-promo-on" type="checkbox" checked> เปิดใช้งานโปรโมชันแถมเข่งอัตโนมัติ
                         </label>
+                        <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-3 space-y-2">
+                            <label class="flex items-center gap-2 text-xs font-extrabold text-amber-950 cursor-pointer">
+                                <input id="cfg-auto-sched" type="checkbox"> 🕐 เปิด-ปิดร้านอัตโนมัติตามเวลา
+                            </label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div><label class="block text-[11px] font-bold text-stone-600">เวลาเปิด</label><input id="cfg-open-time" type="time" value="06:00" class="w-full px-2.5 py-1.5 border rounded-xl text-xs bg-white font-bold"></div>
+                                <div><label class="block text-[11px] font-bold text-stone-600">เวลาปิด</label><input id="cfg-close-time" type="time" value="14:00" class="w-full px-2.5 py-1.5 border rounded-xl text-xs bg-white font-bold"></div>
+                            </div>
+                        </div>
                         <div>
                             <label class="block text-xs font-bold text-stone-600 mb-1">ข้อความประกาศหน้าร้าน</label>
                             <input id="cfg-ann" type="text" placeholder="เช่น ติ่มซำนึ่งสด 10 เข่งแถม 1 เข่ง!" class="w-full px-3 py-2 border rounded-xl text-sm">
@@ -354,7 +363,7 @@
             { label: '🟡 จานพิเศษ', price: 60, cls: 'bg-amber-100 border-amber-500 text-amber-950' }
         ];
 
-        let configData = { shopName: SHOP_ID, tableCount: 15, promptpayId: '0855750995', steamMinutes: 8, promoBuy: 10, promoFree: 1, promoEnabled: true, isOpen: true, announcement: '' };
+        let configData = { shopName: SHOP_ID, tableCount: 15, promptpayId: '0855750995', steamMinutes: 8, promoBuy: 10, promoFree: 1, promoEnabled: true, isOpen: true, autoScheduleEnabled: false, openTime: '06:00', closeTime: '14:00', announcement: '' };
         let menus = [];
         let orders = [];
         let calls = [];
@@ -508,9 +517,7 @@
 
             dimRef.child('config').on('value', snap => {
                 configData = { ...configData, ...(snap.val() || {}) };
-                const btn = document.getElementById('btn-open-toggle');
-                btn.innerText = configData.isOpen === false ? '🔴 ร้านปิดอยู่' : '🟢 ร้านเปิดอยู่';
-                btn.className = configData.isOpen === false ? 'px-3 py-1.5 rounded-full text-xs font-bold bg-rose-600 text-white' : 'px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white';
+                renderDimsumOpenBtn();
 
                 document.getElementById('cfg-name').value = configData.shopName || '';
                 document.getElementById('cfg-tables').value = configData.tableCount || 15;
@@ -519,6 +526,9 @@
                 document.getElementById('cfg-promo-buy').value = configData.promoBuy !== undefined ? configData.promoBuy : 10;
                 document.getElementById('cfg-promo-free').value = configData.promoFree !== undefined ? configData.promoFree : 1;
                 document.getElementById('cfg-promo-on').checked = configData.promoEnabled !== false;
+                document.getElementById('cfg-auto-sched').checked = Boolean(configData.autoScheduleEnabled);
+                document.getElementById('cfg-open-time').value = configData.openTime || '06:00';
+                document.getElementById('cfg-close-time').value = configData.closeTime || '14:00';
                 document.getElementById('cfg-ann').value = configData.announcement || '';
                 document.getElementById('kds-steam-min-label').innerText = `${configData.steamMinutes || 8} นาที`;
 
@@ -1039,11 +1049,43 @@
         }
 
         // ================= Settings & Table QRs =================
+        function isDimsumAdminWithinSched() {
+            if (!configData.autoScheduleEnabled || !configData.openTime || !configData.closeTime) return true;
+            const now = new Date();
+            const curMin = now.getHours() * 60 + now.getMinutes();
+            const [oh, om] = String(configData.openTime).split(':').map(Number);
+            const [ch, cm] = String(configData.closeTime).split(':').map(Number);
+            if ([oh, om, ch, cm].some(isNaN)) return true;
+            const openMin = oh * 60 + om, closeMin = ch * 60 + cm;
+            if (openMin === closeMin) return true;
+            return openMin < closeMin ? (curMin >= openMin && curMin < closeMin) : (curMin >= openMin || curMin < closeMin);
+        }
+        function renderDimsumOpenBtn() {
+            const btn = document.getElementById('btn-open-toggle');
+            if (!btn) return;
+            if (configData.isOpen === false) {
+                btn.innerText = '🔴 ปิดร้าน (ตั้งปิดเอง)';
+                btn.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-rose-600 text-white';
+            } else if (configData.autoScheduleEnabled && !isDimsumAdminWithinSched()) {
+                btn.innerText = `🕐 ปิดออโต้ (${configData.openTime}-${configData.closeTime})`;
+                btn.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-amber-600 text-white';
+            } else if (configData.autoScheduleEnabled) {
+                btn.innerText = `🟢 เปิดออโต้ (${configData.openTime}-${configData.closeTime})`;
+                btn.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white';
+            } else {
+                btn.innerText = '🟢 ร้านเปิดอยู่';
+                btn.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white';
+            }
+        }
+        setInterval(renderDimsumOpenBtn, 10000);
+
         function toggleShopOpen() { dimRef.child('config/isOpen').set(configData.isOpen === false); }
 
         function saveConfig() {
+            const autoOn = document.getElementById('cfg-auto-sched').checked;
             const payload = {
                 ...configData,
+                isOpen: autoOn ? true : configData.isOpen,
                 shopName: document.getElementById('cfg-name').value.trim() || SHOP_ID,
                 tableCount: Math.max(1, Math.min(60, Number(document.getElementById('cfg-tables').value || 15))),
                 promptpayId: document.getElementById('cfg-pp').value.trim(),
@@ -1051,6 +1093,9 @@
                 promoBuy: Math.max(0, Number(document.getElementById('cfg-promo-buy').value || 0)),
                 promoFree: Math.max(0, Number(document.getElementById('cfg-promo-free').value || 0)),
                 promoEnabled: document.getElementById('cfg-promo-on').checked,
+                autoScheduleEnabled: autoOn,
+                openTime: document.getElementById('cfg-open-time').value || '06:00',
+                closeTime: document.getElementById('cfg-close-time').value || '14:00',
                 announcement: document.getElementById('cfg-ann').value.trim()
             };
             dimRef.child('config').set(payload).then(() => alert('✅ บันทึกการตั้งค่าเรียบร้อยครับ!'));

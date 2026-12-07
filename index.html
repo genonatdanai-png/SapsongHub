@@ -56,6 +56,10 @@
         .idx-confetti { position: fixed; top: -12px; width: 9px; height: 9px; z-index: 9998; pointer-events: none; border-radius: 2px; animation: idxConfetti 2s ease-out forwards; }
         @keyframes barBounce { 0%,100% { transform: scale(1); } 40% { transform: scale(1.05); } 70% { transform: scale(0.98); } }
         .bar-bounce { animation: barBounce 0.4s cubic-bezier(0.22,1,0.36,1); }
+        .marquee-wrap { overflow: hidden; white-space: nowrap; position: relative; }
+        .marquee-track { display: inline-block; padding-left: 100%; animation: slowMarquee 22s linear infinite; }
+        .marquee-wrap:hover .marquee-track { animation-play-state: paused; }
+        @keyframes slowMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
     </style>
 </head>
 <body class="bg-slate-50 min-h-screen pb-32 text-slate-800 antialiased">
@@ -119,6 +123,10 @@
                     <div class="text-xl">📱</div>
                     <p class="text-[11px] font-semibold text-sky-800">จ่ายพร้อมเพย์</p>
                 </div>
+            </div>
+
+            <div id="shop-marquee-bar" class="hidden marquee-wrap bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm font-bold py-2 px-3 rounded-2xl">
+                <span id="shop-marquee-text" class="marquee-track"></span>
             </div>
 
             <div id="store-closed-banner" class="hidden bg-red-50 border border-red-200 text-red-700 text-center text-xs sm:text-sm font-semibold py-2.5 px-4 rounded-2xl">
@@ -645,6 +653,16 @@
             document.getElementById('pay-acc-name').innerText = paymentConfig.accountName || paymentConfig.shopName || SHOP_ID;
             document.getElementById('pay-pp-id').innerText = paymentConfig.promptpayId || '-';
             applyShopTheme(paymentConfig.shopTheme || 'orange');
+            const mBar = document.getElementById('shop-marquee-bar');
+            const mTxt = document.getElementById('shop-marquee-text');
+            if (mBar && mTxt) {
+                if (paymentConfig.announcement && String(paymentConfig.announcement).trim()) {
+                    mTxt.innerText = `📢 ${String(paymentConfig.announcement).trim()}`;
+                    mBar.classList.remove('hidden');
+                } else {
+                    mBar.classList.add('hidden');
+                }
+            }
             updateStoreScheduleUI();
             setupDynamicPWA();
             renderContacts();
@@ -821,8 +839,9 @@
             if ([oh, om, ch, cm].some(isNaN)) return true;
             const openMin = oh * 60 + om;
             const closeMin = ch * 60 + cm;
-            if (openMin <= closeMin) return curMin >= openMin && curMin <= closeMin;
-            return curMin >= openMin || curMin <= closeMin;
+            if (openMin === closeMin) return true;
+            if (openMin < closeMin) return curMin >= openMin && curMin < closeMin;
+            return curMin >= openMin || curMin < closeMin;
         }
 
         function isPausedBusyMode() {
@@ -868,7 +887,7 @@
                 statusEl.innerText = currentLang === 'en' ? '🟢 Open for Orders' : '🟢 เปิดรับออเดอร์';
             }
         }
-        setInterval(updateStoreScheduleUI, 30000);
+        setInterval(updateStoreScheduleUI, 10000);
 
         // 🌐 สลับภาษา TH / EN
         const I18N_MAP = {
@@ -1430,6 +1449,7 @@
         }
 
         function quickAddUpsell(menuIdx) {
+            if (!isStoreEffectivelyOpen()) return alert('ขณะนี้ร้านปิดรับออเดอร์ชั่วคราวหรืออยู่นอกเวลาทำการครับ');
             const m = menus[menuIdx];
             if (!m || m.available === false || m.isAvailable === false) return;
             const sizes = getMenuSizes(m);

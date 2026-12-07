@@ -280,6 +280,15 @@
                             <input id="cfg-ship-fee" type="number" value="50" class="w-full px-3 py-2 border rounded-xl text-sm">
                         </div>
                     </div>
+                    <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-3 space-y-2">
+                        <label class="flex items-center gap-2 text-xs font-extrabold text-amber-950 cursor-pointer">
+                            <input id="cfg-auto-sched" type="checkbox"> 🕐 เปิด-ปิดแผงอัตโนมัติตามเวลา
+                        </label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div><label class="block text-[11px] font-bold text-slate-600">เวลาเปิดแผง</label><input id="cfg-open-time" type="time" value="06:00" class="w-full px-2.5 py-1.5 border rounded-xl text-xs bg-white font-bold"></div>
+                            <div><label class="block text-[11px] font-bold text-slate-600">เวลาปิดแผง</label><input id="cfg-close-time" type="time" value="14:30" class="w-full px-2.5 py-1.5 border rounded-xl text-xs bg-white font-bold"></div>
+                        </div>
+                    </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-600 mb-1">ข้อความประกาศหน้าแผง</label>
                         <input id="cfg-ann" type="text" placeholder="เช่น ปิดรับออเดอร์เวลา 14:30 น. วันหวยออก" class="w-full px-3 py-2 border rounded-xl text-sm">
@@ -328,7 +337,7 @@
         document.getElementById('login-email').placeholder = `${SHOP_ID}@ss.com`;
         document.getElementById('link-front-login').href = `lotto.html?shop=${SHOP_ID}`;
 
-        let configData = { shopName: SHOP_ID, drawDate: 'งวดปัจจุบัน', promptpayId: '0855750995', accountName: SHOP_ID, defaultPrice: 80, shippingFee: 50, isOpen: true, announcement: '', shopLogo: '', contacts: [] };
+        let configData = { shopName: SHOP_ID, drawDate: 'งวดปัจจุบัน', promptpayId: '0855750995', accountName: SHOP_ID, defaultPrice: 80, shippingFee: 50, isOpen: true, autoScheduleEnabled: false, openTime: '06:00', closeTime: '14:30', announcement: '', shopLogo: '', contacts: [] };
         let tickets = [];
         let orders = [];
         let members = {};
@@ -418,11 +427,7 @@
             lottoRef.child('config').on('value', snap => {
                 configData = { ...configData, ...(snap.val() || {}) };
                 document.getElementById('nav-sub').innerText = `📅 ${configData.drawDate || 'งวดปัจจุบัน'}`;
-                const btn = document.getElementById('btn-panel-toggle');
-                btn.innerText = configData.isOpen === false ? '🔴 ปิดแผงอยู่' : '🟢 เปิดแผงอยู่';
-                btn.className = configData.isOpen === false
-                    ? 'px-3 py-1.5 rounded-full text-xs font-bold bg-rose-600 text-white'
-                    : 'px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white';
+                renderLottoOpenBtn();
 
                 document.getElementById('cfg-name').value = configData.shopName || '';
                 document.getElementById('cfg-draw').value = configData.drawDate || '';
@@ -430,6 +435,9 @@
                 document.getElementById('cfg-acc').value = configData.accountName || '';
                 document.getElementById('cfg-def-price').value = configData.defaultPrice || 80;
                 document.getElementById('cfg-ship-fee').value = configData.shippingFee || 50;
+                document.getElementById('cfg-auto-sched').checked = Boolean(configData.autoScheduleEnabled);
+                document.getElementById('cfg-open-time').value = configData.openTime || '06:00';
+                document.getElementById('cfg-close-time').value = configData.closeTime || '14:30';
                 document.getElementById('cfg-ann').value = configData.announcement || '';
                 document.getElementById('cfg-contact').value = (configData.contacts && configData.contacts[0] && configData.contacts[0].value) || '';
                 if (!document.getElementById('res-draw-date').value) {
@@ -864,6 +872,36 @@
         }
 
         // ================= Settings =================
+        function isLottoAdminWithinSched() {
+            if (!configData.autoScheduleEnabled || !configData.openTime || !configData.closeTime) return true;
+            const now = new Date();
+            const curMin = now.getHours() * 60 + now.getMinutes();
+            const [oh, om] = String(configData.openTime).split(':').map(Number);
+            const [ch, cm] = String(configData.closeTime).split(':').map(Number);
+            if ([oh, om, ch, cm].some(isNaN)) return true;
+            const openMin = oh * 60 + om, closeMin = ch * 60 + cm;
+            if (openMin === closeMin) return true;
+            return openMin < closeMin ? (curMin >= openMin && curMin < closeMin) : (curMin >= openMin || curMin < closeMin);
+        }
+        function renderLottoOpenBtn() {
+            const btn = document.getElementById('btn-panel-toggle');
+            if (!btn) return;
+            if (configData.isOpen === false) {
+                btn.innerText = '🔴 ปิดแผง (ตั้งปิดเอง)';
+                btn.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-rose-600 text-white';
+            } else if (configData.autoScheduleEnabled && !isLottoAdminWithinSched()) {
+                btn.innerText = `🕐 ปิดออโต้ (${configData.openTime}-${configData.closeTime})`;
+                btn.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-amber-600 text-white';
+            } else if (configData.autoScheduleEnabled) {
+                btn.innerText = `🟢 เปิดออโต้ (${configData.openTime}-${configData.closeTime})`;
+                btn.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white';
+            } else {
+                btn.innerText = '🟢 เปิดแผงอยู่';
+                btn.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white';
+            }
+        }
+        setInterval(renderLottoOpenBtn, 10000);
+
         function togglePanelOpen() {
             lottoRef.child('config/isOpen').set(configData.isOpen === false);
         }
@@ -889,14 +927,19 @@
 
         function savePanelConfig() {
             const contactVal = document.getElementById('cfg-contact').value.trim();
+            const autoOn = document.getElementById('cfg-auto-sched').checked;
             const payload = {
                 ...configData,
+                isOpen: autoOn ? true : configData.isOpen,
                 shopName: document.getElementById('cfg-name').value.trim() || SHOP_ID,
                 drawDate: document.getElementById('cfg-draw').value.trim() || 'งวดปัจจุบัน',
                 promptpayId: document.getElementById('cfg-pp').value.trim(),
                 accountName: document.getElementById('cfg-acc').value.trim(),
                 defaultPrice: Math.max(0, Number(document.getElementById('cfg-def-price').value || 80)),
                 shippingFee: Math.max(0, Number(document.getElementById('cfg-ship-fee').value || 50)),
+                autoScheduleEnabled: autoOn,
+                openTime: document.getElementById('cfg-open-time').value || '06:00',
+                closeTime: document.getElementById('cfg-close-time').value || '14:30',
                 announcement: document.getElementById('cfg-ann').value.trim(),
                 contacts: contactVal ? [{ type: contactVal.startsWith('http') ? 'line' : 'phone', label: contactVal, value: contactVal }] : []
             };
