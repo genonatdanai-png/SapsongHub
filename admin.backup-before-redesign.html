@@ -1,0 +1,2008 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ระบบหลังบ้านร้านค้า - Sapsong HUB</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        body { font-family: 'Prompt', sans-serif; }
+        #rn-qr-box img, #rn-qr-box canvas, #tbl-qr-box img, #tbl-qr-box canvas, #rcp-qr-box img, #rcp-qr-box canvas {
+            margin: 0 auto; border-radius: 0.75rem;
+        }
+        @media print {
+            @page { margin: 0; }
+            body * { visibility: hidden !important; }
+            #receipt-modal, #receipt-modal * { visibility: visible !important; }
+            #receipt-modal {
+                position: fixed !important; inset: 0 !important; background: #fff !important;
+                padding: 0 !important; margin: 0 !important; display: block !important;
+            }
+            #receipt-card {
+                box-shadow: none !important; border: none !important; margin: 0 auto !important;
+                padding: 4px !important; border-radius: 0 !important;
+            }
+            body.paper-58mm #receipt-card { width: 58mm !important; max-width: 58mm !important; font-size: 10px !important; }
+            body.paper-80mm #receipt-card { width: 80mm !important; max-width: 80mm !important; font-size: 12px !important; }
+            body.paper-a4 #receipt-card { width: 100% !important; max-width: 190mm !important; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen pb-16">
+
+    <!-- Lock Gate (Sapsong HUB) -->
+    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950 text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
+        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-3xl shadow-2xl space-y-4">
+            <div class="text-5xl">🔒</div>
+            <h2 id="sapsong-lock-title" class="text-xl font-bold text-white">บัญชีถูกระงับการใช้งาน</h2>
+            <p id="sapsong-lock-msg" class="text-sm text-slate-400">แพ็กเกจหมดอายุหรือถูกระงับชั่วคราว</p>
+            <button onclick="openRenewModal()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-xs">
+                🔄 ต่ออายุแพ็กเกจ & แนบสลิป
+            </button>
+        </div>
+    </div>
+
+    <!-- หน้าล็อกอินเจ้าของร้าน -->
+    <div id="login-screen" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-7 shadow-2xl space-y-5 text-center">
+            <div id="login-logo-box" class="w-16 h-16 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center text-3xl mx-auto overflow-hidden">🍜</div>
+            <div>
+                <h1 class="text-xl font-bold text-slate-800">ระบบหลังบ้านร้านค้า</h1>
+                <p class="text-xs text-slate-500 mt-1">เข้าสู่ระบบด้วยบัญชีที่ลงทะเบียนกับ Sapsong HUB</p>
+            </div>
+            <form onsubmit="handleLogin(event)" class="space-y-3 text-left">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">อีเมลร้านค้า</label>
+                    <input type="email" id="login-email" required class="w-full px-3.5 py-2.5 border-2 rounded-xl text-sm font-semibold outline-none focus:border-orange-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน</label>
+                    <input type="password" id="login-pass" required placeholder="••••••••" class="w-full px-3.5 py-2.5 border-2 rounded-xl text-sm font-semibold outline-none focus:border-orange-500">
+                </div>
+                <p id="login-err" class="hidden text-xs text-red-600 font-semibold text-center"></p>
+                <button type="submit" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 rounded-xl text-sm shadow-md">เข้าสู่ระบบหลังบ้าน</button>
+            </form>
+            <a id="link-front" href="index.html" class="inline-block text-xs text-slate-400 hover:text-slate-600 underline">← ไปยังหน้าร้านสำหรับลูกค้า</a>
+        </div>
+    </div>
+
+    <!-- เนื้อหาหลังบ้านร้านค้า -->
+    <div id="main-app" class="hidden">
+        <nav class="bg-slate-900 text-white shadow-md p-3.5 sticky top-0 z-40">
+            <div class="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-3">
+                <div class="flex items-center gap-2.5">
+                    <img id="nav-logo" src="" class="hidden w-10 h-10 rounded-xl object-cover bg-white border">
+                    <div>
+                        <h1 id="nav-title" class="font-bold text-base sm:text-lg">หลังบ้านร้านค้า</h1>
+                        <p id="nav-expire" class="text-[11px] text-orange-300"></p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" onclick="toggleStoreOpen()" id="btn-store-status" class="px-3 py-2 bg-emerald-600 text-white font-bold rounded-xl text-xs">🟢 ร้านเปิดอยู่</button>
+                    <button type="button" onclick="toggleDeliveryOpen()" id="btn-delivery-status" class="px-3 py-2 bg-orange-600 text-white font-bold rounded-xl text-xs">🛵 จัดส่งเปิด</button>
+                    <button type="button" onclick="toggleOrderSound()" id="btn-order-sound" class="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-xl text-xs">🔔 เสียงเข้า</button>
+                    <button type="button" onclick="toggleAutoPrint()" id="btn-auto-print" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs">🖨️ ปริ้นออโต้: ปิด</button>
+                    <button type="button" onclick="switchTab('orders')" id="tab-orders" class="px-3 py-2 bg-amber-400 text-slate-950 font-bold rounded-xl text-xs">🧾 ออเดอร์ (<span id="badge-pending-orders">0</span>)</button>
+                    <button type="button" onclick="switchTab('menus')" id="tab-menus" class="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs">🍽️ เมนู</button>
+                    <button type="button" onclick="switchTab('toppings')" id="tab-toppings" class="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs">✨ ท็อปปิ้ง</button>
+                    <button type="button" onclick="switchTab('tables')" id="tab-tables" class="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs">🪑 โต๊ะ & ไรเดอร์</button>
+                    <button type="button" onclick="switchTab('revenue')" id="tab-revenue" class="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs">💰 ยอดขาย</button>
+                    <button type="button" onclick="switchTab('settings')" id="tab-settings" class="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs">⚙️ ตั้งค่า</button>
+                    <a id="nav-link-front" href="index.html" target="_blank" class="px-3 py-2 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl text-xs">🛒 หน้าร้าน</a>
+                    <a id="nav-link-rider" href="rider.html" target="_blank" class="px-3 py-2 bg-indigo-700 hover:bg-indigo-800 text-white font-bold rounded-xl text-xs">🛵 ไรเดอร์</a>
+                    <button type="button" onclick="openRenewModal()" class="px-3 py-2 bg-emerald-400 hover:bg-emerald-500 text-slate-950 font-bold rounded-xl text-xs">🔄 ต่ออายุ</button>
+                    <button type="button" onclick="logout()" class="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold">ออก</button>
+                </div>
+            </div>
+        </nav>
+
+        <main class="max-w-6xl mx-auto p-3 sm:p-5 space-y-5">
+
+            <!-- 1. แท็บออเดอร์ & ตรวจสลิป -->
+            <div id="view-orders" class="space-y-4">
+                <div class="bg-white p-3.5 rounded-2xl shadow-sm border flex flex-wrap justify-between items-center gap-3">
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="setOrderFilter('active')" id="ofilter-active" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-orange-600 text-white">🔥 กำลังดำเนินการ</button>
+                        <button onclick="setOrderFilter('completed')" id="ofilter-completed" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">✅ เสร็จสิ้นแล้ว</button>
+                        <button onclick="setOrderFilter('all')" id="ofilter-all" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">📋 ทั้งหมด</button>
+                    </div>
+                    <!-- เลือกเสียงแจ้งเตือน + อัปโหลดเสียงเอง + ดังซ้ำ -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="text-xs font-bold text-slate-600">🔊 เสียงเตือน:</label>
+                        <select id="sel-order-sound" onchange="changeOrderSoundType(this.value)" class="px-2.5 py-1.5 border rounded-xl text-xs font-bold bg-slate-50 text-slate-800 outline-none">
+                            <option value="dingdong">1. 🔔 ติ๊งต่อง (ดังพิเศษ)</option>
+                            <option value="cash">2. 💰 แคชเชียร์ (เงินเข้า)</option>
+                            <option value="chime">3. 🎵 เมโลดี้สดใส</option>
+                            <option value="bell">4. 🛎️ กระดิ่งร้านอาหาร</option>
+                            <option value="alert">5. 🚨 แจ้งเตือนด่วน (ครัวดัง)</option>
+                            <option value="custom">6. 🎧 เสียงของฉันเอง (อัปโหลด)</option>
+                        </select>
+                        <label class="bg-purple-100 hover:bg-purple-200 text-purple-900 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">
+                            📁 อัปโหลดเสียง
+                            <input type="file" id="inp-custom-sound" accept="audio/*" onchange="handleCustomSoundUpload(event)" class="hidden">
+                        </label>
+                        <button type="button" id="btn-clear-sound" onclick="clearCustomSound()" class="hidden bg-red-100 hover:bg-red-200 text-red-700 px-2.5 py-1.5 rounded-xl text-xs font-bold">✕ ลบเสียง</button>
+                        <label class="flex items-center gap-1 text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1.5 rounded-xl cursor-pointer">
+                            <input type="checkbox" id="chk-sound-repeat" onchange="toggleSoundRepeat(this.checked)" checked class="accent-orange-600"> ดังซ้ำ 2 รอบ
+                        </label>
+                        <button type="button" onclick="playOrderSound(true)" class="bg-blue-100 hover:bg-blue-200 text-blue-800 px-3 py-1.5 rounded-xl text-xs font-bold">▶ ทดสอบ</button>
+                    </div>
+                </div>
+                <div id="orders-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- 2. แท็บจัดการเมนู & หมวดหมู่ -->
+            <div id="view-menus" class="hidden space-y-5">
+                <div class="bg-white p-4 rounded-2xl shadow-sm border space-y-3">
+                    <h2 class="text-sm font-bold text-slate-800">📂 หมวดหมู่เมนู</h2>
+                    <div class="flex gap-2">
+                        <input type="text" id="inp-new-cat" placeholder="เช่น อาหารจานเดียว, เครื่องดื่ม, ของหวาน" class="flex-1 px-3 py-2 border rounded-xl text-sm outline-none">
+                        <button onclick="addCategory()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold">+ เพิ่มหมวด</button>
+                    </div>
+                    <div id="cat-list" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-4">
+                    <h2 id="menu-form-title" class="text-base font-bold text-slate-800">➕ เพิ่มเมนูใหม่</h2>
+                    <input type="hidden" id="edit-menu-idx" value="">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อเมนู *</label>
+                            <input type="text" id="inp-menu-name" placeholder="เช่น ข้าวกะเพราหมูกรอบ" class="w-full px-3 py-2 border rounded-xl text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ราคาปกติ (กรณีไม่มีขนาด) *</label>
+                            <input type="number" id="inp-menu-price" placeholder="60" class="w-full px-3 py-2 border rounded-xl text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">หมวดหมู่</label>
+                            <select id="inp-menu-cat" class="w-full px-3 py-2 border rounded-xl text-sm bg-white outline-none"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">รูปภาพเมนู</label>
+                            <input type="file" accept="image/*" onchange="handleMenuImgUpload(event)" class="w-full text-xs text-slate-500">
+                        </div>
+                    </div>
+
+                    <!-- เพิ่ม/ลบขนาดได้เองตามต้องการ (คิดราคาตามขนาดที่เลือกตรงๆ) -->
+                    <div class="bg-orange-50/60 border border-orange-200 p-3.5 rounded-2xl space-y-2.5">
+                        <div class="flex justify-between items-center gap-2 flex-wrap">
+                            <label class="text-xs font-bold text-orange-950">📏 ตัวเลือกขนาด (เพิ่ม/ลบได้เอง • คิดราคาตามขนาดตรงๆ)</label>
+                            <span class="text-[10px] text-orange-700">เช่น เล็ก 59 บ., กลาง 89 บ., ใหญ่ 119 บ.</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                            <input type="text" id="inp-new-size-name" placeholder="ชื่อขนาด (เช่น เล็ก, กลาง, ใหญ่, พิเศษ)" class="sm:col-span-6 px-3 py-2 border rounded-xl text-xs font-semibold bg-white outline-none">
+                            <input type="number" id="inp-new-size-price" placeholder="ราคาของขนาดนี้ (บาท)" min="0" value="0" onkeyup="if(event.key==='Enter') addDraftSize()" class="sm:col-span-4 px-3 py-2 border rounded-xl text-xs font-bold bg-white outline-none">
+                            <button type="button" onclick="addDraftSize()" class="sm:col-span-2 bg-orange-600 hover:bg-orange-700 text-white px-3 py-2 rounded-xl text-xs font-bold">+ เพิ่ม</button>
+                        </div>
+                        <div id="admin-draft-sizes-list" class="flex flex-wrap gap-2"></div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">รายละเอียดสั้นๆ</label>
+                            <input type="text" id="inp-menu-desc" placeholder="เช่น ไข่ดาวกรอบๆ เผ็ดกลาง" class="w-full px-3 py-2 border rounded-xl text-sm outline-none">
+                        </div>
+                        <div class="flex items-center gap-3 pt-4">
+                            <img id="menu-img-preview" src="" class="hidden w-12 h-12 rounded-xl object-cover border">
+                            <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                                <input type="checkbox" id="inp-menu-avail" checked class="w-4 h-4 accent-orange-600"> เปิดขายเมนูนี้
+                            </label>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="saveMenuForm()" class="bg-orange-600 hover:bg-orange-700 text-white px-6 py-2.5 rounded-xl text-sm font-bold">💾 บันทึกเมนู</button>
+                        <button onclick="resetMenuForm()" id="btn-cancel-menu" class="hidden bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-sm font-bold">ยกเลิก</button>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-3">
+                    <h3 class="text-base font-bold text-slate-800">🍽️ รายการเมนูทั้งหมด (<span id="menu-count">0</span>)</h3>
+                    <div id="menus-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+                </div>
+            </div>
+
+            <!-- 3. แท็บกลุ่มท็อปปิ้ง & ท็อปปิ้ง -->
+            <div id="view-toppings" class="hidden space-y-5">
+                <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-4">
+                    <h2 class="text-base font-bold text-slate-800">✨ จัดการกลุ่มท็อปปิ้ง (Topping Groups)</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อกลุ่มท็อปปิ้ง</label>
+                            <input type="text" id="inp-tg-name" placeholder="เช่น ระดับความหวาน, เพิ่มไข่" class="w-full px-3 py-2 border rounded-xl text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">รูปแบบการเลือก</label>
+                            <select id="inp-tg-type" class="w-full px-3 py-2 border rounded-xl text-sm bg-white outline-none">
+                                <option value="multi">เลือกได้หลายอย่าง</option>
+                                <option value="single">เลือกได้ 1 อย่าง</option>
+                            </select>
+                        </div>
+                        <label class="flex items-center gap-2 text-xs font-bold text-slate-700 pb-2 cursor-pointer">
+                            <input type="checkbox" id="inp-tg-req" class="w-4 h-4 accent-orange-600"> บังคับเลือก
+                        </label>
+                        <button onclick="addToppingGroup()" class="bg-slate-800 hover:bg-slate-900 text-white py-2.5 rounded-xl text-xs font-bold">+ เพิ่มกลุ่มท็อปปิ้ง</button>
+                    </div>
+                    <div id="tg-list" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-4">
+                    <h2 class="text-base font-bold text-slate-800">➕ เพิ่มตัวเลือกท็อปปิ้ง</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อท็อปปิ้ง</label>
+                            <input type="text" id="inp-top-name" placeholder="เช่น ไข่ดาว, หวานน้อย" class="w-full px-3 py-2 border rounded-xl text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ราคาเพิ่ม (บาท)</label>
+                            <input type="number" id="inp-top-price" value="0" class="w-full px-3 py-2 border rounded-xl text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">อยู่ในกลุ่ม</label>
+                            <select id="inp-top-group" class="w-full px-3 py-2 border rounded-xl text-sm bg-white outline-none"></select>
+                        </div>
+                        <button onclick="addTopping()" class="bg-orange-600 hover:bg-orange-700 text-white py-2.5 rounded-xl text-xs font-bold">+ เพิ่มท็อปปิ้ง</button>
+                    </div>
+                    <div id="toppings-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+                </div>
+            </div>
+
+            <!-- 4. แท็บโต๊ะ & ลิงก์ไรเดอร์ -->
+            <div id="view-tables" class="hidden space-y-5">
+                <div class="bg-orange-50 border border-orange-200 p-5 rounded-2xl flex flex-wrap justify-between items-center gap-3">
+                    <div>
+                        <h3 class="font-bold text-orange-950 text-base">🛵 ลิงก์ระบบสำหรับไรเดอร์ (Rider App)</h3>
+                        <p class="text-xs text-orange-800 mt-0.5">ส่งลิงก์นี้ให้ไรเดอร์เพื่อดูออเดอร์จัดส่ง เปิดแผนที่นำทางไปหมุดผู้รับ และกดส่งสินค้า (มีปุ่มสแกนจ่ายพร้อมเพย์หน้างานให้ลูกค้าด้วย)</p>
+                    </div>
+                    <button onclick="copyRiderUrl()" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-sm">📋 คัดลอกลิงก์ไรเดอร์</button>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-4">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <h2 class="text-base font-bold text-slate-800">🪑 จัดการโต๊ะทานที่ร้าน & QR สั่งอาหาร</h2>
+                        <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer bg-slate-100 px-3 py-2 rounded-xl">
+                            <input type="checkbox" id="chk-enable-tables" onchange="toggleEnableTables()" class="w-4 h-4 accent-orange-600"> เปิดรับออเดอร์ทานที่ร้าน (เลือกโต๊ะ)
+                        </label>
+                    </div>
+                    <div class="flex gap-2 max-w-md">
+                        <input type="text" id="inp-new-table" placeholder="เช่น 1, 2, A1, VIP" class="flex-1 px-3 py-2 border rounded-xl text-sm outline-none">
+                        <button onclick="addTable()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold">+ เพิ่มโต๊ะ</button>
+                    </div>
+                    <div id="tables-list" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3"></div>
+                </div>
+            </div>
+
+            <!-- 5. แท็บสรุปยอดขาย -->
+            <div id="view-revenue" class="hidden space-y-5">
+                <h2 class="text-lg font-bold text-slate-800">💰 สรุปยอดขาย (นับเฉพาะออเดอร์ที่ยืนยันรับเงินแล้ว / เสร็จสิ้น รวมค่าส่งถ้ามี)</h2>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-emerald-500">
+                        <p class="text-slate-500 text-xs">ยอดขายวันนี้</p>
+                        <h3 id="rev-today" class="text-xl font-bold text-emerald-600 mt-1">0 บ.</h3>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-blue-500">
+                        <p class="text-slate-500 text-xs">ยอดขายเดือนนี้</p>
+                        <h3 id="rev-month" class="text-xl font-bold text-blue-600 mt-1">0 บ.</h3>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-orange-500">
+                        <p class="text-slate-500 text-xs">ยอดขายสะสมทั้งหมด</p>
+                        <h3 id="rev-total" class="text-xl font-bold text-orange-600 mt-1">0 บ.</h3>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 border-purple-500">
+                        <p class="text-slate-500 text-xs">จำนวนออเดอร์ที่สำเร็จ</p>
+                        <h3 id="rev-count" class="text-xl font-bold text-purple-600 mt-1">0 บิล</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. แท็บตั้งค่าร้าน, ค่าส่ง, เครื่องปริ้น, ช่องทางติดต่อ & แบน IP -->
+            <div id="view-settings" class="hidden space-y-5">
+                <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border max-w-2xl space-y-4">
+                    <h2 class="text-base font-bold text-slate-800">⚙️ ตั้งค่าร้านค้า, ค่าส่งไรเดอร์, ช่องทางติดต่อ & พร้อมเพย์รับเงิน</h2>
+                    <div class="flex items-center gap-4 bg-slate-50 p-3.5 rounded-2xl border">
+                        <div class="w-16 h-16 rounded-2xl bg-white border flex items-center justify-center overflow-hidden shrink-0">
+                            <img id="set-logo-preview" src="" class="hidden w-full h-full object-cover">
+                            <span id="set-logo-ph" class="text-[11px] text-slate-400">โลโก้</span>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">อัปโหลดโลโก้ร้าน</label>
+                            <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="text-xs text-slate-500">
+                            <button type="button" onclick="clearShopLogo()" class="block text-[11px] text-red-600 font-bold underline mt-1">ลบโลโก้ร้าน</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อร้านค้า</label>
+                            <input type="text" id="set-shop-name" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">🛵 ค่าส่งไรเดอร์มาตรฐาน (บาท, 0=ฟรี)</label>
+                            <input type="number" id="set-delivery-fee" min="0" value="0" class="w-full px-3.5 py-2 border rounded-xl text-sm font-bold text-orange-700 outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">เบอร์พร้อมเพย์รับเงิน</label>
+                            <input type="text" id="set-promptpay" class="w-full px-3.5 py-2 border rounded-xl text-sm font-mono font-bold outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อบัญชีรับเงิน</label>
+                            <input type="text" id="set-acc-name" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">🧾 ข้อความท้ายใบเสร็จ</label>
+                        <input type="text" id="set-receipt-footer" placeholder="เช่น ขอบคุณที่มาอุดหนุนครับ" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none">
+                    </div>
+
+                    <!-- ช่องทางการติดต่อร้านค้า (เบอร์โทร / LINE / Facebook / IG / อื่นๆ) -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <label class="text-xs font-bold text-slate-800">📞 ช่องทางการติดต่อร้าน (เพิ่มเองได้หลายช่องทาง)</label>
+                            <span class="text-[11px] text-slate-500">เบอร์ / LINE / Facebook / IG</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                            <select id="new-contact-channel" class="sm:col-span-3 px-2.5 py-2 border rounded-xl text-xs font-bold bg-white outline-none">
+                                <option value="phone">📞 เบอร์โทร</option>
+                                <option value="line">💬 LINE</option>
+                                <option value="facebook">📘 Facebook</option>
+                                <option value="ig">📸 IG</option>
+                                <option value="other">🔗 อื่นๆ</option>
+                            </select>
+                            <input type="text" id="new-contact-label" placeholder="ป้ายปุ่ม (เช่น โทรร้าน, แชทไลน์)" class="sm:col-span-4 px-3 py-2 border rounded-xl text-xs bg-white outline-none">
+                            <input type="text" id="new-contact-value" placeholder="เบอร์โทร / @ไอดี / ลิงก์" onkeyup="if(event.key==='Enter') addContactItem()" class="sm:col-span-3 px-3 py-2 border rounded-xl text-xs bg-white outline-none">
+                            <button type="button" onclick="addContactItem()" class="sm:col-span-2 bg-orange-600 hover:bg-orange-700 text-white px-3 py-2 rounded-xl text-xs font-bold">+ เพิ่ม</button>
+                        </div>
+                        <div id="admin-contacts-list" class="space-y-2"></div>
+                    </div>
+
+                    <div class="bg-amber-50 border border-amber-200 p-3.5 rounded-2xl text-xs text-amber-950 font-semibold">
+                        🛡️ ระบบตรวจสลิปทำงานแบบ <strong>เจ้าของร้านกดยืนยันรับเงินเอง</strong> เพื่อป้องกันยอดโอนไม่ตรงหรือสลิปปลอม
+                    </div>
+                    <button onclick="saveShopSettings()" class="bg-orange-600 hover:bg-orange-700 text-white px-6 py-2.5 rounded-xl text-sm font-bold">💾 บันทึกการตั้งค่าร้าน</button>
+                </div>
+
+                <!-- ตั้งค่าเครื่องปริ้นทุกแบบ (Wi-Fi / USB / Bluetooth / iOS) -->
+                <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border max-w-2xl space-y-4">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <h3 class="text-base font-bold text-slate-800">🖨️ เชื่อมต่อเครื่องปริ้นทุกแบบ (Wi-Fi / USB / Bluetooth / iOS)</h3>
+                        <span id="printer-status-badge" class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full text-xs font-bold">พร้อมพิมพ์ (ระบบเครื่อง)</span>
+                    </div>
+                    <div id="ios-printer-notice" class="hidden bg-blue-50 border border-blue-200 p-3 rounded-xl text-xs text-blue-900">
+                        🍎 <strong>ตรวจพบอุปกรณ์ iOS:</strong> สำหรับเครื่องปริ้น <strong>Wi-Fi (AirPrint)</strong> เลือกโหมด "พิมพ์ผ่านระบบเครื่อง" ได้เลย ส่วนเครื่องปริ้น <strong>Bluetooth</strong> ให้เลือกโหมด "แชร์รูปเข้าแอปปริ้น (iOS)" ครับ
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">โหมดการพิมพ์</label>
+                            <select id="prt-mode" onchange="savePrinterConfig()" class="w-full px-3 py-2 border rounded-xl text-xs font-bold bg-white outline-none">
+                                <option value="system">🖨️ Wi-Fi / USB / iOS AirPrint</option>
+                                <option value="bluetooth">📶 Bluetooth พิมพ์ตรง (Android/PC)</option>
+                                <option value="usb">🔌 USB พิมพ์ตรง (WebUSB)</option>
+                                <option value="ios_share">🍎 แชร์รูปเข้าแอปปริ้น (iOS/มือถือ)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ขนาดกระดาษ</label>
+                            <select id="prt-paper-size" onchange="savePrinterConfig()" class="w-full px-3 py-2 border rounded-xl text-xs font-bold bg-white outline-none">
+                                <option value="80mm">ใบเสร็จสลิป 80mm</option>
+                                <option value="58mm">ใบเสร็จสลิป 58mm</option>
+                                <option value="a4">กระดาษ A4 / ทั่วไป</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อเครื่องปริ้น / หมายเหตุ</label>
+                            <input type="text" id="prt-name" onchange="savePrinterConfig()" placeholder="เช่น POS-80, AirPrint" class="w-full px-3 py-2 border rounded-xl text-xs outline-none">
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <button type="button" onclick="connectBluetoothPrinter()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold">📶 เชื่อมต่อ Bluetooth</button>
+                        <button type="button" onclick="connectUSBPrinter()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold">🔌 เชื่อมต่อ USB ตรง</button>
+                        <button type="button" onclick="testPrintReceipt()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold">🖨️ ทดสอบพิมพ์บิลตัวอย่าง</button>
+                    </div>
+                </div>
+
+                <!-- รายการ IP ที่ถูกแบน -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border max-w-2xl space-y-3">
+                    <h3 class="text-base font-bold text-slate-800">🚫 รายการ IP ที่ถูกแบน (<span id="ban-count">0</span>)</h3>
+                    <div id="banned-ips-list" class="space-y-2"></div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modal บิล / ใบเสร็จรับเงิน + QR พร้อมเพย์ + ลิงก์บิลออนไลน์ -->
+    <div id="receipt-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+        <div id="receipt-card" onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-sm w-full p-5 space-y-3 shadow-2xl border max-h-[92vh] overflow-y-auto">
+            <div id="receipt-content" class="space-y-2.5 text-xs text-slate-800"></div>
+            <div id="rcp-qr-wrap" class="hidden text-center bg-blue-50/70 border border-blue-200 rounded-2xl p-3 space-y-1">
+                <p class="text-[11px] font-bold text-blue-950">📱 สแกนจ่ายพร้อมเพย์</p>
+                <div id="rcp-qr-box" class="bg-white p-2 rounded-xl border inline-block"></div>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-2 border-t no-print">
+                <button type="button" onclick="smartPrintReceipt()" class="flex-1 bg-orange-600 hover:bg-orange-700 text-white py-2.5 rounded-xl text-xs font-bold">🖨️ พิมพ์บิล</button>
+                <button type="button" onclick="shareReceiptImageForIOS()" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 px-3 py-2.5 rounded-xl text-xs font-bold">🍎 แชร์/ปริ้น iOS</button>
+                <button type="button" onclick="copyOnlineBillLink()" class="bg-blue-100 hover:bg-blue-200 text-blue-900 px-3 py-2.5 rounded-xl text-xs font-bold">🔗 ลิงก์บิล</button>
+                <button type="button" onclick="document.getElementById('receipt-modal').classList.add('hidden')" class="bg-slate-200 text-slate-800 px-3.5 py-2.5 rounded-xl text-xs font-bold">ปิด</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal ดูรูป (สลิป / รูปส่งของจากไรเดอร์) -->
+    <div id="img-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3">
+            <h3 id="img-modal-title" class="font-bold text-sm text-slate-800">รูปภาพ</h3>
+            <img id="img-modal-src" src="" class="w-full max-h-[70vh] object-contain rounded-xl bg-slate-100">
+            <button onclick="document.getElementById('img-modal').classList.add('hidden')" class="w-full bg-slate-800 text-white py-2 rounded-xl text-xs font-bold">ปิด</button>
+        </div>
+    </div>
+
+    <!-- Modal QR โต๊ะ -->
+    <div id="tbl-qr-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl">
+            <h3 id="tbl-qr-title" class="text-lg font-bold text-slate-800">QR โต๊ะ</h3>
+            <div class="bg-slate-50 p-4 rounded-2xl border-2 border-dashed border-orange-300 inline-block">
+                <div id="tbl-qr-box"></div>
+            </div>
+            <p id="tbl-qr-url" class="text-[11px] text-slate-400 break-all bg-slate-100 p-2 rounded-lg"></p>
+            <div class="flex gap-2">
+                <button onclick="copyTableLink()" class="flex-1 bg-orange-600 text-white py-2.5 rounded-xl text-xs font-bold">📋 คัดลอกลิงก์</button>
+                <button onclick="document.getElementById('tbl-qr-modal').classList.add('hidden')" class="flex-1 bg-slate-200 text-slate-800 py-2.5 rounded-xl text-xs font-bold">ปิด</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal ต่ออายุแพ็กเกจกับ Sapsong HUB -->
+    <div id="renew-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/75 z-[100000] flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-2.5">
+                <div>
+                    <h3 class="font-bold text-slate-900 text-base">🔄 ต่ออายุแพ็กเกจร้านค้า</h3>
+                    <p id="rn-shop-info" class="text-xs text-slate-500">-</p>
+                </div>
+                <button onclick="document.getElementById('renew-modal').classList.add('hidden')" class="text-2xl font-bold text-gray-400 px-2">&times;</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">แพ็กเกจต่ออายุ</label>
+                    <select id="rn-preset" onchange="onRenewPresetChange()" class="w-full px-3 py-2 border rounded-xl font-bold bg-slate-50 outline-none">
+                        <option value="30|299">1 เดือน (299 บ.)</option>
+                        <option value="180|1649">6 เดือน (1,649 บ.)</option>
+                        <option value="365|2990">1 ปี (2,990 บ.)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ยอดชำระ (บาท)</label>
+                    <input type="number" id="rn-amount" readonly value="299" class="w-full px-3 py-2 border rounded-xl font-bold text-orange-700 bg-slate-100 outline-none">
+                </div>
+            </div>
+
+            <div class="bg-orange-50 border border-orange-200 rounded-2xl p-3.5 text-center space-y-2.5">
+                <div class="space-y-0.5">
+                    <p class="text-xs font-bold text-orange-950">สแกนจ่ายพร้อมเพย์ (<span id="rn-pp-display" class="font-mono">-</span>)</p>
+                    <p class="text-[11px] text-orange-900">ชื่อบัญชี: <strong id="rn-acc-display">Sapsong HUB</strong></p>
+                </div>
+                <div id="rn-qr-box" class="bg-white p-2 rounded-xl border inline-block"></div>
+
+                <div id="rn-slip-wrap" class="text-left bg-white p-3 rounded-xl border space-y-2">
+                    <label class="block text-xs font-bold text-slate-700">📎 แนบสลิปโอนเงิน (ส่งให้ HUB ตรวจ) *</label>
+                    <input type="file" id="rn-slip-input" accept="image/*" onchange="processRenewSlip(event)" class="block w-full text-xs text-slate-500">
+                    <div id="rn-slip-status" class="hidden p-2 rounded-lg text-xs font-semibold"></div>
+                    <img id="rn-slip-prev" src="" class="hidden w-full max-h-32 object-contain rounded-lg border">
+                </div>
+            </div>
+
+            <button onclick="submitRenewRequest()" class="w-full bg-orange-600 hover:bg-orange-700 text-white py-3 rounded-xl font-bold text-sm shadow-md">
+                📤 ส่งคำขอต่ออายุให้ HUB ตรวจสอบ
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+            authDomain: "sapsonghub.firebaseapp.com",
+            databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "sapsonghub",
+            storageBucket: "sapsonghub.firebasestorage.app",
+            messagingSenderId: "448301529212",
+            appId: "1:448301529212:web:7366898a663dcbd556f1f9",
+            measurementId: "G-0SPWW0K3WD"
+        };
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.database();
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const SHOP_ID = (urlParams.get('shop') || 'pangnawat').toLowerCase();
+        const SUPER_ADMIN_EMAIL = 'admingeno@ss.com';
+        const EXPECTED_EMAIL = `${SHOP_ID}@ss.com`;
+
+        document.getElementById('link-front').href = `index.html?shop=${encodeURIComponent(SHOP_ID)}`;
+        document.getElementById('nav-link-front').href = `index.html?shop=${encodeURIComponent(SHOP_ID)}`;
+        document.getElementById('nav-link-rider').href = `rider.html?shop=${encodeURIComponent(SHOP_ID)}`;
+        document.getElementById('login-email').placeholder = EXPECTED_EMAIL;
+
+        const CHANNEL_META = {
+            phone: { icon: '📞', label: 'เบอร์โทร' },
+            line: { icon: '💬', label: 'LINE' },
+            facebook: { icon: '📘', label: 'Facebook' },
+            ig: { icon: '📸', label: 'IG' },
+            other: { icon: '🔗', label: 'ลิงก์/อื่นๆ' }
+        };
+
+        let hubPaymentConfig = { promptpayId: '0855750995', accountName: 'Sapsong HUB' };
+        db.ref('sapsong_hub_config').on('value', snap => {
+            const cfg = snap.val() || {};
+            hubPaymentConfig = {
+                promptpayId: cfg.promptpayId || '0855750995',
+                accountName: cfg.accountName || 'Sapsong HUB'
+            };
+            if (!document.getElementById('renew-modal').classList.contains('hidden')) renderRenewQR();
+        });
+
+        let shopMeta = { id: SHOP_ID, name: SHOP_ID, allowFree30d: false };
+        let paymentConfig = { shopLogo: '', shopName: SHOP_ID, promptpayId: '0855750995', accountName: SHOP_ID, deliveryFee: 0, receiptFooter: 'ขอบคุณที่มาอุดหนุนครับ', contacts: [] };
+        let draftContacts = [];
+        let draftMenuSizes = [];
+        let isStoreOpen = true;
+        let isDeliveryOpen = true;
+        let enableTables = false;
+        let categories = [];
+        let menus = [];
+        let toppingGroups = [];
+        let toppings = [];
+        let tables = [];
+        let bannedIPs = [];
+        let orders = [];
+        let orderFilter = 'active';
+        let listenersStarted = false;
+        let draftMenuImg = '';
+        let currentTableShareUrl = '';
+        let currentOnlineBillUrl = '';
+        let rnSlipBase64 = '';
+        let rnSlipRef = '';
+
+        // ================= ระบบเสียงแจ้งเตือนออเดอร์เข้า (ดังพิเศษ + อัปโหลดเสียงเอง) =================
+        let orderSoundEnabled = true;
+        let selectedSoundType = localStorage.getItem(`sapsong_sound_${SHOP_ID}`) || 'dingdong';
+        let soundRepeat2x = localStorage.getItem(`sapsong_sound_repeat_${SHOP_ID}`) !== '0';
+        let customSoundData = localStorage.getItem(`sapsong_custom_sound_${SHOP_ID}`) || '';
+        let sharedAudioCtx = null;
+
+        document.getElementById('sel-order-sound').value = selectedSoundType;
+        document.getElementById('chk-sound-repeat').checked = soundRepeat2x;
+        if (customSoundData) document.getElementById('btn-clear-sound').classList.remove('hidden');
+
+        function getAudioCtx() {
+            if (!sharedAudioCtx) sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+            return sharedAudioCtx;
+        }
+
+        function playTone(ctx, freq, startOffset, duration, type = 'sine', volume = 1.0) {
+            const now = ctx.currentTime + startOffset;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const compressor = ctx.createDynamicsCompressor();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(Math.min(volume, 1.5), now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.connect(gain);
+            gain.connect(compressor);
+            compressor.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+        }
+
+        function playSynthOnce() {
+            const ctx = getAudioCtx();
+            if (selectedSoundType === 'dingdong') {
+                playTone(ctx, 880, 0, 0.35, 'triangle', 1.2);
+                playTone(ctx, 659.25, 0.25, 0.55, 'triangle', 1.2);
+            } else if (selectedSoundType === 'cash') {
+                playTone(ctx, 1318.5, 0, 0.15, 'sawtooth', 1.0);
+                playTone(ctx, 2637, 0.12, 0.5, 'triangle', 1.2);
+            } else if (selectedSoundType === 'chime') {
+                playTone(ctx, 523.25, 0, 0.2, 'triangle', 1.1);
+                playTone(ctx, 659.25, 0.15, 0.2, 'triangle', 1.1);
+                playTone(ctx, 783.99, 0.3, 0.35, 'triangle', 1.2);
+                playTone(ctx, 1046.5, 0.45, 0.5, 'triangle', 1.2);
+            } else if (selectedSoundType === 'bell') {
+                playTone(ctx, 1567.98, 0, 0.85, 'triangle', 1.3);
+                playTone(ctx, 3135.96, 0, 0.45, 'sine', 0.8);
+            } else if (selectedSoundType === 'alert') {
+                playTone(ctx, 1100, 0, 0.16, 'square', 0.9);
+                playTone(ctx, 1100, 0.2, 0.16, 'square', 0.9);
+                playTone(ctx, 1450, 0.4, 0.35, 'square', 1.0);
+            }
+        }
+
+        function playOrderSound(forcePlay = false) {
+            if (!orderSoundEnabled && !forcePlay) return;
+            try {
+                if (selectedSoundType === 'custom' && customSoundData) {
+                    const audio = new Audio(customSoundData);
+                    audio.volume = 1.0;
+                    audio.play().catch(() => {});
+                    if (soundRepeat2x) {
+                        audio.onended = () => {
+                            const audio2 = new Audio(customSoundData);
+                            audio2.volume = 1.0;
+                            audio2.play().catch(() => {});
+                        };
+                    }
+                    return;
+                }
+                playSynthOnce();
+                if (soundRepeat2x) {
+                    setTimeout(() => playSynthOnce(), 950);
+                }
+            } catch (e) {}
+        }
+
+        function handleCustomSoundUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) {
+                return alert('ไฟล์เสียงใหญ่เกินไปครับ กรุณาเลือกไฟล์ขนาดไม่เกิน 2MB (แนะนำคลิปสั้น 2–5 วินาที)');
+            }
+            const reader = new FileReader();
+            reader.onload = ev => {
+                try {
+                    customSoundData = ev.target.result;
+                    localStorage.setItem(`sapsong_custom_sound_${SHOP_ID}`, customSoundData);
+                    selectedSoundType = 'custom';
+                    localStorage.setItem(`sapsong_sound_${SHOP_ID}`, 'custom');
+                    document.getElementById('sel-order-sound').value = 'custom';
+                    document.getElementById('btn-clear-sound').classList.remove('hidden');
+                    playOrderSound(true);
+                    alert('บันทึกเสียงแจ้งเตือนของคุณเรียบร้อยแล้วครับ!');
+                } catch (err) {
+                    alert('พื้นที่จัดเก็บในเบราว์เซอร์ไม่พอ กรุณาใช้ไฟล์เสียงที่สั้นลงครับ');
+                }
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        }
+
+        function clearCustomSound() {
+            if (!confirm('ลบไฟล์เสียงที่อัปโหลดไว้?')) return;
+            customSoundData = '';
+            localStorage.removeItem(`sapsong_custom_sound_${SHOP_ID}`);
+            document.getElementById('btn-clear-sound').classList.add('hidden');
+            selectedSoundType = 'dingdong';
+            localStorage.setItem(`sapsong_sound_${SHOP_ID}`, 'dingdong');
+            document.getElementById('sel-order-sound').value = 'dingdong';
+        }
+
+        function toggleSoundRepeat(checked) {
+            soundRepeat2x = checked;
+            localStorage.setItem(`sapsong_sound_repeat_${SHOP_ID}`, checked ? '1' : '0');
+        }
+
+        function changeOrderSoundType(val) {
+            if (val === 'custom' && !customSoundData) {
+                alert('ยังไม่ได้อัปโหลดไฟล์เสียงครับ กรุณากดปุ่ม "📁 อัปโหลดเสียง" ก่อน');
+                document.getElementById('sel-order-sound').value = selectedSoundType;
+                return;
+            }
+            selectedSoundType = val;
+            localStorage.setItem(`sapsong_sound_${SHOP_ID}`, val);
+            playOrderSound(true);
+        }
+
+        function toggleOrderSound() {
+            orderSoundEnabled = !orderSoundEnabled;
+            const btn = document.getElementById('btn-order-sound');
+            btn.innerText = orderSoundEnabled ? '🔔 เสียงเข้า' : '🔕 ปิดเสียง';
+            btn.className = orderSoundEnabled
+                ? 'px-3 py-2 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-xl text-xs'
+                : 'px-3 py-2 bg-slate-800 text-slate-400 font-bold rounded-xl text-xs';
+            if (orderSoundEnabled) playOrderSound(true);
+        }
+
+        // ================= ระบบปริ้นออโต้เมื่อออเดอร์เข้า =================
+        let autoPrintEnabled = localStorage.getItem(`sapsong_autoprint_${SHOP_ID}`) === '1';
+        let knownOrderKeys = new Set();
+        let isFirstOrderLoad = true;
+        let autoPrintQueue = [];
+        let isAutoPrinting = false;
+
+        function renderAutoPrintButton() {
+            const btn = document.getElementById('btn-auto-print');
+            if (!btn) return;
+            if (autoPrintEnabled) {
+                btn.innerText = '🖨️ ปริ้นออโต้: เปิด';
+                btn.className = 'px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs';
+            } else {
+                btn.innerText = '🖨️ ปริ้นออโต้: ปิด';
+                btn.className = 'px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs';
+            }
+        }
+
+        function toggleAutoPrint() {
+            autoPrintEnabled = !autoPrintEnabled;
+            localStorage.setItem(`sapsong_autoprint_${SHOP_ID}`, autoPrintEnabled ? '1' : '0');
+            renderAutoPrintButton();
+            if (autoPrintEnabled) {
+                alert('เปิดระบบปริ้นออโต้แล้วครับ เมื่อมีออเดอร์ใหม่เข้าระบบจะสั่งพิมพ์บิลให้อัตโนมัติ (แนะนำใช้งานบนคอม Windows หรือ Android)');
+            }
+        }
+
+        async function processAutoPrintQueue() {
+            if (isAutoPrinting || autoPrintQueue.length === 0) return;
+            isAutoPrinting = true;
+            while (autoPrintQueue.length > 0) {
+                const orderKey = autoPrintQueue.shift();
+                try {
+                    openReceiptModal(orderKey);
+                    await new Promise(resolve => setTimeout(resolve, 450));
+                    await smartPrintReceipt();
+                    await new Promise(resolve => setTimeout(resolve, 600));
+                } catch (e) {}
+            }
+            isAutoPrinting = false;
+        }
+
+        renderAutoPrintButton();
+
+        // ================= ระบบเครื่องปริ้นทุกแบบ (Wi-Fi / USB / Bluetooth / iOS) =================
+        let btCharacteristic = null;
+        let usbDevice = null;
+        let usbEndpointOut = null;
+        const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+        function applyPaperSizeClass(size) {
+            document.body.classList.remove('paper-58mm', 'paper-80mm', 'paper-a4');
+            document.body.classList.add(`paper-${size || '80mm'}`);
+        }
+
+        function loadPrinterConfig() {
+            if (IS_IOS) {
+                const notice = document.getElementById('ios-printer-notice');
+                if (notice) notice.classList.remove('hidden');
+            }
+            try {
+                const cfg = JSON.parse(localStorage.getItem(`sapsong_printer_${SHOP_ID}`) || '{}');
+                const mode = cfg.mode || 'system';
+                const paperSize = cfg.paperSize || '80mm';
+                document.getElementById('prt-mode').value = mode;
+                document.getElementById('prt-paper-size').value = paperSize;
+                if (cfg.name) document.getElementById('prt-name').value = cfg.name;
+                applyPaperSizeClass(paperSize);
+                updatePrinterBadge(mode, paperSize, cfg.name || '');
+            } catch (e) {}
+        }
+
+        function updatePrinterBadge(mode, paperSize, name) {
+            const labels = {
+                system: 'Wi-Fi / USB / AirPrint',
+                bluetooth: btCharacteristic ? 'Bluetooth เชื่อมต่อแล้ว' : 'Bluetooth (ยังไม่เชื่อมต่อ)',
+                usb: usbDevice ? 'USB เชื่อมต่อแล้ว' : 'USB ตรง (ยังไม่เชื่อมต่อ)',
+                ios_share: 'แชร์รูปเข้าแอปปริ้น (iOS)'
+            };
+            const text = name ? `🖨️ ${name} • ${labels[mode] || mode} (${paperSize})` : `🖨️ ${labels[mode] || mode} (${paperSize})`;
+            document.getElementById('printer-status-badge').innerText = text;
+        }
+
+        function savePrinterConfig() {
+            const mode = document.getElementById('prt-mode').value;
+            const paperSize = document.getElementById('prt-paper-size').value;
+            const name = document.getElementById('prt-name').value.trim();
+            localStorage.setItem(`sapsong_printer_${SHOP_ID}`, JSON.stringify({ mode, paperSize, name }));
+            applyPaperSizeClass(paperSize);
+            updatePrinterBadge(mode, paperSize, name);
+        }
+
+        async function connectBluetoothPrinter() {
+            if (IS_IOS || !navigator.bluetooth) {
+                return alert('อุปกรณ์ iOS หรือเบราว์เซอร์นี้ไม่รองรับ Web Bluetooth โดยตรงครับ\n\nแนะนำ: เลือกโหมด "🍎 แชร์รูปเข้าแอปปริ้น (iOS)" หรือใช้ Wi-Fi AirPrint แทนได้เลยครับ');
+            }
+            try {
+                const serviceUUIDs = [
+                    '000018f0-0000-1000-8000-00805f9b34fb',
+                    'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+                    '49535343-fe7d-4ae5-8fa9-9fafd205e455'
+                ];
+                const device = await navigator.bluetooth.requestDevice({
+                    acceptAllDevices: true,
+                    optionalServices: serviceUUIDs
+                });
+                const server = await device.gatt.connect();
+                let foundChar = null;
+                for (const uuid of serviceUUIDs) {
+                    try {
+                        const service = await server.getPrimaryService(uuid);
+                        const chars = await service.getCharacteristics();
+                        foundChar = chars.find(c => c.properties.write || c.properties.writeWithoutResponse);
+                        if (foundChar) break;
+                    } catch (e) {}
+                }
+                if (!foundChar) {
+                    const services = await server.getPrimaryServices();
+                    for (const s of services) {
+                        const chars = await s.getCharacteristics();
+                        foundChar = chars.find(c => c.properties.write || c.properties.writeWithoutResponse);
+                        if (foundChar) break;
+                    }
+                }
+                if (!foundChar) throw new Error('ไม่พบช่องทางส่งข้อมูลพิมพ์ (Write Characteristic) บนเครื่องปริ้นนี้');
+
+                btCharacteristic = foundChar;
+                document.getElementById('prt-mode').value = 'bluetooth';
+                document.getElementById('prt-name').value = device.name || 'Bluetooth Printer';
+                savePrinterConfig();
+                alert(`เชื่อมต่อเครื่องปริ้น Bluetooth "${device.name || 'Printer'}" สำเร็จแล้วครับ!`);
+            } catch (err) {
+                alert('เชื่อมต่อ Bluetooth ไม่สำเร็จ: ' + err.message);
+            }
+        }
+
+        async function connectUSBPrinter() {
+            if (IS_IOS || !navigator.usb) {
+                return alert('เบราว์เซอร์นี้ไม่รองรับ WebUSB โดยตรงครับ\nแนะนำให้เลือกโหมด "🖨️ Wi-Fi / USB / iOS AirPrint" เพื่อพิมพ์ผ่านไดรเวอร์เครื่องแทนครับ');
+            }
+            try {
+                const device = await navigator.usb.requestDevice({ filters: [] });
+                await device.open();
+                if (device.configuration === null) await device.selectConfiguration(1);
+                const iface = device.configuration.interfaces.find(i =>
+                    i.alternates.some(a => a.endpoints.some(ep => ep.direction === 'out'))
+                );
+                if (!iface) throw new Error('ไม่พบช่องทางส่งข้อมูล USB Output');
+                await device.claimInterface(iface.interfaceNumber);
+                const ep = iface.alternates[0].endpoints.find(e => e.direction === 'out');
+                usbDevice = device;
+                usbEndpointOut = ep.endpointNumber;
+                document.getElementById('prt-mode').value = 'usb';
+                document.getElementById('prt-name').value = device.productName || 'USB Printer';
+                savePrinterConfig();
+                alert(`เชื่อมต่อเครื่องปริ้น USB "${device.productName || 'USB Printer'}" สำเร็จแล้วครับ!`);
+            } catch (err) {
+                alert('เชื่อมต่อ USB ไม่สำเร็จ: ' + err.message);
+            }
+        }
+
+        async function buildEscPosRasterFromReceipt() {
+            const paperSize = document.getElementById('prt-paper-size').value;
+            const targetWidth = paperSize === '58mm' ? 384 : 576;
+            const card = document.getElementById('receipt-card');
+            const noPrintEls = card.querySelectorAll('.no-print');
+            noPrintEls.forEach(el => el.style.display = 'none');
+
+            const canvas = await html2canvas(card, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+            noPrintEls.forEach(el => el.style.display = '');
+
+            const scaledCanvas = document.createElement('canvas');
+            const ratio = targetWidth / canvas.width;
+            scaledCanvas.width = targetWidth;
+            scaledCanvas.height = Math.round(canvas.height * ratio);
+            const ctx = scaledCanvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, scaledCanvas.width, scaledCanvas.height);
+            ctx.drawImage(canvas, 0, 0, scaledCanvas.width, scaledCanvas.height);
+
+            const imgData = ctx.getImageData(0, 0, scaledCanvas.width, scaledCanvas.height).data;
+            const widthBytes = Math.ceil(scaledCanvas.width / 8);
+            const height = scaledCanvas.height;
+
+            const commands = [];
+            commands.push(0x1B, 0x40);
+            commands.push(0x1D, 0x76, 0x30, 0x00, widthBytes & 0xFF, (widthBytes >> 8) & 0xFF, height & 0xFF, (height >> 8) & 0xFF);
+
+            for (let y = 0; y < height; y++) {
+                for (let xByte = 0; xByte < widthBytes; xByte++) {
+                    let byteVal = 0;
+                    for (let bit = 0; bit < 8; bit++) {
+                        const x = xByte * 8 + bit;
+                        if (x < scaledCanvas.width) {
+                            const idx = (y * scaledCanvas.width + x) * 4;
+                            const lum = (imgData[idx] * 0.299) + (imgData[idx + 1] * 0.587) + (imgData[idx + 2] * 0.114);
+                            if (lum < 160) byteVal |= (0x80 >> bit);
+                        }
+                    }
+                    commands.push(byteVal);
+                }
+            }
+            commands.push(0x1B, 0x64, 0x04);
+            commands.push(0x1D, 0x56, 0x42, 0x00);
+            return new Uint8Array(commands);
+        }
+
+        async function shareReceiptImageForIOS() {
+            const card = document.getElementById('receipt-card');
+            const noPrintEls = card.querySelectorAll('.no-print');
+            noPrintEls.forEach(el => el.style.display = 'none');
+            try {
+                const canvas = await html2canvas(card, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+                noPrintEls.forEach(el => el.style.display = '');
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                const file = new File([blob], `receipt-${Date.now()}.png`, { type: 'image/png' });
+
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        files: [file],
+                        title: 'ใบเสร็จรับเงิน',
+                        text: 'ส่งบิลไปยังเครื่องปริ้น'
+                    });
+                } else {
+                    const link = document.createElement('a');
+                    link.download = file.name;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                    alert('บันทึกรูปใบเสร็จแล้ว สามารถเปิดพิมพ์จากแอปเครื่องปริ้นได้เลยครับ');
+                }
+            } catch (err) {
+                noPrintEls.forEach(el => el.style.display = '');
+                if (err.name !== 'AbortError') alert('ไม่สามารถสร้างรูปบิลได้: ' + err.message);
+            }
+        }
+
+        async function smartPrintReceipt() {
+            const mode = document.getElementById('prt-mode').value;
+            applyPaperSizeClass(document.getElementById('prt-paper-size').value);
+
+            if (mode === 'ios_share') {
+                return shareReceiptImageForIOS();
+            }
+
+            if (mode === 'bluetooth') {
+                if (!btCharacteristic) {
+                    alert('ยังไม่ได้เชื่อมต่อเครื่องปริ้น Bluetooth กรุณากดปุ่ม "📶 เชื่อมต่อ Bluetooth" ในหน้าตั้งค่าก่อนครับ');
+                    return;
+                }
+                try {
+                    const data = await buildEscPosRasterFromReceipt();
+                    const chunkSize = 180;
+                    for (let i = 0; i < data.length; i += chunkSize) {
+                        const chunk = data.slice(i, i + chunkSize);
+                        if (btCharacteristic.properties.writeWithoutResponse) {
+                            await btCharacteristic.writeValueWithoutResponse(chunk);
+                        } else {
+                            await btCharacteristic.writeValue(chunk);
+                        }
+                    }
+                } catch (err) {
+                    alert('พิมพ์ผ่าน Bluetooth ไม่สำเร็จ: ' + err.message);
+                }
+                return;
+            }
+
+            if (mode === 'usb') {
+                if (!usbDevice || !usbEndpointOut) {
+                    alert('ยังไม่ได้เชื่อมต่อเครื่องปริ้น USB ตรง กรุณากดปุ่ม "🔌 เชื่อมต่อ USB ตรง" ในหน้าตั้งค่าก่อนครับ');
+                    return;
+                }
+                try {
+                    const data = await buildEscPosRasterFromReceipt();
+                    await usbDevice.transferOut(usbEndpointOut, data);
+                } catch (err) {
+                    alert('พิมพ์ผ่าน USB ไม่สำเร็จ: ' + err.message);
+                }
+                return;
+            }
+
+            window.print();
+        }
+
+        function testPrintReceipt() {
+            const shopTitle = paymentConfig.shopName || shopMeta.name || SHOP_ID;
+            const logoHtml = paymentConfig.shopLogo
+                ? `<img src="${paymentConfig.shopLogo}" class="w-16 h-16 mx-auto mb-1.5 rounded-xl object-contain bg-white">`
+                : '';
+            document.getElementById('receipt-content').innerHTML = `
+                <div class="text-center border-b border-dashed pb-2.5">
+                    ${logoHtml}
+                    <h3 class="font-bold text-base text-slate-900">${shopTitle}</h3>
+                    <p class="text-[11px] text-slate-500">*** ใบทดสอบพิมพ์เครื่องปริ้น ***</p>
+                </div>
+                <div class="space-y-1 border-b border-dashed pb-2">
+                    <div><strong>สถานะเครื่องปริ้น:</strong> ${document.getElementById('printer-status-badge').innerText}</div>
+                    <div><strong>เวลาทดสอบ:</strong> ${new Date().toLocaleString('th-TH')}</div>
+                </div>
+                <div class="flex justify-between"><span>รายการทดสอบ x1</span><span class="font-bold">50 บ.</span></div>
+                <div class="flex justify-between font-bold text-sm pt-2 border-t">
+                    <span>ยอดรวมทดสอบ</span>
+                    <span class="text-orange-600">50 บาท</span>
+                </div>
+            `;
+            document.getElementById('rcp-qr-wrap').classList.add('hidden');
+            document.getElementById('receipt-modal').classList.remove('hidden');
+            setTimeout(() => smartPrintReceipt(), 300);
+        }
+
+        auth.onAuthStateChanged(user => {
+            const email = user && user.email ? user.email.toLowerCase() : '';
+            if (user && (email === SUPER_ADMIN_EMAIL || email === EXPECTED_EMAIL)) {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                startListeners();
+            } else {
+                if (user) auth.signOut();
+                document.getElementById('login-screen').classList.remove('hidden');
+                document.getElementById('main-app').classList.add('hidden');
+            }
+        });
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const pass = document.getElementById('login-pass').value;
+            const err = document.getElementById('login-err');
+            err.classList.add('hidden');
+            auth.signInWithEmailAndPassword(email, pass).catch(() => {
+                err.innerText = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+                err.classList.remove('hidden');
+            });
+        }
+
+        function logout() { auth.signOut(); }
+
+        function parseLocalDate(d) {
+            const parts = String(d || '').split('-').map(Number);
+            if (parts.length === 3 && !parts.some(isNaN)) return new Date(parts[0], parts[1] - 1, parts[2]);
+            const dt = new Date(d);
+            dt.setHours(0, 0, 0, 0);
+            return dt;
+        }
+
+        function isExpired(d) {
+            if (!d || d === '9999-12-31') return false;
+            const t = new Date(); t.setHours(0,0,0,0);
+            return t > parseLocalDate(d);
+        }
+
+        function formatLocalDateStr(ts) {
+            const d = new Date(ts);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function showLock(title, msg) {
+            document.getElementById('sapsong-lock-title').innerText = title;
+            document.getElementById('sapsong-lock-msg').innerText = msg;
+            document.getElementById('sapsong-lock-overlay').classList.remove('hidden');
+        }
+
+        const shopRef = db.ref(`shops_data/${SHOP_ID}`);
+
+        function renderDeliveryStatusButton() {
+            const btn = document.getElementById('btn-delivery-status');
+            if (!btn) return;
+            if (isDeliveryOpen) {
+                btn.innerText = '🛵 จัดส่งเปิด';
+                btn.className = 'px-3 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-xs';
+            } else {
+                btn.innerText = '🚫 งดจัดส่ง';
+                btn.className = 'px-3 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold rounded-xl text-xs';
+            }
+        }
+
+        function startListeners() {
+            if (listenersStarted) return;
+            listenersStarted = true;
+
+            db.ref('sapsong_hub_shops/' + SHOP_ID).on('value', snap => {
+                const m = snap.val();
+                if (!m) return showLock('ไม่พบร้านค้าในระบบ', `รหัส "${SHOP_ID}" ยังไม่ได้ลงทะเบียนใน Sapsong HUB`);
+                shopMeta = m;
+                if (m.isSuspended) return showLock('บัญชีถูกระงับชั่วคราว', `ร้าน "${m.name}" ถูกระงับการใช้งาน`);
+                if (m.planKey !== 'lifetime' && isExpired(m.expireDate)) return showLock('แพ็กเกจหมดอายุแล้ว', `หมดอายุเมื่อวันที่ ${m.expireDate}`);
+                document.getElementById('sapsong-lock-overlay').classList.add('hidden');
+                document.getElementById('nav-title').innerText = `${m.name} (ร้านค้า)`;
+                document.getElementById('nav-expire').innerText = m.planKey === 'lifetime' ? '♾️ ตลอดชีพ' : `หมดอายุ: ${m.expireDate}`;
+            });
+
+            shopRef.child('paymentConfig').on('value', snap => {
+                const cfg = snap.val() || {};
+                const loadedContacts = Array.isArray(cfg.contacts) ? cfg.contacts.filter(c => c && c.value) : [];
+                paymentConfig = {
+                    ...cfg,
+                    shopLogo: cfg.shopLogo || '',
+                    shopName: cfg.shopName || shopMeta.name || SHOP_ID,
+                    promptpayId: cfg.promptpayId || '0855750995',
+                    accountName: cfg.accountName || cfg.shopName || SHOP_ID,
+                    deliveryFee: Number(cfg.deliveryFee || 0),
+                    receiptFooter: cfg.receiptFooter || 'ขอบคุณที่มาอุดหนุนครับ',
+                    contacts: loadedContacts
+                };
+                draftContacts = loadedContacts.map(c => ({ ...c }));
+                renderAdminContacts();
+                applyLogoUI(paymentConfig.shopLogo);
+                document.getElementById('set-shop-name').value = paymentConfig.shopName;
+                document.getElementById('set-delivery-fee').value = paymentConfig.deliveryFee;
+                document.getElementById('set-promptpay').value = paymentConfig.promptpayId;
+                document.getElementById('set-acc-name').value = paymentConfig.accountName;
+                document.getElementById('set-receipt-footer').value = paymentConfig.receiptFooter;
+            });
+
+            shopRef.child('isStoreOpen').on('value', snap => {
+                isStoreOpen = snap.val() !== false;
+                const btn = document.getElementById('btn-store-status');
+                btn.innerText = isStoreOpen ? '🟢 ร้านเปิดอยู่' : '🔴 ร้านปิดอยู่';
+                btn.className = isStoreOpen
+                    ? 'px-3 py-2 bg-emerald-600 text-white font-bold rounded-xl text-xs'
+                    : 'px-3 py-2 bg-red-600 text-white font-bold rounded-xl text-xs';
+            });
+
+            shopRef.child('isDeliveryOpen').on('value', snap => {
+                isDeliveryOpen = snap.val() !== false;
+                renderDeliveryStatusButton();
+            });
+
+            shopRef.child('enableTables').on('value', snap => {
+                enableTables = Boolean(snap.val());
+                document.getElementById('chk-enable-tables').checked = enableTables;
+            });
+
+            shopRef.child('categories').on('value', snap => {
+                const raw = snap.val() || [];
+                categories = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
+                renderCategories();
+            });
+
+            shopRef.child('menus').on('value', snap => {
+                const raw = snap.val() || [];
+                menus = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
+                renderMenus();
+            });
+
+            shopRef.child('toppingGroups').on('value', snap => {
+                const raw = snap.val() || [];
+                toppingGroups = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
+                renderToppingGroups();
+            });
+
+            shopRef.child('toppings').on('value', snap => {
+                const raw = snap.val() || [];
+                toppings = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
+                renderToppings();
+            });
+
+            shopRef.child('tables').on('value', snap => {
+                const raw = snap.val() || [];
+                tables = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
+                renderTables();
+            });
+
+            shopRef.child('bannedIPs').on('value', snap => {
+                const raw = snap.val() || [];
+                bannedIPs = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
+                renderBannedIPs();
+            });
+
+            shopRef.child('orders').on('value', snap => {
+                const raw = snap.val() || {};
+                orders = Object.entries(raw).map(([k, v]) => ({ ...v, key: k })).reverse();
+
+                if (isFirstOrderLoad) {
+                    orders.forEach(o => knownOrderKeys.add(o.key));
+                    isFirstOrderLoad = false;
+                } else {
+                    const newlyArrived = orders.filter(o => !knownOrderKeys.has(o.key));
+                    if (newlyArrived.length > 0) {
+                        newlyArrived.forEach(o => knownOrderKeys.add(o.key));
+                        playOrderSound();
+                        if (autoPrintEnabled) {
+                            newlyArrived.reverse().forEach(o => autoPrintQueue.push(o.key));
+                            processAutoPrintQueue();
+                        }
+                    }
+                }
+
+                renderOrders();
+                renderRevenue();
+            });
+        }
+
+        function switchTab(tab) {
+            ['orders', 'menus', 'toppings', 'tables', 'revenue', 'settings'].forEach(t => {
+                document.getElementById('view-' + t).classList.add('hidden');
+                document.getElementById('tab-' + t).className = "px-3 py-2 bg-slate-800 text-white rounded-xl text-xs";
+            });
+            document.getElementById('view-' + tab).classList.remove('hidden');
+            document.getElementById('tab-' + tab).className = "px-3 py-2 bg-amber-400 text-slate-950 font-bold rounded-xl text-xs";
+        }
+
+        function toggleStoreOpen() {
+            shopRef.child('isStoreOpen').set(!isStoreOpen);
+        }
+
+        function toggleDeliveryOpen() {
+            const nextState = !isDeliveryOpen;
+            isDeliveryOpen = nextState;
+            renderDeliveryStatusButton();
+            shopRef.child('isDeliveryOpen').set(nextState).catch(err => {
+                alert('เปลี่ยนสถานะการจัดส่งไม่สำเร็จ: ' + err.message);
+            });
+        }
+
+        // ================= ออเดอร์ & บิล & QR & สเต็ปสถานะ & ตรวจสลิป =================
+        function setOrderFilter(f) {
+            orderFilter = f;
+            ['active', 'completed', 'all'].forEach(k => {
+                const btn = document.getElementById('ofilter-' + k);
+                btn.className = (k === f)
+                    ? 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-orange-600 text-white'
+                    : 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700';
+            });
+            renderOrders();
+        }
+
+        function getMapLink(o) {
+            if (o.deliveryLat && o.deliveryLng) return `https://www.google.com/maps?q=${o.deliveryLat},${o.deliveryLng}`;
+            if (o.deliveryMapUrl) return o.deliveryMapUrl;
+            if (o.deliveryAddress) return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.deliveryAddress)}`;
+            return '';
+        }
+
+        function approveOrderPayment(key) {
+            shopRef.child(`orders/${key}/paymentStatus`).set('paid');
+        }
+
+        function setOrderStatus(key, status, isDelivery = false) {
+            const upd = { status };
+            if (isDelivery) {
+                if (status === 'delivering') upd.deliveryStatus = 'delivering';
+                if (status === 'completed') {
+                    upd.deliveryStatus = 'delivered';
+                    upd.deliveredAt = Date.now();
+                }
+            }
+            shopRef.child(`orders/${key}`).update(upd);
+        }
+
+        function deleteOrder(key) {
+            if (confirm('ยืนยันการลบออเดอร์นี้?')) shopRef.child(`orders/${key}`).remove();
+        }
+
+        function banOrderIP(ip) {
+            if (!ip) return alert('ออเดอร์นี้ไม่ได้บันทึก IP ไว้');
+            if (!confirm(`ยืนยันการแบน IP: ${ip} ไม่ให้สั่งซื้อจากร้านนี้?`)) return;
+            if (!bannedIPs.includes(ip)) {
+                bannedIPs.push(ip);
+                shopRef.child('bannedIPs').set(bannedIPs);
+                alert(`แบน IP ${ip} เรียบร้อยแล้ว`);
+            }
+        }
+
+        function openImageModal(title, src) {
+            document.getElementById('img-modal-title').innerText = title;
+            document.getElementById('img-modal-src').src = src;
+            document.getElementById('img-modal').classList.remove('hidden');
+        }
+
+        function openOrderImage(key, kind) {
+            const o = orders.find(x => x.key === key);
+            if (!o) return;
+            if (kind === 'proof' && o.deliveryProofImage) {
+                openImageModal('รูปหลักฐานส่งของโดยไรเดอร์', o.deliveryProofImage);
+            } else if (kind === 'slip' && o.slipImage) {
+                openImageModal(`สลิปโอนเงิน #${o.orderId || o.key.slice(-6)}`, o.slipImage);
+            }
+        }
+
+        function openReceiptModal(key) {
+            const o = orders.find(x => x.key === key);
+            if (!o) return;
+            const shopTitle = paymentConfig.shopName || shopMeta.name || SHOP_ID;
+            const addrText = o.deliveryAddress || o.address || 'ตามหมุด';
+            const tblNo = o.tableNo || o.tableName || '-';
+            const typeText = o.orderType === 'delivery'
+                ? `🛵 จัดส่ง (${addrText})`
+                : (o.orderType === 'dinein' ? `🍽️ ทานที่ร้าน โต๊ะ ${tblNo}` : '🛍️ รับเองที่ร้าน');
+            const itemsHtml = Array.isArray(o.items)
+                ? o.items.map(it => `<div class="flex justify-between gap-2"><span>${it.name} x${it.qty || 1}</span><span class="font-semibold">${Number(it.total !== undefined ? it.total : (Number(it.price || 0) * Number(it.qty || 1))).toLocaleString()} บ.</span></div>`).join('')
+                : '';
+
+            const baseDir = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
+            currentOnlineBillUrl = `${baseDir}/receipt.html?shop=${encodeURIComponent(SHOP_ID)}&bill=${encodeURIComponent(o.orderId || o.key)}`;
+
+            const logoHtml = paymentConfig.shopLogo
+                ? `<img src="${paymentConfig.shopLogo}" class="w-16 h-16 mx-auto mb-1.5 rounded-xl object-contain bg-white">`
+                : '';
+
+            document.getElementById('receipt-content').innerHTML = `
+                <div class="text-center border-b border-dashed pb-2.5">
+                    ${logoHtml}
+                    <h3 class="font-bold text-base text-slate-900">${shopTitle}</h3>
+                    <p class="text-[11px] text-slate-500">ใบเสร็จรับเงิน / ใบสรุปรายการ</p>
+                    <p class="font-mono text-[11px] text-slate-400 mt-0.5">#${o.orderId || o.key.slice(-6)} • ${o.createdAt ? new Date(o.createdAt).toLocaleString('th-TH') : ''}</p>
+                </div>
+                <div class="space-y-1 border-b border-dashed pb-2">
+                    <div><strong>ลูกค้า:</strong> ${o.customerName || '-'} (${o.customerPhone || '-'})</div>
+                    <div><strong>รับสินค้า:</strong> ${typeText}</div>
+                    ${o.note ? `<div class="text-amber-800"><strong>หมายเหตุ:</strong> ${o.note}</div>` : ''}
+                </div>
+                <div class="space-y-1 border-b border-dashed pb-2.5">
+                    ${itemsHtml}
+                    ${Number(o.deliveryFee || 0) > 0 ? `<div class="flex justify-between text-orange-700"><span>🛵 ค่าจัดส่ง</span><span>${Number(o.deliveryFee).toLocaleString()} บ.</span></div>` : ''}
+                </div>
+                <div class="flex justify-between items-center text-sm font-bold pt-1">
+                    <span>ยอดรวมสุทธิ</span>
+                    <span class="text-base text-orange-600">${Number(o.total || 0).toLocaleString()} บาท</span>
+                </div>
+                <p class="text-center text-[11px] text-slate-400 pt-1">${paymentConfig.receiptFooter || 'ขอบคุณที่มาอุดหนุนครับ'}</p>
+            `;
+
+            const qrWrap = document.getElementById('rcp-qr-wrap');
+            const qrBox = document.getElementById('rcp-qr-box');
+            qrBox.innerHTML = '';
+            const amt = Number(o.total || 0);
+            if (paymentConfig.promptpayId && amt > 0 && o.paymentStatus !== 'paid') {
+                new QRCode(qrBox, { text: buildPromptPayQR(paymentConfig.promptpayId, amt), width: 135, height: 135 });
+                qrWrap.classList.remove('hidden');
+            } else {
+                qrWrap.classList.add('hidden');
+            }
+
+            document.getElementById('receipt-modal').classList.remove('hidden');
+        }
+
+        function copyOnlineBillLink() {
+            if (!currentOnlineBillUrl) return;
+            navigator.clipboard.writeText(currentOnlineBillUrl).then(() => alert('คัดลอกลิงก์บิลออนไลน์แล้วครับ:\n' + currentOnlineBillUrl));
+        }
+
+        function renderOrders() {
+            const isOrderDone = (o) => o.status === 'completed' || o.status === 'done';
+            const activeCount = orders.filter(o => !isOrderDone(o) && o.status !== 'cancelled').length;
+            document.getElementById('badge-pending-orders').innerText = activeCount;
+
+            const list = orders.filter(o => {
+                if (orderFilter === 'active') return !isOrderDone(o) && o.status !== 'cancelled';
+                if (orderFilter === 'completed') return isOrderDone(o);
+                return true;
+            });
+
+            const grid = document.getElementById('orders-grid');
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded-2xl border text-center text-slate-400 text-sm">ไม่มีออเดอร์ในหมวดนี้</div>`;
+                return;
+            }
+
+            grid.innerHTML = list.map(o => {
+                const isPaid = o.paymentStatus === 'paid';
+                const pm = o.payMethod || o.paymentMethod || 'cash';
+                const payBadge = isPaid
+                    ? `<span class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">✅ ยืนยันรับเงินแล้ว</span>`
+                    : ((pm === 'promptpay' || pm === 'transfer')
+                        ? `<span class="bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🔍 รอตรวจสลิป</span>`
+                        : `<span class="bg-slate-200 text-slate-700 px-2.5 py-0.5 rounded-full text-[11px] font-bold">💵 เงินสด</span>`);
+
+                const st = o.status === 'done' ? 'completed' : (o.status || 'pending');
+                const stepBadgeMap = {
+                    pending: `<span class="bg-yellow-100 text-yellow-900 px-2.5 py-0.5 rounded-full text-[11px] font-bold">⏳ รอรับออเดอร์</span>`,
+                    cooking: `<span class="bg-orange-100 text-orange-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">👨‍🍳 กำลังทำ</span>`,
+                    delivering: `<span class="bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🛵 กำลังจัดส่ง</span>`,
+                    completed: `<span class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">✅ สำเร็จ</span>`
+                };
+                const stepBadge = stepBadgeMap[st] || '';
+
+                const tblNo = o.tableNo || o.tableName || '-';
+                const typeBadge = o.orderType === 'delivery'
+                    ? `<span class="bg-orange-100 text-orange-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🛵 จัดส่ง</span>`
+                    : (o.orderType === 'dinein'
+                        ? `<span class="bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🍽️ โต๊ะ ${tblNo}</span>`
+                        : `<span class="bg-purple-100 text-purple-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🛍️ รับเอง</span>`);
+
+                const isDel = o.orderType === 'delivery';
+                let nextStepBtn = '';
+                if (st === 'pending') {
+                    nextStepBtn = `<button onclick="setOrderStatus('${o.key}', 'cooking', ${isDel})" class="bg-orange-500 hover:bg-orange-600 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold">👨‍🍳 รับออเดอร์</button>`;
+                } else if (st === 'cooking') {
+                    nextStepBtn = isDel
+                        ? `<button onclick="setOrderStatus('${o.key}', 'delivering', true)" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold">🛵 กำลังจัดส่ง</button>`
+                        : `<button onclick="setOrderStatus('${o.key}', 'completed', false)" class="bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold">🏁 สำเร็จ</button>`;
+                } else if (st === 'delivering') {
+                    nextStepBtn = `<button onclick="setOrderStatus('${o.key}', 'completed', true)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold">🏁 ส่งสำเร็จ</button>`;
+                }
+
+                const mapUrl = getMapLink(o);
+                const deliveryStateText = o.deliveryStatus === 'delivered'
+                    ? '✅ ไรเดอร์ส่งสำเร็จแล้ว'
+                    : (o.deliveryStatus === 'delivering' ? `🛵 ${o.riderName || 'ไรเดอร์'} กำลังไปส่ง` : '📦 รอไรเดอร์รับงาน');
+
+                const itemsHtml = Array.isArray(o.items)
+                    ? o.items.map(it => `<div class="flex justify-between"><span>• ${it.name} x${it.qty || 1} ${it.note ? `<em class="text-slate-400">(${it.note})</em>` : ''}</span><span>${Number(it.total !== undefined ? it.total : (Number(it.price || 0) * Number(it.qty || 1))).toLocaleString()} บ.</span></div>`).join('')
+                    : '-';
+
+                return `
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border space-y-3">
+                        <div class="flex justify-between items-start gap-2">
+                            <div>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="font-mono text-xs font-bold text-slate-500">#${o.orderId || o.key.slice(-6)}</span>
+                                    ${typeBadge} ${stepBadge} ${payBadge}
+                                </div>
+                                <h4 class="font-bold text-slate-800 text-base mt-1">👤 ${o.customerName || 'ลูกค้า'} <span class="text-xs font-normal text-slate-500">${o.customerPhone || ''}</span></h4>
+                                <p class="text-[11px] text-slate-400">${o.createdAt ? new Date(o.createdAt).toLocaleString('th-TH') : ''}</p>
+                            </div>
+                            <span class="font-bold text-lg text-orange-600 shrink-0">${Number(o.total || 0).toLocaleString()} ฿</span>
+                        </div>
+
+                        ${o.orderType === 'delivery' ? `
+                            <div class="bg-orange-50/80 border border-orange-200 p-3 rounded-xl text-xs space-y-1">
+                                <div class="flex justify-between items-center">
+                                    <span class="font-bold text-orange-950">📍 จัดส่ง: ${deliveryStateText}</span>
+                                    ${mapUrl ? `<a href="${mapUrl}" target="_blank" class="text-blue-600 font-bold underline">🗺️ เปิดแผนที่</a>` : ''}
+                                </div>
+                                <p class="text-slate-700">${o.deliveryAddress || o.address || 'ตามหมุดพิกัด'}</p>
+                                ${o.deliveryProofImage ? `<button onclick="openOrderImage('${o.key}', 'proof')" class="mt-1 bg-white border border-orange-300 text-orange-800 px-2.5 py-1 rounded-lg text-[11px] font-bold">📸 ดูรูปส่งของ</button>` : ''}
+                            </div>
+                        ` : ''}
+
+                        <div class="bg-slate-50 p-3 rounded-xl text-xs space-y-1 text-slate-700">
+                            ${itemsHtml}
+                            ${Number(o.deliveryFee || 0) > 0 ? `<div class="flex justify-between text-orange-700"><span>• ค่าส่งไรเดอร์</span><span>${Number(o.deliveryFee).toLocaleString()} บ.</span></div>` : ''}
+                            ${o.note ? `<p class="text-amber-800 font-semibold pt-1 border-t">📝 หมายเหตุ: ${o.note}</p>` : ''}
+                        </div>
+
+                        <div class="flex flex-wrap gap-1.5 pt-1">
+                            ${o.slipImage ? `<button onclick="openOrderImage('${o.key}', 'slip')" class="bg-blue-100 text-blue-800 px-3 py-1.5 rounded-xl text-xs font-bold">🔍 ดูสลิป</button>` : ''}
+                            ${!isPaid ? `<button onclick="approveOrderPayment('${o.key}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold">✅ ยืนยันรับเงิน</button>` : ''}
+                            ${nextStepBtn}
+                            <button onclick="openReceiptModal('${o.key}')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-1.5 rounded-xl text-xs font-bold">🧾 บิล</button>
+                            ${o.clientIP ? `<button onclick="banOrderIP('${o.clientIP}')" class="bg-red-50 text-red-700 px-2.5 py-1.5 rounded-xl text-xs font-bold">🚫 แบน IP</button>` : ''}
+                            <button onclick="deleteOrder('${o.key}')" class="bg-red-100 text-red-700 px-2.5 py-1.5 rounded-xl text-xs font-bold ml-auto">ลบ</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ================= เมนู & หมวดหมู่ & เพิ่มขนาดได้เอง =================
+        function addCategory() {
+            const val = document.getElementById('inp-new-cat').value.trim();
+            if (!val) return;
+            if (!categories.includes(val)) {
+                categories.push(val);
+                shopRef.child('categories').set(categories);
+            }
+            document.getElementById('inp-new-cat').value = '';
+        }
+
+        function removeCategory(idx) {
+            categories.splice(idx, 1);
+            shopRef.child('categories').set(categories);
+        }
+
+        function renderCategories() {
+            document.getElementById('cat-list').innerHTML = categories.map((c, i) => {
+                const name = typeof c === 'object' ? c.name : c;
+                return `<span class="bg-slate-100 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 flex items-center gap-2">${name} <button onclick="removeCategory(${i})" class="text-red-500">✕</button></span>`;
+            }).join('');
+
+            const sel = document.getElementById('inp-menu-cat');
+            sel.innerHTML = `<option value="">-- ไม่ระบุหมวด --</option>` + categories.map(c => {
+                const name = typeof c === 'object' ? c.name : c;
+                return `<option value="${name}">${name}</option>`;
+            }).join('');
+        }
+
+        function renderDraftSizes() {
+            const box = document.getElementById('admin-draft-sizes-list');
+            if (!draftMenuSizes.length) {
+                box.innerHTML = `<span class="text-[11px] text-slate-400">ยังไม่ได้เพิ่มขนาด (ใช้ราคาปกติของเมนูได้เลย)</span>`;
+                return;
+            }
+            box.innerHTML = draftMenuSizes.map((s, idx) => `
+                <span class="bg-white border border-orange-300 px-3 py-1 rounded-xl text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    ${s.name} <span class="text-orange-600">${Number(s.price || 0).toLocaleString()} บ.</span>
+                    <button type="button" onclick="removeDraftSize(${idx})" class="text-red-500 font-bold ml-1">✕</button>
+                </span>
+            `).join('');
+        }
+
+        function addDraftSize() {
+            const nameInp = document.getElementById('inp-new-size-name');
+            const priceInp = document.getElementById('inp-new-size-price');
+            const name = nameInp.value.trim();
+            const price = Math.max(0, Number(priceInp.value) || 0);
+            if (!name) return alert('กรุณากรอกชื่อขนาดก่อนครับ');
+            draftMenuSizes.push({ name, price });
+            nameInp.value = '';
+            priceInp.value = '0';
+            renderDraftSizes();
+        }
+
+        function removeDraftSize(idx) {
+            draftMenuSizes.splice(idx, 1);
+            renderDraftSizes();
+        }
+
+        function handleMenuImgUpload(e) {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => {
+                const img = new Image();
+                img.onload = () => {
+                    const c = document.createElement('canvas'); c.width = 300; c.height = 300;
+                    c.getContext('2d').drawImage(img, 0, 0, 300, 300);
+                    draftMenuImg = c.toDataURL('image/jpeg', 0.8);
+                    const p = document.getElementById('menu-img-preview'); p.src = draftMenuImg; p.classList.remove('hidden');
+                };
+                img.src = ev.target.result;
+            };
+            r.readAsDataURL(f);
+        }
+
+        function saveMenuForm() {
+            const idx = document.getElementById('edit-menu-idx').value;
+            const name = document.getElementById('inp-menu-name').value.trim();
+            const price = Number(document.getElementById('inp-menu-price').value) || 0;
+            const category = document.getElementById('inp-menu-cat').value;
+            const description = document.getElementById('inp-menu-desc').value.trim();
+            const available = document.getElementById('inp-menu-avail').checked;
+            if (!name) return alert('กรุณากรอกชื่อเมนูครับ');
+
+            const item = {
+                name, price, sizes: draftMenuSizes.map(s => ({ ...s })),
+                category, description, available,
+                image: draftMenuImg || (idx !== '' ? (menus[idx].image || '') : '')
+            };
+            if (idx !== '') menus[Number(idx)] = { ...menus[Number(idx)], ...item };
+            else menus.push(item);
+
+            shopRef.child('menus').set(menus).then(() => { resetMenuForm(); alert('บันทึกเมนูเรียบร้อยครับ'); });
+        }
+
+        function editMenu(idx) {
+            const m = menus[idx]; if (!m) return;
+            document.getElementById('edit-menu-idx').value = idx;
+            document.getElementById('inp-menu-name').value = m.name || '';
+            document.getElementById('inp-menu-price').value = m.price || 0;
+            draftMenuSizes = Array.isArray(m.sizes) ? m.sizes.map(s => ({ ...s })) : [];
+            renderDraftSizes();
+            document.getElementById('inp-menu-cat').value = m.category || '';
+            document.getElementById('inp-menu-desc').value = m.description || '';
+            document.getElementById('inp-menu-avail').checked = m.available !== false;
+            draftMenuImg = m.image || '';
+            const p = document.getElementById('menu-img-preview');
+            if (draftMenuImg) { p.src = draftMenuImg; p.classList.remove('hidden'); } else p.classList.add('hidden');
+            document.getElementById('menu-form-title').innerText = `✏️ แก้ไขเมนู: ${m.name}`;
+            document.getElementById('btn-cancel-menu').classList.remove('hidden');
+        }
+
+        function resetMenuForm() {
+            document.getElementById('edit-menu-idx').value = '';
+            document.getElementById('inp-menu-name').value = '';
+            document.getElementById('inp-menu-price').value = '';
+            draftMenuSizes = [];
+            renderDraftSizes();
+            document.getElementById('inp-menu-desc').value = '';
+            document.getElementById('inp-menu-avail').checked = true;
+            draftMenuImg = '';
+            document.getElementById('menu-img-preview').classList.add('hidden');
+            document.getElementById('menu-form-title').innerText = '➕ เพิ่มเมนูใหม่';
+            document.getElementById('btn-cancel-menu').classList.add('hidden');
+        }
+
+        function deleteMenu(idx) {
+            if (confirm('ยืนยันการลบเมนูนี้?')) { menus.splice(idx, 1); shopRef.child('menus').set(menus); }
+        }
+
+        function renderMenus() {
+            document.getElementById('menu-count').innerText = menus.length;
+            document.getElementById('menus-list').innerHTML = menus.map((m, i) => {
+                const szList = Array.isArray(m.sizes) ? m.sizes : [];
+                const szText = szList.length
+                    ? `ขนาด: ${szList.map(s => `${s.name} ${Number(s.price || 0).toLocaleString()}บ.`).join(', ')}`
+                    : '';
+                return `
+                    <div class="p-3 rounded-2xl border flex items-center gap-3 ${m.available === false ? 'bg-slate-50 opacity-60' : 'bg-white'}">
+                        ${m.image ? `<img src="${m.image}" class="w-14 h-14 rounded-xl object-cover shrink-0">` : `<div class="w-14 h-14 rounded-xl bg-orange-50 flex items-center justify-center text-xl shrink-0">🍽️</div>`}
+                        <div class="flex-1 min-w-0">
+                            <h4 class="font-bold text-slate-800 text-sm truncate">${m.name}</h4>
+                            <p class="text-xs text-orange-600 font-bold">${Number(m.price || 0).toLocaleString()} บ. <span class="text-slate-400 font-normal">${m.category || ''}</span></p>
+                            ${szText ? `<p class="text-[10px] text-slate-500 truncate">${szText}</p>` : ''}
+                            <div class="flex gap-1.5 mt-1.5">
+                                <button onclick="editMenu(${i})" class="bg-amber-100 text-amber-900 px-2.5 py-1 rounded-lg text-[11px] font-bold">แก้ไข</button>
+                                <button onclick="deleteMenu(${i})" class="bg-red-100 text-red-700 px-2.5 py-1 rounded-lg text-[11px] font-bold">ลบ</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ================= ท็อปปิ้ง =================
+        function addToppingGroup() {
+            const name = document.getElementById('inp-tg-name').value.trim();
+            if (!name) return;
+            toppingGroups.push({
+                id: 'tg-' + Date.now(),
+                name,
+                type: document.getElementById('inp-tg-type').value,
+                required: document.getElementById('inp-tg-req').checked
+            });
+            shopRef.child('toppingGroups').set(toppingGroups);
+            document.getElementById('inp-tg-name').value = '';
+            document.getElementById('inp-tg-req').checked = false;
+        }
+
+        function removeToppingGroup(idx) {
+            toppingGroups.splice(idx, 1);
+            shopRef.child('toppingGroups').set(toppingGroups);
+        }
+
+        function renderToppingGroups() {
+            document.getElementById('tg-list').innerHTML = toppingGroups.map((g, i) => `
+                <span class="bg-orange-50 border border-orange-200 px-3 py-1.5 rounded-xl text-xs font-bold text-orange-900 flex items-center gap-2">
+                    ${g.name} (${g.type === 'single' ? 'เลือก 1' : 'หลายอย่าง'}${g.required ? ', บังคับ' : ''})
+                    <button onclick="removeToppingGroup(${i})" class="text-red-500">✕</button>
+                </span>
+            `).join('');
+
+            document.getElementById('inp-top-group').innerHTML = `<option value="">-- ทั่วไป --</option>` + toppingGroups.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+        }
+
+        function addTopping() {
+            const name = document.getElementById('inp-top-name').value.trim();
+            if (!name) return;
+            const price = Number(document.getElementById('inp-top-price').value) || 0;
+            const groupId = document.getElementById('inp-top-group').value;
+            toppings.push({ id: 'tp-' + Date.now(), name, price, groupId });
+            shopRef.child('toppings').set(toppings);
+            document.getElementById('inp-top-name').value = '';
+            document.getElementById('inp-top-price').value = '0';
+        }
+
+        function removeTopping(idx) {
+            toppings.splice(idx, 1);
+            shopRef.child('toppings').set(toppings);
+        }
+
+        function renderToppings() {
+            document.getElementById('toppings-list').innerHTML = toppings.map((t, i) => {
+                const g = toppingGroups.find(x => x.id === t.groupId);
+                return `
+                    <div class="flex justify-between items-center bg-slate-50 px-3 py-2 rounded-xl border text-xs">
+                        <div>
+                            <span class="font-bold text-slate-800">${t.name}</span>
+                            <span class="text-orange-600 font-bold ml-1">+${Number(t.price || 0)} บ.</span>
+                            ${g ? `<span class="text-[10px] text-slate-400 block">${g.name}</span>` : ''}
+                        </div>
+                        <button onclick="removeTopping(${i})" class="text-red-600 font-bold px-2">ลบ</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ================= โต๊ะ & ไรเดอร์ =================
+        function copyRiderUrl() {
+            const baseDir = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
+            const url = `${baseDir}/rider.html?shop=${SHOP_ID}`;
+            navigator.clipboard.writeText(url).then(() => alert('คัดลอกลิงก์สำหรับไรเดอร์แล้ว:\n' + url));
+        }
+
+        function toggleEnableTables() {
+            shopRef.child('enableTables').set(document.getElementById('chk-enable-tables').checked);
+        }
+
+        function addTable() {
+            const val = document.getElementById('inp-new-table').value.trim();
+            if (!val) return;
+            tables.push(val);
+            shopRef.child('tables').set(tables);
+            document.getElementById('inp-new-table').value = '';
+        }
+
+        function removeTable(idx) {
+            tables.splice(idx, 1);
+            shopRef.child('tables').set(tables);
+        }
+
+        function openTableQR(tableVal) {
+            const baseDir = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
+            currentTableShareUrl = `${baseDir}/index.html?shop=${SHOP_ID}&table=${encodeURIComponent(tableVal)}`;
+            document.getElementById('tbl-qr-title').innerText = `QR สั่งอาหาร โต๊ะ ${tableVal}`;
+            document.getElementById('tbl-qr-url').innerText = currentTableShareUrl;
+            const box = document.getElementById('tbl-qr-box');
+            box.innerHTML = '';
+            new QRCode(box, { text: currentTableShareUrl, width: 190, height: 190 });
+            document.getElementById('tbl-qr-modal').classList.remove('hidden');
+        }
+
+        function copyTableLink() {
+            navigator.clipboard.writeText(currentTableShareUrl).then(() => alert('คัดลอกลิงก์โต๊ะเรียบร้อยแล้วครับ'));
+        }
+
+        function openTableQRByIndex(idx) {
+            const t = tables[idx];
+            if (t === undefined) return;
+            const val = typeof t === 'object' ? (t.name || t.id) : t;
+            openTableQR(val);
+        }
+
+        function renderTables() {
+            document.getElementById('tables-list').innerHTML = tables.map((t, i) => {
+                const val = typeof t === 'object' ? (t.name || t.id) : t;
+                return `
+                    <div class="bg-slate-50 border p-3 rounded-2xl text-center space-y-2">
+                        <p class="font-bold text-slate-800 text-sm">🪑 โต๊ะ ${val}</p>
+                        <div class="flex gap-1">
+                            <button onclick="openTableQRByIndex(${i})" class="flex-1 bg-blue-100 text-blue-800 py-1 rounded-lg text-[11px] font-bold">QR</button>
+                            <button onclick="removeTable(${i})" class="bg-red-100 text-red-700 px-2 py-1 rounded-lg text-[11px] font-bold">ลบ</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ================= สรุปยอดขาย =================
+        function renderRevenue() {
+            const todayStr = formatLocalDateStr(Date.now());
+            const monthStr = todayStr.slice(0, 7);
+            let sumToday = 0, sumMonth = 0, sumTotal = 0, cnt = 0;
+
+            orders.forEach(o => {
+                if (o.paymentStatus === 'paid' || o.status === 'completed' || o.status === 'done') {
+                    const amt = Number(o.total || 0);
+                    sumTotal += amt;
+                    cnt++;
+                    if (o.createdAt) {
+                        const dStr = formatLocalDateStr(Number(o.createdAt));
+                        if (dStr === todayStr) sumToday += amt;
+                        if (dStr.startsWith(monthStr)) sumMonth += amt;
+                    }
+                }
+            });
+
+            document.getElementById('rev-today').innerText = `${sumToday.toLocaleString()} บ.`;
+            document.getElementById('rev-month').innerText = `${sumMonth.toLocaleString()} บ.`;
+            document.getElementById('rev-total').innerText = `${sumTotal.toLocaleString()} บ.`;
+            document.getElementById('rev-count').innerText = `${cnt} บิล`;
+        }
+
+        // ================= ตั้งค่าร้าน, ค่าส่ง, ช่องทางติดต่อ & แบน IP =================
+        function applyLogoUI(b64) {
+            const lBox = document.getElementById('login-logo-box'), nLogo = document.getElementById('nav-logo'),
+                  sPrev = document.getElementById('set-logo-preview'), sPh = document.getElementById('set-logo-ph');
+            if (b64) {
+                lBox.innerHTML = `<img src="${b64}" class="w-full h-full object-cover">`;
+                nLogo.src = b64; nLogo.classList.remove('hidden');
+                sPrev.src = b64; sPrev.classList.remove('hidden'); sPh.classList.add('hidden');
+            } else {
+                lBox.innerHTML = '🍜';
+                nLogo.classList.add('hidden');
+                sPrev.classList.add('hidden'); sPh.classList.remove('hidden');
+            }
+        }
+
+        function handleLogoUpload(e) {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => {
+                const img = new Image();
+                img.onload = () => {
+                    const c = document.createElement('canvas');
+                    c.width = 240; c.height = 240;
+                    const ctx = c.getContext('2d');
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, 240, 240);
+                    const scale = Math.min(240 / img.width, 240 / img.height);
+                    const w = img.width * scale;
+                    const h = img.height * scale;
+                    ctx.drawImage(img, (240 - w) / 2, (240 - h) / 2, w, h);
+                    paymentConfig.shopLogo = c.toDataURL('image/jpeg', 0.9);
+                    applyLogoUI(paymentConfig.shopLogo);
+                };
+                img.src = ev.target.result;
+            };
+            r.readAsDataURL(f);
+        }
+
+        function clearShopLogo() {
+            paymentConfig.shopLogo = '';
+            document.getElementById('set-logo-preview').classList.add('hidden');
+            document.getElementById('set-logo-ph').classList.remove('hidden');
+            document.getElementById('nav-logo').classList.add('hidden');
+            document.getElementById('login-logo-box').innerHTML = '🍜';
+        }
+
+        function addContactItem() {
+            const channel = document.getElementById('new-contact-channel').value;
+            const labelInp = document.getElementById('new-contact-label');
+            const valInp = document.getElementById('new-contact-value');
+            const value = valInp.value.trim();
+            if (!value) return alert('กรุณากรอกเบอร์โทร / @ไอดี / ลิงก์ครับ');
+            const meta = CHANNEL_META[channel] || CHANNEL_META.other;
+            const label = labelInp.value.trim() || (channel === 'phone' ? `โทร ${value}` : meta.label);
+            draftContacts.push({ id: 'ct-' + Date.now().toString(36), channel, label, value });
+            labelInp.value = ''; valInp.value = '';
+            renderAdminContacts();
+        }
+
+        function removeContactItem(id) {
+            draftContacts = draftContacts.filter(c => c.id !== id);
+            renderAdminContacts();
+        }
+
+        function renderAdminContacts() {
+            const box = document.getElementById('admin-contacts-list');
+            if (!draftContacts || draftContacts.length === 0) {
+                box.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-2">ยังไม่มีช่องทางติดต่อ</p>`;
+                return;
+            }
+            box.innerHTML = draftContacts.map(c => {
+                const meta = CHANNEL_META[c.channel] || CHANNEL_META.other;
+                return `<div class="flex justify-between items-center gap-2 bg-white px-3 py-2 rounded-xl border text-xs"><div class="truncate"><span class="font-bold text-slate-800">${meta.icon} ${c.label}</span> <span class="text-slate-500 font-mono">${c.value}</span></div><button type="button" onclick="removeContactItem('${c.id}')" class="text-red-600 font-bold px-2">ลบ</button></div>`;
+            }).join('');
+        }
+
+        function saveShopSettings() {
+            paymentConfig.shopName = document.getElementById('set-shop-name').value.trim() || SHOP_ID;
+            paymentConfig.deliveryFee = Math.max(0, Number(document.getElementById('set-delivery-fee').value) || 0);
+            paymentConfig.promptpayId = document.getElementById('set-promptpay').value.trim();
+            paymentConfig.accountName = document.getElementById('set-acc-name').value.trim() || paymentConfig.shopName;
+            paymentConfig.receiptFooter = document.getElementById('set-receipt-footer').value.trim() || 'ขอบคุณที่มาอุดหนุนครับ';
+            paymentConfig.contacts = draftContacts.map(c => ({ ...c }));
+            shopRef.child('paymentConfig').update(paymentConfig)
+                .then(() => alert('บันทึกการตั้งค่าร้านค้าเรียบร้อยแล้วครับ'))
+                .catch(err => alert('บันทึกไม่สำเร็จ: ' + err.message));
+        }
+
+        function unbanIP(idx) {
+            bannedIPs.splice(idx, 1);
+            shopRef.child('bannedIPs').set(bannedIPs);
+        }
+
+        function renderBannedIPs() {
+            document.getElementById('ban-count').innerText = bannedIPs.length;
+            const box = document.getElementById('banned-ips-list');
+            if (bannedIPs.length === 0) {
+                box.innerHTML = `<p class="text-xs text-slate-400">ยังไม่มี IP ที่ถูกแบน</p>`;
+                return;
+            }
+            box.innerHTML = bannedIPs.map((ip, i) => `
+                <div class="flex justify-between items-center bg-slate-50 px-3 py-2 rounded-xl border text-xs">
+                    <span class="font-mono font-bold text-slate-700">${ip}</span>
+                    <button onclick="unbanIP(${i})" class="text-emerald-700 font-bold">ปลดแบน</button>
+                </div>
+            `).join('');
+        }
+
+        // ================= ต่ออายุแพ็กเกจ (ฟรี 1 เดือน / 30 วัน) =================
+        function crc16(data) {
+            let crc = 0xFFFF;
+            for (let i = 0; i < data.length; i++) { crc ^= data.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) crc = ((crc & 0x8000) !== 0) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF; }
+            return crc.toString(16).toUpperCase().padStart(4, '0');
+        }
+        function tlv(t, v) { return `${t}${v.length.toString().padStart(2,'0')}${v}`; }
+        function buildPromptPayQR(id, amt) {
+            const clean = String(id || '').replace(/[^0-9]/g, '');
+            const target = (clean.length === 10 && clean.startsWith('0')) ? tlv('01', '0066' + clean.substring(1)) : tlv('02', clean);
+            const m = tlv('00', 'A000000677010111') + target;
+            let p = tlv('00','01') + tlv('01', amt>0?'12':'11') + tlv('29', m) + tlv('53','764');
+            if (amt > 0) p += tlv('54', Number(amt).toFixed(2));
+            p += tlv('58','TH') + '6304';
+            return p + crc16(p);
+        }
+
+        function openRenewModal() {
+            rnSlipBase64 = ''; rnSlipRef = '';
+            document.getElementById('rn-slip-input').value = '';
+            document.getElementById('rn-slip-prev').classList.add('hidden');
+            document.getElementById('rn-slip-status').classList.add('hidden');
+            document.getElementById('rn-shop-info').innerText = `${paymentConfig.shopName || shopMeta.name || SHOP_ID} (${SHOP_ID})`;
+            document.getElementById('rn-pp-display').innerText = hubPaymentConfig.promptpayId;
+            document.getElementById('rn-acc-display').innerText = hubPaymentConfig.accountName;
+
+            const sel = document.getElementById('rn-preset');
+            let opts = '';
+            if (shopMeta && (shopMeta.allowFree30d === true || shopMeta.allowFree90d === true)) {
+                opts += `<option value="30|0">🎁 ทดลองฟรี 1 เดือน (30 วัน — 0 บ.)</option>`;
+            }
+            opts += `
+                <option value="30|299">1 เดือน (299 บ.)</option>
+                <option value="180|1649">6 เดือน (1,649 บ.)</option>
+                <option value="365|2990">1 ปี (2,990 บ.)</option>
+            `;
+            sel.innerHTML = opts;
+            onRenewPresetChange();
+            document.getElementById('renew-modal').classList.remove('hidden');
+        }
+
+        function onRenewPresetChange() {
+            const [, amt] = document.getElementById('rn-preset').value.split('|');
+            document.getElementById('rn-amount').value = amt;
+            renderRenewQR();
+        }
+
+        function renderRenewQR() {
+            const amt = Number(document.getElementById('rn-amount').value) || 0;
+            const box = document.getElementById('rn-qr-box');
+            const slipWrap = document.getElementById('rn-slip-wrap');
+            box.innerHTML = '';
+            if (amt > 0) {
+                slipWrap.classList.remove('hidden');
+                new QRCode(box, { text: buildPromptPayQR(hubPaymentConfig.promptpayId, amt), width: 150, height: 150 });
+            } else {
+                slipWrap.classList.add('hidden');
+                box.innerHTML = `<p class="text-xs font-bold text-emerald-700 py-4 px-2">🎁 สิทธิ์ทดลองฟรี 1 เดือน (30 วัน — 0 บาท)</p>`;
+            }
+        }
+
+        function processRenewSlip(e) {
+            const file = e.target.files[0]; if (!file) return;
+            const stBox = document.getElementById('rn-slip-status');
+            stBox.className = 'p-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700';
+            stBox.innerText = '🔍 กำลังสแกน QR สลิป...'; stBox.classList.remove('hidden');
+
+            const r = new FileReader();
+            r.onload = ev => {
+                const img = new Image();
+                img.onload = () => {
+                    const sc = document.createElement('canvas'); const max = 800;
+                    let sw = img.width, sh = img.height;
+                    if (sw > max || sh > max) { if (sw > sh) { sh = Math.round(sh*max/sw); sw = max; } else { sw = Math.round(sw*max/sh); sh = max; } }
+                    sc.width = sw; sc.height = sh;
+                    const ctx = sc.getContext('2d'); ctx.drawImage(img, 0, 0, sw, sh);
+                    const qr = (typeof jsQR === 'function') ? jsQR(ctx.getImageData(0, 0, sw, sh).data, sw, sh) : null;
+
+                    const vc = document.createElement('canvas'); const w = 500, h = Math.round((img.height/img.width)*500) || 500;
+                    vc.width = w; vc.height = h; vc.getContext('2d').drawImage(img, 0, 0, w, h);
+                    rnSlipBase64 = vc.toDataURL('image/jpeg', 0.72);
+                    const prev = document.getElementById('rn-slip-prev'); prev.src = rnSlipBase64; prev.classList.remove('hidden');
+
+                    if (qr && qr.data) {
+                        const m = qr.data.match(/02\d{2}([A-Za-z0-9]{10,})/);
+                        rnSlipRef = m ? m[1] : qr.data.slice(-16);
+                        stBox.className = 'p-2 rounded-lg text-xs font-bold bg-blue-100 text-blue-900';
+                        stBox.innerText = `✅ พบ QR สลิป (Ref: ${rnSlipRef.slice(-8)}) • ส่งแล้วรอ HUB ยืนยัน`;
+                    } else {
+                        rnSlipRef = '';
+                        stBox.className = 'p-2 rounded-lg text-xs font-semibold bg-amber-100 text-amber-800';
+                        stBox.innerText = '⚠️ แนบสลิปแล้ว รอ HUB ตรวจสอบ';
+                    }
+                };
+                img.src = ev.target.result;
+            };
+            r.readAsDataURL(file);
+        }
+
+        function submitRenewRequest() {
+            const [daysStr] = document.getElementById('rn-preset').value.split('|');
+            const days = Number(daysStr) || 30;
+            const amount = Number(document.getElementById('rn-amount').value) || 0;
+            const hasTrial = shopMeta && (shopMeta.allowFree30d === true || shopMeta.allowFree90d === true);
+            if (amount === 0 && !hasTrial) return alert('บัญชีนี้ยังไม่ได้รับสิทธิ์ทดลองฟรี 1 เดือนครับ');
+            if (amount > 0 && !rnSlipBase64) return alert('กรุณาแนบสลิปโอนเงินก่อนครับ');
+
+            db.ref('sapsong_hub_renewals').push({
+                shopId: SHOP_ID,
+                shopName: paymentConfig.shopName || shopMeta.name || SHOP_ID,
+                bizType: 'food',
+                days, amount,
+                slipImage: rnSlipBase64,
+                slipTransRef: rnSlipRef,
+                status: 'pending',
+                createdAt: Date.now()
+            }).then(() => {
+                document.getElementById('renew-modal').classList.add('hidden');
+                alert('ส่งคำขอต่ออายุให้ Sapsong HUB เรียบร้อยแล้วครับ!');
+            });
+        }
+
+        loadPrinterConfig();
+        renderDraftSizes();
+        renderAdminContacts();
+    </script>
+</body>
+</html>

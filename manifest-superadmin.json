@@ -1,0 +1,27 @@
+{
+  "id": "./superadmin.html",
+  "name": "SAPSONG HUB — Super Admin",
+  "short_name": "HUB Admin",
+  "description": "ศูนย์ควบคุมส่วนกลาง SAPSONG HUB สำหรับบริหารจัดการร้านค้าและสมาชิกทั้ง 8 ระบบ",
+  "start_url": "./superadmin.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

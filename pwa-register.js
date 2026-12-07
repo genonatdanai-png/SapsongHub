@@ -56,7 +56,9 @@
     window.matchMedia('(display-mode: standalone)').matches ||
     window.navigator.standalone === true;
 
-  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isIOS = () =>
+    /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const DISMISS_KEY = 'sapsong_pwa_dismiss_until';
   let deferredPrompt = null;
   let swRegistration = null;
@@ -100,6 +102,8 @@
     try {
       if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
       const file = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+      // Keep superadmin.html bound to its static manifest-superadmin.json so Windows/Chrome always opens superadmin.html
+      if (file === 'superadmin.html' && !customInfo) return;
       const meta = pageMap[file] || { name: 'SAPSONG HUB — ทรัพย์ส่ง ฮับ', short: 'SAPSONG HUB', isShopPage: true };
 
       const params = new URLSearchParams(location.search);
@@ -144,7 +148,7 @@
         start_url: location.href,
         scope: baseScope,
         display: 'standalone',
-        orientation: 'portrait-primary',
+        orientation: 'any',
         background_color: '#ffffff',
         theme_color: themeColor,
         lang: 'th',
@@ -154,11 +158,12 @@
         ]
       };
 
-      const encoded = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(dynamicManifest));
+      const blob = new Blob([JSON.stringify(dynamicManifest)], { type: 'application/manifest+json' });
+      const blobUrl = URL.createObjectURL(blob);
       const oldLink = document.querySelector('link[rel="manifest"]');
       const newLink = document.createElement('link');
       newLink.rel = 'manifest';
-      newLink.href = encoded;
+      newLink.href = blobUrl;
       if (oldLink && oldLink.parentNode) {
         oldLink.parentNode.replaceChild(newLink, oldLink);
       } else if (document.head) {
@@ -331,9 +336,9 @@
           </div>
         </div>
         <ol style="margin:0 0 16px 18px;padding:0;font-size:14px;line-height:1.7;color:#334155;">
-          <li>แตะปุ่ม <b>แชร์ (Share ⎋)</b> ที่แถบด้านล่างของ Safari</li>
-          <li>เลื่อนลงแล้วเลือก <b>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen ➕)</b></li>
-          <li>กด <b>"เพิ่ม" (Add)</b> ที่มุมขวาบน</li>
+          <li>หากเปิดจากแอป LINE / Facebook ให้กด <b>"เปิดใน Safari"</b> ก่อน</li>
+          <li>แตะปุ่ม <b>แชร์ (Share ⎋)</b> (iPhone อยู่ด้านล่าง / iPad อยู่ด้านบน)</li>
+          <li>เลือก <b>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen ➕)</b> แล้วกด <b>"เพิ่ม"</b></li>
         </ol>
         <button id="sapsong-pwa-ios-ok" type="button" style="width:100%;padding:10px;border:none;border-radius:12px;background:#0f172a;color:#fff;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;">เข้าใจแล้ว</button>
       </div>
