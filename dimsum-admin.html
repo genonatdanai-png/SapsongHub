@@ -466,12 +466,13 @@
             tOrders.forEach(o => (o.items || []).forEach(it => allItems.push(it)));
             const win = window.open('', '_blank', 'width=340,height=600');
             if (!win) return alert('กรุณาอนุญาต Pop-up เพื่อพิมพ์ใบเสร็จครับ');
-            win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>ใบเสร็จ โต๊ะ ${activeTableNo}</title>
+            const esc = window.escapeHtml || (s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
+            win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>ใบเสร็จ โต๊ะ ${esc(activeTableNo)}</title>
             <style>body{font-family:monospace;width:280px;margin:0 auto;padding:12px;font-size:12px;}h2,p{margin:2px 0;text-align:center;}hr{border:none;border-top:1px dashed #333;margin:8px 0;}.row{display:flex;justify-content:space-between;margin:3px 0;}</style>
             </head><body>
-            <h2>${configData.shopName || SHOP_ID}</h2>
-            <p>โต๊ะ ${activeTableNo} • ${new Date().toLocaleString('th-TH')}</p><hr>
-            ${allItems.map(it => `<div class="row"><span>${it.name} x${it.qty || 1}</span><span>${Number(it.total || 0).toLocaleString()}</span></div>`).join('')}
+            <h2>${esc(configData.shopName || SHOP_ID)}</h2>
+            <p>โต๊ะ ${esc(activeTableNo)} • ${new Date().toLocaleString('th-TH')}</p><hr>
+            ${allItems.map(it => `<div class="row"><span>${esc(it.name)} x${Number(it.qty || 1)}</span><span>${Number(it.total || 0).toLocaleString()}</span></div>`).join('')}
             <hr>
             <div class="row"><span>รวมอาหาร</span><span>${calc.subtotal.toLocaleString()} บ.</span></div>
             ${calc.promoDisc > 0 ? `<div class="row"><span>โปรแถมฟรี (${calc.freeCnt} เข่ง)</span><span>-${calc.promoDisc.toLocaleString()} บ.</span></div>` : ''}

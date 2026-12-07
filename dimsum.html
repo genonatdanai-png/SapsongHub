@@ -431,10 +431,11 @@
             renderMenuGrid();
         }
 
-        function openImgZoom(src, cap) {
-            if (!src) return;
-            document.getElementById('img-zoom-src').src = src;
-            document.getElementById('img-zoom-cap').innerText = cap || '';
+        function openImgZoomByKey(key) {
+            const m = menus.find(x => x.key === key);
+            if (!m || !m.image) return;
+            document.getElementById('img-zoom-src').src = m.image;
+            document.getElementById('img-zoom-cap').innerText = m.name || '';
             document.getElementById('img-zoom-modal').classList.remove('hidden');
         }
 
@@ -554,13 +555,11 @@
                 const st = STATION_META[m.station || 'dimsum'] || STATION_META.dimsum;
                 const soldOut = m.soldOut === true || (m.dailyQuota > 0 && Number(m.soldToday || 0) >= Number(m.dailyQuota));
                 const isHotSteam = (m.station || 'dimsum') === 'dimsum';
-                const safeImg = (m.image || '').replace(/'/g, "\\'");
-                const safeName = String(m.name || '').replace(/'/g, "\\'");
 
                 if (menuLayout === 'grid') {
                     return `
                         <div class="bg-white rounded-3xl border border-stone-200 shadow-sm overflow-hidden flex flex-col justify-between ${soldOut ? 'opacity-55' : ''}">
-                            <div class="relative h-32 bg-amber-50 flex items-center justify-center cursor-pointer" onclick="${m.image ? `openImgZoom('${safeImg}','${safeName}')` : `openModModal('${m.key}')`}">
+                            <div class="relative h-32 bg-amber-50 flex items-center justify-center cursor-pointer" onclick="${m.image ? `openImgZoomByKey('${m.key}')` : `openModModal('${m.key}')`}">
                                 ${m.image ? `<img src="${m.image}" alt="${m.name}" class="w-full h-full object-cover">` : `<span class="text-4xl">${st.icon}</span>`}
                                 <span class="absolute top-2 left-2 text-[10px] font-extrabold px-2 py-0.5 rounded-full ${st.cls}">${st.icon} ${st.label}</span>
                                 ${isHotSteam ? '<span class="steam-wisp absolute bottom-1.5 right-2 text-sm">♨️</span>' : ''}
@@ -578,7 +577,7 @@
 
                 return `
                     <div class="bg-white rounded-3xl p-3.5 border border-stone-200 shadow-sm flex gap-3 items-center ${soldOut ? 'opacity-55' : ''}">
-                        ${m.image ? `<img src="${m.image}" alt="${m.name}" onclick="openImgZoom('${safeImg}','${safeName}')" class="w-20 h-20 rounded-2xl object-cover shrink-0 border cursor-pointer">`
+                        ${m.image ? `<img src="${m.image}" alt="${m.name}" onclick="openImgZoomByKey('${m.key}')" class="w-20 h-20 rounded-2xl object-cover shrink-0 border cursor-pointer">`
                                   : `<div class="w-20 h-20 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-3xl shrink-0 relative">${st.icon}${isHotSteam ? '<span class="steam-wisp absolute -top-1 right-1 text-xs">♨️</span>' : ''}</div>`}
                         <div class="flex-1 min-w-0 space-y-1">
                             <div class="flex items-center gap-1.5 flex-wrap">
