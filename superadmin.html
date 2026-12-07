@@ -983,6 +983,30 @@
     showToast(`คัดลอกข้อความส่งงาน "${shop.name}" แล้วครับ`);
   }
 
+  const shopLogoCache = {};
+  const shopLogoFetching = new Set();
+
+  function loadShopAvatarLogo(shopId, bizType) {
+    if (!shopId || bizType === 'stock' || shopLogoCache[shopId] !== undefined || shopLogoFetching.has(shopId)) return;
+    shopLogoFetching.add(shopId);
+    const root = getShopDataRoot(bizType);
+    const node = bizType === 'food' ? 'paymentConfig/shopLogo' : 'config/shopLogo';
+    db.ref(`${root}/${shopId}/${node}`).once('value').then(snap => {
+      const logo = snap.val() || '';
+      shopLogoCache[shopId] = (typeof logo === 'string' && (logo.startsWith('data:image/') || logo.startsWith('http'))) ? logo : '';
+      if (shopLogoCache[shopId]) {
+        document.querySelectorAll(`[data-logo-shop="${shopId}"]`).forEach(el => {
+          const img = document.createElement('img');
+          img.src = shopLogoCache[shopId];
+          img.alt = shopId;
+          img.className = 'shop-avatar';
+          img.style.cssText = 'object-fit:cover;padding:0;background:#fff;border:1px solid #e2e8f0;';
+          el.replaceWith(img);
+        });
+      }
+    }).catch(() => { shopLogoCache[shopId] = ''; });
+  }
+
   function renderTable() {
     const tbody = document.getElementById('shopTableBody');
     const keyword = document.getElementById('searchInput').value.toLowerCase();
@@ -1022,12 +1046,18 @@
       const free30Badge = allowFree30 ? `<span class="badge-free30">🎁 สิทธิ์ฟรี 1 เดือน</span>` : '';
       const pkgText = isLifetime ? 'ฟรีตลอดชีพ (VIP)' : `${shop.days || 30} วัน — ${Number(shop.price || 0).toLocaleString()} ฿`;
 
+      const cachedLogo = shopLogoCache[shop.id];
+      const avatarHtml = cachedLogo
+        ? `<img src="${cachedLogo}" alt="${shop.id}" class="shop-avatar" style="object-fit:cover;padding:0;background:#fff;border:1px solid #e2e8f0;">`
+        : `<div class="shop-avatar" data-logo-shop="${shop.id}">${shop.name.substring(0, 2).toUpperCase()}</div>`;
+      if (cachedLogo === undefined) loadShopAvatarLogo(shop.id, bizType);
+
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td><strong>${shop.id}</strong></td>
         <td>
           <div class="shop-cell">
-            <div class="shop-avatar">${shop.name.substring(0, 2).toUpperCase()}</div>
+            ${avatarHtml}
             <div>
               <div style="font-weight:600;">${shop.name}</div>
               <div style="font-size:0.8rem; color:var(--muted);">${shop.contact}</div>
