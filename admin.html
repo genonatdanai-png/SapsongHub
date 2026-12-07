@@ -198,6 +198,17 @@
                             + 🔊 ตั้งค่าเสียงเตือน
                         </button>
                     </div>
+                    <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-slate-100">
+                        <div class="flex flex-wrap gap-1.5 items-center">
+                            <span class="text-[11px] font-bold text-slate-500 mr-0.5">📅 ช่วงเวลา:</span>
+                            <button onclick="setOrderDateRange('all')" id="odaterange-all" class="px-3 py-1.5 rounded-full text-[11px] font-bold bg-slate-900 text-white shadow-sm">🌐 ทั้งหมด</button>
+                            <button onclick="setOrderDateRange('today')" id="odaterange-today" class="px-3 py-1.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">☀️ วันนี้</button>
+                            <button onclick="setOrderDateRange('week')" id="odaterange-week" class="px-3 py-1.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">📆 สัปดาห์นี้</button>
+                            <button onclick="setOrderDateRange('month')" id="odaterange-month" class="px-3 py-1.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">🗓️ เดือนนี้</button>
+                            <button onclick="setOrderDateRange('year')" id="odaterange-year" class="px-3 py-1.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">📊 ปีนี้</button>
+                        </div>
+                        <span id="orders-range-summary" class="text-xs font-bold text-orange-700 bg-orange-50 px-3 py-1 rounded-full">0 บิล • 0 บ.</span>
+                    </div>
 
                     <!-- แผงตั้งค่าเสียงแจ้งเตือน (พับเก็บได้) -->
                     <div id="sound-tools-panel" class="hidden pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2 animate-slide-down">
@@ -464,6 +475,7 @@
                             <option value="today">☀️ เฉพาะวันนี้</option>
                             <option value="7d">📆 7 วันล่าสุด</option>
                             <option value="month">🗓️ เดือนนี้</option>
+                            <option value="year">📊 ปีนี้</option>
                         </select>
                         <button type="button" onclick="openShiftCloseModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-full text-xs font-bold shadow-sm transition">
                             🌙 ปิดกะ / สรุปยอดวันนี้
@@ -2007,6 +2019,41 @@
         }
 
         // ================= ออเดอร์ & บิล & QR & สเต็ปสถานะ & ตรวจสลิป =================
+        let orderDateRange = 'all';
+
+        function setOrderDateRange(r) {
+            orderDateRange = r;
+            ['all', 'today', 'week', 'month', 'year'].forEach(k => {
+                const btn = document.getElementById('odaterange-' + k);
+                if (!btn) return;
+                btn.className = (k === r)
+                    ? 'px-3 py-1.5 rounded-full text-[11px] font-bold bg-slate-900 text-white shadow-sm'
+                    : 'px-3 py-1.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+            });
+            renderOrders();
+        }
+
+        function matchOrderDateRange(o, range) {
+            if (!range || range === 'all') return true;
+            const ts = parseOrderTs(o);
+            if (!ts) return false;
+            const now = new Date();
+            const todayStr = formatLocalDateStr(now.getTime());
+            const dStr = formatLocalDateStr(ts);
+            if (range === 'today') return dStr === todayStr;
+            if (range === 'month') return dStr.startsWith(todayStr.slice(0, 7));
+            if (range === 'year') return dStr.startsWith(todayStr.slice(0, 4));
+            if (range === 'week') {
+                // Monday 00:00:00 of current week
+                const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                const dayIdx = (startOfWeek.getDay() + 6) % 7; // Mon=0 ... Sun=6
+                startOfWeek.setDate(startOfWeek.getDate() - dayIdx);
+                startOfWeek.setHours(0, 0, 0, 0);
+                return ts >= startOfWeek.getTime();
+            }
+            return true;
+        }
+
         function setOrderFilter(f) {
             orderFilter = f;
             ['active', 'completed', 'all'].forEach(k => {
@@ -2046,7 +2093,12 @@
             const warnPaid = target && (target.paymentStatus === 'paid' || target.status === 'completed' || target.status === 'done')
                 ? '\n\n⚠️ บิลนี้ถูกนับเข้ายอดขายแล้ว! หากลบ ยอดขายของบิลนี้จะลดลงด้วย\n(หากแค่ต้องการเก็บประวัติ แนะนำให้กด "🏁 สำเร็จ" แทนครับ)'
                 : '';
-            if (confirm('ยืนยันการลบออเดอร์นี้?' + warnPaid)) shopRef.child(`orders/${key}`).remove();
+            if (confirm('ยืนยันการลบออเดอร์นี้?' + warnPaid)) {
+                if (window.SapsongPWA && window.SapsongPWA.logDeletedOrder) {
+                    window.SapsongPWA.logDeletedOrder('shops_data', SHOP_ID, 'orders', key, target);
+                }
+                shopRef.child(`orders/${key}`).remove();
+            }
         }
 
         function banOrderIP(ip) {
@@ -2143,10 +2195,17 @@
             document.getElementById('badge-pending-orders').innerText = activeCount;
 
             const list = orders.filter(o => {
+                if (!matchOrderDateRange(o, orderDateRange)) return false;
                 if (orderFilter === 'active') return !isOrderDone(o) && o.status !== 'cancelled';
                 if (orderFilter === 'completed') return isOrderDone(o);
                 return true;
             });
+
+            const sumEl = document.getElementById('orders-range-summary');
+            if (sumEl) {
+                const rangeSum = list.reduce((s, o) => s + (o.status === 'cancelled' ? 0 : getOrderAmount(o)), 0);
+                sumEl.innerText = `${list.length.toLocaleString()} บิล • ${rangeSum.toLocaleString()} บ.`;
+            }
 
             const grid = document.getElementById('orders-grid');
             if (list.length === 0) {
@@ -2587,6 +2646,7 @@
                 const dStr = formatLocalDateStr(ts);
                 if (period === 'today') return dStr === todayStr;
                 if (period === 'month') return dStr.startsWith(monthStr);
+                if (period === 'year') return dStr.startsWith(todayStr.slice(0, 4));
                 if (period === '7d') return ts >= sevenDaysAgo;
                 return true;
             });
@@ -2616,7 +2676,7 @@
             document.getElementById('rev-count').innerText = `${cnt} บิล`;
 
             const period = document.getElementById('rev-period-filter')?.value || 'all';
-            const periodNames = { all: 'ทั้งหมด', today: 'วันนี้', '7d': '7 วันล่าสุด', month: 'เดือนนี้' };
+            const periodNames = { all: 'ทั้งหมด', today: 'วันนี้', '7d': '7 วันล่าสุด', month: 'เดือนนี้', year: 'ปีนี้' };
             const lbl = document.getElementById('rev-filter-label');
             if (lbl) lbl.innerText = `ช่วงเวลา: ${periodNames[period] || 'ทั้งหมด'}`;
 

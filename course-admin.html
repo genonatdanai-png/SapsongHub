@@ -712,7 +712,13 @@
         }
 
         function deleteOrder(key) {
-            if (confirm('ยืนยันการลบคำสั่งซื้อนี้?')) courseBaseRef.child(`orders/${key}`).remove();
+            if (confirm('ยืนยันการลบคำสั่งซื้อนี้?')) {
+                const target = orders.find(o => o.key === key);
+                if (window.SapsongPWA && window.SapsongPWA.logDeletedOrder) {
+                    window.SapsongPWA.logDeletedOrder('courses_data', SHOP_ID, 'orders', key, target);
+                }
+                courseBaseRef.child(`orders/${key}`).remove();
+            }
         }
 
         function openSlipByKey(key) {

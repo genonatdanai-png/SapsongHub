@@ -1054,7 +1054,13 @@
         }
 
         function deleteBill(billKey) {
-            if (confirm('ยืนยันการลบบิลนี้?')) db.ref(`dorms_data/${SHOP_ID}/bills/${billKey}`).remove();
+            if (confirm('ยืนยันการลบบิลนี้?')) {
+                const target = bills.find(b => b.key === billKey);
+                if (window.SapsongPWA && window.SapsongPWA.logDeletedOrder) {
+                    window.SapsongPWA.logDeletedOrder('dorms_data', SHOP_ID, 'bills', billKey, target);
+                }
+                db.ref(`dorms_data/${SHOP_ID}/bills/${billKey}`).remove();
+            }
         }
 
         function openSlipByKey(billKey) {

@@ -804,6 +804,7 @@
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
         <button id="sapsong-btn-cloud-restore" type="button" style="background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;border:none;border-radius:12px;padding:9px 13px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 4px 10px rgba(13,148,136,0.25);font-family:inherit;white-space:nowrap;">☁️ กู้คืนจากระบบ</button>
+        <button id="sapsong-btn-del-log" type="button" style="background:linear-gradient(135deg,#dc2626,#e11d48);color:#fff;border:none;border-radius:12px;padding:9px 13px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 4px 10px rgba(225,29,72,0.25);font-family:inherit;white-space:nowrap;">🗑️ ประวัติการลบ (30 วัน)</button>
         <button id="sapsong-btn-shop-backup" type="button" style="background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border:none;border-radius:12px;padding:9px 13px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 4px 10px rgba(2,132,199,0.25);font-family:inherit;white-space:nowrap;">⬇️ โหลดไฟล์ (.json)</button>
         <button id="sapsong-btn-shop-restore" type="button" style="background:#fff;color:#0369a1;border:1.5px solid #38bdf8;border-radius:12px;padding:8px 12px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap;">⬆️ กู้จากไฟล์</button>
         <input id="sapsong-inp-shop-restore" type="file" accept="application/json,.json" style="display:none;">
@@ -818,6 +819,7 @@
     }
 
     const btnCloudRestore = document.getElementById('sapsong-btn-cloud-restore');
+    const btnDelLog = document.getElementById('sapsong-btn-del-log');
     const btnBackup = document.getElementById('sapsong-btn-shop-backup');
     const btnRestore = document.getElementById('sapsong-btn-shop-restore');
     const inpRestore = document.getElementById('sapsong-inp-shop-restore');
@@ -829,7 +831,7 @@
       if (Array.isArray(obj)) return obj.map(stripSlipImagesForCloud);
       const out = {};
       for (const k of Object.keys(obj)) {
-        if (k === '_cloud_backups') continue;
+        if (k === '_cloud_backups' || k === '_deleted_orders') continue;
         const v = obj[k];
         if ((k === 'slipImage' || k === 'slipUrl' || k === 'refPhoto') && typeof v === 'string' && v.startsWith('data:image/')) {
           out[k] = '';
@@ -884,6 +886,22 @@
         await shopRef.child('_cloud_backups').update(updates);
         localStorage.setItem(cacheDoneKey, today);
         if (statusEl) statusEl.innerHTML = `✅ สำรองยอดขายบนระบบอัตโนมัติแล้ววันนี้ (<b>${today}</b>) • เก็บย้อนหลัง 7 วัน + 12 เดือน`;
+
+        // Auto-prune deleted-order audit logs older than 30 days
+        try {
+          const delSnap = await shopRef.child('_deleted_orders').once('value');
+          const delMap = delSnap.val() || {};
+          const cutoff = Date.now() - (30 * 86400000);
+          const pruneUpdates = {};
+          let hasPrune = false;
+          for (const dk of Object.keys(delMap)) {
+            if (!delMap[dk] || Number(delMap[dk].deletedAt || 0) < cutoff) {
+              pruneUpdates[dk] = null;
+              hasPrune = true;
+            }
+          }
+          if (hasPrune) await shopRef.child('_deleted_orders').update(pruneUpdates);
+        } catch (e) {}
       } catch (e) {}
     }
 
@@ -923,7 +941,10 @@
         const ok = confirm(`⚠️ ยืนยันกู้คืนข้อมูลร้าน "${shopId}" กลับไปที่จุดสำรอง ${chosenKey}?\n(ประวัติสำรองบนระบบจะยังคงอยู่ครบ)`);
         if (!ok) return;
 
+        const delSnap = await shopRef.child('_deleted_orders').once('value');
+        const prevDel = delSnap.val();
         const restoredPayload = Object.assign({}, chosen.data, { _cloud_backups: bks });
+        if (prevDel) restoredPayload._deleted_orders = prevDel;
         await shopRef.set(restoredPayload);
         alert('✅ กู้คืนข้อมูลยอดขายจากระบบเรียบร้อยแล้ว! กำลังรีเฟรชหน้าเว็บ...');
         location.reload();
@@ -932,6 +953,62 @@
       } finally {
         btnCloudRestore.disabled = false;
         btnCloudRestore.innerText = origTxt;
+      }
+    });
+
+    btnDelLog.addEventListener('click', async () => {
+      if (typeof window.firebase === 'undefined' || !firebase.database || !firebase.auth || !firebase.auth().currentUser) {
+        return alert('กรุณาเข้าสู่ระบบแอดมินก่อนครับ');
+      }
+      const origTxt = btnDelLog.innerText;
+      btnDelLog.disabled = true;
+      btnDelLog.innerText = '⏳ กำลังโหลด...';
+      try {
+        const shopRef = firebase.database().ref(`${root}/${shopId}`);
+        const snap = await shopRef.child('_deleted_orders').once('value');
+        const map = snap.val() || {};
+        const cutoff = Date.now() - (30 * 86400000);
+        const prune = {};
+        let hasPrune = false;
+        const rows = [];
+        for (const [k, v] of Object.entries(map)) {
+          if (!v || Number(v.deletedAt || 0) < cutoff) {
+            prune[k] = null;
+            hasPrune = true;
+          } else {
+            rows.push({ key: k, ...v });
+          }
+        }
+        if (hasPrune) shopRef.child('_deleted_orders').update(prune).catch(() => {});
+        rows.sort((a, b) => Number(b.deletedAt || 0) - Number(a.deletedAt || 0));
+        if (rows.length === 0) {
+          return alert('✅ ไม่มีประวัติการกดลบออเดอร์ในช่วง 30 วันที่ผ่านมาครับ');
+        }
+        const listText = rows.slice(0, 30).map((r, i) => {
+          const o = r.order || {};
+          const code = o.orderId || o.bookingCode || o.orderCode || o.billId || r.key.slice(-6);
+          const amt = Number(o.total ?? o.amount ?? o.netTotal ?? 0).toLocaleString();
+          const cust = o.customerName || o.studentName || o.tenantName || '-';
+          const dt = r.deletedAt ? new Date(Number(r.deletedAt)).toLocaleString('th-TH') : '-';
+          return `${i + 1}. [${dt}] #${code} | ${cust} | ${amt} บ. (ลบโดย: ${r.deletedBy || '-'})`;
+        }).join('\n');
+        const pick = prompt(`🗑️ ประวัติการกดลบออเดอร์ (30 วันล่าสุด • ทั้งหมด ${rows.length} รายการ):\n\n${listText}\n\nพิมพ์เลข 1 - ${Math.min(30, rows.length)} หากต้องการ "กู้คืนบิลนี้กลับเข้ายอดขาย" (หรือกดยกเลิกเพื่อปิด):`);
+        if (!pick) return;
+        const idx = Number(pick) - 1;
+        if (isNaN(idx) || idx < 0 || idx >= Math.min(30, rows.length)) return alert('หมายเลขไม่ถูกต้องครับ');
+        const target = rows[idx];
+        const col = target.collection || 'orders';
+        if (!target.order || typeof target.order !== 'object') return alert('ไม่พบข้อมูลบิลสำหรับกู้คืนครับ');
+        const ok = confirm(`♻️ ยืนยันกู้คืนบิลนี้กลับเข้า ${col} และนับเข้ายอดขายอีกครั้ง?`);
+        if (!ok) return;
+        await shopRef.child(`${col}/${target.key}`).set(target.order);
+        await shopRef.child(`_deleted_orders/${target.key}`).remove();
+        alert('✅ กู้คืนบิลและยอดขายกลับเข้าระบบเรียบร้อยแล้ว!');
+      } catch (err) {
+        alert('❌ โหลดประวัติการลบไม่สำเร็จ: ' + (err && err.message ? err.message : err));
+      } finally {
+        btnDelLog.disabled = false;
+        btnDelLog.innerText = origTxt;
       }
     });
 
@@ -954,6 +1031,7 @@
         }
         const data = Object.assign({}, rawData);
         delete data._cloud_backups;
+        delete data._deleted_orders;
         const payload = {
           app: 'SAPSONG_HUB_SHOP_BACKUP',
           version: 1,
@@ -1011,10 +1089,15 @@
         btnRestore.disabled = true;
         btnRestore.innerText = '⏳ กำลังกู้คืน...';
         const shopRef = firebase.database().ref(`${root}/${shopId}`);
-        const prevBkSnap = await shopRef.child('_cloud_backups').once('value');
+        const [prevBkSnap, prevDelSnap] = await Promise.all([
+          shopRef.child('_cloud_backups').once('value'),
+          shopRef.child('_deleted_orders').once('value')
+        ]);
         const prevBks = prevBkSnap.val();
+        const prevDel = prevDelSnap.val();
         const restoreObj = Object.assign({}, parsed.data);
         if (prevBks) restoreObj._cloud_backups = prevBks;
+        if (prevDel) restoreObj._deleted_orders = prevDel;
         await shopRef.set(restoreObj);
         alert('✅ กู้คืนข้อมูลร้านเรียบร้อยแล้ว! ระบบจะรีเฟรชหน้าเว็บอัตโนมัติ');
         location.reload();
@@ -1155,6 +1238,30 @@
     isStandalone,
     subscribeBackgroundPush,
     triggerShopPush,
+    async logDeletedOrder(root, shopId, collection, key, record) {
+      try {
+        if (!root || !shopId || !key || typeof window.firebase === 'undefined' || !firebase.database) return;
+        const clean = {};
+        if (record && typeof record === 'object') {
+          for (const k of Object.keys(record)) {
+            if (k === 'key') continue;
+            const v = record[k];
+            if ((k === 'slipImage' || k === 'slipUrl' || k === 'refPhoto') && typeof v === 'string' && v.startsWith('data:image/')) {
+              clean[k] = '';
+            } else {
+              clean[k] = v;
+            }
+          }
+        }
+        const email = (firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.email) || 'unknown';
+        await firebase.database().ref(`${root}/${shopId}/_deleted_orders/${key}`).set({
+          deletedAt: Date.now(),
+          deletedBy: email,
+          collection: collection || 'orders',
+          order: clean
+        });
+      } catch (e) {}
+    },
     setAppInfo(info) {
       applyDynamicManifest(info || {});
     },

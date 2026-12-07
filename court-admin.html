@@ -679,7 +679,13 @@
             courtRef.child(`bookings/${key}/status`).set(status);
         }
         function deleteBooking(key) {
-            if (confirm('ยืนยันการลบรายการจองนี้?')) courtRef.child(`bookings/${key}`).remove();
+            if (confirm('ยืนยันการลบรายการจองนี้?')) {
+                const target = bookings.find(b => b.key === key);
+                if (window.SapsongPWA && window.SapsongPWA.logDeletedOrder) {
+                    window.SapsongPWA.logDeletedOrder('courts_data', SHOP_ID, 'bookings', key, target);
+                }
+                courtRef.child(`bookings/${key}`).remove();
+            }
         }
         function openSlip(key) {
             const b = bookings.find(x => x.key === key);

@@ -604,7 +604,15 @@
             if (!confirm(`ยืนยันรับยอดเงินคงเหลือ ${rem.toLocaleString()} บาท ครบแล้ว?`)) return;
             tailorRef.child(`orders/${key}/paidAmount`).set(Number(o.total || 0));
         }
-        function deleteOrder(key) { if (confirm('ยืนยันการลบใบสั่งตัดนี้?')) tailorRef.child(`orders/${key}`).remove(); }
+        function deleteOrder(key) {
+            if (confirm('ยืนยันการลบใบสั่งตัดนี้?')) {
+                const target = orders.find(o => o.key === key);
+                if (window.SapsongPWA && window.SapsongPWA.logDeletedOrder) {
+                    window.SapsongPWA.logDeletedOrder('tailors_data', SHOP_ID, 'orders', key, target);
+                }
+                tailorRef.child(`orders/${key}`).remove();
+            }
+        }
         function openImgModal(title, src) {
             document.getElementById('img-modal-title').innerText = title;
             document.getElementById('img-modal-src').src = src;
