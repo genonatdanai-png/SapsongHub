@@ -3,6 +3,16 @@
   if (window.__SAPSONG_PWA_LOADED__) return;
   window.__SAPSONG_PWA_LOADED__ = true;
 
+  // Auto-load SAPSONG Visual & Audio Effects Engine across all 18 pages
+  try {
+    if (!document.querySelector('script[src*="sapsong-fx.js"]') && document.head) {
+      const fxScript = document.createElement('script');
+      fxScript.src = './sapsong-fx.js';
+      fxScript.defer = true;
+      document.head.appendChild(fxScript);
+    }
+  } catch (e) {}
+
   // =========================================================================
   // Global XSS Shield (Protects all 14 HTML pages automatically)
   // =========================================================================

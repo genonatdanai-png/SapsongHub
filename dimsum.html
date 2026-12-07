@@ -146,8 +146,10 @@
 
         <!-- Search & 5 Station Filter Pills -->
         <section class="bg-white rounded-3xl shadow-sm border border-amber-200/70 p-3.5 space-y-3">
-            <div class="flex items-center gap-2">
-                <input id="menu-search" type="text" oninput="renderMenuGrid()" placeholder="🔍 ค้นหาเมนู (ขนมจีบ, ขนมจีน, ก๋วยเตี๋ยว, ข้าว...)" class="flex-1 px-4 py-2.5 rounded-2xl border border-stone-200 bg-stone-50 text-sm outline-none focus:border-red-700">
+            <div class="flex items-center gap-1.5 flex-wrap">
+                <input id="menu-search" type="text" oninput="renderMenuGrid()" placeholder="🔍 ค้นหาเมนู (ขนมจีบ, ขนมจีน, ก๋วยเตี๋ยว, ข้าว...)" class="flex-1 min-w-[160px] px-4 py-2.5 rounded-2xl border border-stone-200 bg-stone-50 text-sm outline-none focus:border-red-700">
+                <button onclick="openDimsumWheel()" class="px-3 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 text-xs font-extrabold shrink-0">🎡 สุ่มเมนู</button>
+                <button onclick="openDimsumScratch()" class="px-3 py-2.5 rounded-2xl bg-amber-100 border border-amber-300 text-amber-950 text-xs font-extrabold shrink-0">🪙 ขูดลุ้น</button>
                 <button onclick="toggleMenuLayout()" id="btn-layout-toggle" class="px-3 py-2.5 rounded-2xl border border-stone-200 bg-stone-50 text-xs font-extrabold text-stone-700 shrink-0">🖼️ การ์ดใหญ่</button>
             </div>
             <div class="flex gap-1.5 overflow-x-auto no-scrollbar" id="station-pills">
@@ -427,6 +429,33 @@
                 if (btn) btn.innerText = '☀️';
             }
         } catch (e) {}
+
+        function openDimsumWheel() {
+            const avail = menus.filter(m => m && !m.soldOut);
+            if (avail.length === 0) return showToast('ยังไม่มีเมนูพร้อมขายครับ');
+            if (!window.SapsongFX) return;
+            window.SapsongFX.openSpinWheel(avail.map(m => ({ label: m.name, price: m.price, key: m.key })), {
+                title: '🎡 วงล้อสุ่มเมนู 5 ซุ้มอาหาร!',
+                actionLabel: '🥟 สั่งเมนูนี้เลย!',
+                onSelect: (p) => openModModal(p.key)
+            });
+        }
+        function openDimsumScratch() {
+            const avail = menus.filter(m => m && !m.soldOut);
+            if (avail.length === 0) return showToast('ยังไม่มีเมนูพร้อมขายครับ');
+            if (!window.SapsongFX) return;
+            const m = avail[Math.floor(Math.random() * avail.length)];
+            window.SapsongFX.openScratchCard({
+                title: '🪙 ขูดฟอยล์ทองลุ้นเมนูเด็ดวันนี้!',
+                rewardMain: m.name.slice(0, 14),
+                rewardSub: `${Number(m.price || 0).toLocaleString()} บาท`,
+                actionLabel: '🥟 สั่งเมนูนี้เลย!',
+                onAction: () => openModModal(m.key)
+            });
+        }
+        window.addEventListener('load', () => {
+            setTimeout(() => { if (window.SapsongFX) window.SapsongFX.enableShake(openDimsumWheel); }, 1000);
+        });
 
         function toggleMenuLayout() {
             menuLayout = menuLayout === 'list' ? 'grid' : 'list';

@@ -183,8 +183,9 @@
             <div class="flex items-center justify-between mb-3 px-1 gap-2">
                 <h2 id="lbl-menu-title" class="text-lg font-bold text-slate-800">🍜 เมนูของร้าน</h2>
                 <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="openIndexScratchCard()" class="bg-amber-100 border border-amber-300 text-amber-950 text-xs font-extrabold px-2.5 py-1.5 rounded-full shadow-sm">🪙 ขูดลุ้นโค้ด</button>
                     <button type="button" onclick="toggleIndexGridCols()" id="btn-grid-cols" class="bg-white border border-slate-200 text-slate-700 text-xs font-bold px-2.5 py-1.5 rounded-full shadow-sm">☰ ใหญ่</button>
-                    <button type="button" onclick="spinRandomMenu()" id="btn-random-menu" class="bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-105 text-slate-950 text-xs font-extrabold px-3.5 py-1.5 rounded-full shadow-sm active:scale-95 transition">🎲 กินอะไรดี?</button>
+                    <button type="button" onclick="openIndexSpinWheel()" id="btn-random-menu" class="bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-105 text-slate-950 text-xs font-extrabold px-3.5 py-1.5 rounded-full shadow-sm active:scale-95 transition">🎡 กินอะไรดี?</button>
                 </div>
             </div>
             <div id="menu-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -1382,6 +1383,51 @@
 
         let idxGridBig = false;
         let idxCouponCelebrated = false;
+        function openIndexSpinWheel() {
+            const avail = menus.map((m, idx) => ({ ...m, _idx: idx })).filter(m => m && m.available !== false && m.isAvailable !== false);
+            if (avail.length === 0) return alert('ยังไม่มีเมนูพร้อมขายครับ');
+            if (!window.SapsongFX) return spinRandomMenu();
+            window.SapsongFX.openSpinWheel(avail.map(m => ({ label: m.name, price: m.price, _idx: m._idx })), {
+                title: '🎡 วงล้อสุ่มเมนู "กินอะไรดี?"',
+                actionLabel: '🍽️ สั่งเมนูนี้เลย!',
+                onSelect: (picked) => openItemModal(picked._idx)
+            });
+        }
+        function openIndexScratchCard() {
+            if (!window.SapsongFX) return;
+            const activeCoupons = (Array.isArray(shopCoupons) ? shopCoupons : []).filter(c => c && c.active !== false);
+            if (activeCoupons.length > 0) {
+                const c = activeCoupons[Math.floor(Math.random() * activeCoupons.length)];
+                const disc = c.type === 'percent' ? `ลด ${c.value}%` : `ลด ${Number(c.value).toLocaleString()} บาท`;
+                window.SapsongFX.openScratchCard({
+                    title: '🪙 บัตรขูดฟอยล์ทองลุ้นโค้ดส่วนลด!',
+                    rewardMain: c.code,
+                    rewardSub: `${disc}${Number(c.minOrder) > 0 ? ` (ขั้นต่ำ ${Number(c.minOrder).toLocaleString()} บ.)` : ''}`,
+                    actionLabel: '📋 คัดลอกโค้ดไปใช้เลย',
+                    onAction: () => {
+                        navigator.clipboard && navigator.clipboard.writeText(c.code).catch(() => {});
+                        const inp = document.getElementById('inp-coupon-code');
+                        if (inp) inp.value = c.code;
+                        showToast(`✅ คัดลอกโค้ด ${c.code} แล้ว!`);
+                    }
+                });
+            } else {
+                const avail = menus.map((m, idx) => ({ ...m, _idx: idx })).filter(m => m && m.available !== false && m.isAvailable !== false);
+                if (avail.length === 0) return alert('ยังไม่มีเมนูพร้อมขายครับ');
+                const m = avail[Math.floor(Math.random() * avail.length)];
+                window.SapsongFX.openScratchCard({
+                    title: '🪙 ขูดฟอยล์ทองลุ้นเมนูนำโชควันนี้!',
+                    rewardMain: m.name.slice(0, 14),
+                    rewardSub: `ราคา ${Number(m.price || 0).toLocaleString()} บาท`,
+                    actionLabel: '🍽️ สั่งเมนูนี้เลย!',
+                    onAction: () => openItemModal(m._idx)
+                });
+            }
+        }
+        window.addEventListener('load', () => {
+            setTimeout(() => { if (window.SapsongFX) window.SapsongFX.enableShake(openIndexSpinWheel); }, 1000);
+        });
+
         function toggleIndexGridCols() {
             idxGridBig = !idxGridBig;
             const grid = document.getElementById('menu-grid');
