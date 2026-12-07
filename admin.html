@@ -108,19 +108,19 @@
     <div id="main-app" class="hidden">
         <!-- แถบนำทางหลักแบบกะทัดรัด + ปุ่ม + ขยายฟังก์ชัน -->
         <nav class="bg-slate-900/95 backdrop-blur-xl text-white shadow-lg sticky top-0 z-40 border-b border-slate-800">
-            <div class="max-w-6xl mx-auto px-3.5 py-3 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <img id="nav-logo" src="" class="hidden w-10 h-10 rounded-2xl object-cover bg-white ring-2 ring-white/20 shrink-0">
+            <div class="max-w-6xl mx-auto px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <img id="nav-logo" src="" class="hidden w-9 h-9 sm:w-10 sm:h-10 rounded-2xl object-cover bg-white ring-2 ring-white/20 shrink-0">
                     <div class="min-w-0">
-                        <h1 id="nav-title" class="font-bold text-sm sm:text-base truncate">หลังบ้านร้านค้า</h1>
+                        <h1 id="nav-title" class="font-bold text-sm sm:text-base truncate max-w-[140px] sm:max-w-none">หลังบ้านร้านค้า</h1>
                         <p id="nav-expire" class="text-[11px] text-orange-300 truncate"></p>
                     </div>
                 </div>
 
                 <!-- แท็บหลักที่ใช้งานบ่อย + ปุ่มเปิดร้าน + ปุ่ม + ขยายฟังก์ชัน -->
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" onclick="toggleAdminDarkMode()" id="btn-adm-dark" class="px-2.5 py-2 bg-white/15 hover:bg-white/25 text-amber-200 font-bold rounded-full text-xs transition">🌙</button>
-                    <button type="button" onclick="toggleStoreOpen()" id="btn-store-status" class="px-3 py-2 bg-emerald-600 text-white font-bold rounded-full text-xs">🟢 ร้านเปิดอยู่</button>
+                <div class="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-end">
+                    <button type="button" onclick="toggleAdminDarkMode()" id="btn-adm-dark" class="px-2 py-1.5 sm:px-2.5 sm:py-2 bg-white/15 hover:bg-white/25 text-amber-200 font-bold rounded-full text-xs transition">🌙</button>
+                    <button type="button" onclick="toggleStoreOpen()" id="btn-store-status" class="px-2.5 py-1.5 sm:px-3 sm:py-2 bg-emerald-600 text-white font-bold rounded-full text-[11px] sm:text-xs whitespace-nowrap">🟢 เปิด</button>
                     <button type="button" onclick="switchTab('orders')" id="tab-orders" class="adm-tab-active">🧾 <span class="hidden sm:inline">ออเดอร์</span> (<span id="badge-pending-orders">0</span>)</button>
                     <button type="button" onclick="switchTab('menus')" id="tab-menus" class="adm-tab">🍽️ <span class="hidden md:inline">เมนู</span></button>
                     <button type="button" onclick="switchTab('revenue')" id="tab-revenue" class="adm-tab hidden sm:inline-flex">💰 <span class="hidden md:inline">ยอดขาย</span></button>
@@ -1728,18 +1728,19 @@
         function renderStoreStatusButton() {
             const btn = document.getElementById('btn-store-status');
             if (!btn) return;
+            const baseCls = 'px-2.5 py-1.5 sm:px-3 sm:py-2 text-white font-bold rounded-full text-[11px] sm:text-xs whitespace-nowrap transition';
             if (!isStoreOpen) {
-                btn.innerText = '🔴 ปิดร้าน (ตั้งปิดเอง)';
-                btn.className = 'px-3 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-full text-xs transition';
+                btn.innerHTML = '🔴 ปิดร้าน<span class="hidden sm:inline"> (ตั้งปิดเอง)</span>';
+                btn.className = 'bg-red-600 hover:bg-red-700 ' + baseCls;
             } else if (paymentConfig.autoScheduleEnabled && !isAdminWithinAutoSchedule()) {
-                btn.innerText = `🕐 ปิดออโต้ (${paymentConfig.openTime}-${paymentConfig.closeTime})`;
-                btn.className = 'px-3 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-full text-xs transition';
+                btn.innerHTML = `🕐 ปิดออโต้<span class="hidden sm:inline"> (${paymentConfig.openTime}-${paymentConfig.closeTime})</span>`;
+                btn.className = 'bg-amber-600 hover:bg-amber-700 ' + baseCls;
             } else if (paymentConfig.autoScheduleEnabled) {
-                btn.innerText = `🟢 เปิดออโต้ (${paymentConfig.openTime}-${paymentConfig.closeTime})`;
-                btn.className = 'px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-full text-xs transition';
+                btn.innerHTML = `🟢 เปิดออโต้<span class="hidden sm:inline"> (${paymentConfig.openTime}-${paymentConfig.closeTime})</span>`;
+                btn.className = 'bg-emerald-600 hover:bg-emerald-700 ' + baseCls;
             } else {
-                btn.innerText = '🟢 ร้านเปิดอยู่';
-                btn.className = 'px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-full text-xs transition';
+                btn.innerHTML = '🟢 เปิดอยู่';
+                btn.className = 'bg-emerald-600 hover:bg-emerald-700 ' + baseCls;
             }
         }
         setInterval(renderStoreStatusButton, 10000);
