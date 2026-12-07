@@ -57,6 +57,12 @@
             body.paper-a4 #receipt-card { width: 100% !important; max-width: 190mm !important; }
             .no-print { display: none !important; }
         }
+        .adm-dark-ready { transition: background 0.2s, color 0.2s; }
+        body.adm-dark { background: #0f172a !important; color: #f8fafc !important; }
+        body.adm-dark .adm-card, body.adm-dark .bg-white { background: #1e293b !important; color: #f8fafc !important; border-color: #334155 !important; }
+        body.adm-dark .bg-slate-50 { background: #0f172a !important; color: #cbd5e1 !important; }
+        body.adm-dark .text-slate-800, body.adm-dark .text-slate-700 { color: #f1f5f9 !important; }
+        body.adm-dark .text-slate-500, body.adm-dark .text-slate-600 { color: #94a3b8 !important; }
     </style>
 </head>
 <body class="bg-slate-50 min-h-screen pb-20 text-slate-800 antialiased">
@@ -113,6 +119,7 @@
 
                 <!-- แท็บหลักที่ใช้งานบ่อย + ปุ่มเปิดร้าน + ปุ่ม + ขยายฟังก์ชัน -->
                 <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="toggleAdminDarkMode()" id="btn-adm-dark" class="px-2.5 py-2 bg-white/15 hover:bg-white/25 text-amber-200 font-bold rounded-full text-xs transition">🌙</button>
                     <button type="button" onclick="toggleStoreOpen()" id="btn-store-status" class="px-3 py-2 bg-emerald-600 text-white font-bold rounded-full text-xs">🟢 ร้านเปิดอยู่</button>
                     <button type="button" onclick="switchTab('orders')" id="tab-orders" class="adm-tab-active">🧾 <span class="hidden sm:inline">ออเดอร์</span> (<span id="badge-pending-orders">0</span>)</button>
                     <button type="button" onclick="switchTab('menus')" id="tab-menus" class="adm-tab">🍽️ <span class="hidden md:inline">เมนู</span></button>
@@ -520,6 +527,12 @@
                         <h3 class="text-sm font-bold text-slate-800">🏆 Top 5 เมนูขายดี</h3>
                         <div id="rev-top5-chart" class="space-y-2.5"></div>
                     </div>
+                </div>
+
+                <!-- กราฟช่วงเวลาขายดีรายชั่วโมง (Peak Hours) -->
+                <div class="adm-card space-y-3">
+                    <h3 class="text-sm font-bold text-slate-800">⏰ ช่วงเวลาขายดีรายชั่วโมง (Peak Hours)</h3>
+                    <div id="adm-peak-hours-chart" class="flex items-end gap-1.5 h-32 pt-4 overflow-x-auto"></div>
                 </div>
 
                 <!-- บันทึกรายจ่ายร้าน & คำนวณกำไรสุทธิ -->
@@ -2145,13 +2158,20 @@
                     ? o.items.map(it => `<div class="flex justify-between"><span>• ${it.name} x${it.qty || 1} ${it.note ? `<em class="text-slate-400">(${it.note})</em>` : ''}</span><span>${Number(it.total !== undefined ? it.total : (Number(it.price || 0) * Number(it.qty || 1))).toLocaleString()} บ.</span></div>`).join('')
                     : '-';
 
+                const waitMin = (!isOrderDone(o) && o.status !== 'cancelled' && o.createdAt) ? Math.max(0, Math.floor((Date.now() - Number(o.createdAt)) / 60000)) : -1;
+                const waitBadge = waitMin >= 0
+                    ? (waitMin >= 15
+                        ? `<span class="bg-rose-600 text-white px-2.5 py-0.5 rounded-full text-[11px] font-extrabold animate-pulse">🚨 รอนาน ${waitMin} น.</span>`
+                        : `<span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full text-[11px] font-bold">⏱️ ${waitMin} น.</span>`)
+                    : '';
+
                 return `
-                    <div class="bg-white p-4 rounded-2xl shadow-sm border space-y-3">
+                    <div class="bg-white p-4 rounded-2xl shadow-sm ${waitMin >= 15 ? 'border-2 border-rose-500' : 'border'} space-y-3">
                         <div class="flex justify-between items-start gap-2">
                             <div>
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     <span class="font-mono text-xs font-bold text-slate-500">#${o.orderId || o.key.slice(-6)}</span>
-                                    ${typeBadge} ${stepBadge} ${payBadge}
+                                    ${typeBadge} ${stepBadge} ${payBadge} ${waitBadge}
                                 </div>
                                 <h4 class="font-bold text-slate-800 text-base mt-1">👤 ${o.customerName || 'ลูกค้า'} <span class="text-xs font-normal text-slate-500">${o.customerPhone || ''}</span></h4>
                                 <p class="text-[11px] text-slate-400">${o.createdAt ? new Date(o.createdAt).toLocaleString('th-TH') : ''}</p>
@@ -2629,7 +2649,43 @@
                     `;
                 }).join('');
             }
+
+            // กราฟช่วงเวลาขายดีรายชั่วโมง (Peak Hours 06:00 - 23:00)
+            const peakEl = document.getElementById('adm-peak-hours-chart');
+            if (peakEl) {
+                const hrs = {};
+                for (let h = 6; h <= 23; h++) hrs[h] = 0;
+                orders.filter(o => o.status !== 'cancelled' && (o.paymentStatus === 'paid' || o.status === 'completed' || o.status === 'done')).forEach(o => {
+                    if (!o.createdAt) return;
+                    const hr = new Date(o.createdAt).getHours();
+                    if (hrs[hr] !== undefined) hrs[hr] += Number(o.total || 0);
+                });
+                const maxHr = Math.max(1, ...Object.values(hrs));
+                peakEl.innerHTML = Object.entries(hrs).map(([h, v]) => {
+                    const p = Math.max(6, Math.round((v / maxHr) * 100));
+                    const top = v > 0 && v === maxHr;
+                    return `<div class="flex-1 min-w-[24px] flex flex-col items-center justify-end h-full gap-1">
+                        <div class="text-[9px] font-bold ${top ? 'text-orange-600' : 'text-slate-400'}">${v > 0 ? v : ''}</div>
+                        <div class="w-full rounded-t-lg ${top ? 'bg-gradient-to-t from-orange-600 to-amber-400' : (v > 0 ? 'bg-orange-400/75' : 'bg-slate-200')}" style="height:${p}%"></div>
+                        <div class="text-[9px] font-mono text-slate-500">${String(h).padStart(2,'0')}</div>
+                    </div>`;
+                }).join('');
+            }
         }
+
+        function toggleAdminDarkMode() {
+            const on = document.body.classList.toggle('adm-dark');
+            const btn = document.getElementById('btn-adm-dark');
+            if (btn) btn.innerText = on ? '☀️' : '🌙';
+            try { localStorage.setItem('adm_pos_dark', on ? '1' : '0'); } catch (e) {}
+        }
+        try {
+            if (localStorage.getItem('adm_pos_dark') === '1') {
+                document.body.classList.add('adm-dark');
+                const btn = document.getElementById('btn-adm-dark');
+                if (btn) btn.innerText = '☀️';
+            }
+        } catch (e) {}
 
         function exportOrdersCSV() {
             const period = document.getElementById('rev-period-filter')?.value || 'all';

@@ -19,11 +19,50 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <style>
-        body { font-family: 'Prompt', sans-serif; background: #fffbf5; color: #1c1917; }
+        body { font-family: 'Prompt', sans-serif; background: #fffbf5; color: #1c1917; transition: background 0.25s, color 0.25s; }
+        body.luxury-dark { background: #0c0a09; color: #fafaf9; }
+        body.luxury-dark .bg-white { background: #1c1917 !important; color: #fafaf9 !important; border-color: #292524 !important; }
+        body.luxury-dark .bg-stone-50 { background: #292524 !important; color: #e7e5e4 !important; }
+        body.luxury-dark .text-stone-900 { color: #fef3c7 !important; }
+        body.luxury-dark .text-stone-700, body.luxury-dark .text-stone-600 { color: #d6d3d1 !important; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .opt-chip { border: 1.5px solid #e7e5e4; background: #fff; color: #44403c; transition: all 0.12s; }
         .opt-chip.active { border-color: #b91c1c; background: #fef2f2; color: #991b1b; font-weight: 700; }
+        @keyframes steamRise {
+            0% { transform: translateY(4px) scale(0.85); opacity: 0; }
+            45% { opacity: 0.75; }
+            100% { transform: translateY(-14px) scale(1.25); opacity: 0; }
+        }
+        .steam-wisp { display: inline-block; animation: steamRise 2.2s ease-in-out infinite; }
+        @keyframes cartBounce {
+            0%, 100% { transform: scale(1); }
+            35% { transform: scale(1.06); }
+            65% { transform: scale(0.97); }
+        }
+        .cart-bounce { animation: cartBounce 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+        @keyframes shimmerSlide {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .gold-shimmer {
+            background: linear-gradient(110deg, #f59e0b 20%, #fde68a 45%, #f59e0b 70%);
+            background-size: 200% 100%;
+            animation: shimmerSlide 2.6s linear infinite;
+        }
+        .fly-badge {
+            position: fixed; z-index: 9999; pointer-events: none;
+            font-size: 24px; transition: all 0.58s cubic-bezier(0.2, 0.85, 0.3, 1);
+        }
+        @keyframes confettiFall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+        .confetti-piece {
+            position: fixed; top: -12px; width: 10px; height: 10px; z-index: 9998;
+            pointer-events: none; border-radius: 2px;
+            animation: confettiFall 2.1s ease-out forwards;
+        }
     </style>
 </head>
 <body class="pb-28">
@@ -56,9 +95,10 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <button onclick="openCallModal()" class="bg-amber-400 hover:bg-amber-300 text-stone-950 px-3 py-2 rounded-xl text-xs font-extrabold shadow">🔔 เรียกพนักงาน</button>
+                    <button onclick="toggleLuxuryTheme()" id="btn-theme-toggle" title="สลับโหมดมืดหรู" class="bg-white/15 hover:bg-white/25 border border-white/20 text-amber-200 px-2.5 py-2 rounded-xl text-xs font-bold">🌙</button>
+                    <button onclick="openCallModal()" class="bg-amber-400 hover:bg-amber-300 text-stone-950 px-3 py-2 rounded-xl text-xs font-extrabold shadow">🔔 เรียก</button>
                     <button onclick="openTableBillModal()" class="bg-white/15 hover:bg-white/25 border border-white/25 text-white px-3 py-2 rounded-xl text-xs font-bold">
-                        🧾 บิลโต๊ะ <span id="bill-round-badge" class="bg-amber-400 text-stone-950 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold">0</span>
+                        🧾 บิล <span id="bill-round-badge" class="bg-amber-400 text-stone-950 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold">0</span>
                     </button>
                 </div>
             </div>
@@ -80,9 +120,32 @@
     </header>
 
     <main class="max-w-4xl mx-auto px-4 pt-4 space-y-4">
+        <!-- Live Promo Progress Bar -->
+        <section id="promo-progress-wrap" class="hidden bg-gradient-to-r from-red-950 via-red-900 to-amber-900 text-white rounded-3xl p-3.5 shadow-md border border-amber-400/40 space-y-2">
+            <div class="flex items-center justify-between gap-2 text-xs">
+                <span id="promo-progress-text" class="font-extrabold text-amber-200">🥟 สั่งติ่มซำสะสมรับฟรี!</span>
+                <span id="promo-progress-count" class="font-mono font-extrabold bg-amber-400 text-stone-950 px-2 py-0.5 rounded-full text-[11px]">0/10</span>
+            </div>
+            <div class="w-full h-2.5 bg-black/35 rounded-full overflow-hidden">
+                <div id="promo-progress-bar" class="h-full gold-shimmer rounded-full transition-all duration-500" style="width:0%"></div>
+            </div>
+        </section>
+
+        <!-- Hero Signature Carousel -->
+        <section id="hero-spotlight" class="hidden space-y-2">
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-extrabold text-stone-900 flex items-center gap-1.5">👑 เมนูซิกเนเจอร์ห้ามพลาด <span class="steam-wisp text-base">♨️</span></h2>
+                <span class="text-[11px] font-bold text-amber-700">เลื่อนซ้าย-ขวา →</span>
+            </div>
+            <div id="hero-carousel" class="flex gap-3 overflow-x-auto no-scrollbar pb-1 snap-x snap-mandatory"></div>
+        </section>
+
         <!-- Search & 5 Station Filter Pills -->
         <section class="bg-white rounded-3xl shadow-sm border border-amber-200/70 p-3.5 space-y-3">
-            <input id="menu-search" type="text" oninput="renderMenuGrid()" placeholder="🔍 ค้นหาเมนู (เช่น ขนมจีบ, ฮะเก๋า, ขนมจีนน้ำยา, ก๋วยเตี๋ยว, ข้าว...)" class="w-full px-4 py-2.5 rounded-2xl border border-stone-200 bg-stone-50 text-sm outline-none focus:border-red-700">
+            <div class="flex items-center gap-2">
+                <input id="menu-search" type="text" oninput="renderMenuGrid()" placeholder="🔍 ค้นหาเมนู (ขนมจีบ, ขนมจีน, ก๋วยเตี๋ยว, ข้าว...)" class="flex-1 px-4 py-2.5 rounded-2xl border border-stone-200 bg-stone-50 text-sm outline-none focus:border-red-700">
+                <button onclick="toggleMenuLayout()" id="btn-layout-toggle" class="px-3 py-2.5 rounded-2xl border border-stone-200 bg-stone-50 text-xs font-extrabold text-stone-700 shrink-0">🖼️ การ์ดใหญ่</button>
+            </div>
             <div class="flex gap-1.5 overflow-x-auto no-scrollbar" id="station-pills">
                 <button onclick="setStationFilter('ALL')" id="st-ALL" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-red-900 text-amber-200 shrink-0">ทั้งหมด</button>
                 <button onclick="setStationFilter('dimsum')" id="st-dimsum" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-stone-100 text-stone-700 shrink-0">🥟 ติ่มซำ</button>
@@ -223,6 +286,14 @@
         </div>
     </div>
 
+    <!-- Image Zoom Lightbox -->
+    <div id="img-zoom-modal" class="hidden fixed inset-0 z-[95] bg-black/90 flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+        <div class="max-w-lg w-full text-center space-y-2">
+            <img id="img-zoom-src" src="" alt="Food" class="max-h-[75vh] mx-auto rounded-3xl shadow-2xl border-2 border-amber-400/50">
+            <div id="img-zoom-cap" class="text-amber-200 font-extrabold text-sm"></div>
+        </div>
+    </div>
+
     <!-- Toast -->
     <div id="toast-box" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[90] bg-stone-900 text-amber-300 px-4 py-2.5 rounded-full text-xs font-extrabold shadow-xl"></div>
 
@@ -336,8 +407,136 @@
             renderMenuGrid();
         }
 
+        let menuLayout = 'list'; // 'list' | 'grid'
+        let lastPromoTier = 0;
+
+        function toggleLuxuryTheme() {
+            const on = document.body.classList.toggle('luxury-dark');
+            const btn = document.getElementById('btn-theme-toggle');
+            if (btn) btn.innerText = on ? '☀️' : '🌙';
+            try { localStorage.setItem('dimsum_luxury_dark', on ? '1' : '0'); } catch (e) {}
+        }
+        try {
+            if (localStorage.getItem('dimsum_luxury_dark') === '1') {
+                document.body.classList.add('luxury-dark');
+                const btn = document.getElementById('btn-theme-toggle');
+                if (btn) btn.innerText = '☀️';
+            }
+        } catch (e) {}
+
+        function toggleMenuLayout() {
+            menuLayout = menuLayout === 'list' ? 'grid' : 'list';
+            const btn = document.getElementById('btn-layout-toggle');
+            if (btn) btn.innerText = menuLayout === 'grid' ? '📋 รายการ' : '🖼️ การ์ดใหญ่';
+            renderMenuGrid();
+        }
+
+        function openImgZoom(src, cap) {
+            if (!src) return;
+            document.getElementById('img-zoom-src').src = src;
+            document.getElementById('img-zoom-cap').innerText = cap || '';
+            document.getElementById('img-zoom-modal').classList.remove('hidden');
+        }
+
+        function fireConfetti() {
+            const colors = ['#f59e0b', '#ef4444', '#10b981', '#fde047', '#38bdf8'];
+            for (let i = 0; i < 28; i++) {
+                const el = document.createElement('div');
+                el.className = 'confetti-piece';
+                el.style.left = (Math.random() * 96 + 2) + 'vw';
+                el.style.background = colors[i % colors.length];
+                el.style.animationDelay = (Math.random() * 0.35) + 's';
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 2400);
+            }
+        }
+
+        function triggerFlyToCart(emoji) {
+            const dot = document.createElement('div');
+            dot.className = 'fly-badge';
+            dot.innerText = emoji || '🥟';
+            dot.style.left = '50%';
+            dot.style.top = '45%';
+            document.body.appendChild(dot);
+            requestAnimationFrame(() => {
+                dot.style.left = '25%';
+                dot.style.top = '90%';
+                dot.style.transform = 'scale(0.35)';
+                dot.style.opacity = '0';
+            });
+            setTimeout(() => dot.remove(), 620);
+            const bar = document.getElementById('cart-bar');
+            if (bar) {
+                bar.classList.remove('cart-bounce');
+                void bar.offsetWidth;
+                bar.classList.add('cart-bounce');
+            }
+        }
+
+        function renderHeroCarousel() {
+            const wrap = document.getElementById('hero-spotlight');
+            const box = document.getElementById('hero-carousel');
+            if (!wrap || !box) return;
+            const featured = menus.filter(m => m && !m.soldOut).slice(0, 6);
+            if (featured.length === 0) { wrap.classList.add('hidden'); return; }
+            wrap.classList.remove('hidden');
+            box.innerHTML = featured.map(m => {
+                const st = STATION_META[m.station || 'dimsum'] || STATION_META.dimsum;
+                return `
+                    <div onclick="openModModal('${m.key}')" class="snap-start shrink-0 w-44 bg-white rounded-3xl border border-amber-200/80 shadow-sm overflow-hidden cursor-pointer hover:shadow-md transition">
+                        <div class="relative h-28 bg-gradient-to-br from-red-900 to-amber-800 flex items-center justify-center">
+                            ${m.image ? `<img src="${m.image}" alt="${m.name}" class="w-full h-full object-cover">` : `<span class="text-4xl">${st.icon}</span>`}
+                            <span class="gold-shimmer absolute top-2 left-2 text-[10px] font-extrabold text-stone-950 px-2 py-0.5 rounded-full shadow">👑 แนะนำ</span>
+                        </div>
+                        <div class="p-2.5 space-y-1">
+                            <div class="font-extrabold text-xs text-stone-900 truncate">${m.name}</div>
+                            <div class="flex items-center justify-between">
+                                <span class="font-extrabold text-sm text-red-700">${Number(m.price || 0).toLocaleString()} ฿</span>
+                                <span class="text-[10px] font-extrabold bg-red-800 text-amber-200 px-2 py-0.5 rounded-lg">+ สั่ง</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updatePromoProgress(allowCelebrate) {
+            const wrap = document.getElementById('promo-progress-wrap');
+            if (!wrap) return;
+            const pBuy = Number(configData.promoBuy || 0);
+            const pFree = Number(configData.promoFree || 0);
+            if (!configData.promoEnabled || pBuy <= 0 || pFree <= 0) { wrap.classList.add('hidden'); return; }
+
+            let basketCount = 0;
+            getActiveTableOrders().forEach(o => (o.items || []).forEach(it => {
+                if (it.isDimsumBasket || it.station === 'dimsum') basketCount += Number(it.qty || 1);
+            }));
+            cart.forEach(it => { if (it.isDimsumBasket || it.station === 'dimsum') basketCount += Number(it.qty || 1); });
+
+            wrap.classList.remove('hidden');
+            const cycle = pBuy + pFree;
+            const earnedSets = Math.floor(basketCount / pBuy);
+            const rem = basketCount % pBuy;
+            const need = pBuy - rem;
+            const pct = basketCount > 0 && rem === 0 ? 100 : Math.min(100, Math.round((rem / pBuy) * 100));
+
+            document.getElementById('promo-progress-bar').style.width = pct + '%';
+            document.getElementById('promo-progress-count').innerText = `${basketCount}/${pBuy} เข่ง`;
+            document.getElementById('promo-progress-text').innerText = earnedSets > 0
+                ? `🎉 ครบโปรแล้ว! รับฟรี ${earnedSets * pFree} เข่ง (สั่งเพิ่มอีก ${need} เข่ง รับฟรีอีก ${pFree} เข่ง)`
+                : `🥟 สั่งติ่มซำเพิ่มอีก ${need} เข่ง รับฟรีทันที ${pFree} เข่ง!`;
+
+            if (allowCelebrate && earnedSets > lastPromoTier) {
+                fireConfetti();
+                showToast(`🎉 เย้! ครบโปรติ่มซำ รับฟรี ${pFree} เข่งแล้ว!`);
+            }
+            lastPromoTier = earnedSets;
+        }
+
         function renderMenuGrid() {
+            renderHeroCarousel();
             const grid = document.getElementById('menu-grid');
+            grid.className = menuLayout === 'grid' ? 'grid grid-cols-2 sm:grid-cols-3 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-3';
             const q = (document.getElementById('menu-search').value || '').trim().toLowerCase();
             const list = menus.filter(m => {
                 if (!m) return false;
@@ -354,10 +553,33 @@
             grid.innerHTML = list.map(m => {
                 const st = STATION_META[m.station || 'dimsum'] || STATION_META.dimsum;
                 const soldOut = m.soldOut === true || (m.dailyQuota > 0 && Number(m.soldToday || 0) >= Number(m.dailyQuota));
+                const isHotSteam = (m.station || 'dimsum') === 'dimsum';
+                const safeImg = (m.image || '').replace(/'/g, "\\'");
+                const safeName = String(m.name || '').replace(/'/g, "\\'");
+
+                if (menuLayout === 'grid') {
+                    return `
+                        <div class="bg-white rounded-3xl border border-stone-200 shadow-sm overflow-hidden flex flex-col justify-between ${soldOut ? 'opacity-55' : ''}">
+                            <div class="relative h-32 bg-amber-50 flex items-center justify-center cursor-pointer" onclick="${m.image ? `openImgZoom('${safeImg}','${safeName}')` : `openModModal('${m.key}')`}">
+                                ${m.image ? `<img src="${m.image}" alt="${m.name}" class="w-full h-full object-cover">` : `<span class="text-4xl">${st.icon}</span>`}
+                                <span class="absolute top-2 left-2 text-[10px] font-extrabold px-2 py-0.5 rounded-full ${st.cls}">${st.icon} ${st.label}</span>
+                                ${isHotSteam ? '<span class="steam-wisp absolute bottom-1.5 right-2 text-sm">♨️</span>' : ''}
+                            </div>
+                            <div class="p-3 space-y-1.5">
+                                <h3 class="font-extrabold text-xs sm:text-sm text-stone-900 line-clamp-2">${m.name}</h3>
+                                <div class="flex items-center justify-between pt-1">
+                                    <span class="font-extrabold text-sm text-red-700">${Number(m.price || 0).toLocaleString()} ฿</span>
+                                    ${soldOut ? `<span class="text-[10px] font-bold text-rose-600">หมด</span>` : `<button onclick="openModModal('${m.key}')" class="bg-red-800 text-amber-200 px-2.5 py-1 rounded-xl text-xs font-extrabold">+ เลือก</button>`}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+
                 return `
                     <div class="bg-white rounded-3xl p-3.5 border border-stone-200 shadow-sm flex gap-3 items-center ${soldOut ? 'opacity-55' : ''}">
-                        ${m.image ? `<img src="${m.image}" alt="${m.name}" class="w-20 h-20 rounded-2xl object-cover shrink-0 border">`
-                                  : `<div class="w-20 h-20 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-3xl shrink-0">${st.icon}</div>`}
+                        ${m.image ? `<img src="${m.image}" alt="${m.name}" onclick="openImgZoom('${safeImg}','${safeName}')" class="w-20 h-20 rounded-2xl object-cover shrink-0 border cursor-pointer">`
+                                  : `<div class="w-20 h-20 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-3xl shrink-0 relative">${st.icon}${isHotSteam ? '<span class="steam-wisp absolute -top-1 right-1 text-xs">♨️</span>' : ''}</div>`}
                         <div class="flex-1 min-w-0 space-y-1">
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${st.cls}">${st.icon} ${st.label}</span>
@@ -535,13 +757,17 @@
                 unitPrice,
                 total: unitPrice * modQty
             });
+            const stIcon = (STATION_META[activeMenu.station || 'dimsum'] || STATION_META.dimsum).icon;
             closeModModal();
             updateCartBar();
+            triggerFlyToCart(stIcon);
+            updatePromoProgress(true);
             showToast(`✅ เพิ่ม ${activeMenu.name} x${modQty} ลงตะกร้าแล้ว`);
         }
 
         function updateCartBar() {
             const bar = document.getElementById('cart-bar');
+            updatePromoProgress(false);
             if (cart.length === 0) { bar.classList.add('hidden'); return; }
             const qty = cart.reduce((s, x) => s + x.qty, 0);
             const sum = cart.reduce((s, x) => s + x.total, 0);

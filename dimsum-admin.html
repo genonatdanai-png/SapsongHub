@@ -19,7 +19,14 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <style>
-        body { font-family: 'Prompt', sans-serif; background: #f5f5f4; color: #1c1917; }
+        body { font-family: 'Prompt', sans-serif; background: #f5f5f4; color: #1c1917; transition: background 0.2s, color 0.2s; }
+        body.pos-dark { background: #0c0a09; color: #f5f5f4; }
+        body.pos-dark .bg-white { background: #1c1917 !important; color: #f5f5f4 !important; border-color: #292524 !important; }
+        body.pos-dark .bg-stone-50 { background: #292524 !important; color: #e7e5e4 !important; }
+        body.pos-dark .text-stone-900 { color: #fef3c7 !important; }
+        body.pos-dark .text-stone-600, body.pos-dark .text-stone-500 { color: #a8a29e !important; }
+        .kds-fullscreen { position: fixed !important; inset: 0; z-index: 80; background: #0c0a09; padding: 16px; overflow-y: auto; }
+        .kds-fullscreen #kds-grid .bg-white { background: #1c1917 !important; color: #fafaf9 !important; font-size: 1.08rem; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         @media print { .no-print { display: none !important; } }
@@ -71,6 +78,7 @@
                     <p id="nav-sub" class="text-[11px] text-stone-400">Multi-Kitchen POS (5 สถานีครัว)</p>
                 </div>
                 <div class="flex items-center gap-1.5 flex-wrap">
+                    <button id="btn-pos-dark" onclick="togglePosDark()" class="px-2.5 py-1.5 rounded-full text-xs font-bold bg-white/15 text-amber-200">🌙 โหมดมืด</button>
                     <button id="btn-open-toggle" onclick="toggleShopOpen()" class="px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white">🟢 ร้านเปิดอยู่</button>
                     <button onclick="copyStorefrontUrl()" class="px-3 py-1.5 rounded-full text-xs font-bold bg-amber-400 text-stone-950">🔗 ลิงก์หน้าร้าน</button>
                     <button onclick="doAdminLogout()" class="px-3 py-1.5 rounded-full text-xs font-bold bg-white/10 hover:bg-white/20 text-stone-200">ออก</button>
@@ -115,7 +123,10 @@
                 <div class="bg-stone-900 text-white rounded-3xl p-4 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h2 class="font-extrabold text-base text-amber-300">👨‍🍳 จอครัวแยก 5 สถานี (KDS) + ♨️ นาฬิกาจับเวลานึ่ง</h2>
-                        <span class="text-xs text-stone-300">เวลานึ่งมาตรฐาน: <strong id="kds-steam-min-label" class="text-amber-300">8 นาที</strong></span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-stone-300">เวลานึ่ง: <strong id="kds-steam-min-label" class="text-amber-300">8 นาที</strong></span>
+                            <button id="btn-kds-fs" onclick="toggleKdsFullscreen()" class="bg-amber-400 text-stone-950 px-3 py-1 rounded-full text-xs font-extrabold">🖥️ เต็มจอ KDS</button>
+                        </div>
                     </div>
                     <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
                         <button onclick="setKdsStation('ALL')" id="kds-ALL" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-amber-400 text-stone-950 shrink-0">ทั้งหมด</button>
@@ -184,6 +195,12 @@
                         <button onclick="exportDimsumCSV()" class="bg-stone-900 text-amber-300 px-3.5 py-1.5 rounded-xl text-xs font-bold">📥 Export ยอดขาย CSV</button>
                     </div>
                     <div id="dept-report-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+                </div>
+
+                <!-- Peak Hours Chart -->
+                <div class="bg-white rounded-3xl p-5 border shadow-sm space-y-3">
+                    <h3 class="font-extrabold text-base text-stone-900">⏰ ช่วงเวลาขายดีรายชั่วโมง (Peak Hours)</h3>
+                    <div id="peak-hours-chart" class="flex items-end gap-1.5 h-36 pt-4 overflow-x-auto no-scrollbar"></div>
                 </div>
             </section>
 
@@ -292,6 +309,7 @@
             </div>
 
             <div class="flex flex-wrap gap-2">
+                <button onclick="printThermalReceipt()" class="bg-stone-800 hover:bg-stone-900 text-amber-300 px-4 py-3 rounded-2xl font-extrabold text-sm shadow">🖨️ พิมพ์ใบเสร็จ</button>
                 <button onclick="closeTableBill('cash')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-2xl font-extrabold text-sm shadow">💵 ปิดบิลเงินสด</button>
                 <button onclick="closeTableBill('promptpay')" class="flex-1 bg-indigo-700 hover:bg-indigo-800 text-white py-3 rounded-2xl font-extrabold text-sm shadow">📱 ปิดบิลโอน/พร้อมเพย์</button>
             </div>
@@ -418,6 +436,51 @@
                 err.classList.remove('hidden');
             });
         }
+        function togglePosDark() {
+            const on = document.body.classList.toggle('pos-dark');
+            const btn = document.getElementById('btn-pos-dark');
+            if (btn) btn.innerText = on ? '☀️ โหมดสว่าง' : '🌙 โหมดมืด';
+            try { localStorage.setItem('dimsum_pos_dark', on ? '1' : '0'); } catch (e) {}
+        }
+        try {
+            if (localStorage.getItem('dimsum_pos_dark') === '1') {
+                document.body.classList.add('pos-dark');
+                const btn = document.getElementById('btn-pos-dark');
+                if (btn) btn.innerText = '☀️ โหมดสว่าง';
+            }
+        } catch (e) {}
+
+        function toggleKdsFullscreen() {
+            const sec = document.getElementById('tab-kds');
+            const btn = document.getElementById('btn-kds-fs');
+            const on = sec.classList.toggle('kds-fullscreen');
+            if (btn) btn.innerText = on ? '✕ ออกจากเต็มจอ' : '🖥️ เต็มจอ KDS';
+        }
+
+        function printThermalReceipt() {
+            if (!activeTableNo) return;
+            const tOrders = orders.filter(o => o.orderMode === 'dinein' && String(o.tableNo) === activeTableNo && o.billStatus !== 'paid' && o.status !== 'cancelled');
+            if (tOrders.length === 0) return alert('ไม่มีรายการสำหรับพิมพ์ใบเสร็จครับ');
+            const calc = calcTableTotals(tOrders);
+            const allItems = [];
+            tOrders.forEach(o => (o.items || []).forEach(it => allItems.push(it)));
+            const win = window.open('', '_blank', 'width=340,height=600');
+            if (!win) return alert('กรุณาอนุญาต Pop-up เพื่อพิมพ์ใบเสร็จครับ');
+            win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>ใบเสร็จ โต๊ะ ${activeTableNo}</title>
+            <style>body{font-family:monospace;width:280px;margin:0 auto;padding:12px;font-size:12px;}h2,p{margin:2px 0;text-align:center;}hr{border:none;border-top:1px dashed #333;margin:8px 0;}.row{display:flex;justify-content:space-between;margin:3px 0;}</style>
+            </head><body>
+            <h2>${configData.shopName || SHOP_ID}</h2>
+            <p>โต๊ะ ${activeTableNo} • ${new Date().toLocaleString('th-TH')}</p><hr>
+            ${allItems.map(it => `<div class="row"><span>${it.name} x${it.qty || 1}</span><span>${Number(it.total || 0).toLocaleString()}</span></div>`).join('')}
+            <hr>
+            <div class="row"><span>รวมอาหาร</span><span>${calc.subtotal.toLocaleString()} บ.</span></div>
+            ${calc.promoDisc > 0 ? `<div class="row"><span>โปรแถมฟรี (${calc.freeCnt} เข่ง)</span><span>-${calc.promoDisc.toLocaleString()} บ.</span></div>` : ''}
+            <div class="row" style="font-weight:bold;font-size:15px;"><span>ยอดสุทธิ</span><span>${calc.grand.toLocaleString()} ฿</span></div>
+            <hr><p>ขอบคุณที่อุดหนุนครับ 🙏</p>
+            <script>window.onload=function(){window.print();};<\/script></body></html>`);
+            win.document.close();
+        }
+
         function doAdminLogout() { auth.signOut(); }
 
         function switchTab(t) {
@@ -554,14 +617,18 @@
                 const hasCall = calls.some(c => String(c.tableNo) === tNo);
                 const calc = calcTableTotals(tOrders);
                 const busy = tOrders.length > 0;
+                const firstTs = busy ? Math.min(...tOrders.map(o => Number(o.createdAt || Date.now()))) : 0;
+                const seatedMin = busy ? Math.max(0, Math.floor((Date.now() - firstTs) / 60000)) : 0;
+                const unservedOrders = tOrders.filter(o => o.status !== 'served');
+                const overdue = unservedOrders.some(o => (Date.now() - Number(o.createdAt || Date.now())) > 15 * 60 * 1000);
                 html += `
-                    <button onclick="openTableModal('${tNo}')" class="rounded-2xl p-3.5 border-2 text-left transition shadow-sm ${hasCall ? 'bg-amber-100 border-amber-500 animate-pulse' : (busy ? 'bg-red-50 border-red-400' : 'bg-emerald-50/50 border-emerald-200 hover:border-emerald-400')}">
+                    <button onclick="openTableModal('${tNo}')" class="rounded-2xl p-3.5 border-2 text-left transition shadow-sm ${hasCall ? 'bg-amber-100 border-amber-500 animate-pulse' : (overdue ? 'bg-rose-50 border-rose-500' : (busy ? 'bg-red-50 border-red-400' : 'bg-emerald-50/50 border-emerald-200 hover:border-emerald-400'))}">
                         <div class="flex items-center justify-between">
                             <span class="font-extrabold text-base text-stone-900">โต๊ะ ${tNo}</span>
-                            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${hasCall ? 'bg-amber-500 text-stone-950' : (busy ? 'bg-red-700 text-amber-200' : 'bg-emerald-600 text-white')}">${hasCall ? '🔔 เรียก' : (busy ? 'กำลังทาน' : 'ว่าง')}</span>
+                            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${hasCall ? 'bg-amber-500 text-stone-950' : (overdue ? 'bg-rose-600 text-white' : (busy ? 'bg-red-700 text-amber-200' : 'bg-emerald-600 text-white'))}">${hasCall ? '🔔 เรียก' : (overdue ? '🚨 รอนาน' : (busy ? 'กำลังทาน' : 'ว่าง'))}</span>
                         </div>
                         <div class="mt-2 text-xs text-stone-600">
-                            ${busy ? `<div class="font-extrabold text-base text-red-700">${calc.grand.toLocaleString()} ฿</div><div class="text-[11px]">${tOrders.length} รอบ • ${calc.basketCount} เข่ง</div>` : '<div class="text-emerald-700 font-bold">พร้อมรับลูกค้า</div>'}
+                            ${busy ? `<div class="font-extrabold text-base text-red-700">${calc.grand.toLocaleString()} ฿</div><div class="text-[11px]">${tOrders.length} รอบ • ${calc.basketCount} เข่ง • ⏱️ ${seatedMin} น.</div>` : '<div class="text-emerald-700 font-bold">พร้อมรับลูกค้า</div>'}
                         </div>
                     </button>
                 `;
@@ -930,6 +997,28 @@
                     <div class="text-xs text-stone-500">ขายแล้ว <strong>${depts[k].qty.toLocaleString()}</strong> รายการ</div>
                 </div>
             `).join('');
+
+            // Peak Hours Bar Chart (06:00 - 22:00)
+            const hours = {};
+            for (let h = 6; h <= 22; h++) hours[h] = 0;
+            paid.forEach(o => {
+                if (!o.createdAt) return;
+                const hr = new Date(o.createdAt).getHours();
+                if (hours[hr] !== undefined) hours[hr] += Math.max(0, Number(o.total || 0) - Number(o.promoDiscount || 0));
+            });
+            const maxH = Math.max(1, ...Object.values(hours));
+            const peakEl = document.getElementById('peak-hours-chart');
+            if (peakEl) {
+                peakEl.innerHTML = Object.entries(hours).map(([h, v]) => {
+                    const pct = Math.max(6, Math.round((v / maxH) * 100));
+                    const isTop = v > 0 && v === maxH;
+                    return `<div class="flex-1 min-w-[26px] flex flex-col items-center justify-end h-full gap-1">
+                        <div class="text-[9px] font-bold ${isTop ? 'text-red-700' : 'text-stone-400'}">${v > 0 ? v : ''}</div>
+                        <div class="w-full rounded-t-lg transition-all ${isTop ? 'bg-gradient-to-t from-red-700 to-amber-400' : (v > 0 ? 'bg-amber-400/80' : 'bg-stone-200')}" style="height:${pct}%"></div>
+                        <div class="text-[9px] font-mono text-stone-500">${String(h).padStart(2,'0')}</div>
+                    </div>`;
+                }).join('');
+            }
         }
 
         function exportDimsumCSV() {

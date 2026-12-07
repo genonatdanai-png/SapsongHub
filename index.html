@@ -35,6 +35,11 @@
             .sheet-handle { @apply w-12 h-1.5 bg-slate-200 rounded-full mx-auto sm:hidden; }
             .icon-btn { @apply w-10 h-10 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition text-xl; }
         }
+        .fly-food-dot { position: fixed; z-index: 9999; pointer-events: none; font-size: 24px; transition: all 0.55s cubic-bezier(0.2, 0.85, 0.3, 1); }
+        @keyframes idxConfetti { 0% { transform: translateY(-16px) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+        .idx-confetti { position: fixed; top: -12px; width: 9px; height: 9px; z-index: 9998; pointer-events: none; border-radius: 2px; animation: idxConfetti 2s ease-out forwards; }
+        @keyframes barBounce { 0%,100% { transform: scale(1); } 40% { transform: scale(1.05); } 70% { transform: scale(0.98); } }
+        .bar-bounce { animation: barBounce 0.4s cubic-bezier(0.22,1,0.36,1); }
     </style>
     <style>
         body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; touch-action: manipulation; overflow-x: hidden; }
@@ -51,6 +56,11 @@
         @keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
         .skeleton { background: linear-gradient(90deg, #f1f5f9 0px, #e2e8f0 80px, #f1f5f9 160px); background-size: 800px 100%; animation: shimmer 1.4s infinite linear; }
         .hero-pattern { background-image: radial-gradient(rgba(255,255,255,.18) 1px, transparent 1px); background-size: 18px 18px; }
+        .fly-food-dot { position: fixed; z-index: 9999; pointer-events: none; font-size: 24px; transition: all 0.55s cubic-bezier(0.2, 0.85, 0.3, 1); }
+        @keyframes idxConfetti { 0% { transform: translateY(-16px) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+        .idx-confetti { position: fixed; top: -12px; width: 9px; height: 9px; z-index: 9998; pointer-events: none; border-radius: 2px; animation: idxConfetti 2s ease-out forwards; }
+        @keyframes barBounce { 0%,100% { transform: scale(1); } 40% { transform: scale(1.05); } 70% { transform: scale(0.98); } }
+        .bar-bounce { animation: barBounce 0.4s cubic-bezier(0.22,1,0.36,1); }
     </style>
 </head>
 <body class="bg-slate-50 min-h-screen pb-32 text-slate-800 antialiased">
@@ -154,11 +164,25 @@
             <div id="recommended-scroll" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div>
         </section>
 
+        <!-- แถบหลอดพลังคูปองส่วนลดสด -->
+        <section id="idx-coupon-bar" class="hidden mb-3 bg-gradient-to-r from-orange-600 via-rose-500 to-amber-500 text-white rounded-3xl p-3.5 shadow-md space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+                <span id="idx-coupon-msg" class="font-extrabold">🎯 สั่งเพิ่มเพื่อรับส่วนลด!</span>
+                <span id="idx-coupon-pct" class="font-mono font-extrabold bg-white/20 px-2 py-0.5 rounded-full text-[11px]">0%</span>
+            </div>
+            <div class="w-full h-2 bg-black/25 rounded-full overflow-hidden">
+                <div id="idx-coupon-fill" class="h-full bg-amber-200 rounded-full transition-all duration-500" style="width:0%"></div>
+            </div>
+        </section>
+
         <!-- รายการเมนู -->
         <section>
             <div class="flex items-center justify-between mb-3 px-1 gap-2">
                 <h2 id="lbl-menu-title" class="text-lg font-bold text-slate-800">🍜 เมนูของร้าน</h2>
-                <button type="button" onclick="spinRandomMenu()" id="btn-random-menu" class="bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-105 text-slate-950 text-xs font-extrabold px-3.5 py-1.5 rounded-full shadow-sm active:scale-95 transition">🎲 กินอะไรดี?</button>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="toggleIndexGridCols()" id="btn-grid-cols" class="bg-white border border-slate-200 text-slate-700 text-xs font-bold px-2.5 py-1.5 rounded-full shadow-sm">☰ ใหญ่</button>
+                    <button type="button" onclick="spinRandomMenu()" id="btn-random-menu" class="bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-105 text-slate-950 text-xs font-extrabold px-3.5 py-1.5 rounded-full shadow-sm active:scale-95 transition">🎲 กินอะไรดี?</button>
+                </div>
             </div>
             <div id="menu-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                 <div class="rounded-3xl overflow-hidden bg-white border border-slate-100"><div class="aspect-[4/3] skeleton"></div><div class="p-3 space-y-2"><div class="h-3 rounded skeleton"></div><div class="h-3 w-1/2 rounded skeleton"></div></div></div>
@@ -1338,7 +1362,63 @@
                 void badge.offsetWidth;
                 badge.classList.add('animate-pop');
             }
+            triggerIdxFlyToCart();
             showToast(`เพิ่ม "${activeMenu.name}" ลงตะกร้าแล้ว`);
+        }
+
+        let idxGridBig = false;
+        let idxCouponCelebrated = false;
+        function toggleIndexGridCols() {
+            idxGridBig = !idxGridBig;
+            const grid = document.getElementById('menu-grid');
+            const btn = document.getElementById('btn-grid-cols');
+            if (grid) grid.className = idxGridBig ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4';
+            if (btn) btn.innerText = idxGridBig ? '⊞ 2 แถว' : '☰ ใหญ่';
+        }
+        function triggerIdxFlyToCart() {
+            const dot = document.createElement('div');
+            dot.className = 'fly-food-dot';
+            dot.innerText = '🍽️';
+            dot.style.left = '50%'; dot.style.top = '45%';
+            document.body.appendChild(dot);
+            requestAnimationFrame(() => {
+                dot.style.left = '22%'; dot.style.top = '90%';
+                dot.style.transform = 'scale(0.35)'; dot.style.opacity = '0';
+            });
+            setTimeout(() => dot.remove(), 600);
+            const bar = document.getElementById('floating-cart-bar');
+            if (bar) { bar.classList.remove('bar-bounce'); void bar.offsetWidth; bar.classList.add('bar-bounce'); }
+        }
+        function fireIdxConfetti() {
+            const cols = ['#f97316', '#f43f5e', '#facc15', '#10b981', '#38bdf8'];
+            for (let i = 0; i < 24; i++) {
+                const c = document.createElement('div');
+                c.className = 'idx-confetti';
+                c.style.left = (Math.random() * 94 + 3) + 'vw';
+                c.style.background = cols[i % cols.length];
+                c.style.animationDelay = (Math.random() * 0.3) + 's';
+                document.body.appendChild(c);
+                setTimeout(() => c.remove(), 2300);
+            }
+        }
+        function updateCouponProgressUI(sub) {
+            const wrap = document.getElementById('idx-coupon-bar');
+            if (!wrap) return;
+            const activeCoupons = (Array.isArray(shopCoupons) ? shopCoupons : []).filter(c => c && c.active !== false && Number(c.minOrder || 0) > 0).sort((a, b) => Number(a.minOrder) - Number(b.minOrder));
+            if (activeCoupons.length === 0) { wrap.classList.add('hidden'); return; }
+            const target = activeCoupons.find(c => sub < Number(c.minOrder)) || activeCoupons[activeCoupons.length - 1];
+            const minO = Number(target.minOrder);
+            const pct = Math.min(100, Math.round((sub / minO) * 100));
+            const rem = Math.max(0, minO - sub);
+            const discLabel = target.type === 'percent' ? `${target.value}%` : `${Number(target.value).toLocaleString()} บ.`;
+            wrap.classList.remove('hidden');
+            document.getElementById('idx-coupon-fill').style.width = pct + '%';
+            document.getElementById('idx-coupon-pct').innerText = pct + '%';
+            document.getElementById('idx-coupon-msg').innerText = rem > 0
+                ? `🎯 สั่งเพิ่มอีก ${rem.toLocaleString()} บ. ใช้โค้ด "${target.code}" ลด ${discLabel}!`
+                : `🎉 ยอดครบแล้ว! ใส่โค้ด "${target.code}" ในตะกร้า ลดทันที ${discLabel}!`;
+            if (rem === 0 && sub > 0 && !idxCouponCelebrated) { idxCouponCelebrated = true; fireIdxConfetti(); }
+            if (rem > 0) idxCouponCelebrated = false;
         }
 
         function changeCartItemQty(idx, delta) {
@@ -1514,6 +1594,7 @@
             }
             document.getElementById('cart-modal-total').innerText = `${total.toLocaleString()} บาท`;
             document.getElementById('floating-cart-bar').classList.toggle('hidden', qty === 0);
+            updateCouponProgressUI(subtotal);
 
             const list = document.getElementById('cart-items-list');
             list.innerHTML = cart.map((it, i) => `
