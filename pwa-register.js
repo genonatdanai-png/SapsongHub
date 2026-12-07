@@ -3,8 +3,14 @@
   if (window.__SAPSONG_PWA_LOADED__) return;
   window.__SAPSONG_PWA_LOADED__ = true;
 
-  // Global viewport scale & horizontal overflow guard across all 18 pages
+  // Global viewport scale, horizontal overflow & iOS PWA top safe-area guard across all 18 pages
   try {
+    const _isStandaloneNow =
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true;
+    if (_isStandaloneNow && document.documentElement) {
+      document.documentElement.classList.add('sapsong-standalone');
+    }
     if (!document.getElementById('sapsong-viewport-guard') && document.head) {
       const vg = document.createElement('style');
       vg.id = 'sapsong-viewport-guard';
@@ -14,6 +20,25 @@
         #sapsong-pwa-bar { max-width: calc(100vw - 24px) !important; box-sizing: border-box !important; }
         @media (max-width: 480px) {
           #sapsong-pwa-bar { left: 10px !important; bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important; padding: 6px 9px !important; gap: 6px !important; }
+        }
+        /* Prevent iOS standalone status bar / Dynamic Island from overlapping sticky navbars & headers */
+        @media (display-mode: standalone) {
+          nav.sticky:not(.safe-top),
+          header.sticky:not(.safe-top),
+          header.relative {
+            padding-top: env(safe-area-inset-top, 0px) !important;
+          }
+          body:not(:has(nav.sticky)):not(:has(header.sticky)):not(:has(header.relative)) {
+            padding-top: max(20px, env(safe-area-inset-top, 0px)) !important;
+          }
+        }
+        html.sapsong-standalone nav.sticky:not(.safe-top),
+        html.sapsong-standalone header.sticky:not(.safe-top),
+        html.sapsong-standalone header.relative {
+          padding-top: env(safe-area-inset-top, 0px) !important;
+        }
+        html.sapsong-standalone body:not(:has(nav.sticky)):not(:has(header.sticky)):not(:has(header.relative)) {
+          padding-top: max(20px, env(safe-area-inset-top, 0px)) !important;
         }
       `;
       document.head.appendChild(vg);
