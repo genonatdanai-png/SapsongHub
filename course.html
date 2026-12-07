@@ -57,7 +57,7 @@
                 </div>
             </div>
             <button onclick="openStudentAuthModal()" id="btn-student-profile" class="bg-gradient-to-r from-amber-300 to-amber-400 hover:brightness-105 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-full shadow-lg shrink-0 transition">
-                👤 เข้าสู่ระบบ (ธุรกิจ/เจ้าของ)
+                👤 เข้าสู่ระบบผู้เรียน
             </button>
         </div>
     </header>
@@ -106,21 +106,21 @@
         <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
             <div class="text-center space-y-1">
                 <div class="w-14 h-14 bg-indigo-100 text-indigo-700 rounded-2xl flex items-center justify-center text-2xl mx-auto">🎓</div>
-                <h3 class="font-bold text-slate-800 text-lg">ข้อมูลธุรกิจ / เจ้าของ</h3>
+                <h3 class="font-bold text-slate-800 text-lg">ข้อมูลผู้เรียน</h3>
                 <p class="text-xs text-slate-500">กรอกเบอร์โทรเพื่อเช็กสิทธิ์คอร์สที่ชำระเงินแล้วและเปิดเรียนได้ทันที</p>
             </div>
             <form onsubmit="saveStudentProfile(event)" class="space-y-3">
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อธุรกิจ / เจ้าของ *</label>
-                    <input type="text" id="inp-stu-name" required placeholder="เช่น ชื่อร้าน / ชื่อเจ้าของ" class="w-full px-3.5 py-2.5 border-2 rounded-xl text-sm outline-none focus:border-indigo-600">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อ-นามสกุล / ชื่อเล่น *</label>
+                    <input type="text" id="inp-stu-name" required placeholder="เช่น น้องมายด์" class="w-full px-3.5 py-2.5 border-2 rounded-xl text-sm outline-none focus:border-indigo-600">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">เบอร์โทรศัพท์ (ใช้ยืนยันสิทธิ์) *</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">เบอร์โทรศัพท์ (ใช้ยืนยันสิทธิ์เรียน) *</label>
                     <input type="tel" id="inp-stu-phone" required placeholder="08xxxxxxxx" class="w-full px-3.5 py-2.5 border-2 rounded-xl text-sm font-mono font-bold outline-none focus:border-indigo-600">
                 </div>
                 <div class="flex gap-2 pt-1">
                     <button type="button" onclick="logoutStudent()" id="btn-stu-logout" class="hidden bg-red-100 text-red-700 px-3.5 py-2.5 rounded-xl text-xs font-bold">ออก</button>
-                    <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl text-sm font-bold shadow-md">💾 บันทึกข้อมูล</button>
+                    <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl text-sm font-bold shadow-md">💾 บันทึกข้อมูลผู้เรียน</button>
                 </div>
             </form>
         </div>
@@ -144,11 +144,11 @@
 
             <div class="grid grid-cols-2 gap-2.5 text-xs">
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">ชื่อธุรกิจ / เจ้าของ *</label>
-                    <input type="text" id="buy-stu-name" placeholder="ชื่อธุรกิจ / เจ้าของ" class="w-full px-3 py-2 border rounded-xl outline-none">
+                    <label class="block font-bold text-slate-700 mb-1">ชื่อผู้เรียน *</label>
+                    <input type="text" id="buy-stu-name" placeholder="ชื่อผู้เรียน" class="w-full px-3 py-2 border rounded-xl outline-none">
                 </div>
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">เบอร์โทรติดต่อ *</label>
+                    <label class="block font-bold text-slate-700 mb-1">เบอร์โทรผู้เรียน *</label>
                     <input type="tel" id="buy-stu-phone" placeholder="08xxxxxxxx" class="w-full px-3 py-2 border rounded-xl font-mono font-bold outline-none">
                 </div>
             </div>
@@ -277,7 +277,7 @@
             if (studentProfile && studentProfile.phone) {
                 btn.innerText = `🎓 ${studentProfile.name} (${studentProfile.phone.slice(-4)})`;
             } else {
-                btn.innerText = '👤 เข้าสู่ระบบ (ธุรกิจ/เจ้าของ)';
+                btn.innerText = '👤 เข้าสู่ระบบผู้เรียน';
             }
         }
 
