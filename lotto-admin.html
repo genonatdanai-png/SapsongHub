@@ -120,10 +120,14 @@
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1">ราคาขายทั้งชุด (บาท)</label>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">ราคาสลากทั้งชุด (บาท)</label>
                                 <input id="tk-price" type="number" value="80" class="w-full px-3 py-2 border rounded-xl text-sm font-bold">
                             </div>
                             <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">ค่าบริการเก็บรักษาทั้งชุด (บาท)</label>
+                                <input id="tk-service-fee" type="number" value="0" min="0" class="w-full px-3 py-2 border rounded-xl text-sm font-bold text-indigo-700">
+                            </div>
+                            <div class="col-span-2">
                                 <label class="block text-[11px] font-bold text-slate-500 mb-1">ต้นทุนรับมาทั้งชุด (บาท)</label>
                                 <input id="tk-cost" type="number" value="70" class="w-full px-3 py-2 border rounded-xl text-sm font-bold">
                             </div>
@@ -148,14 +152,18 @@
                         <h2 class="font-extrabold text-sm text-slate-900">⚡ ลงสลากทีละหลายใบ (Bulk Import)</h2>
                         <p class="text-xs text-slate-500">วางเลข 6 หลักหลายๆ ใบ (คั่นด้วยการขึ้นบรรทัดใหม่ เว้นวรรค หรือเครื่องหมายจุลภาค)</p>
                         <textarea id="bulk-nums" rows="4" placeholder="123456&#10;654321&#10;889900" class="w-full px-3 py-2 border rounded-xl font-mono text-sm"></textarea>
-                        <div class="grid grid-cols-3 gap-2">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                             <div>
                                 <label class="block text-[11px] font-bold text-slate-500 mb-1">ใบ/ชุด</label>
                                 <input id="bulk-set" type="number" value="1" min="1" class="w-full px-3 py-2 border rounded-xl text-sm font-bold">
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1">ราคา/ชุด</label>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">ราคาสลาก/ชุด</label>
                                 <input id="bulk-price" type="number" value="80" class="w-full px-3 py-2 border rounded-xl text-sm font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">ค่าเก็บรักษา/ชุด</label>
+                                <input id="bulk-service-fee" type="number" value="0" min="0" class="w-full px-3 py-2 border rounded-xl text-sm font-bold text-indigo-700">
                             </div>
                             <div>
                                 <label class="block text-[11px] font-bold text-slate-500 mb-1">ต้นทุน/ชุด</label>
@@ -272,10 +280,14 @@
                             <input id="cfg-acc" type="text" class="w-full px-3 py-2 border rounded-xl text-sm">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 mb-1">ราคาใบเดี่ยวมาตรฐาน (บาท)</label>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">ราคาสลากมาตรฐาน / ใบ (บาท)</label>
                             <input id="cfg-def-price" type="number" value="80" class="w-full px-3 py-2 border rounded-xl text-sm">
                         </div>
                         <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">🛡️ ค่าบริการเก็บรักษาสลาก / ใบ (บาท)</label>
+                            <input id="cfg-service-fee" type="number" value="0" min="0" class="w-full px-3 py-2 border rounded-xl text-sm font-bold text-indigo-700">
+                        </div>
+                        <div class="sm:col-span-2">
                             <label class="block text-xs font-bold text-slate-600 mb-1">ค่าจัดส่งใบจริง EMS (บาท)</label>
                             <input id="cfg-ship-fee" type="number" value="50" class="w-full px-3 py-2 border rounded-xl text-sm">
                         </div>
@@ -337,7 +349,7 @@
         document.getElementById('login-email').placeholder = `${SHOP_ID}@ss.com`;
         document.getElementById('link-front-login').href = `lotto.html?shop=${SHOP_ID}`;
 
-        let configData = { shopName: SHOP_ID, drawDate: 'งวดปัจจุบัน', promptpayId: '0855750995', accountName: SHOP_ID, defaultPrice: 80, shippingFee: 50, isOpen: true, autoScheduleEnabled: false, openTime: '06:00', closeTime: '14:30', announcement: '', shopLogo: '', contacts: [] };
+        let configData = { shopName: SHOP_ID, drawDate: 'งวดปัจจุบัน', promptpayId: '0855750995', accountName: SHOP_ID, defaultPrice: 80, serviceFee: 0, shippingFee: 50, isOpen: true, autoScheduleEnabled: false, openTime: '06:00', closeTime: '14:30', announcement: '', shopLogo: '', contacts: [] };
         let tickets = [];
         let orders = [];
         let members = {};
@@ -434,6 +446,11 @@
                 document.getElementById('cfg-pp').value = configData.promptpayId || '';
                 document.getElementById('cfg-acc').value = configData.accountName || '';
                 document.getElementById('cfg-def-price').value = configData.defaultPrice || 80;
+            const sfEl = document.getElementById('cfg-service-fee');
+            if (sfEl) sfEl.value = Number(configData.serviceFee || 0);
+            const bulkSfEl = document.getElementById('bulk-service-fee');
+            if (bulkSfEl && Number(bulkSfEl.value) === 0 && Number(configData.serviceFee || 0) > 0) bulkSfEl.value = Number(configData.serviceFee || 0);
+            autoCalcTicketPrice();
                 document.getElementById('cfg-ship-fee').value = configData.shippingFee || 50;
                 document.getElementById('cfg-auto-sched').checked = Boolean(configData.autoScheduleEnabled);
                 document.getElementById('cfg-open-time').value = configData.openTime || '06:00';
@@ -536,7 +553,8 @@
                         </div>
 
                         <div class="bg-amber-50/60 border border-amber-200 rounded-2xl p-2.5 space-y-1 text-xs">
-                            ${tks.map(t => `<div class="flex justify-between"><span class="font-mono font-extrabold text-slate-900 text-sm tracking-wider">${t.number} <span class="font-sans text-[11px] font-normal text-slate-600">(ชุด ${t.setCount || 1} ใบ)</span></span><span class="font-bold">${Number(t.price || 80).toLocaleString()} บ.</span></div>`).join('')}
+                            ${tks.map(t => `<div class="flex justify-between"><span class="font-mono font-extrabold text-slate-900 text-sm tracking-wider">${t.number} <span class="font-sans text-[11px] font-normal text-slate-600">(ชุด ${t.setCount || 1} ใบ)</span></span><span class="font-bold">${Number(t.price || 80).toLocaleString()} บ.${Number(t.serviceFee || 0) > 0 ? ` <span class="text-indigo-700 font-normal">(+เก็บรักษา ${Number(t.serviceFee).toLocaleString()} บ.)</span>` : ''}</span></div>`).join('')}
+                            ${Number(o.serviceFee || 0) > 0 ? `<div class="flex justify-between text-indigo-700 pt-1 border-t border-amber-200"><span>🛡️ ค่าบริการเก็บรักษาสลาก</span><span class="font-bold">${Number(o.serviceFee).toLocaleString()} บ.</span></div>` : ''}
                             ${Number(o.shippingFee || 0) > 0 ? `<div class="flex justify-between text-blue-700 pt-1 border-t border-amber-200"><span>ค่าจัดส่ง EMS</span><span>${Number(o.shippingFee).toLocaleString()} บ.</span></div>` : ''}
                         </div>
 
@@ -620,7 +638,10 @@
         function autoCalcTicketPrice() {
             const sc = Number(document.getElementById('tk-set').value || 1);
             const defP = Number(configData.defaultPrice || 80);
+            const defSf = Number(configData.serviceFee || 0);
             document.getElementById('tk-price').value = sc * defP;
+            const sfEl = document.getElementById('tk-service-fee');
+            if (sfEl) sfEl.value = sc * defSf;
             document.getElementById('tk-cost').value = sc * 70;
         }
 
@@ -652,11 +673,12 @@
             if (num.length !== 6) return alert('กรุณากรอกเลขสลากให้ครบ 6 หลักครับ');
             const setCount = Math.max(1, Number(document.getElementById('tk-set').value || 1));
             const price = Math.max(0, Number(document.getElementById('tk-price').value || 80));
+            const serviceFee = Math.max(0, Number(document.getElementById('tk-service-fee')?.value || 0));
             const cost = Math.max(0, Number(document.getElementById('tk-cost').value || 70));
             const isHot = document.getElementById('tk-hot').checked;
 
             lottoRef.child('tickets').push({
-                number: num, setCount, price, cost, isHot,
+                number: num, setCount, price, serviceFee, cost, isHot,
                 photo: draftTicketPhoto,
                 drawDate: configData.drawDate || 'งวดปัจจุบัน',
                 status: 'available', reservedBy: '', reservedUntil: 0,
@@ -676,13 +698,14 @@
             if (nums.length === 0) return alert('ไม่พบเลข 6 หลักที่ถูกต้องครับ (กรุณาใส่เลข 6 หลัก 1 ใบต่อบรรทัด)');
             const setCount = Math.max(1, Number(document.getElementById('bulk-set').value || 1));
             const price = Math.max(0, Number(document.getElementById('bulk-price').value || 80));
+            const serviceFee = Math.max(0, Number(document.getElementById('bulk-service-fee')?.value || 0));
             const cost = Math.max(0, Number(document.getElementById('bulk-cost').value || 70));
 
             const updates = {};
             nums.forEach(num => {
                 const key = lottoRef.child('tickets').push().key;
                 updates[`tickets/${key}`] = {
-                    number: num, setCount, price, cost, isHot: false, photo: '',
+                    number: num, setCount, price, serviceFee, cost, isHot: false, photo: '',
                     drawDate: configData.drawDate || 'งวดปัจจุบัน',
                     status: 'available', reservedBy: '', reservedUntil: 0,
                     createdAt: Date.now()
@@ -714,7 +737,7 @@
                         <div class="flex items-center justify-between">
                             <div>
                                 <div class="font-mono text-lg font-extrabold tracking-widest text-slate-900">${t.number}</div>
-                                <div class="text-[11px] text-slate-500">ชุด ${t.setCount || 1} ใบ • ${Number(t.price || 80).toLocaleString()} ฿ ${t.isHot ? '⭐' : ''}</div>
+                                <div class="text-[11px] text-slate-500">ชุด ${t.setCount || 1} ใบ • ${Number(t.price || 80).toLocaleString()} ฿${Number(t.serviceFee || 0) > 0 ? ` <span class="text-indigo-700 font-bold">(+เก็บรักษา ${Number(t.serviceFee).toLocaleString()} ฿)</span>` : ''} ${t.isHot ? '⭐' : ''}</div>
                             </div>
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isSold ? 'bg-slate-300 text-slate-700' : (isLocked ? 'bg-amber-200 text-amber-900' : 'bg-emerald-100 text-emerald-800')}">
                                 ${isSold ? 'ขายแล้ว' : (isLocked ? '🔒 ล็อกตะกร้า' : 'พร้อมขาย')}
@@ -936,6 +959,7 @@
                 promptpayId: document.getElementById('cfg-pp').value.trim(),
                 accountName: document.getElementById('cfg-acc').value.trim(),
                 defaultPrice: Math.max(0, Number(document.getElementById('cfg-def-price').value || 80)),
+                serviceFee: Math.max(0, Number(document.getElementById('cfg-service-fee')?.value || 0)),
                 shippingFee: Math.max(0, Number(document.getElementById('cfg-ship-fee').value || 50)),
                 autoScheduleEnabled: autoOn,
                 openTime: document.getElementById('cfg-open-time').value || '06:00',

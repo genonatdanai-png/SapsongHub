@@ -250,7 +250,7 @@
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" id="rm-vault" onclick="setReceiveMode('vault')" class="p-3 rounded-2xl border-2 border-amber-500 bg-amber-50 text-left">
                         <div class="font-extrabold text-xs text-amber-950">🏦 ฝากตู้เซฟร้าน</div>
-                        <div class="text-[11px] text-amber-800">ฟรี! ประทับชื่อบนสลาก</div>
+                        <div class="text-[11px] text-amber-800">ประทับชื่อบนสลาก ดูแลปลอดภัย</div>
                     </button>
                     <button type="button" id="rm-ship" onclick="setReceiveMode('shipping')" class="p-3 rounded-2xl border-2 border-slate-200 bg-white text-left">
                         <div class="font-extrabold text-xs text-slate-800">📦 ส่งใบจริงถึงบ้าน</div>
@@ -266,6 +266,7 @@
             <!-- Summary -->
             <div class="bg-slate-50 rounded-2xl p-3.5 text-sm space-y-1 border">
                 <div class="flex justify-between"><span>ค่าสลาก (<span id="co-leaf-count">0</span> ใบ)</span><span id="co-sub">0 บ.</span></div>
+                <div id="co-svc-row" class="hidden flex justify-between text-indigo-700"><span>🛡️ ค่าบริการเก็บรักษาสลาก</span><span id="co-svc-fee">0 บ.</span></div>
                 <div id="co-ship-row" class="hidden flex justify-between text-orange-700"><span>ค่าจัดส่ง EMS/ขนส่ง</span><span id="co-ship-fee">0 บ.</span></div>
                 <div class="flex justify-between font-extrabold text-base text-slate-900 pt-1.5 border-t"><span>ยอดโอนสุทธิ</span><span id="co-grand-total" class="text-amber-600">0 ฿</span></div>
             </div>
@@ -666,6 +667,7 @@
                 const lockedOther = isReservedByOther(t);
                 const sc = Number(t.setCount || 1);
                 const price = Number(t.price || 80);
+                const svcFee = Number(t.serviceFee !== undefined ? t.serviceFee : (Number(configData.serviceFee || 0) * sc));
                 const numStr = String(t.number || '000000').padStart(6, '0');
                 const prizeMax = sc * 6;
                 return `
@@ -675,7 +677,10 @@
                                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${sc > 1 ? 'bg-rose-600 text-white' : 'bg-indigo-900 text-amber-300'}">${sc > 1 ? `🔥 ชุด ${sc} ใบ (${prizeMax} ล้าน)` : '🎟️ ใบเดี่ยว (6 ล้าน)'}</span>
                                 ${t.isHot ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400 text-slate-950">⭐ เลขดัง</span>' : ''}
                             </div>
-                            <span class="font-extrabold text-base text-amber-700">${price.toLocaleString()} ฿</span>
+                            <div class="text-right shrink-0">
+                                <div class="font-extrabold text-base text-amber-700 leading-tight">${price.toLocaleString()} ฿</div>
+                                ${svcFee > 0 ? `<div class="text-[10px] font-bold text-indigo-700">+ค่าเก็บรักษา ${svcFee.toLocaleString()} ฿</div>` : ''}
+                            </div>
                         </div>
 
                         ${t.photo ? `
@@ -773,12 +778,17 @@
             return cart.map(k => tickets.find(x => x.key === k)).filter(Boolean);
         }
 
+        function getTicketServiceFee(t) {
+            const sc = Number((t && t.setCount) || 1);
+            return Math.max(0, Number(t && t.serviceFee !== undefined ? t.serviceFee : (Number(configData.serviceFee || 0) * sc)));
+        }
+
         function updateCartBar() {
             const items = getCartTickets();
             const bar = document.getElementById('cart-bar');
             if (items.length === 0) { bar.classList.add('hidden'); return; }
             const totalLeaves = items.reduce((s, t) => s + Number(t.setCount || 1), 0);
-            const sum = items.reduce((s, t) => s + Number(t.price || 80), 0);
+            const sum = items.reduce((s, t) => s + Number(t.price || 80) + getTicketServiceFee(t), 0);
             document.getElementById('cart-count').innerText = `${totalLeaves} ใบ`;
             document.getElementById('cart-total').innerText = `${sum.toLocaleString()} ฿`;
             bar.classList.remove('hidden');
@@ -828,26 +838,34 @@
         function renderCheckoutSummary() {
             const items = getCartTickets();
             const listEl = document.getElementById('co-items-list');
-            listEl.innerHTML = items.map(t => `
+            listEl.innerHTML = items.map(t => {
+                const sf = getTicketServiceFee(t);
+                return `
                 <div class="flex items-center justify-between bg-amber-50/70 border border-amber-200 rounded-2xl px-3 py-2 text-xs">
                     <div>
                         <span class="font-mono font-extrabold text-sm text-slate-900 tracking-wider">${t.number}</span>
                         <span class="text-slate-500 ml-1">(ชุด ${t.setCount || 1} ใบ)</span>
                     </div>
                     <div class="flex items-center gap-2">
-                        <span class="font-bold text-amber-700">${Number(t.price || 80).toLocaleString()} ฿</span>
+                        <span class="font-bold text-amber-700">${Number(t.price || 80).toLocaleString()} ฿${sf > 0 ? ` <span class="text-[10px] text-indigo-700">+${sf.toLocaleString()}</span>` : ''}</span>
                         <button onclick="toggleCart('${t.key}'); renderCheckoutSummary();" class="text-rose-500 font-bold">✕</button>
                     </div>
                 </div>
-            `).join('');
+            `;
+            }).join('');
 
             const leaves = items.reduce((s, t) => s + Number(t.setCount || 1), 0);
             const sub = items.reduce((s, t) => s + Number(t.price || 80), 0);
+            const svcFee = items.reduce((s, t) => s + getTicketServiceFee(t), 0);
             const shipFee = receiveMode === 'shipping' ? Number(configData.shippingFee || 50) : 0;
-            const grand = sub + shipFee;
+            const grand = sub + svcFee + shipFee;
 
             document.getElementById('co-leaf-count').innerText = leaves;
             document.getElementById('co-sub').innerText = `${sub.toLocaleString()} บ.`;
+            const svcRow = document.getElementById('co-svc-row');
+            if (svcRow) svcRow.classList.toggle('hidden', svcFee <= 0);
+            const svcEl = document.getElementById('co-svc-fee');
+            if (svcEl) svcEl.innerText = `${svcFee.toLocaleString()} บ.`;
             document.getElementById('co-ship-row').classList.toggle('hidden', shipFee <= 0);
             document.getElementById('co-ship-fee').innerText = `${shipFee.toLocaleString()} บ.`;
             document.getElementById('co-grand-total').innerText = `${grand.toLocaleString()} ฿`;
@@ -927,8 +945,9 @@
             if (receiveMode === 'shipping' && !shippingAddress) return alert('กรุณากรอกที่อยู่จัดส่งใบสลากจริงครับ');
 
             const sub = items.reduce((s, t) => s + Number(t.price || 80), 0);
+            const svcFee = items.reduce((s, t) => s + getTicketServiceFee(t), 0);
             const shipFee = receiveMode === 'shipping' ? Number(configData.shippingFee || 50) : 0;
-            const total = sub + shipFee;
+            const total = sub + svcFee + shipFee;
             if (total > 0 && !slipBase64) return alert('กรุณาแนบรูปสลิปโอนเงินก่อนส่งคำสั่งซื้อครับ');
 
             const btn = document.getElementById('btn-submit-lotto');
@@ -942,12 +961,13 @@
                 customerPhone: currentMember.phone,
                 receiveMode,
                 shippingAddress,
+                serviceFee: svcFee,
                 shippingFee: shipFee,
                 trackingNo: '',
                 drawDate: configData.drawDate || 'งวดปัจจุบัน',
                 tickets: items.map(t => ({
                     key: t.key, number: t.number, setCount: Number(t.setCount || 1),
-                    price: Number(t.price || 80), photo: t.photo || ''
+                    price: Number(t.price || 80), serviceFee: getTicketServiceFee(t), photo: t.photo || ''
                 })),
                 total,
                 slipImage: slipBase64,
