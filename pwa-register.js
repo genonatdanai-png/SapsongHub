@@ -229,16 +229,26 @@
         ]
       };
 
-      const blob = new Blob([JSON.stringify(dynamicManifest)], { type: 'application/manifest+json' });
-      const blobUrl = URL.createObjectURL(blob);
-      const oldLink = document.querySelector('link[rel="manifest"]');
-      const newLink = document.createElement('link');
-      newLink.rel = 'manifest';
-      newLink.href = blobUrl;
-      if (oldLink && oldLink.parentNode) {
-        oldLink.parentNode.replaceChild(newLink, oldLink);
-      } else if (document.head) {
-        document.head.appendChild(newLink);
+      // Use SW-served ./manifest.json (with cache-busting query) when SW controls this page so Chrome gets real HTTPS icon URLs
+      const hasSW = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);
+      if (hasSW) {
+        const oldLink = document.querySelector('link[rel="manifest"]');
+        const swManifestUrl = `./manifest.json?v=${encodeURIComponent(appName)}&t=${Date.now()}`;
+        if (oldLink) {
+          oldLink.href = swManifestUrl;
+        }
+      } else {
+        const blob = new Blob([JSON.stringify(dynamicManifest)], { type: 'application/manifest+json' });
+        const blobUrl = URL.createObjectURL(blob);
+        const oldLink = document.querySelector('link[rel="manifest"]');
+        const newLink = document.createElement('link');
+        newLink.rel = 'manifest';
+        newLink.href = blobUrl;
+        if (oldLink && oldLink.parentNode) {
+          oldLink.parentNode.replaceChild(newLink, oldLink);
+        } else if (document.head) {
+          document.head.appendChild(newLink);
+        }
       }
 
       // Sync iOS Home Screen title as well
@@ -252,9 +262,58 @@
     } catch (e) {}
   }
 
+  function fetchShopBrandingFromFirebase() {
+    try {
+      const file = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+      if (file === 'superadmin.html' || file === 'stock-admin.html') return;
+      const params = new URLSearchParams(location.search);
+      const shopId = (params.get('shop') || params.get('id') || (file === 'index.html' || file === 'admin.html' || file === 'rider.html' ? 'pangnawat' : '')).trim().toLowerCase();
+      if (!shopId) return;
+
+      const rootMap = {
+        'index.html':        { root: 'shops_data',   node: 'paymentConfig' },
+        'admin.html':        { root: 'shops_data',   node: 'paymentConfig' },
+        'rider.html':        { root: 'shops_data',   node: 'paymentConfig' },
+        'receipt.html':      { root: 'shops_data',   node: 'paymentConfig' },
+        'course.html':       { root: 'courses_data', node: 'config' },
+        'course-admin.html': { root: 'courses_data', node: 'config' },
+        'dorm.html':         { root: 'dorms_data',   node: 'config' },
+        'dorm-admin.html':   { root: 'dorms_data',   node: 'config' },
+        'court.html':        { root: 'courts_data',  node: 'config' },
+        'court-admin.html':  { root: 'courts_data',  node: 'config' },
+        'tailor.html':       { root: 'tailors_data', node: 'config' },
+        'tailor-admin.html': { root: 'tailors_data', node: 'config' },
+        'lotto.html':        { root: 'lottos_data',  node: 'config' },
+        'lotto-admin.html':  { root: 'lottos_data',  node: 'config' },
+        'dimsum.html':       { root: 'dimsums_data', node: 'config' },
+        'dimsum-admin.html': { root: 'dimsums_data', node: 'config' }
+      };
+      const target = rootMap[file];
+      if (!target) return;
+
+      const dbBase = 'https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app';
+      fetch(`${dbBase}/${target.root}/${encodeURIComponent(shopId)}/${target.node}.json`)
+        .then(r => r.ok ? r.json() : null)
+        .then(cfg => {
+          if (!cfg || typeof cfg !== 'object') return;
+          const realName = (cfg.shopName || cfg.academyName || cfg.dormName || cfg.arenaName || '').trim();
+          if (realName) {
+            const meta = pageMap[file] || {};
+            const fullName = meta.suffix ? `${realName} (${meta.suffix})` : realName;
+            applyDynamicManifest({ name: fullName, shortName: meta.suffix ? `${realName.slice(0, 12)} (${meta.suffix})` : realName });
+          }
+          if (cfg.shopLogo) {
+            syncShopLogoIcons(cfg.shopLogo);
+          }
+        })
+        .catch(() => {});
+    } catch (e) {}
+  }
+
   // Apply immediately on load, then auto-update whenever Firebase sets document.title or shop logo
   applyDynamicManifest();
   watchShopLogoElement();
+  fetchShopBrandingFromFirebase();
   window.addEventListener('DOMContentLoaded', watchShopLogoElement);
   window.addEventListener('load', watchShopLogoElement);
   const titleEl = document.querySelector('title');

@@ -1,16 +1,145 @@
-/* SAPSONG HUB — Service Worker (PWA v1)
- * - Network-First for HTML & dynamic APIs (keeps Firebase Realtime data fresh)
- * - Cache-First for static PWA icons & helper scripts
- * - Supports OS Push Notifications & Notification Click routing
+/* SAPSONG HUB — Service Worker (PWA v14)
+ * - Intercepts manifest.json & dynamic-shop-icon.png so EVERY shop (front, admin, rider)
+ *   installs with its OWN real shop name, shop logo icon, and exact start_url (?shop=...)!
+ * - superadmin.html uses manifest-superadmin.json (keeps SAPSONG HUB logo & start_url)
+ * - Network-First for HTML & JS so updates always apply immediately
  */
-const CACHE_NAME = 'sapsong-hub-pwa-v12';
+const CACHE_NAME = 'sapsong-hub-pwa-v14';
+const DB_BASE = 'https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app';
+
 const STATIC_ASSETS = [
   './manifest.json',
+  './manifest-superadmin.json',
   './pwa-register.js',
+  './sapsong-fx.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png'
 ];
+
+const SHOP_ROUTE_MAP = {
+  'index.html':        { root: 'shops_data',   node: 'paymentConfig', suffix: '' },
+  'admin.html':        { root: 'shops_data',   node: 'paymentConfig', suffix: 'แอดมิน' },
+  'rider.html':        { root: 'shops_data',   node: 'paymentConfig', suffix: 'ไรเดอร์' },
+  'receipt.html':      { root: 'shops_data',   node: 'paymentConfig', suffix: 'ใบเสร็จ' },
+  'course.html':       { root: 'courses_data', node: 'config',        suffix: '' },
+  'course-admin.html': { root: 'courses_data', node: 'config',        suffix: 'แอดมิน' },
+  'dorm.html':         { root: 'dorms_data',   node: 'config',        suffix: '' },
+  'dorm-admin.html':   { root: 'dorms_data',   node: 'config',        suffix: 'แอดมิน' },
+  'court.html':        { root: 'courts_data',  node: 'config',        suffix: '' },
+  'court-admin.html':  { root: 'courts_data',  node: 'config',        suffix: 'แอดมิน' },
+  'tailor.html':       { root: 'tailors_data', node: 'config',        suffix: '' },
+  'tailor-admin.html': { root: 'tailors_data', node: 'config',        suffix: 'แอดมิน' },
+  'lotto.html':        { root: 'lottos_data',  node: 'config',        suffix: '' },
+  'lotto-admin.html':  { root: 'lottos_data',  node: 'config',        suffix: 'แอดมิน' },
+  'dimsum.html':       { root: 'dimsums_data', node: 'config',        suffix: '' },
+  'dimsum-admin.html': { root: 'dimsums_data', node: 'config',        suffix: 'แอดมิน' }
+};
+
+function decodeDataUrlToResponse(dataUrl) {
+  const m = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/.exec(String(dataUrl || ''));
+  if (!m) return null;
+  const mime = m[1];
+  const binStr = atob(m[2]);
+  const bytes = new Uint8Array(binStr.length);
+  for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+  return new Response(bytes, {
+    status: 200,
+    headers: { 'Content-Type': mime, 'Cache-Control': 'public, max-age=300' }
+  });
+}
+
+async function fetchShopCfg(root, shopId, node) {
+  try {
+    const res = await fetch(`${DB_BASE}/${root}/${encodeURIComponent(shopId)}/${node}.json`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return (data && typeof data === 'object') ? data : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function buildDynamicShopManifestResponse(req) {
+  try {
+    const refUrlStr = req.referrer || '';
+    if (!refUrlStr) return fetch(req);
+    const refUrl = new URL(refUrlStr);
+    const file = (refUrl.pathname.split('/').pop() || 'index.html').toLowerCase();
+    if (file === 'superadmin.html') return fetch(req);
+
+    const route = SHOP_ROUTE_MAP[file];
+    if (!route) return fetch(req);
+
+    const params = refUrl.searchParams;
+    const shopId = (params.get('shop') || params.get('id') || (route.root === 'shops_data' ? 'pangnawat' : '')).trim().toLowerCase();
+    if (!shopId) return fetch(req);
+
+    const cfg = await fetchShopCfg(route.root, shopId, route.node);
+    const realName = (cfg && (cfg.shopName || cfg.academyName || cfg.dormName || cfg.arenaName)) || shopId;
+    const appName = route.suffix ? `${realName} (${route.suffix})` : realName;
+    const shortName = appName.length > 18 ? appName.slice(0, 18).trim() : appName;
+    const hasCustomLogo = Boolean(cfg && cfg.shopLogo && (String(cfg.shopLogo).startsWith('data:image/') || String(cfg.shopLogo).startsWith('http')));
+
+    const baseScope = new URL('./', refUrl.href).href;
+    const iconBase = hasCustomLogo
+      ? new URL(`./dynamic-shop-icon.png?root=${encodeURIComponent(route.root)}&shop=${encodeURIComponent(shopId)}&node=${encodeURIComponent(route.node)}`, refUrl.href).href
+      : null;
+
+    const icons = hasCustomLogo
+      ? [
+          { src: iconBase + '&s=192', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: iconBase + '&s=512', sizes: '512x512', type: 'image/png', purpose: 'any' }
+        ]
+      : [
+          { src: new URL('./icons/icon-192.png', refUrl.href).href, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+          { src: new URL('./icons/icon-512.png', refUrl.href).href, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+        ];
+
+    const manifestObj = {
+      id: refUrl.origin + refUrl.pathname + refUrl.search,
+      name: appName,
+      short_name: shortName,
+      start_url: refUrl.href,
+      scope: baseScope,
+      display: 'standalone',
+      orientation: 'any',
+      background_color: '#ffffff',
+      theme_color: '#0f172a',
+      lang: 'th',
+      icons
+    };
+
+    return new Response(JSON.stringify(manifestObj), {
+      status: 200,
+      headers: { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache' }
+    });
+  } catch (e) {
+    return fetch(req);
+  }
+}
+
+async function buildDynamicShopIconResponse(url) {
+  try {
+    const root = url.searchParams.get('root') || 'shops_data';
+    const shop = url.searchParams.get('shop') || '';
+    const node = url.searchParams.get('node') || 'paymentConfig';
+    if (shop) {
+      const cfg = await fetchShopCfg(root, shop, node);
+      if (cfg && cfg.shopLogo) {
+        const logoStr = String(cfg.shopLogo);
+        if (logoStr.startsWith('data:image/')) {
+          const decoded = decodeDataUrlToResponse(logoStr);
+          if (decoded) return decoded;
+        } else if (logoStr.startsWith('http')) {
+          const r = await fetch(logoStr);
+          if (r.ok) return r;
+        }
+      }
+    }
+  } catch (e) {}
+  return caches.match('./icons/icon-512.png').then(c => c || fetch('./icons/icon-512.png'));
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -24,11 +153,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      )
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -38,17 +163,23 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-
-  // Never intercept Firebase, Google APIs, or external CDN streams
-  if (
-    url.origin !== self.location.origin ||
-    url.hostname.includes('firebase') ||
-    url.hostname.includes('googleapis')
-  ) {
+  if (url.origin !== self.location.origin || url.hostname.includes('firebase') || url.hostname.includes('googleapis')) {
     return;
   }
 
-  // Static icons: Cache-First
+  // 1. Dynamic shop icon proxy (serves the shop's real uploaded logo as a real HTTPS image)
+  if (url.pathname.endsWith('dynamic-shop-icon.png')) {
+    event.respondWith(buildDynamicShopIconResponse(url));
+    return;
+  }
+
+  // 2. Dynamic per-shop manifest.json (keeps manifest-superadmin.json static!)
+  if (url.pathname.endsWith('/manifest.json') || url.pathname === '/manifest.json') {
+    event.respondWith(buildDynamicShopManifestResponse(req));
+    return;
+  }
+
+  // 3. Static icons: Cache-First
   if (url.pathname.includes('/icons/')) {
     event.respondWith(
       caches.match(req).then((cached) => {
@@ -65,11 +196,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML pages, manifest.json & pwa-register.js: Network-First so updates apply immediately
+  // 4. HTML pages & scripts: Network-First
   if (
     req.mode === 'navigate' ||
     url.pathname.endsWith('.html') ||
-    url.pathname.endsWith('manifest.json') ||
     url.pathname.endsWith('manifest-superadmin.json') ||
     url.pathname.endsWith('pwa-register.js') ||
     url.pathname.endsWith('sapsong-fx.js')
@@ -88,19 +218,10 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-// Receive Push Notifications (from FCM / Web Push server)
 self.addEventListener('push', (event) => {
-  let data = {
-    title: 'SAPSONG HUB',
-    body: 'มีการแจ้งเตือนใหม่เข้ามาในระบบ',
-    url: './index.html'
-  };
+  let data = { title: 'SAPSONG HUB', body: 'มีการแจ้งเตือนใหม่เข้ามาในระบบ', url: './index.html' };
   if (event.data) {
-    try {
-      data = Object.assign(data, event.data.json());
-    } catch (e) {
-      data.body = event.data.text() || data.body;
-    }
+    try { data = Object.assign(data, event.data.json()); } catch (e) { data.body = event.data.text() || data.body; }
   }
   event.waitUntil(
     self.registration.showNotification(data.title, {
@@ -113,7 +234,6 @@ self.addEventListener('push', (event) => {
   );
 });
 
-// Allow open pages to trigger OS-level notifications via Service Worker
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SHOW_NOTIFICATION') {
     const { title, body, url } = event.data;
@@ -127,20 +247,15 @@ self.addEventListener('message', (event) => {
   }
 });
 
-// Focus or open target page when user taps the notification
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const targetUrl = (event.notification.data && event.notification.data.url) || './index.html';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
-        if (client.url.includes(targetUrl.replace('./', '')) && 'focus' in client) {
-          return client.focus();
-        }
+        if (client.url.includes(targetUrl.replace('./', '')) && 'focus' in client) return client.focus();
       }
-      if (self.clients.openWindow) {
-        return self.clients.openWindow(targetUrl);
-      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
     })
   );
 });

@@ -935,38 +935,20 @@
         });
 
         function setupDynamicPWA() {
-            try {
-                const manifest = {
-                    name: paymentConfig.shopName || SHOP_ID,
-                    short_name: (paymentConfig.shopName || SHOP_ID).slice(0, 14),
-                    start_url: window.location.href,
-                    display: 'standalone',
-                    background_color: '#f8fafc',
-                    theme_color: (SHOP_THEMES[paymentConfig.shopTheme] || SHOP_THEMES.orange).meta
-                };
-                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-                let link = document.querySelector('link[rel="manifest"]');
-                if (!link) {
-                    link = document.createElement('link');
-                    link.rel = 'manifest';
-                    document.head.appendChild(link);
-                }
-                link.href = URL.createObjectURL(blob);
-            } catch (e) {}
+            // Handled centrally by sw.js + pwa-register.js (keeps real shop logo icon + start_url)
+            if (window.SapsongPWA && paymentConfig && paymentConfig.shopName) {
+                window.SapsongPWA.setAppInfo({ name: paymentConfig.shopName, shortName: paymentConfig.shopName });
+            }
         }
 
         function installPWA() {
+            if (window.SapsongPWA) return window.SapsongPWA.install();
             if (deferredPwaPrompt) {
                 deferredPwaPrompt.prompt();
                 deferredPwaPrompt.userChoice.finally(() => { deferredPwaPrompt = null; });
                 return;
             }
-            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-            if (isIOS) {
-                alert('📲 วิธีติดตั้งแอปบน iPhone/iPad:\n1. แตะปุ่ม "แชร์" (สี่เหลี่ยมมีลูกศรชี้ขึ้น) ด้านล่าง\n2. เลือก "เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)');
-            } else {
-                alert('📲 วิธีติดตั้งแอปบนมือถือ:\nแตะเมนูมุมขวาบนของเบราว์เซอร์ (⋮) แล้วเลือก "เพิ่มลงในหน้าจอหลัก" (Install App / Add to Home Screen)');
-            }
+            alert('📲 แตะเมนูมุมขวาบนของเบราว์เซอร์ แล้วเลือก "เพิ่มลงในหน้าจอหลัก" หรือ "ติดตั้งแอป" ได้เลยครับ');
         }
 
         // 🔍 Lightbox ซูมดูรูปอาหารเต็มจอ
