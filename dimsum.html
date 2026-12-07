@@ -68,13 +68,12 @@
                 📢 <span id="announcement-text"></span>
             </div>
 
-            <!-- Mode / Table Selector Bar -->
+            <!-- Mode / Locked Table Indicator -->
             <div class="flex items-center gap-2 text-xs">
                 <button id="btn-mode-dinein" onclick="setOrderMode('dinein')" class="px-3 py-1.5 rounded-full font-bold bg-amber-400 text-stone-950">🍽️ ทานที่ร้าน</button>
                 <button id="btn-mode-takeaway" onclick="setOrderMode('takeaway')" class="px-3 py-1.5 rounded-full font-bold bg-white/15 text-amber-100">🛍️ กลับบ้าน</button>
                 <div id="table-select-wrap" class="ml-auto flex items-center gap-1.5">
-                    <span class="text-amber-200 font-bold">โต๊ะ:</span>
-                    <select id="sel-table-no" onchange="onTableChange()" class="bg-white text-stone-900 font-extrabold px-2.5 py-1 rounded-xl text-xs outline-none"></select>
+                    <span id="locked-table-pill" class="bg-amber-400/20 border border-amber-300/60 text-amber-200 font-extrabold px-3 py-1 rounded-xl text-xs">🔒 โต๊ะ -</span>
                 </div>
             </div>
         </div>
@@ -258,8 +257,8 @@
         let menus = [];
         let allOrders = [];
         let stationFilter = 'ALL';
-        let orderMode = 'dinein';
-        let currentTable = urlTable || '1';
+        let orderMode = urlTable ? 'dinein' : 'takeaway';
+        let currentTable = urlTable || '';
         let takeawayCook = 'hot';
         let cart = [];
 
@@ -292,29 +291,28 @@
         }
 
         function populateTableDropdown() {
-            const sel = document.getElementById('sel-table-no');
-            const cnt = Math.max(1, Number(configData.tableCount || 15));
-            let html = '';
-            for (let i = 1; i <= cnt; i++) {
-                html += `<option value="${i}" ${String(i) === String(currentTable) ? 'selected' : ''}>โต๊ะ ${i}</option>`;
+            const pill = document.getElementById('locked-table-pill');
+            if (urlTable) {
+                currentTable = String(urlTable);
+                if (pill) pill.innerText = `🔒 โต๊ะ ${currentTable} (ตาม QR)`;
+            } else {
+                currentTable = '';
+                orderMode = 'takeaway';
+                if (pill) pill.innerText = '📷 สแกน QR ที่โต๊ะ';
             }
-            sel.innerHTML = html;
-            if (urlTable) sel.disabled = true;
-            updateHeaderBadges();
+            setOrderMode(orderMode);
         }
 
         function setOrderMode(m) {
+            if (m === 'dinein' && !urlTable) {
+                showToast('📷 กรุณาสแกน QR Code ประจำโต๊ะที่คุณนั่ง เพื่อสั่งทานที่ร้านครับ');
+                m = 'takeaway';
+            }
             orderMode = m;
             document.getElementById('btn-mode-dinein').className = m === 'dinein' ? 'px-3 py-1.5 rounded-full font-bold bg-amber-400 text-stone-950' : 'px-3 py-1.5 rounded-full font-bold bg-white/15 text-amber-100';
             document.getElementById('btn-mode-takeaway').className = m === 'takeaway' ? 'px-3 py-1.5 rounded-full font-bold bg-amber-400 text-stone-950' : 'px-3 py-1.5 rounded-full font-bold bg-white/15 text-amber-100';
             document.getElementById('table-select-wrap').classList.toggle('hidden', m !== 'dinein');
             updateHeaderBadges();
-        }
-
-        function onTableChange() {
-            currentTable = document.getElementById('sel-table-no').value;
-            updateHeaderBadges();
-            renderTableBill();
         }
 
         function updateHeaderBadges() {

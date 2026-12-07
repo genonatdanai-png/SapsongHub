@@ -725,8 +725,9 @@
 
         shopRef.child('enableTables').on('value', snap => {
             enableTables = Boolean(snap.val());
-            document.getElementById('otype-dinein').classList.toggle('hidden', !enableTables);
-            if (!enableTables && orderType === 'dinein') {
+            const canDineIn = enableTables && Boolean(INITIAL_TABLE);
+            document.getElementById('otype-dinein').classList.toggle('hidden', !canDineIn);
+            if (!canDineIn && orderType === 'dinein') {
                 setOrderType('pickup');
             }
         });
@@ -735,10 +736,13 @@
             const raw = snap.val() || [];
             tables = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
             const sel = document.getElementById('inp-table-no');
-            sel.innerHTML = tables.map(t => {
-                const val = typeof t === 'object' ? (t.name || t.id) : t;
-                return `<option value="${val}" ${String(val) === String(INITIAL_TABLE) ? 'selected' : ''}>โต๊ะ ${val}</option>`;
-            }).join('') || `<option value="1">โต๊ะ 1</option>`;
+            if (INITIAL_TABLE) {
+                sel.innerHTML = `<option value="${INITIAL_TABLE}" selected>🔒 โต๊ะ ${INITIAL_TABLE} (ล็อกตาม QR)</option>`;
+                sel.disabled = true;
+            } else {
+                sel.innerHTML = `<option value="" selected>📷 กรุณาสแกน QR ประจำโต๊ะ</option>`;
+                sel.disabled = true;
+            }
         });
 
         // รองรับเปิดดูบิลออนไลน์ผ่าน URL (?shop=...&bill=...)
@@ -1548,12 +1552,15 @@
             if (type === 'delivery' && !isDeliveryOpen) {
                 return alert('ขณะนี้ร้านงดบริการจัดส่งชั่วคราวครับ');
             }
+            if (type === 'dinein' && !INITIAL_TABLE) {
+                return alert('📷 กรุณาสแกน QR Code ประจำโต๊ะที่คุณนั่ง เพื่อสั่งทานที่ร้านครับ');
+            }
             orderType = type;
             ['pickup', 'delivery', 'dinein'].forEach(k => {
                 const btn = document.getElementById('otype-' + k);
                 if (!btn) return;
                 const disabledCls = (k === 'delivery' && !isDeliveryOpen) ? ' opacity-50 cursor-not-allowed' : '';
-                const hiddenCls = (k === 'dinein' && !enableTables) ? ' hidden' : '';
+                const hiddenCls = (k === 'dinein' && (!enableTables || !INITIAL_TABLE)) ? ' hidden' : '';
                 btn.className = (k === type ? 'opt-btn opt-btn-active' : 'opt-btn') + disabledCls + hiddenCls;
             });
             document.getElementById('delivery-box').classList.toggle('hidden', type !== 'delivery');
