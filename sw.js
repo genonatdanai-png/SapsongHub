@@ -4,7 +4,8 @@
  * - superadmin.html uses manifest-superadmin.json (keeps SAPSONG HUB logo & start_url)
  * - Network-First for HTML & JS so updates always apply immediately
  */
-const CACHE_NAME = 'sapsong-hub-pwa-v16';
+const CACHE_NAME = 'sapsong-hub-pwa-v18';
+const PUSH_META_CACHE = 'sapsong-push-meta-v1';
 const DB_BASE = 'https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app';
 
 const STATIC_ASSETS = [
@@ -157,7 +158,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== PUSH_META_CACHE).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -230,7 +231,7 @@ self.addEventListener('push', (event) => {
     } else {
       // Fetch latest alert text saved for this device's subscribed shop
       try {
-        const cache = await caches.open(CACHE_NAME);
+        const cache = await caches.open(PUSH_META_CACHE);
         const metaRes = await cache.match('./_push_meta.json');
         if (metaRes) {
           const meta = await metaRes.json();
@@ -261,7 +262,7 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SET_PUSH_SHOP') {
-    caches.open(CACHE_NAME).then((cache) => {
+    caches.open(PUSH_META_CACHE).then((cache) => {
       cache.put('./_push_meta.json', new Response(JSON.stringify({
         shopId: event.data.shopId,
         url: event.data.url || './admin.html'

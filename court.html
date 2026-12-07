@@ -828,9 +828,8 @@
             const name = document.getElementById('co-name').value.trim();
             const phone = document.getElementById('co-phone').value.trim();
             if (!name || phone.length < 9) return alert('กรุณากรอกชื่อผู้จองและเบอร์โทรให้ครบครับ');
-            if (!slipBase64) return alert('กรุณาแนบสลิปโอนเงินก่อนยืนยันครับ');
-
             const { grandTotal, payNow, discount, weeks } = calcCheckoutAmounts();
+            if (payNow > 0 && !slipBase64) return alert('กรุณาแนบสลิปโอนเงินก่อนยืนยันครับ');
             const targetDates = [];
             for (let w = 0; w < weeks; w++) {
                 const dt = parseLocalDate(selectedDate);

@@ -3,6 +3,25 @@
   if (window.__SAPSONG_PWA_LOADED__) return;
   window.__SAPSONG_PWA_LOADED__ = true;
 
+  // Global viewport scale & horizontal overflow guard across all 18 pages
+  try {
+    if (!document.getElementById('sapsong-viewport-guard') && document.head) {
+      const vg = document.createElement('style');
+      vg.id = 'sapsong-viewport-guard';
+      vg.textContent = `
+        html, body { max-width: 100% !important; overflow-x: clip !important; }
+        .marquee-wrap { width: 100% !important; max-width: 100% !important; overflow: hidden !important; contain: layout paint !important; box-sizing: border-box !important; }
+        #sapsong-pwa-bar { max-width: calc(100vw - 28px) !important; box-sizing: border-box !important; }
+        #sapsong-push-pill-btn { max-width: calc(100vw - 28px) !important; box-sizing: border-box !important; white-space: nowrap !important; }
+        @media (max-width: 480px) {
+          #sapsong-pwa-bar { left: 10px !important; bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important; padding: 6px 9px !important; gap: 6px !important; }
+          #sapsong-push-pill-btn { right: 10px !important; bottom: calc(62px + env(safe-area-inset-bottom, 0px)) !important; padding: 7px 11px !important; font-size: 11px !important; }
+        }
+      `;
+      document.head.appendChild(vg);
+    }
+  } catch (e) {}
+
   // Auto-load SAPSONG Visual & Audio Effects Engine across all 18 pages
   try {
     if (!document.querySelector('script[src*="sapsong-fx.js"]') && document.head) {
@@ -567,8 +586,8 @@
       let devId = localStorage.getItem('sapsong_push_devid') || ('dev_' + Math.random().toString(36).slice(2, 10));
       localStorage.setItem('sapsong_push_devid', devId);
 
-      // Save subscription to Firebase & inform Service Worker which shop this device listens to
-      await fetch(`${DB_BASE_URL}/push_subscriptions/${encodeURIComponent(shopId)}/${devId}.json`, {
+      // Save subscription to Firebase & verify Rules allowed it
+      const saveRes = await fetch(`${DB_BASE_URL}/push_subscriptions/${encodeURIComponent(shopId)}/${devId}.json`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -578,12 +597,38 @@
           updatedAt: Date.now()
         })
       });
+      if (!saveRes.ok) {
+        throw new Error(`Firebase Rules ปฏิเสธการบันทึก (HTTP ${saveRes.status}) — กรุณาก๊อป รูน.txt ล่าสุดไปกด Publish ใน Firebase Console ก่อนครับ!`);
+      }
       if (reg.active) {
         reg.active.postMessage({ type: 'SET_PUSH_SHOP', shopId, url: location.href });
       }
       localStorage.setItem(`sapsong_push_on_${shopId}`, '1');
       updatePushPillUI(true);
-      alert('✅ เปิดแจ้งเตือนปิดหน้าจอเรียบร้อยแล้ว!\nเมื่อมีออเดอร์ใหม่จะเด้งแจ้งเตือนแม้ล็อกจอมือถือหรือปิดแอปครับ');
+
+      // Fire a real live test Push through Cloudflare Worker immediately to verify end-to-end!
+      await fetch(`${DB_BASE_URL}/push_alerts/${encodeURIComponent(shopId)}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: '✅ เปิดแจ้งเตือนปิดจอสำเร็จ!',
+          body: `ร้าน ${shopId} พร้อมรับแจ้งเตือนออเดอร์ใหม่แม้ปิดหน้าจอแล้วครับ`,
+          url: location.href,
+          createdAt: Date.now()
+        })
+      });
+      const workerUrl = await getPushWorkerUrl();
+      let testNote = '';
+      if (workerUrl) {
+        const wr = await fetch(workerUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ shopId })
+        });
+        const wj = await wr.json().catch(() => ({}));
+        testNote = `\n(ผลทดสอบยิง Push จริง: ส่งสำเร็จ ${wj.sent || 0} เครื่อง / พลาด ${wj.failed || 0} เครื่อง)`;
+      }
+      alert('✅ เปิดแจ้งเตือนปิดหน้าจอเรียบร้อยแล้ว!' + testNote);
       return true;
     } catch (e) {
       alert('เปิดแจ้งเตือนไม่สำเร็จ: ' + e.message);

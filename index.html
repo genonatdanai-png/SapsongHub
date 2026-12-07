@@ -1637,6 +1637,8 @@
             }
             document.getElementById('cart-modal-total').innerText = `${total.toLocaleString()} บาท`;
             document.getElementById('floating-cart-bar').classList.toggle('hidden', qty === 0);
+            const ppBox = document.getElementById('promptpay-box');
+            if (ppBox) ppBox.classList.toggle('hidden', payMethod !== 'promptpay' || total <= 0);
             updateCouponProgressUI(getCartItemsSubtotal());
 
             const list = document.getElementById('cart-items-list');
@@ -2169,7 +2171,7 @@
             }
             saveCustomerProfile(customerName, customerPhone, deliveryAddress, deliveryMapUrl);
 
-            if (payMethod === 'promptpay' && !slipBase64) {
+            if (payMethod === 'promptpay' && getCartTotal() > 0 && !slipBase64) {
                 return alert('กรุณาแนบรูปสลิปโอนเงินก่อนส่งออเดอร์ครับ');
             }
 

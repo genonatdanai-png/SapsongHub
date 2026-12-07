@@ -925,11 +925,11 @@
             if (items.length === 0) return alert('สลากในตะกร้าถูกขายไปแล้วครับ');
             const shippingAddress = receiveMode === 'shipping' ? document.getElementById('co-address').value.trim() : '';
             if (receiveMode === 'shipping' && !shippingAddress) return alert('กรุณากรอกที่อยู่จัดส่งใบสลากจริงครับ');
-            if (!slipBase64) return alert('กรุณาแนบรูปสลิปโอนเงินก่อนส่งคำสั่งซื้อครับ');
 
             const sub = items.reduce((s, t) => s + Number(t.price || 80), 0);
             const shipFee = receiveMode === 'shipping' ? Number(configData.shippingFee || 50) : 0;
             const total = sub + shipFee;
+            if (total > 0 && !slipBase64) return alert('กรุณาแนบรูปสลิปโอนเงินก่อนส่งคำสั่งซื้อครับ');
 
             const btn = document.getElementById('btn-submit-lotto');
             btn.disabled = true;

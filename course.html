@@ -924,7 +924,8 @@
             const stuName = document.getElementById('buy-stu-name').value.trim();
             const stuPhone = normalizePhone(document.getElementById('buy-stu-phone').value);
             if (!stuName || stuPhone.length < 9) return alert('กรุณากรอกชื่อและเบอร์โทรผู้เรียนให้ถูกต้องครับ');
-            if (!slipBase64) return alert('กรุณาแนบรูปสลิปโอนเงินก่อนครับ');
+            const { final, discount } = getBuyFinalAmount();
+            if (final > 0 && !slipBase64) return alert('กรุณาแนบรูปสลิปโอนเงินก่อนครับ');
 
             studentProfile = { name: stuName, phone: stuPhone };
             localStorage.setItem(STU_STORAGE_KEY, JSON.stringify(studentProfile));
@@ -932,9 +933,8 @@
 
             const btn = document.getElementById('btn-confirm-buy');
             btn.disabled = true;
-            btn.innerText = 'กำลังส่งสลิป...';
+            btn.innerText = final > 0 ? 'กำลังส่งสลิป...' : 'กำลังยืนยันคำสั่งซื้อ...';
 
-            const { final, discount } = getBuyFinalAmount();
             const payload = {
                 orderId: 'CRS-' + Date.now().toString().slice(-6),
                 courseId: pendingBundle ? pendingBundle.id : pendingCourse.id,
