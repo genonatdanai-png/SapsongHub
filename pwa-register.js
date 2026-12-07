@@ -8,8 +8,14 @@
     const _isStandaloneNow =
       (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
       window.navigator.standalone === true;
+    const _isIOSNow =
+      /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     if (_isStandaloneNow && document.documentElement) {
       document.documentElement.classList.add('sapsong-standalone');
+      if (_isIOSNow) {
+        document.documentElement.classList.add('sapsong-ios-pwa');
+      }
     }
     if (!document.getElementById('sapsong-viewport-guard') && document.head) {
       const vg = document.createElement('style');
@@ -21,24 +27,22 @@
         @media (max-width: 480px) {
           #sapsong-pwa-bar { left: 10px !important; bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important; padding: 6px 9px !important; gap: 6px !important; }
         }
-        /* Prevent iOS standalone status bar / Dynamic Island from overlapping sticky navbars & headers */
+        /* Force top clearance on iOS PWA (iPhone/iPad Home Screen app) so header/nav never hides under status bar / Dynamic Island */
+        html.sapsong-ios-pwa nav.sticky,
+        html.sapsong-ios-pwa header.sticky,
+        html.sapsong-ios-pwa header.relative {
+          padding-top: max(56px, calc(env(safe-area-inset-top, 0px) + 12px)) !important;
+        }
+        html.sapsong-ios-pwa body:not(:has(nav.sticky)):not(:has(header.sticky)):not(:has(header.relative)) {
+          padding-top: max(60px, calc(env(safe-area-inset-top, 0px) + 16px)) !important;
+        }
+        /* Fallback safe-area for non-iOS standalone PWAs */
         @media (display-mode: standalone) {
-          nav.sticky:not(.safe-top),
-          header.sticky:not(.safe-top),
-          header.relative {
+          html:not(.sapsong-ios-pwa) nav.sticky:not(.safe-top),
+          html:not(.sapsong-ios-pwa) header.sticky:not(.safe-top),
+          html:not(.sapsong-ios-pwa) header.relative {
             padding-top: env(safe-area-inset-top, 0px) !important;
           }
-          body:not(:has(nav.sticky)):not(:has(header.sticky)):not(:has(header.relative)) {
-            padding-top: max(20px, env(safe-area-inset-top, 0px)) !important;
-          }
-        }
-        html.sapsong-standalone nav.sticky:not(.safe-top),
-        html.sapsong-standalone header.sticky:not(.safe-top),
-        html.sapsong-standalone header.relative {
-          padding-top: env(safe-area-inset-top, 0px) !important;
-        }
-        html.sapsong-standalone body:not(:has(nav.sticky)):not(:has(header.sticky)):not(:has(header.relative)) {
-          padding-top: max(20px, env(safe-area-inset-top, 0px)) !important;
         }
       `;
       document.head.appendChild(vg);
