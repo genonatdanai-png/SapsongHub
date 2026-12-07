@@ -943,7 +943,7 @@
                 announcement: document.getElementById('cfg-ann').value.trim(),
                 contacts: contactVal ? [{ type: contactVal.startsWith('http') ? 'line' : 'phone', label: contactVal, value: contactVal }] : []
             };
-            lottoRef.child('config').set(payload).then(() => alert('✅ บันทึกการตั้งค่าแผงสลากเรียบร้อยครับ!'));
+            lottoRef.child('config').update(payload).then(() => alert('✅ บันทึกการตั้งค่าแผงสลากเรียบร้อยครับ!'));
         }
 
         function copyStorefrontUrl() {

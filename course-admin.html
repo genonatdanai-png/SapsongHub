@@ -478,6 +478,7 @@
         let draftContacts = [];
         let draftModules = [];
         let courses = [];
+        let coursesLoaded = false;
         let coupons = [];
         let bundles = [];
         let orders = [];
@@ -580,6 +581,7 @@
             courseBaseRef.child('courses').on('value', snap => {
                 const raw = snap.val() || [];
                 courses = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
+                coursesLoaded = true;
                 renderCourses();
                 renderBundleCourseChecks();
             });
@@ -844,6 +846,7 @@
             const active = document.getElementById('inp-c-active').checked;
             const accessDays = Math.max(0, Number(document.getElementById('inp-c-access-days').value) || 0);
             const modules = draftModules.map(m => ({ ...m }));
+            if (!coursesLoaded) return alert('⏳ กำลังโหลดข้อมูลคอร์สเดิมจากระบบ กรุณารอสักครู่แล้วกดบันทึกอีกครั้งครับ');
             if (!title) return alert('กรุณากรอกชื่อคอร์สเรียนหรือไฟล์ชีทครับ');
 
             if (editId) {

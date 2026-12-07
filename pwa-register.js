@@ -765,7 +765,272 @@
     const alreadyOn = ('Notification' in window && Notification.permission === 'granted' && localStorage.getItem(`sapsong_push_on_${shopId}`) === '1');
     updatePushPillUI(alreadyOn);
   }
-  window.addEventListener('load', () => setTimeout(mountAdminPushPill, 800));
+
+  // =========================================================================
+  // Per-Shop 1-Click Backup & Restore Card inside Settings Tab (All 8 Admin Systems)
+  // =========================================================================
+  const ADMIN_BACKUP_ROOTS = {
+    'admin.html':        'shops_data',
+    'course-admin.html': 'courses_data',
+    'dorm-admin.html':   'dorms_data',
+    'stock-admin.html':  'stocks_data',
+    'court-admin.html':  'courts_data',
+    'tailor-admin.html': 'tailors_data',
+    'lotto-admin.html':  'lottos_data',
+    'dimsum-admin.html': 'dimsums_data'
+  };
+
+  function mountShopBackupCard() {
+    if (!document.body) return;
+    const file = (location.pathname.split('/').pop() || '').toLowerCase();
+    const root = ADMIN_BACKUP_ROOTS[file];
+    if (!root) return;
+    if (document.getElementById('sapsong-shop-backup-card')) return;
+    const shopId = getCurrentShopIdForPush();
+    if (!shopId) return;
+
+    const container =
+      document.getElementById('view-settings') ||
+      document.querySelector('section#tab-settings');
+    if (!container) return;
+
+    const card = document.createElement('div');
+    card.id = 'sapsong-shop-backup-card';
+    card.style.cssText = 'width:100%;max-width:42rem;margin:0 0 14px 0;padding:14px 16px;border-radius:18px;background:linear-gradient(135deg,#f0f9ff,#e0f2fe);border:1.5px solid #7dd3fc;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;font-family:Prompt,system-ui,sans-serif;';
+    card.innerHTML = `
+      <div style="min-width:0;flex:1 1 240px;">
+        <div style="font-weight:800;font-size:13px;color:#0c4a6e;">☁️ สำรองข้อมูลยอดขายอัตโนมัติ (เก็บย้อนหลัง 1 ปี)</div>
+        <div id="sapsong-cloud-backup-status" style="font-size:11px;color:#0369a1;margin-top:2px;">ระบบสำรองยอดขาย/ออเดอร์/เมนูร้าน <b>${window.escapeHtml(shopId)}</b> บนคลาวด์อัตโนมัติ (ตัดรูปสลิปออกเพื่อให้เก็บได้เป็นปี)</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <button id="sapsong-btn-cloud-restore" type="button" style="background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;border:none;border-radius:12px;padding:9px 13px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 4px 10px rgba(13,148,136,0.25);font-family:inherit;white-space:nowrap;">☁️ กู้คืนจากระบบ</button>
+        <button id="sapsong-btn-shop-backup" type="button" style="background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border:none;border-radius:12px;padding:9px 13px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 4px 10px rgba(2,132,199,0.25);font-family:inherit;white-space:nowrap;">⬇️ โหลดไฟล์ (.json)</button>
+        <button id="sapsong-btn-shop-restore" type="button" style="background:#fff;color:#0369a1;border:1.5px solid #38bdf8;border-radius:12px;padding:8px 12px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap;">⬆️ กู้จากไฟล์</button>
+        <input id="sapsong-inp-shop-restore" type="file" accept="application/json,.json" style="display:none;">
+      </div>
+    `;
+
+    const pushCard = document.getElementById('sapsong-push-settings-card');
+    if (pushCard && pushCard.parentNode === container) {
+      pushCard.insertAdjacentElement('afterend', card);
+    } else {
+      container.prepend(card);
+    }
+
+    const btnCloudRestore = document.getElementById('sapsong-btn-cloud-restore');
+    const btnBackup = document.getElementById('sapsong-btn-shop-backup');
+    const btnRestore = document.getElementById('sapsong-btn-shop-restore');
+    const inpRestore = document.getElementById('sapsong-inp-shop-restore');
+    const statusEl = document.getElementById('sapsong-cloud-backup-status');
+
+    // Strip heavy base64 slip images so sales/orders/menus/config can be archived for 1+ year in tiny KB
+    function stripSlipImagesForCloud(obj) {
+      if (obj === null || obj === undefined || typeof obj !== 'object') return obj;
+      if (Array.isArray(obj)) return obj.map(stripSlipImagesForCloud);
+      const out = {};
+      for (const k of Object.keys(obj)) {
+        if (k === '_cloud_backups') continue;
+        const v = obj[k];
+        if ((k === 'slipImage' || k === 'slipUrl' || k === 'refPhoto') && typeof v === 'string' && v.startsWith('data:image/')) {
+          out[k] = '';
+        } else if (typeof v === 'object' && v !== null) {
+          out[k] = stripSlipImagesForCloud(v);
+        } else {
+          out[k] = v;
+        }
+      }
+      return out;
+    }
+
+    // Auto-run lightweight daily + monthly (12 months) Cloud Snapshot once per day after admin signs in
+    async function runAutoCloudBackupIfNeeded() {
+      try {
+        if (typeof window.firebase === 'undefined' || !firebase.database || !firebase.auth || !firebase.apps || !firebase.apps.length) return;
+        const user = firebase.auth().currentUser;
+        if (!user) return;
+        const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+        const monthKey = 'month_' + today.slice(0, 7);       // month_YYYY-MM
+        const dailyKey = 'day_' + today;                     // day_YYYY-MM-DD
+        const cacheDoneKey = `sapsong_cloud_bk_done_${root}_${shopId}`;
+        if (localStorage.getItem(cacheDoneKey) === today) {
+          if (statusEl) statusEl.innerHTML = `✅ สำรองยอดขายบนระบบอัตโนมัติแล้ววันนี้ (<b>${today}</b>) • เก็บย้อนหลัง 7 วัน + 12 เดือน`;
+          return;
+        }
+
+        const shopRef = firebase.database().ref(`${root}/${shopId}`);
+        const snap = await shopRef.once('value');
+        const fullData = snap.val();
+        if (!fullData || typeof fullData !== 'object') return;
+
+        const existingBackups = (fullData._cloud_backups && typeof fullData._cloud_backups === 'object') ? fullData._cloud_backups : {};
+        const liteData = stripSlipImagesForCloud(fullData);
+        const snapshotRecord = { savedAt: Date.now(), date: today, data: liteData };
+
+        const updates = {};
+        updates[dailyKey] = snapshotRecord;
+        updates[monthKey] = snapshotRecord;
+
+        // Retention policy: keep last 7 daily snapshots + last 12 monthly snapshots (1 full year!)
+        const allKeys = Object.keys(existingBackups);
+        const dayKeys = allKeys.filter(k => k.startsWith('day_') && k !== dailyKey).sort();
+        while (dayKeys.length >= 7) {
+          updates[dayKeys.shift()] = null;
+        }
+        const monKeys = allKeys.filter(k => k.startsWith('month_') && k !== monthKey).sort();
+        while (monKeys.length >= 12) {
+          updates[monKeys.shift()] = null;
+        }
+
+        await shopRef.child('_cloud_backups').update(updates);
+        localStorage.setItem(cacheDoneKey, today);
+        if (statusEl) statusEl.innerHTML = `✅ สำรองยอดขายบนระบบอัตโนมัติแล้ววันนี้ (<b>${today}</b>) • เก็บย้อนหลัง 7 วัน + 12 เดือน`;
+      } catch (e) {}
+    }
+
+    if (typeof window.firebase !== 'undefined' && firebase.auth && firebase.apps && firebase.apps.length) {
+      firebase.auth().onAuthStateChanged((u) => {
+        if (u) setTimeout(runAutoCloudBackupIfNeeded, 2500);
+      });
+    }
+
+    btnCloudRestore.addEventListener('click', async () => {
+      if (typeof window.firebase === 'undefined' || !firebase.database || !firebase.auth || !firebase.auth().currentUser) {
+        return alert('กรุณาเข้าสู่ระบบแอดมินก่อนครับ');
+      }
+      const origTxt = btnCloudRestore.innerText;
+      btnCloudRestore.disabled = true;
+      btnCloudRestore.innerText = '⏳ กำลังโหลดรายการ...';
+      try {
+        const shopRef = firebase.database().ref(`${root}/${shopId}`);
+        const bkSnap = await shopRef.child('_cloud_backups').once('value');
+        const bks = bkSnap.val() || {};
+        const keys = Object.keys(bks).filter(k => bks[k] && bks[k].data).sort().reverse();
+        if (keys.length === 0) {
+          await runAutoCloudBackupIfNeeded();
+          return alert('ยังไม่มีจุดสำรองก่อนหน้าครับ (ระบบเพิ่งสร้างจุดสำรองของวันนี้ให้เรียบร้อยแล้ว)');
+        }
+        const listText = keys.map((k, idx) => {
+          const label = k.startsWith('month_') ? `📅 รายเดือน ${k.replace('month_', '')}` : `🗓️ รายวัน ${k.replace('day_', '')}`;
+          const t = bks[k].savedAt ? new Date(bks[k].savedAt).toLocaleString('th-TH') : '';
+          return `${idx + 1}. ${label} (${t})`;
+        }).join('\n');
+        const pick = prompt(`☁️ เลือกหมายเลขจุดสำรองที่ต้องการกู้คืน (ยอดขาย/ออเดอร์/เมนู/ตั้งค่า):\n\n${listText}\n\nพิมพ์เลข 1 - ${keys.length} (หรือกดยกเลิก):`);
+        if (!pick) return;
+        const idx = Number(pick) - 1;
+        if (isNaN(idx) || idx < 0 || idx >= keys.length) return alert('หมายเลขไม่ถูกต้องครับ');
+        const chosenKey = keys[idx];
+        const chosen = bks[chosenKey];
+        const ok = confirm(`⚠️ ยืนยันกู้คืนข้อมูลร้าน "${shopId}" กลับไปที่จุดสำรอง ${chosenKey}?\n(ประวัติสำรองบนระบบจะยังคงอยู่ครบ)`);
+        if (!ok) return;
+
+        const restoredPayload = Object.assign({}, chosen.data, { _cloud_backups: bks });
+        await shopRef.set(restoredPayload);
+        alert('✅ กู้คืนข้อมูลยอดขายจากระบบเรียบร้อยแล้ว! กำลังรีเฟรชหน้าเว็บ...');
+        location.reload();
+      } catch (err) {
+        alert('❌ กู้คืนจากระบบไม่สำเร็จ: ' + (err && err.message ? err.message : err));
+      } finally {
+        btnCloudRestore.disabled = false;
+        btnCloudRestore.innerText = origTxt;
+      }
+    });
+
+    btnBackup.addEventListener('click', async () => {
+      if (typeof window.firebase === 'undefined' || !firebase.database || !firebase.apps || !firebase.apps.length) {
+        return alert('ระบบฐานข้อมูลยังไม่พร้อม กรุณาล็อกอินก่อนครับ');
+      }
+      if (!firebase.auth || !firebase.auth().currentUser) {
+        return alert('กรุณาเข้าสู่ระบบแอดมินก่อนสำรองข้อมูลครับ');
+      }
+      const origText = btnBackup.innerText;
+      btnBackup.disabled = true;
+      btnBackup.innerText = '⏳ กำลังสำรอง...';
+      try {
+        const snap = await firebase.database().ref(`${root}/${shopId}`).once('value');
+        const rawData = snap.val();
+        if (!rawData) {
+          alert('ยังไม่มีข้อมูลร้านนี้ในระบบให้สำรองครับ');
+          return;
+        }
+        const data = Object.assign({}, rawData);
+        delete data._cloud_backups;
+        const payload = {
+          app: 'SAPSONG_HUB_SHOP_BACKUP',
+          version: 1,
+          root,
+          shopId,
+          exportedAt: new Date().toISOString(),
+          data
+        };
+        const jsonStr = JSON.stringify(payload, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        const dateTag = new Date().toISOString().slice(0, 10);
+        const filename = `backup-${shopId}-${dateTag}.json`;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        const kb = Math.max(1, Math.round(blob.size / 1024));
+        alert(`✅ สำรองข้อมูลร้าน "${shopId}" เรียบร้อยแล้ว!\nไฟล์: ${filename} (${kb.toLocaleString()} KB)`);
+      } catch (e) {
+        alert('❌ สำรองข้อมูลไม่สำเร็จ: ' + (e && e.message ? e.message : e));
+      } finally {
+        btnBackup.disabled = false;
+        btnBackup.innerText = origText;
+      }
+    });
+
+    btnRestore.addEventListener('click', () => {
+      if (typeof window.firebase === 'undefined' || !firebase.auth || !firebase.auth().currentUser) {
+        return alert('กรุณาเข้าสู่ระบบแอดมินก่อนกู้คืนข้อมูลครับ');
+      }
+      inpRestore.value = '';
+      inpRestore.click();
+    });
+
+    inpRestore.addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      try {
+        const text = await f.text();
+        const parsed = JSON.parse(text);
+        if (!parsed || parsed.app !== 'SAPSONG_HUB_SHOP_BACKUP' || !parsed.data || typeof parsed.data !== 'object') {
+          return alert('❌ ไฟล์นี้ไม่ใช่ไฟล์ Backup ของร้าน SAPSONG HUB ครับ');
+        }
+        if (parsed.root !== root || String(parsed.shopId || '').toLowerCase() !== shopId) {
+          return alert(`❌ ไฟล์นี้เป็นของร้าน "${parsed.shopId || '-'}" (${parsed.root || '-'})\nไม่สามารถนำมากู้คืนทับร้าน "${shopId}" (${root}) ได้ครับ!`);
+        }
+        const when = parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleString('th-TH') : '-';
+        const ok = confirm(`⚠️ ยืนยันการกู้คืนข้อมูลร้าน "${shopId}"?\n\n• ไฟล์สำรองเมื่อ: ${when}\n• ข้อมูลปัจจุบันของร้านจะถูกแทนที่ด้วยข้อมูลจากไฟล์นี้\n\nกด "ตกลง" เพื่อเริ่มกู้คืน`);
+        if (!ok) return;
+
+        btnRestore.disabled = true;
+        btnRestore.innerText = '⏳ กำลังกู้คืน...';
+        const shopRef = firebase.database().ref(`${root}/${shopId}`);
+        const prevBkSnap = await shopRef.child('_cloud_backups').once('value');
+        const prevBks = prevBkSnap.val();
+        const restoreObj = Object.assign({}, parsed.data);
+        if (prevBks) restoreObj._cloud_backups = prevBks;
+        await shopRef.set(restoreObj);
+        alert('✅ กู้คืนข้อมูลร้านเรียบร้อยแล้ว! ระบบจะรีเฟรชหน้าเว็บอัตโนมัติ');
+        location.reload();
+      } catch (err) {
+        alert('❌ กู้คืนข้อมูลไม่สำเร็จ: ' + (err && err.message ? err.message : err));
+      } finally {
+        btnRestore.disabled = false;
+        btnRestore.innerText = '⬆️ กู้คืนข้อมูล';
+      }
+    });
+  }
+
+  window.addEventListener('load', () => setTimeout(() => {
+    mountAdminPushPill();
+    mountShopBackupCard();
+  }, 800));
 
   // =========================================================================
   // Persistent Stay-Signed-In for Admin / Rider / SuperAdmin (iOS & All OS)
@@ -790,14 +1055,23 @@
       auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
     } catch (e) {}
 
+    // Security: never store SuperAdmin password in localStorage (uses Firebase LOCAL persistence only)
+    if (file === 'superadmin.html') return;
+
     function encodeCred(email, pass) {
       try {
-        return btoa(unescape(encodeURIComponent(JSON.stringify({ e: email, p: pass }))));
+        const bytes = new TextEncoder().encode(JSON.stringify({ e: email, p: pass }));
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
       } catch (e) { return ''; }
     }
     function decodeCred(raw) {
       try {
-        const obj = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        const bin = atob(raw);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const obj = JSON.parse(new TextDecoder().decode(bytes));
         if (obj && obj.e && obj.p) return obj;
       } catch (e) {}
       return null;

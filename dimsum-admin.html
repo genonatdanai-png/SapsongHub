@@ -1098,7 +1098,7 @@
                 closeTime: document.getElementById('cfg-close-time').value || '14:00',
                 announcement: document.getElementById('cfg-ann').value.trim()
             };
-            dimRef.child('config').set(payload).then(() => alert('✅ บันทึกการตั้งค่าเรียบร้อยครับ!'));
+            dimRef.child('config').update(payload).then(() => alert('✅ บันทึกการตั้งค่าเรียบร้อยครับ!'));
         }
 
         function generateTableQRs() {
