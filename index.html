@@ -35,11 +35,6 @@
             .sheet-handle { @apply w-12 h-1.5 bg-slate-200 rounded-full mx-auto sm:hidden; }
             .icon-btn { @apply w-10 h-10 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition text-xl; }
         }
-        .fly-food-dot { position: fixed; z-index: 9999; pointer-events: none; font-size: 24px; transition: all 0.55s cubic-bezier(0.2, 0.85, 0.3, 1); }
-        @keyframes idxConfetti { 0% { transform: translateY(-16px) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
-        .idx-confetti { position: fixed; top: -12px; width: 9px; height: 9px; z-index: 9998; pointer-events: none; border-radius: 2px; animation: idxConfetti 2s ease-out forwards; }
-        @keyframes barBounce { 0%,100% { transform: scale(1); } 40% { transform: scale(1.05); } 70% { transform: scale(0.98); } }
-        .bar-bounce { animation: barBounce 0.4s cubic-bezier(0.22,1,0.36,1); }
     </style>
     <style>
         body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; touch-action: manipulation; overflow-x: hidden; }
