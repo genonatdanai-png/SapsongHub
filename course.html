@@ -183,7 +183,7 @@
     </div>
 
     <!-- Modal เข้าเรียน / ดาวน์โหลดไฟล์ชีท + ลายน้ำ Dynamic Watermark + ความคืบหน้า -->
-    <div id="content-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div id="content-modal" oncontextmenu="return false;" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
         <div onclick="event.stopPropagation()" class="relative bg-white rounded-3xl max-w-lg w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
             <!-- Dynamic Watermark ป้องกันแคป/แชร์ลิงก์ -->
             <div id="cm-watermark" class="pointer-events-none select-none absolute inset-0 z-20 overflow-hidden opacity-[0.09] flex flex-wrap items-center justify-around gap-8 -rotate-12 text-slate-900 font-extrabold text-xs"></div>
@@ -253,6 +253,54 @@
         let orders = [];
         let courseFilter = 'ALL';
         let studentProfile = loadStudentProfile();
+        const DEVICE_TOKEN_KEY = `sapsong_course_devtoken_${SHOP_ID}`;
+        let MY_DEVICE_TOKEN = '';
+        try {
+            MY_DEVICE_TOKEN = localStorage.getItem(DEVICE_TOKEN_KEY) || '';
+            if (!MY_DEVICE_TOKEN) {
+                MY_DEVICE_TOKEN = 'DEV-' + Math.random().toString(36).slice(2, 10) + '-' + Date.now().toString(36);
+                localStorage.setItem(DEVICE_TOKEN_KEY, MY_DEVICE_TOKEN);
+            }
+        } catch (e) {
+            MY_DEVICE_TOKEN = 'DEV-' + Math.random().toString(36).slice(2, 10);
+        }
+        let activeSessionRef = null;
+        let activeSessionCb = null;
+
+        function stopSessionWatcher() {
+            if (activeSessionRef && activeSessionCb) {
+                activeSessionRef.off('value', activeSessionCb);
+            }
+            activeSessionRef = null;
+            activeSessionCb = null;
+        }
+
+        function claimSingleDeviceSession() {
+            stopSessionWatcher();
+            if (!studentProfile || !studentProfile.phone || typeof courseBaseRef === 'undefined') return;
+            const phone = normalizePhone(studentProfile.phone);
+            if (phone.length < 9) return;
+            const sessRef = courseBaseRef.child('sessions/' + phone);
+            sessRef.set({ token: MY_DEVICE_TOKEN, updatedAt: Date.now() }).catch(() => {});
+            activeSessionRef = sessRef;
+            activeSessionCb = (snap) => {
+                const val = snap.val();
+                if (!val || !val.token || val.token === MY_DEVICE_TOKEN) return;
+                // Another device logged in with the same phone -> kick this device immediately!
+                stopSessionWatcher();
+                const cm = document.getElementById('content-modal');
+                if (cm) {
+                    cm.querySelectorAll('iframe, video').forEach(el => { try { el.src = ''; } catch (e) {} });
+                    cm.classList.add('hidden');
+                }
+                localStorage.removeItem(STU_STORAGE_KEY);
+                studentProfile = null;
+                updateStudentHeaderUI();
+                renderCourses();
+                alert('⚠️ บัญชีนี้ถูกเข้าสู่ระบบจากอุปกรณ์อื่น!\nระบบอนุญาตให้เข้าเรียนได้ครั้งละ 1 เครื่องเท่านั้น เพื่อป้องกันการแชร์บัญชีครับ');
+            };
+            sessRef.on('value', activeSessionCb);
+        }
 
         let pendingCourse = null;
         let pendingBundle = null;
@@ -298,9 +346,11 @@
             document.getElementById('student-auth-modal').classList.add('hidden');
             updateStudentHeaderUI();
             renderCourses();
+            claimSingleDeviceSession();
         }
 
         function logoutStudent() {
+            stopSessionWatcher();
             localStorage.removeItem(STU_STORAGE_KEY);
             studentProfile = null;
             document.getElementById('student-auth-modal').classList.add('hidden');
@@ -373,6 +423,7 @@
         });
 
         const courseBaseRef = db.ref(`courses_data/${SHOP_ID}`);
+        claimSingleDeviceSession();
 
         courseBaseRef.child('config').on('value', snap => {
             const cfg = snap.val() || {};
