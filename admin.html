@@ -2042,7 +2042,11 @@
         }
 
         function deleteOrder(key) {
-            if (confirm('ยืนยันการลบออเดอร์นี้?')) shopRef.child(`orders/${key}`).remove();
+            const target = orders.find(o => o.key === key);
+            const warnPaid = target && (target.paymentStatus === 'paid' || target.status === 'completed' || target.status === 'done')
+                ? '\n\n⚠️ บิลนี้ถูกนับเข้ายอดขายแล้ว! หากลบ ยอดขายของบิลนี้จะลดลงด้วย\n(หากแค่ต้องการเก็บประวัติ แนะนำให้กด "🏁 สำเร็จ" แทนครับ)'
+                : '';
+            if (confirm('ยืนยันการลบออเดอร์นี้?' + warnPaid)) shopRef.child(`orders/${key}`).remove();
         }
 
         function banOrderIP(ip) {
@@ -2556,6 +2560,21 @@
         }
 
         // ================= สรุปยอดขาย & Dashboard Analytics =================
+        function parseOrderTs(o) {
+            const raw = o && (o.createdAt ?? o.timestamp ?? o.paidAt);
+            if (!raw) return 0;
+            if (typeof raw === 'number' && !isNaN(raw)) return raw;
+            const asNum = Number(raw);
+            if (!isNaN(asNum) && asNum > 0) return asNum;
+            const parsed = Date.parse(String(raw));
+            return isNaN(parsed) ? 0 : parsed;
+        }
+        function getOrderAmount(o) {
+            if (!o) return 0;
+            const v = o.total ?? o.netTotal ?? o.grandTotal ?? o.totalPrice ?? 0;
+            const n = Number(v);
+            return isNaN(n) ? 0 : n;
+        }
         function getFilteredPaidOrders(period) {
             const todayStr = formatLocalDateStr(Date.now());
             const monthStr = todayStr.slice(0, 7);
@@ -2563,7 +2582,7 @@
             return orders.filter(o => {
                 if (!(o.paymentStatus === 'paid' || o.status === 'completed' || o.status === 'done')) return false;
                 if (period === 'all') return true;
-                const ts = Number(o.createdAt || 0);
+                const ts = parseOrderTs(o);
                 if (!ts) return false;
                 const dStr = formatLocalDateStr(ts);
                 if (period === 'today') return dStr === todayStr;
@@ -2580,11 +2599,12 @@
 
             const paidAll = getFilteredPaidOrders('all');
             paidAll.forEach(o => {
-                const amt = Number(o.total || 0);
+                const amt = getOrderAmount(o);
                 sumTotal += amt;
                 cnt++;
-                if (o.createdAt) {
-                    const dStr = formatLocalDateStr(Number(o.createdAt));
+                const ts = parseOrderTs(o);
+                if (ts) {
+                    const dStr = formatLocalDateStr(ts);
                     if (dStr === todayStr) sumToday += amt;
                     if (dStr.startsWith(monthStr)) sumMonth += amt;
                 }
@@ -2641,9 +2661,10 @@
                 dailyMap[k] = 0;
             }
             paidAll.forEach(o => {
-                if (o.createdAt) {
-                    const k = formatLocalDateStr(Number(o.createdAt));
-                    if (dailyMap[k] !== undefined) dailyMap[k] += Number(o.total || 0);
+                const ts = parseOrderTs(o);
+                if (ts) {
+                    const k = formatLocalDateStr(ts);
+                    if (dailyMap[k] !== undefined) dailyMap[k] += getOrderAmount(o);
                 }
             });
             const maxDay = Math.max(1, ...dayKeys.map(k => dailyMap[k]));
