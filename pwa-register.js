@@ -767,6 +767,116 @@
   }
   window.addEventListener('load', () => setTimeout(mountAdminPushPill, 800));
 
+  // =========================================================================
+  // Persistent Stay-Signed-In for Admin / Rider / SuperAdmin (iOS & All OS)
+  // - Forces Firebase Auth Persistence to LOCAL
+  // - Remembers per-page/per-shop login locally so closing the PWA or
+  //   switching between shops never forces re-entering email/password
+  // - Clears immediately when the user explicitly clicks Logout
+  // =========================================================================
+  function initPersistentAdminAuth() {
+    const file = (location.pathname.split('/').pop() || '').toLowerCase();
+    const isAuthPage = file.includes('admin') || file === 'rider.html';
+    if (!isAuthPage) return;
+    if (typeof window.firebase === 'undefined' || !firebase.auth || !firebase.apps || !firebase.apps.length) return;
+    if (window.__SAPSONG_PERSIST_AUTH_INIT__) return;
+    window.__SAPSONG_PERSIST_AUTH_INIT__ = true;
+
+    const shopKey = getCurrentShopIdForPush() || 'hub';
+    const STORAGE_KEY = `sapsong_stay_signed_in::${file}::${shopKey}`;
+    const auth = firebase.auth();
+
+    try {
+      auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+    } catch (e) {}
+
+    function encodeCred(email, pass) {
+      try {
+        return btoa(unescape(encodeURIComponent(JSON.stringify({ e: email, p: pass }))));
+      } catch (e) { return ''; }
+    }
+    function decodeCred(raw) {
+      try {
+        const obj = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        if (obj && obj.e && obj.p) return obj;
+      } catch (e) {}
+      return null;
+    }
+    function saveCred(email, pass) {
+      if (!email || !pass) return;
+      const enc = encodeCred(email, pass);
+      if (enc) {
+        try { localStorage.setItem(STORAGE_KEY, enc); } catch (e) {}
+      }
+    }
+    function clearCred() {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    }
+
+    // Wrap signInWithEmailAndPassword to persist LOCAL + remember credentials on success
+    const origSignIn = auth.signInWithEmailAndPassword.bind(auth);
+    auth.signInWithEmailAndPassword = function (email, pass) {
+      return auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+        .catch(() => {})
+        .then(() => origSignIn(email, pass))
+        .then((res) => {
+          saveCred(email, pass);
+          return res;
+        });
+    };
+
+    // Wrap explicit logout buttons so signing out clears saved credentials
+    ['logout', 'doAdminLogout', 'secureLogout'].forEach((fnName) => {
+      if (typeof window[fnName] === 'function' && !window[fnName].__sapsongWrapped) {
+        const origFn = window[fnName];
+        const wrapped = function () {
+          clearCred();
+          return origFn.apply(this, arguments);
+        };
+        wrapped.__sapsongWrapped = true;
+        window[fnName] = wrapped;
+      }
+    });
+
+    // Auto re-authenticate silently if iOS/WebKit cleared IndexedDB or another shop signed in
+    let autoTried = false;
+    function tryAutoLogin() {
+      if (autoTried) return;
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const cred = decodeCred(raw);
+      if (!cred) { clearCred(); return; }
+      const cur = auth.currentUser;
+      if (cur && cur.email && cur.email.toLowerCase() === cred.e.toLowerCase()) return;
+      autoTried = true;
+      auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+        .catch(() => {})
+        .then(() => origSignIn(cred.e, cred.p))
+        .catch(() => {
+          // Password changed or invalid -> clear stored credentials
+          clearCred();
+        });
+    }
+
+    auth.onAuthStateChanged((user) => {
+      if (!user) {
+        setTimeout(tryAutoLogin, 150);
+      } else {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const cred = raw ? decodeCred(raw) : null;
+        if (cred && user.email && user.email.toLowerCase() !== cred.e.toLowerCase()) {
+          setTimeout(tryAutoLogin, 250);
+        }
+      }
+    });
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(initPersistentAdminAuth, 100);
+    setTimeout(initPersistentAdminAuth, 800);
+  });
+  window.addEventListener('load', () => setTimeout(initPersistentAdminAuth, 200));
+
   window.SapsongPWA = {
     isStandalone,
     subscribeBackgroundPush,
