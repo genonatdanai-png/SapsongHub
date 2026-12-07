@@ -952,6 +952,16 @@
             };
 
             courseBaseRef.child('orders').push(payload).then(() => {
+                try {
+                    if (window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+                        window.SapsongPWA.triggerShopPush(
+                            '',
+                            `🎓 มีคำสั่งซื้อคอร์สใหม่! (${final.toLocaleString()} บ.)`,
+                            `${stuName} สั่งซื้อ "${payload.courseTitle}" • กดเพื่อตรวจสลิปและปลดล็อก`,
+                            `./course-admin.html${location.search || ''}`
+                        );
+                    }
+                } catch (e) {}
                 document.getElementById('buy-modal').classList.add('hidden');
                 alert('ส่งสลิปเรียบร้อยแล้วครับ! กรุณารอผู้สอนตรวจสอบและกดปลดล็อกคอร์สให้');
             }).catch(err => {

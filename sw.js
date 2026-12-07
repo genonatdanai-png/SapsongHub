@@ -4,7 +4,7 @@
  * - superadmin.html uses manifest-superadmin.json (keeps SAPSONG HUB logo & start_url)
  * - Network-First for HTML & JS so updates always apply immediately
  */
-const CACHE_NAME = 'sapsong-hub-pwa-v22';
+const CACHE_NAME = 'sapsong-hub-pwa-v23';
 const PUSH_META_CACHE = 'sapsong-push-meta-v1';
 const DB_BASE = 'https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app';
 
@@ -236,7 +236,10 @@ self.addEventListener('push', (event) => {
         if (metaRes) {
           const meta = await metaRes.json();
           if (meta && meta.shopId) {
-            const alertRes = await fetch(`${DB_BASE}/push_alerts/${encodeURIComponent(meta.shopId)}.json`);
+            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => ctrl.abort(), 4000) : null;
+            const alertRes = await fetch(`${DB_BASE}/push_alerts/${encodeURIComponent(meta.shopId)}.json`, ctrl ? { signal: ctrl.signal } : undefined);
+            if (timer) clearTimeout(timer);
             if (alertRes.ok) {
               const alertData = await alertRes.json();
               if (alertData && alertData.title) {

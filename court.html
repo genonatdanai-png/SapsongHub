@@ -872,6 +872,16 @@
             });
 
             Promise.all(promises).then(() => {
+                try {
+                    if (window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+                        window.SapsongPWA.triggerShopPush(
+                            '',
+                            `🏸 มีรายการจองสนามใหม่! (${Number(firstPayload.paidAmount || firstPayload.total || 0).toLocaleString()} บ.)`,
+                            `${name} จองวันที่ ${firstPayload.date} (${firstPayload.bookingCode}) • กดเพื่อตรวจสลิป`,
+                            `./court-admin.html${location.search || ''}`
+                        );
+                    }
+                } catch (e) {}
                 selectedSlots = [];
                 appliedCourtCoupon = null;
                 document.getElementById('co-coupon-code').value = '';

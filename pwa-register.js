@@ -698,6 +698,7 @@
       // 1. Save latest alert text in Firebase so sw.js displays exact Thai message
       await fetch(`${DB_BASE_URL}/push_alerts/${encodeURIComponent(sid)}.json`, {
         method: 'PUT',
+        keepalive: true,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: String(title || 'SAPSONG HUB').slice(0, 120),
@@ -711,6 +712,7 @@
       if (!workerUrl) return false;
       fetch(workerUrl, {
         method: 'POST',
+        keepalive: true,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ shopId: sid })
       }).catch(() => {});

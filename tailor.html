@@ -651,6 +651,16 @@
 
             const ref = tailorRef.child('orders').push();
             ref.set(payload).then(() => {
+                try {
+                    if (window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+                        window.SapsongPWA.triggerShopPush(
+                            '',
+                            `✂️ มีใบสั่งตัดใหม่! (${Number(total || 0).toLocaleString()} บ.)`,
+                            `${custName} สั่งตัด "${styleName}" (${orderCode}) • กดเพื่อตรวจสอบ`,
+                            `./tailor-admin.html${location.search || ''}`
+                        );
+                    }
+                } catch (e) {}
                 saveLocalOrder({ ...payload, key: ref.key });
                 document.getElementById('order-modal').classList.add('hidden');
                 openTicketQR(orderCode, payload);

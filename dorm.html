@@ -822,6 +822,16 @@
                 status: 'pending_review',
                 paidAt: Date.now()
             }).then(() => {
+                try {
+                    if (window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+                        window.SapsongPWA.triggerShopPush(
+                            '',
+                            `🏠 แจ้งโอนค่าเช่าห้อง ${pendingPayBill.roomNo} (${amt.toLocaleString()} บ.)`,
+                            `รอบบิล ${pendingPayBill.billingMonth} ส่งสลิปแล้ว • กดเพื่อตรวจสอบและยืนยัน`,
+                            `./dorm-admin.html${location.search || ''}`
+                        );
+                    }
+                } catch (e) {}
                 document.getElementById('pay-modal').classList.add('hidden');
                 alert('ส่งสลิปเรียบร้อยแล้วครับ! สถานะอยู่ระหว่างรอเจ้าของหอพักตรวจสอบและยืนยัน');
             }).catch(err => {
