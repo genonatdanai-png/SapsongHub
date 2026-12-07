@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#7f1d1d">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ร้านติ่มซำ">
+    <script src="./pwa-register.js" defer></script>
+    <title>ร้านติ่มซำ & อาหารครบวงจร - Sapsong HUB</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        body { font-family: 'Prompt', sans-serif; background: #fffbf5; color: #1c1917; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .opt-chip { border: 1.5px solid #e7e5e4; background: #fff; color: #44403c; transition: all 0.12s; }
+        .opt-chip.active { border-color: #b91c1c; background: #fef2f2; color: #991b1b; font-weight: 700; }
+    </style>
+</head>
+<body class="pb-28">
+    <!-- Lock Overlay -->
+    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 z-[100] bg-stone-950/95 text-white flex items-center justify-center p-6 text-center">
+        <div class="max-w-sm space-y-3">
+            <div class="text-5xl">🔒</div>
+            <h2 id="sapsong-lock-title" class="text-xl font-extrabold">ร้านยังไม่พร้อมให้บริการ</h2>
+            <p id="sapsong-lock-msg" class="text-sm text-stone-300"></p>
+        </div>
+    </div>
+
+    <!-- Broadcast Banner -->
+    <div id="hub-broadcast-bar" class="hidden bg-amber-400 text-stone-950 text-xs font-bold text-center py-2 px-4">
+        <span id="hub-broadcast-text"></span>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-gradient-to-br from-red-950 via-red-900 to-amber-900 text-white sticky top-0 z-30 shadow-lg">
+        <div class="max-w-4xl mx-auto px-4 py-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                    <img id="shop-logo" src="" alt="Logo" class="hidden w-11 h-11 rounded-2xl object-cover bg-white p-0.5 border border-amber-400/50 shrink-0">
+                    <div class="min-w-0">
+                        <h1 id="shop-name-title" class="text-base sm:text-lg font-extrabold truncate text-amber-200">🥟 ร้านติ่มซำ & อาหาร</h1>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span id="mode-badge" class="text-[11px] bg-amber-400/20 border border-amber-300/40 text-amber-200 px-2 py-0.5 rounded-full font-bold">🍽️ ทานที่ร้าน</span>
+                            <span id="promo-badge" class="hidden text-[11px] bg-emerald-500/25 border border-emerald-300/40 text-emerald-100 px-2 py-0.5 rounded-full font-bold">🎁 โปรติ่มซำ</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="openCallModal()" class="bg-amber-400 hover:bg-amber-300 text-stone-950 px-3 py-2 rounded-xl text-xs font-extrabold shadow">🔔 เรียกพนักงาน</button>
+                    <button onclick="openTableBillModal()" class="bg-white/15 hover:bg-white/25 border border-white/25 text-white px-3 py-2 rounded-xl text-xs font-bold">
+                        🧾 บิลโต๊ะ <span id="bill-round-badge" class="bg-amber-400 text-stone-950 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold">0</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Announcement -->
+            <div id="announcement-bar" class="hidden bg-white/10 border border-amber-300/30 rounded-xl px-3 py-1.5 text-xs text-amber-100">
+                📢 <span id="announcement-text"></span>
+            </div>
+
+            <!-- Mode / Table Selector Bar -->
+            <div class="flex items-center gap-2 text-xs">
+                <button id="btn-mode-dinein" onclick="setOrderMode('dinein')" class="px-3 py-1.5 rounded-full font-bold bg-amber-400 text-stone-950">🍽️ ทานที่ร้าน</button>
+                <button id="btn-mode-takeaway" onclick="setOrderMode('takeaway')" class="px-3 py-1.5 rounded-full font-bold bg-white/15 text-amber-100">🛍️ กลับบ้าน</button>
+                <div id="table-select-wrap" class="ml-auto flex items-center gap-1.5">
+                    <span class="text-amber-200 font-bold">โต๊ะ:</span>
+                    <select id="sel-table-no" onchange="onTableChange()" class="bg-white text-stone-900 font-extrabold px-2.5 py-1 rounded-xl text-xs outline-none"></select>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 pt-4 space-y-4">
+        <!-- Search & 5 Station Filter Pills -->
+        <section class="bg-white rounded-3xl shadow-sm border border-amber-200/70 p-3.5 space-y-3">
+            <input id="menu-search" type="text" oninput="renderMenuGrid()" placeholder="🔍 ค้นหาเมนู (เช่น ขนมจีบ, ฮะเก๋า, ขนมจีนน้ำยา, ก๋วยเตี๋ยว, ข้าว...)" class="w-full px-4 py-2.5 rounded-2xl border border-stone-200 bg-stone-50 text-sm outline-none focus:border-red-700">
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar" id="station-pills">
+                <button onclick="setStationFilter('ALL')" id="st-ALL" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-red-900 text-amber-200 shrink-0">ทั้งหมด</button>
+                <button onclick="setStationFilter('dimsum')" id="st-dimsum" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-stone-100 text-stone-700 shrink-0">🥟 ติ่มซำ</button>
+                <button onclick="setStationFilter('khanomjeen')" id="st-khanomjeen" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-stone-100 text-stone-700 shrink-0">🍲 ขนมจีน</button>
+                <button onclick="setStationFilter('noodle')" id="st-noodle" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-stone-100 text-stone-700 shrink-0">🍜 ก๋วยเตี๋ยว</button>
+                <button onclick="setStationFilter('rice')" id="st-rice" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-stone-100 text-stone-700 shrink-0">🍛 ข้าว/ครัวร้อน</button>
+                <button onclick="setStationFilter('drink')" id="st-drink" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-stone-100 text-stone-700 shrink-0">🧋 น้ำ/ของทอด</button>
+            </div>
+        </section>
+
+        <!-- Menu Grid -->
+        <section id="menu-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="col-span-full bg-white rounded-3xl p-10 text-center text-stone-400 text-sm border">กำลังโหลดเมนูอาหาร...</div>
+        </section>
+    </main>
+
+    <!-- Floating Cart Bar -->
+    <div id="cart-bar" class="hidden fixed bottom-4 left-4 right-4 max-w-4xl mx-auto z-30">
+        <button onclick="openCartModal()" class="w-full bg-gradient-to-r from-red-800 via-red-700 to-amber-600 text-white rounded-2xl p-3.5 shadow-2xl flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <span id="cart-qty-badge" class="bg-amber-400 text-stone-950 font-extrabold text-sm px-2.5 py-1 rounded-xl">0</span>
+                <div class="text-left">
+                    <div class="font-extrabold text-sm leading-tight">ดูตะกร้า & ส่งเข้าครัว</div>
+                    <div id="cart-sub-note" class="text-[11px] text-amber-100">สั่งเพิ่มได้หลายรอบ รวมบิลทีเดียว</div>
+                </div>
+            </div>
+            <div class="text-right">
+                <div id="cart-total-price" class="font-extrabold text-lg leading-tight">0 ฿</div>
+                <div class="text-[11px] font-bold underline">สั่งเลย →</div>
+            </div>
+        </button>
+    </div>
+
+    <!-- Smart Modifier Modal -->
+    <div id="mod-modal" class="hidden fixed inset-0 z-50 bg-stone-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <span id="mod-station-tag" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">🥟 ติ่มซำ</span>
+                    <h3 id="mod-title" class="text-lg font-extrabold text-stone-900 mt-1">-</h3>
+                    <p id="mod-price-base" class="text-xs font-bold text-red-700">0 ฿</p>
+                </div>
+                <button onclick="closeModModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-500 font-bold">✕</button>
+            </div>
+
+            <!-- Dynamic Modifier Groups -->
+            <div id="mod-options-body" class="space-y-3.5 text-xs"></div>
+
+            <div>
+                <label class="block text-xs font-bold text-stone-600 mb-1">📝 หมายเหตุถึงแม่ครัว (ไม่บังคับ)</label>
+                <input id="mod-note" type="text" placeholder="เช่น ไม่ใส่ผักชี, แยกน้ำจิ้ม, นึ่งร้อนๆ" class="w-full px-3.5 py-2 border rounded-xl text-sm">
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t gap-3">
+                <div class="flex items-center gap-2">
+                    <button onclick="changeModQty(-1)" class="w-9 h-9 rounded-xl bg-stone-100 font-extrabold text-lg">-</button>
+                    <span id="mod-qty" class="w-8 text-center font-extrabold text-base">1</span>
+                    <button onclick="changeModQty(1)" class="w-9 h-9 rounded-xl bg-stone-100 font-extrabold text-lg">+</button>
+                </div>
+                <button onclick="confirmAddToCart()" class="flex-1 bg-red-800 hover:bg-red-900 text-amber-200 py-3 rounded-xl font-extrabold text-sm shadow">
+                    + ใส่ตะกร้า (<span id="mod-line-total">0</span> ฿)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cart & Send Order Modal -->
+    <div id="cart-modal" class="hidden fixed inset-0 z-50 bg-stone-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+        <div class="bg-white w-full max-w-lg rounded-3xl p-5 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-stone-900">🛒 ยืนยันส่งออเดอร์เข้าครัว</h3>
+                <button onclick="closeCartModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-500 font-bold">✕</button>
+            </div>
+
+            <div id="cart-items-list" class="space-y-2 max-h-56 overflow-y-auto"></div>
+
+            <!-- Takeaway fields -->
+            <div id="cart-takeaway-fields" class="hidden space-y-2.5 bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5">
+                <div class="text-xs font-extrabold text-amber-950">🛍️ ข้อมูลผู้สั่งกลับบ้าน</div>
+                <input id="ta-name" type="text" placeholder="ชื่อผู้สั่ง *" class="w-full px-3 py-2 border rounded-xl text-sm bg-white">
+                <input id="ta-phone" type="tel" placeholder="เบอร์โทรศัพท์ *" class="w-full px-3 py-2 border rounded-xl text-sm bg-white font-mono">
+                <div class="flex gap-2 text-xs">
+                    <button type="button" id="ta-steam-hot" onclick="setTakeawayCook('hot')" class="flex-1 py-2 rounded-xl font-bold border-2 border-red-700 bg-red-50 text-red-900">♨️ นึ่งร้อนพร้อมทาน</button>
+                    <button type="button" id="ta-steam-frozen" onclick="setTakeawayCook('frozen')" class="flex-1 py-2 rounded-xl font-bold border-2 border-stone-200 bg-white text-stone-700">❄️ ยังไม่นึ่ง (นึ่งเอง)</button>
+                </div>
+            </div>
+
+            <div class="bg-stone-50 rounded-2xl p-3.5 text-sm flex justify-between items-center border">
+                <span class="font-bold text-stone-700">ยอดรวมรอบนี้</span>
+                <span id="cart-modal-total" class="font-extrabold text-xl text-red-700">0 ฿</span>
+            </div>
+
+            <button id="btn-send-order" onclick="submitDimsumOrder()" class="w-full bg-gradient-to-r from-red-800 to-amber-700 text-white py-3.5 rounded-2xl font-extrabold text-sm shadow-lg">
+                🔥 ส่งออเดอร์เข้าครัวทันที
+            </button>
+        </div>
+    </div>
+
+    <!-- Table Open Tab Bill Modal -->
+    <div id="bill-modal" class="hidden fixed inset-0 z-50 bg-stone-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+        <div class="bg-white w-full max-w-lg rounded-3xl p-5 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 id="bill-modal-title" class="text-lg font-extrabold text-stone-900">🧾 บิลโต๊ะของคุณ</h3>
+                    <p class="text-xs text-stone-500">รวมทุกรอบที่สั่ง + เข่งที่หยิบหน้าตู้</p>
+                </div>
+                <button onclick="closeTableBillModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-500 font-bold">✕</button>
+            </div>
+
+            <div id="bill-rounds-list" class="space-y-2.5"></div>
+
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-sm space-y-1">
+                <div class="flex justify-between"><span>ยอดรวมอาหารทุกรอบ</span><span id="bill-subtotal">0 ฿</span></div>
+                <div id="bill-promo-row" class="hidden flex justify-between text-emerald-700 font-bold"><span>🎁 โปรติ่มซำแถมฟรี (<span id="bill-free-cnt">0</span> เข่ง)</span><span id="bill-promo-disc">-0 ฿</span></div>
+                <div class="flex justify-between font-extrabold text-lg text-red-800 pt-1.5 border-t border-amber-200"><span>ยอดสุทธิที่ต้องชำระ</span><span id="bill-grand">0 ฿</span></div>
+            </div>
+
+            <button onclick="sendQuickCall('🧾 เรียกเช็กบิล (เก็บเงิน)'); closeTableBillModal();" class="w-full bg-red-800 hover:bg-red-900 text-amber-200 py-3 rounded-2xl font-extrabold text-sm shadow">
+                🧾 เรียกพนักงานมาเช็กบิลโต๊ะนี้
+            </button>
+        </div>
+    </div>
+
+    <!-- Call Staff Modal -->
+    <div id="call-modal" class="hidden fixed inset-0 z-50 bg-stone-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-extrabold text-stone-900">🔔 เรียกบริการด่วนที่โต๊ะ</h3>
+                <button onclick="closeCallModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-500 font-bold">✕</button>
+            </div>
+            <div class="grid grid-cols-1 gap-2 text-sm">
+                <button onclick="sendQuickCall('🍶 ขอจิ๊กโฉ่ว / น้ำจิ้มติ่มซำเพิ่ม')" class="p-3 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 font-bold text-left">🍶 ขอจิ๊กโฉ่ว / น้ำจิ้มติ่มซำเพิ่ม</button>
+                <button onclick="sendQuickCall('🥬 ขอผักสดขนมจีนเพิ่ม')" class="p-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 font-bold text-left">🥬 ขอผักสดขนมจีนเพิ่ม</button>
+                <button onclick="sendQuickCall('🍵 เติมชาจีน / น้ำแข็ง')" class="p-3 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-200 font-bold text-left">🍵 เติมชาจีน / น้ำแข็ง</button>
+                <button onclick="sendQuickCall('🌶️ ขอเครื่องปรุง / ตะเกียบ / ทิชชู่')" class="p-3 rounded-2xl bg-stone-50 hover:bg-stone-100 border border-stone-200 font-bold text-left">🌶️ ขอเครื่องปรุง / ตะเกียบ / ทิชชู่</button>
+                <button onclick="sendQuickCall('🧾 เรียกเช็กบิล (เก็บเงิน)')" class="p-3 rounded-2xl bg-red-800 hover:bg-red-900 text-amber-200 font-extrabold text-left">🧾 เรียกเช็กบิล (เก็บเงิน)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast-box" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[90] bg-stone-900 text-amber-300 px-4 py-2.5 rounded-full text-xs font-extrabold shadow-xl"></div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+            authDomain: "sapsonghub.firebaseapp.com",
+            databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "sapsonghub",
+            storageBucket: "sapsonghub.firebasestorage.app",
+            messagingSenderId: "448301529212",
+            appId: "1:448301529212:web:7366898a663dcbd556f1f9",
+            measurementId: "G-0SPWW0K3WD"
+        };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const SHOP_ID = (urlParams.get('shop') || 'demo-dimsum').toLowerCase();
+        const urlTable = urlParams.get('table') || '';
+        const dimRef = db.ref(`dimsums_data/${SHOP_ID}`);
+
+        const STATION_META = {
+            dimsum:     { icon: '🥟', label: 'ติ่มซำ', cls: 'bg-red-100 text-red-900' },
+            khanomjeen: { icon: '🍲', label: 'ขนมจีน', cls: 'bg-emerald-100 text-emerald-900' },
+            noodle:     { icon: '🍜', label: 'ก๋วยเตี๋ยว', cls: 'bg-amber-100 text-amber-900' },
+            rice:       { icon: '🍛', label: 'ข้าว/ครัวร้อน', cls: 'bg-orange-100 text-orange-900' },
+            drink:      { icon: '🧋', label: 'น้ำ/ของทอด', cls: 'bg-sky-100 text-sky-900' }
+        };
+
+        let configData = { shopName: SHOP_ID, shopLogo: '', tableCount: 15, promoBuy: 10, promoFree: 1, promoEnabled: true, isOpen: true, announcement: '' };
+        let menus = [];
+        let allOrders = [];
+        let stationFilter = 'ALL';
+        let orderMode = 'dinein';
+        let currentTable = urlTable || '1';
+        let takeawayCook = 'hot';
+        let cart = [];
+
+        // Active modifier modal state
+        let activeMenu = null;
+        let modQty = 1;
+        let modSelected = {}; // { groupKey: [ {label, price} ] }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast-box');
+            el.innerText = msg;
+            el.classList.remove('hidden');
+            clearTimeout(window._tt);
+            window._tt = setTimeout(() => el.classList.add('hidden'), 2600);
+        }
+        function parseLocalDate(d) {
+            const p = String(d || '').split('-').map(Number);
+            if (p.length === 3 && !p.some(isNaN)) return new Date(p[0], p[1] - 1, p[2]);
+            const dt = new Date(d); dt.setHours(0, 0, 0, 0); return dt;
+        }
+        function isExpired(d) {
+            if (!d || d === '9999-12-31') return false;
+            const t = new Date(); t.setHours(0, 0, 0, 0);
+            return t > parseLocalDate(d);
+        }
+        function showLock(title, msg) {
+            document.getElementById('sapsong-lock-title').innerText = title;
+            document.getElementById('sapsong-lock-msg').innerText = msg;
+            document.getElementById('sapsong-lock-overlay').classList.remove('hidden');
+        }
+
+        function populateTableDropdown() {
+            const sel = document.getElementById('sel-table-no');
+            const cnt = Math.max(1, Number(configData.tableCount || 15));
+            let html = '';
+            for (let i = 1; i <= cnt; i++) {
+                html += `<option value="${i}" ${String(i) === String(currentTable) ? 'selected' : ''}>โต๊ะ ${i}</option>`;
+            }
+            sel.innerHTML = html;
+            if (urlTable) sel.disabled = true;
+            updateHeaderBadges();
+        }
+
+        function setOrderMode(m) {
+            orderMode = m;
+            document.getElementById('btn-mode-dinein').className = m === 'dinein' ? 'px-3 py-1.5 rounded-full font-bold bg-amber-400 text-stone-950' : 'px-3 py-1.5 rounded-full font-bold bg-white/15 text-amber-100';
+            document.getElementById('btn-mode-takeaway').className = m === 'takeaway' ? 'px-3 py-1.5 rounded-full font-bold bg-amber-400 text-stone-950' : 'px-3 py-1.5 rounded-full font-bold bg-white/15 text-amber-100';
+            document.getElementById('table-select-wrap').classList.toggle('hidden', m !== 'dinein');
+            updateHeaderBadges();
+        }
+
+        function onTableChange() {
+            currentTable = document.getElementById('sel-table-no').value;
+            updateHeaderBadges();
+            renderTableBill();
+        }
+
+        function updateHeaderBadges() {
+            document.getElementById('mode-badge').innerText = orderMode === 'dinein' ? `🍽️ โต๊ะ ${currentTable}` : '🛍️ สั่งกลับบ้าน';
+            const pb = document.getElementById('promo-badge');
+            if (configData.promoEnabled && Number(configData.promoBuy) > 0 && Number(configData.promoFree) > 0) {
+                pb.innerText = `🎁 ติ่มซำ ${configData.promoBuy} เข่ง แถม ${configData.promoFree}`;
+                pb.classList.remove('hidden');
+            } else pb.classList.add('hidden');
+        }
+
+        function setStationFilter(st) {
+            stationFilter = st;
+            ['ALL', 'dimsum', 'khanomjeen', 'noodle', 'rice', 'drink'].forEach(k => {
+                const btn = document.getElementById('st-' + k);
+                if (!btn) return;
+                btn.className = k === st
+                    ? 'px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-red-900 text-amber-200 shrink-0'
+                    : 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-stone-100 text-stone-700 shrink-0';
+            });
+            renderMenuGrid();
+        }
+
+        function renderMenuGrid() {
+            const grid = document.getElementById('menu-grid');
+            const q = (document.getElementById('menu-search').value || '').trim().toLowerCase();
+            const list = menus.filter(m => {
+                if (!m) return false;
+                if (stationFilter !== 'ALL' && (m.station || 'dimsum') !== stationFilter) return false;
+                if (q && !String(m.name || '').toLowerCase().includes(q) && !String(m.desc || '').toLowerCase().includes(q)) return false;
+                return true;
+            });
+
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-3xl p-10 text-center text-stone-400 text-sm border">ยังไม่มีเมนูในหมวดนี้</div>`;
+                return;
+            }
+
+            grid.innerHTML = list.map(m => {
+                const st = STATION_META[m.station || 'dimsum'] || STATION_META.dimsum;
+                const soldOut = m.soldOut === true || (m.dailyQuota > 0 && Number(m.soldToday || 0) >= Number(m.dailyQuota));
+                return `
+                    <div class="bg-white rounded-3xl p-3.5 border border-stone-200 shadow-sm flex gap-3 items-center ${soldOut ? 'opacity-55' : ''}">
+                        ${m.image ? `<img src="${m.image}" alt="${m.name}" class="w-20 h-20 rounded-2xl object-cover shrink-0 border">`
+                                  : `<div class="w-20 h-20 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-3xl shrink-0">${st.icon}</div>`}
+                        <div class="flex-1 min-w-0 space-y-1">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${st.cls}">${st.icon} ${st.label}</span>
+                                ${m.basketColor ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-700">เข่ง${m.basketColor}</span>` : ''}
+                            </div>
+                            <h3 class="font-extrabold text-sm text-stone-900 truncate">${m.name}</h3>
+                            ${m.desc ? `<p class="text-[11px] text-stone-500 line-clamp-1">${m.desc}</p>` : ''}
+                            <div class="flex items-center justify-between pt-0.5">
+                                <span class="font-extrabold text-base text-red-700">${Number(m.price || 0).toLocaleString()} ฿</span>
+                                ${soldOut
+                                    ? `<span class="text-[11px] font-extrabold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-xl">หมดชั่วคราว</span>`
+                                    : `<button onclick="openModModal('${m.key}')" class="bg-red-800 hover:bg-red-900 text-amber-200 px-3.5 py-1.5 rounded-xl text-xs font-extrabold shadow-sm">+ เลือก</button>`}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ================= Smart Modifiers by Food Station =================
+        function getPresetGroups(station) {
+            if (station === 'khanomjeen') {
+                return [
+                    { key: 'curry', title: '🍲 เลือกน้ำยา (เลือกผสมได้สูงสุด 2 อย่าง)', multi: true, max: 2, options: [
+                        { label: 'น้ำยากะทิ', price: 0 }, { label: 'แกงไตปลา', price: 0 }, { label: 'น้ำยาป่า', price: 0 },
+                        { label: 'น้ำพริกหวาน', price: 0 }, { label: 'แกงเขียวหวาน', price: 10 }
+                    ]},
+                    { key: 'size', title: '📏 ขนาด', multi: false, options: [
+                        { label: 'จานเดี่ยว', price: 0 }, { label: 'พิเศษ', price: 15 }, { label: 'ชุดใหญ่', price: 40 }
+                    ]},
+                    { key: 'side', title: '🍗 เพิ่มเครื่องเคียง', multi: true, max: 5, options: [
+                        { label: 'ไข่ต้ม', price: 10 }, { label: 'ไก่ทอด', price: 25 }, { label: 'ทอดมัน', price: 20 }, { label: 'หมูทอด', price: 25 }
+                    ]}
+                ];
+            }
+            if (station === 'noodle') {
+                return [
+                    { key: 'noodleType', title: '🍜 เลือกเส้น', multi: false, options: [
+                        { label: 'เส้นเล็ก', price: 0 }, { label: 'เส้นใหญ่', price: 0 }, { label: 'หมี่ขาว', price: 0 },
+                        { label: 'บะหมี่เหลือง', price: 0 }, { label: 'วุ้นเส้น', price: 5 }, { label: 'มาม่า', price: 5 }
+                    ]},
+                    { key: 'soup', title: '🥣 น้ำ / แห้ง', multi: false, options: [
+                        { label: 'น้ำใส', price: 0 }, { label: 'น้ำตก', price: 0 }, { label: 'ต้มยำ', price: 5 },
+                        { label: 'เย็นตาโฟ', price: 5 }, { label: 'แห้ง', price: 0 }
+                    ]},
+                    { key: 'size', title: '📏 ขนาด', multi: false, options: [
+                        { label: 'ธรรมดา', price: 0 }, { label: 'พิเศษ', price: 15 }
+                    ]},
+                    { key: 'extra', title: '✨ ปรับแต่ง / ท็อปปิ้ง', multi: true, max: 6, options: [
+                        { label: 'ไม่ใส่ถั่วงอก', price: 0 }, { label: 'ไม่ใส่ผัก', price: 0 }, { label: 'ไม่ใส่กระเทียมเจียว', price: 0 },
+                        { label: 'เพิ่มลูกชิ้น', price: 15 }, { label: 'เพิ่มไข่ยางมะตูม', price: 15 }
+                    ]}
+                ];
+            }
+            if (station === 'rice') {
+                return [
+                    { key: 'spice', title: '🌶️ ระดับความเผ็ด', multi: false, options: [
+                        { label: 'ไม่เผ็ด', price: 0 }, { label: 'เผ็ดน้อย', price: 0 }, { label: 'เผ็ดปกติ', price: 0 }, { label: 'เผ็ดมาก', price: 0 }
+                    ]},
+                    { key: 'addon', title: '🍳 เพิ่มไข่ / พิเศษ', multi: true, max: 4, options: [
+                        { label: 'ไข่ดาวสุก', price: 10 }, { label: 'ไข่ดาวไม่สุก', price: 10 }, { label: 'ไข่เจียว', price: 15 },
+                        { label: 'ไข่ต้ม', price: 10 }, { label: 'พิเศษเพิ่มข้าว/กับ', price: 15 }
+                    ]}
+                ];
+            }
+            if (station === 'drink') {
+                return [
+                    { key: 'sweet', title: '🧊 ระดับความหวาน / น้ำแข็ง', multi: false, options: [
+                        { label: 'หวานปกติ', price: 0 }, { label: 'หวานน้อย', price: 0 }, { label: 'ไม่หวาน', price: 0 }, { label: 'แยกน้ำแข็ง', price: 0 }
+                    ]}
+                ];
+            }
+            // dimsum
+            return [
+                { key: 'sauce', title: '🍶 น้ำจิ้มที่ต้องการ', multi: true, max: 3, options: [
+                    { label: 'จิ๊กโฉ่ว', price: 0 }, { label: 'ซอสพริก/หวาน', price: 0 }, { label: 'น้ำจิ้มซีฟู้ด', price: 0 }, { label: 'กระเทียมเจียว', price: 0 }
+                ]}
+            ];
+        }
+
+        function openModModal(menuKey) {
+            if (configData.isOpen === false) return showToast('🔴 ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว');
+            const m = menus.find(x => x.key === menuKey);
+            if (!m) return;
+            activeMenu = m;
+            modQty = 1;
+            modSelected = {};
+
+            const st = STATION_META[m.station || 'dimsum'] || STATION_META.dimsum;
+            document.getElementById('mod-station-tag').innerText = `${st.icon} ${st.label}`;
+            document.getElementById('mod-title').innerText = m.name;
+            document.getElementById('mod-price-base').innerText = `ราคาเริ่มต้น ${Number(m.price || 0).toLocaleString()} ฿`;
+            document.getElementById('mod-note').value = '';
+            document.getElementById('mod-qty').innerText = '1';
+
+            const groups = getPresetGroups(m.station || 'dimsum');
+            groups.forEach(g => {
+                modSelected[g.key] = g.multi ? [] : [g.options[0]];
+            });
+
+            renderModOptions(groups);
+            updateModTotal();
+            document.getElementById('mod-modal').classList.remove('hidden');
+        }
+        function closeModModal() { document.getElementById('mod-modal').classList.add('hidden'); }
+
+        function renderModOptions(groups) {
+            const body = document.getElementById('mod-options-body');
+            body.innerHTML = groups.map(g => `
+                <div class="space-y-1.5">
+                    <div class="font-extrabold text-stone-700">${g.title}</div>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${g.options.map((opt, idx) => {
+                            const isSel = (modSelected[g.key] || []).some(x => x.label === opt.label);
+                            return `<button type="button" onclick="toggleModOpt('${g.key}', ${idx})" class="opt-chip ${isSel ? 'active' : ''} px-3 py-1.5 rounded-xl text-xs">${opt.label}${opt.price > 0 ? ` +${opt.price}฿` : ''}</button>`;
+                        }).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleModOpt(groupKey, optIdx) {
+            if (!activeMenu) return;
+            const groups = getPresetGroups(activeMenu.station || 'dimsum');
+            const g = groups.find(x => x.key === groupKey);
+            if (!g) return;
+            const opt = g.options[optIdx];
+            if (!g.multi) {
+                modSelected[groupKey] = [opt];
+            } else {
+                const arr = modSelected[groupKey] || [];
+                const foundIdx = arr.findIndex(x => x.label === opt.label);
+                if (foundIdx >= 0) arr.splice(foundIdx, 1);
+                else {
+                    if (g.max && arr.length >= g.max) arr.shift();
+                    arr.push(opt);
+                }
+                modSelected[groupKey] = arr;
+            }
+            renderModOptions(groups);
+            updateModTotal();
+        }
+
+        function changeModQty(delta) {
+            modQty = Math.max(1, modQty + delta);
+            document.getElementById('mod-qty').innerText = modQty;
+            updateModTotal();
+        }
+
+        function getModUnitPrice() {
+            if (!activeMenu) return 0;
+            let extra = 0;
+            Object.values(modSelected).forEach(arr => arr.forEach(o => { extra += Number(o.price || 0); }));
+            return Number(activeMenu.price || 0) + extra;
+        }
+
+        function updateModTotal() {
+            document.getElementById('mod-line-total').innerText = (getModUnitPrice() * modQty).toLocaleString();
+        }
+
+        function confirmAddToCart() {
+            if (!activeMenu) return;
+            const optLabels = [];
+            Object.values(modSelected).forEach(arr => arr.forEach(o => optLabels.push(o.label)));
+            const note = document.getElementById('mod-note').value.trim();
+            const unitPrice = getModUnitPrice();
+            cart.push({
+                menuKey: activeMenu.key,
+                name: activeMenu.name,
+                station: activeMenu.station || 'dimsum',
+                isDimsumBasket: (activeMenu.station || 'dimsum') === 'dimsum',
+                optionsText: optLabels.join(', '),
+                note,
+                qty: modQty,
+                unitPrice,
+                total: unitPrice * modQty
+            });
+            closeModModal();
+            updateCartBar();
+            showToast(`✅ เพิ่ม ${activeMenu.name} x${modQty} ลงตะกร้าแล้ว`);
+        }
+
+        function updateCartBar() {
+            const bar = document.getElementById('cart-bar');
+            if (cart.length === 0) { bar.classList.add('hidden'); return; }
+            const qty = cart.reduce((s, x) => s + x.qty, 0);
+            const sum = cart.reduce((s, x) => s + x.total, 0);
+            document.getElementById('cart-qty-badge').innerText = qty;
+            document.getElementById('cart-total-price').innerText = `${sum.toLocaleString()} ฿`;
+            bar.classList.remove('hidden');
+        }
+
+        // ================= Cart & Submit Order =================
+        function openCartModal() {
+            if (cart.length === 0) return;
+            document.getElementById('cart-takeaway-fields').classList.toggle('hidden', orderMode !== 'takeaway');
+            renderCartItems();
+            document.getElementById('cart-modal').classList.remove('hidden');
+        }
+        function closeCartModal() { document.getElementById('cart-modal').classList.add('hidden'); }
+
+        function setTakeawayCook(mode) {
+            takeawayCook = mode;
+            document.getElementById('ta-steam-hot').className = mode === 'hot' ? 'flex-1 py-2 rounded-xl font-bold border-2 border-red-700 bg-red-50 text-red-900' : 'flex-1 py-2 rounded-xl font-bold border-2 border-stone-200 bg-white text-stone-700';
+            document.getElementById('ta-steam-frozen').className = mode === 'frozen' ? 'flex-1 py-2 rounded-xl font-bold border-2 border-red-700 bg-red-50 text-red-900' : 'flex-1 py-2 rounded-xl font-bold border-2 border-stone-200 bg-white text-stone-700';
+        }
+
+        function renderCartItems() {
+            const list = document.getElementById('cart-items-list');
+            list.innerHTML = cart.map((it, idx) => {
+                const st = STATION_META[it.station] || STATION_META.dimsum;
+                return `
+                    <div class="bg-stone-50 border rounded-2xl p-3 flex justify-between items-start gap-2 text-xs">
+                        <div class="min-w-0">
+                            <div class="font-extrabold text-stone-900">${st.icon} ${it.name} ×${it.qty}</div>
+                            ${it.optionsText ? `<div class="text-stone-600">${it.optionsText}</div>` : ''}
+                            ${it.note ? `<div class="text-amber-800 italic">📝 ${it.note}</div>` : ''}
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="font-extrabold text-red-700">${it.total.toLocaleString()} ฿</span>
+                            <button onclick="removeCartItem(${idx})" class="text-rose-500 font-bold">✕</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            const sum = cart.reduce((s, x) => s + x.total, 0);
+            document.getElementById('cart-modal-total').innerText = `${sum.toLocaleString()} ฿`;
+        }
+
+        function removeCartItem(idx) {
+            cart.splice(idx, 1);
+            updateCartBar();
+            if (cart.length === 0) closeCartModal();
+            else renderCartItems();
+        }
+
+        function submitDimsumOrder() {
+            if (cart.length === 0) return;
+            let customerName = `โต๊ะ ${currentTable}`;
+            let customerPhone = '';
+            if (orderMode === 'takeaway') {
+                customerName = document.getElementById('ta-name').value.trim();
+                customerPhone = document.getElementById('ta-phone').value.trim();
+                if (!customerName || !customerPhone) return alert('กรุณากรอกชื่อและเบอร์โทรสำหรับสั่งกลับบ้านครับ');
+            }
+
+            const btn = document.getElementById('btn-send-order');
+            btn.disabled = true;
+            btn.innerText = 'กำลังส่งออเดอร์เข้าครัว...';
+
+            const total = cart.reduce((s, x) => s + x.total, 0);
+            const payload = {
+                orderCode: 'DSM-' + Date.now().toString().slice(-5),
+                orderMode,
+                tableNo: orderMode === 'dinein' ? String(currentTable) : 'TAKEAWAY',
+                customerName,
+                customerPhone,
+                takeawayCook: orderMode === 'takeaway' ? takeawayCook : 'hot',
+                items: cart,
+                total,
+                status: 'pending',
+                billStatus: 'open',
+                steamingStartedAt: 0,
+                createdAt: Date.now()
+            };
+
+            dimRef.child('orders').push(payload).then(() => {
+                cart = [];
+                updateCartBar();
+                closeCartModal();
+                showToast('🔥 ส่งออเดอร์เข้าครัวเรียบร้อย! สามารถสั่งเพิ่มได้ตลอดครับ');
+            }).catch(err => {
+                alert('ส่งออเดอร์ไม่สำเร็จ: ' + err.message);
+            }).finally(() => {
+                btn.disabled = false;
+                btn.innerText = '🔥 ส่งออเดอร์เข้าครัวทันที';
+            });
+        }
+
+        // ================= Table Bill (Open Tab) & Call Bell =================
+        function getActiveTableOrders() {
+            return allOrders.filter(o => o.orderMode === 'dinein' && String(o.tableNo) === String(currentTable) && o.billStatus !== 'paid' && o.status !== 'cancelled');
+        }
+
+        function openTableBillModal() {
+            renderTableBill();
+            document.getElementById('bill-modal').classList.remove('hidden');
+        }
+        function closeTableBillModal() { document.getElementById('bill-modal').classList.add('hidden'); }
+
+        function renderTableBill() {
+            const list = getActiveTableOrders();
+            document.getElementById('bill-round-badge').innerText = list.length;
+            document.getElementById('bill-modal-title').innerText = `🧾 บิลโต๊ะ ${currentTable}`;
+            const box = document.getElementById('bill-rounds-list');
+
+            if (list.length === 0) {
+                box.innerHTML = `<div class="text-center text-stone-400 text-xs py-6">ยังไม่มีรายการอาหารของโต๊ะ ${currentTable}</div>`;
+                document.getElementById('bill-subtotal').innerText = '0 ฿';
+                document.getElementById('bill-promo-row').classList.add('hidden');
+                document.getElementById('bill-grand').innerText = '0 ฿';
+                return;
+            }
+
+            let subtotal = 0;
+            const dimsumPrices = [];
+            box.innerHTML = list.map((o, idx) => {
+                subtotal += Number(o.total || 0);
+                const items = Array.isArray(o.items) ? o.items : [];
+                items.forEach(it => {
+                    if (it.isDimsumBasket || it.station === 'dimsum') {
+                        for (let i = 0; i < Number(it.qty || 1); i++) dimsumPrices.push(Number(it.unitPrice || 25));
+                    }
+                });
+                const stTxt = o.status === 'served' ? '✅ เสิร์ฟแล้ว' : (o.status === 'cooking' ? '🔥 กำลังทำ/นึ่ง' : '⏳ รอครัวรับ');
+                return `
+                    <div class="border rounded-2xl p-3 text-xs space-y-1 bg-stone-50">
+                        <div class="flex justify-between font-bold text-stone-700">
+                            <span>รอบที่ ${idx + 1} (${o.createdAt ? new Date(o.createdAt).toLocaleTimeString('th-TH', {hour:'2-digit',minute:'2-digit'}) : ''})</span>
+                            <span class="text-amber-700">${stTxt}</span>
+                        </div>
+                        ${items.map(it => `<div class="flex justify-between"><span>• ${it.name} x${it.qty || 1} ${it.optionsText ? `<em class="text-stone-400">(${it.optionsText})</em>` : ''}</span><span>${Number(it.total || 0).toLocaleString()} ฿</span></div>`).join('')}
+                    </div>
+                `;
+            }).join('');
+
+            // Auto Promo: e.g. Buy 10 Free 1 (cheapest baskets free)
+            let promoDisc = 0;
+            let freeCnt = 0;
+            const pBuy = Number(configData.promoBuy || 0);
+            const pFree = Number(configData.promoFree || 0);
+            if (configData.promoEnabled && pBuy > 0 && pFree > 0 && dimsumPrices.length >= pBuy + pFree) {
+                const groups = Math.floor(dimsumPrices.length / (pBuy + pFree));
+                freeCnt = groups * pFree;
+                dimsumPrices.sort((a, b) => a - b);
+                for (let i = 0; i < freeCnt; i++) promoDisc += dimsumPrices[i];
+            }
+
+            document.getElementById('bill-subtotal').innerText = `${subtotal.toLocaleString()} ฿`;
+            const pRow = document.getElementById('bill-promo-row');
+            if (promoDisc > 0) {
+                document.getElementById('bill-free-cnt').innerText = freeCnt;
+                document.getElementById('bill-promo-disc').innerText = `-${promoDisc.toLocaleString()} ฿`;
+                pRow.classList.remove('hidden');
+            } else pRow.classList.add('hidden');
+            document.getElementById('bill-grand').innerText = `${Math.max(0, subtotal - promoDisc).toLocaleString()} ฿`;
+        }
+
+        function openCallModal() {
+            if (orderMode !== 'dinein') return showToast('🔔 ปุ่มเรียกพนักงานใช้สำหรับลูกค้าที่นั่งทานในร้านครับ');
+            document.getElementById('call-modal').classList.remove('hidden');
+        }
+        function closeCallModal() { document.getElementById('call-modal').classList.add('hidden'); }
+
+        function sendQuickCall(reason) {
+            dimRef.child('calls').push({
+                tableNo: String(currentTable),
+                reason,
+                status: 'open',
+                createdAt: Date.now()
+            }).then(() => {
+                closeCallModal();
+                showToast(`🔔 แจ้งพนักงานโต๊ะ ${currentTable} แล้ว: ${reason}`);
+            }).catch(err => alert('แจ้งไม่สำเร็จ: ' + err.message));
+        }
+
+        // ================= Firebase Listeners =================
+        db.ref('sapsong_hub_config/broadcast').on('value', snap => {
+            const b = snap.val();
+            const bar = document.getElementById('hub-broadcast-bar');
+            if (b && b.enabled && b.text) {
+                document.getElementById('hub-broadcast-text').innerText = b.text;
+                bar.classList.remove('hidden');
+            } else bar.classList.add('hidden');
+        });
+
+        db.ref(`sapsong_hub_shops/${SHOP_ID}`).on('value', snap => {
+            const m = snap.val();
+            if (!m) return showLock('ไม่พบร้านในระบบ', `รหัส "${SHOP_ID}" ยังไม่ได้ลงทะเบียนใน Sapsong HUB`);
+            if (m.isSuspended) return showLock('ร้านถูกระงับชั่วคราว', `ร้าน "${m.name}" ถูกระงับการใช้งาน`);
+            if (m.planKey !== 'lifetime' && isExpired(m.expireDate)) return showLock('แพ็กเกจหมดอายุแล้ว', `หมดอายุเมื่อวันที่ ${m.expireDate}`);
+            document.getElementById('sapsong-lock-overlay').classList.add('hidden');
+            if (!configData.shopName || configData.shopName === SHOP_ID) {
+                document.getElementById('shop-name-title').innerText = `🥟 ${m.name}`;
+                document.title = `${m.name} - ร้านติ่มซำ`;
+            }
+        });
+
+        dimRef.child('config').on('value', snap => {
+            configData = { ...configData, ...(snap.val() || {}) };
+            const nm = configData.shopName || SHOP_ID;
+            document.getElementById('shop-name-title').innerText = `🥟 ${nm}`;
+            document.title = `${nm} - ร้านติ่มซำ`;
+            const logo = document.getElementById('shop-logo');
+            if (configData.shopLogo) { logo.src = configData.shopLogo; logo.classList.remove('hidden'); }
+            else logo.classList.add('hidden');
+            const ann = document.getElementById('announcement-bar');
+            if (configData.announcement) {
+                document.getElementById('announcement-text').innerText = configData.announcement;
+                ann.classList.remove('hidden');
+            } else ann.classList.add('hidden');
+            populateTableDropdown();
+            renderTableBill();
+        });
+
+        dimRef.child('menus').on('value', snap => {
+            const raw = snap.val() || {};
+            menus = Object.entries(raw).map(([k, v]) => ({ ...v, key: k }));
+            renderMenuGrid();
+        });
+
+        dimRef.child('orders').on('value', snap => {
+            const raw = snap.val() || {};
+            allOrders = Object.entries(raw).map(([k, v]) => ({ ...v, key: k }));
+            renderTableBill();
+        });
+
+        populateTableDropdown();
+    </script>
+</body>
+</html>
