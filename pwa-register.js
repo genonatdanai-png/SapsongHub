@@ -3,31 +3,49 @@
   if (window.__SAPSONG_PWA_LOADED__) return;
   window.__SAPSONG_PWA_LOADED__ = true;
 
-  // Global viewport scale, horizontal overflow & iOS PWA top safe-area guard across all 18 pages
+  // Global viewport scale, horizontal overflow & cross-platform safe-area guard across all 18 pages
+  // Covers iOS (iPhone/iPad), Android, Windows, macOS, Linux — both installed PWA and browser modes
   try {
+    const _ua = navigator.userAgent || '';
     const _isStandaloneNow =
       (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      (window.matchMedia && window.matchMedia('(display-mode: window-controls-overlay)').matches) ||
       window.navigator.standalone === true;
     const _isIOSNow =
-      /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      /iphone|ipad|ipod/i.test(_ua) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (_isStandaloneNow && document.documentElement) {
-      document.documentElement.classList.add('sapsong-standalone');
-      if (_isIOSNow) {
-        document.documentElement.classList.add('sapsong-ios-pwa');
+    const _isAndroidNow = /android/i.test(_ua);
+    const _isDesktopNow = !_isIOSNow && !_isAndroidNow;
+
+    if (document.documentElement) {
+      if (_isStandaloneNow) {
+        document.documentElement.classList.add('sapsong-standalone');
+        if (_isIOSNow) document.documentElement.classList.add('sapsong-ios-pwa');
+        else if (_isAndroidNow) document.documentElement.classList.add('sapsong-android-pwa');
+        else if (_isDesktopNow) document.documentElement.classList.add('sapsong-desktop-pwa');
+      } else {
+        document.documentElement.classList.add('sapsong-browser');
       }
     }
+
     if (!document.getElementById('sapsong-viewport-guard') && document.head) {
       const vg = document.createElement('style');
       vg.id = 'sapsong-viewport-guard';
       vg.textContent = `
         html, body { max-width: 100% !important; overflow-x: clip !important; }
+        body { padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
         .marquee-wrap { width: 100% !important; max-width: 100% !important; overflow: hidden !important; contain: layout paint !important; box-sizing: border-box !important; }
         #sapsong-pwa-bar { max-width: calc(100vw - 24px) !important; box-sizing: border-box !important; }
         @media (max-width: 480px) {
           #sapsong-pwa-bar { left: 10px !important; bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important; padding: 6px 9px !important; gap: 6px !important; }
         }
-        /* Force top clearance on iOS PWA (iPhone/iPad Home Screen app) so header/nav never hides under status bar / Dynamic Island */
+        /* Universal top clearance across all platforms (iOS, iPadOS, Android, Windows, macOS) */
+        nav.sticky,
+        header.sticky,
+        header.relative {
+          padding-top: max(12px, env(safe-area-inset-top, 0px));
+        }
+        /* iOS / iPadOS PWA (Home Screen App): force clearance below status bar / Dynamic Island / notch */
         html.sapsong-ios-pwa nav.sticky,
         html.sapsong-ios-pwa header.sticky,
         html.sapsong-ios-pwa header.relative {
@@ -36,13 +54,23 @@
         html.sapsong-ios-pwa body:not(:has(nav.sticky)):not(:has(header.sticky)):not(:has(header.relative)) {
           padding-top: max(60px, calc(env(safe-area-inset-top, 0px) + 16px)) !important;
         }
-        /* Fallback safe-area for non-iOS standalone PWAs */
-        @media (display-mode: standalone) {
-          html:not(.sapsong-ios-pwa) nav.sticky:not(.safe-top),
-          html:not(.sapsong-ios-pwa) header.sticky:not(.safe-top),
-          html:not(.sapsong-ios-pwa) header.relative {
-            padding-top: env(safe-area-inset-top, 0px) !important;
-          }
+        /* Android PWA (all versions including Android 14/15/16 edge-to-edge & punch-hole) */
+        html.sapsong-android-pwa nav.sticky,
+        html.sapsong-android-pwa header.sticky,
+        html.sapsong-android-pwa header.relative {
+          padding-top: max(28px, calc(env(safe-area-inset-top, 0px) + 10px)) !important;
+        }
+        html.sapsong-android-pwa body:not(:has(nav.sticky)):not(:has(header.sticky)):not(:has(header.relative)) {
+          padding-top: max(32px, calc(env(safe-area-inset-top, 0px) + 14px)) !important;
+        }
+        /* Windows / macOS / Desktop PWA */
+        html.sapsong-desktop-pwa nav.sticky,
+        html.sapsong-desktop-pwa header.sticky,
+        html.sapsong-desktop-pwa header.relative {
+          padding-top: max(14px, env(safe-area-inset-top, 0px)) !important;
+        }
+        html.sapsong-desktop-pwa body:not(:has(nav.sticky)):not(:has(header.sticky)):not(:has(header.relative)) {
+          padding-top: max(24px, env(safe-area-inset-top, 0px)) !important;
         }
       `;
       document.head.appendChild(vg);
