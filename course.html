@@ -359,27 +359,29 @@
             bar.classList.remove('hidden');
         }
 
+        let hubShopName = '';
         db.ref('sapsong_hub_shops/' + SHOP_ID).on('value', snap => {
             const m = snap.val();
             if (!m) return showLock('ไม่พบสถาบันในระบบ', `รหัส "${SHOP_ID}" ยังไม่ได้ลงทะเบียนใน Sapsong HUB`);
             if (m.isSuspended) return showLock('ปิดให้บริการชั่วคราว', `ระบบของ "${m.name}" ถูกระงับการใช้งาน`);
             if (m.planKey !== 'lifetime' && isExpired(m.expireDate)) return showLock('หมดอายุการใช้งาน', `แพ็กเกจหมดอายุเมื่อ ${m.expireDate}`);
             document.getElementById('sapsong-lock-overlay').classList.add('hidden');
-            if (!configData.academyName || configData.academyName === SHOP_ID) {
-                document.getElementById('hdr-title').innerText = m.name || SHOP_ID;
-                document.title = `${m.name || SHOP_ID} - คอร์สเรียนออนไลน์`;
-            }
+            hubShopName = m.name || '';
+            const displayName = (configData.academyName && configData.academyName !== SHOP_ID) ? configData.academyName : (hubShopName || SHOP_ID);
+            document.getElementById('hdr-title').innerText = displayName;
+            document.title = `${displayName} - คอร์สเรียนออนไลน์`;
         });
 
         const courseBaseRef = db.ref(`courses_data/${SHOP_ID}`);
 
         courseBaseRef.child('config').on('value', snap => {
             const cfg = snap.val() || {};
+            const resolvedName = (cfg.academyName && cfg.academyName !== SHOP_ID) ? cfg.academyName : (hubShopName || cfg.academyName || SHOP_ID);
             configData = {
                 shopLogo: cfg.shopLogo || '',
-                academyName: cfg.academyName || SHOP_ID,
+                academyName: resolvedName,
                 promptpayId: cfg.promptpayId || '0855750995',
-                accountName: cfg.accountName || SHOP_ID,
+                accountName: cfg.accountName || resolvedName,
                 announcement: cfg.announcement || '',
                 contacts: Array.isArray(cfg.contacts) ? cfg.contacts : []
             };
