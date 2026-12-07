@@ -11,11 +11,9 @@
       vg.textContent = `
         html, body { max-width: 100% !important; overflow-x: clip !important; }
         .marquee-wrap { width: 100% !important; max-width: 100% !important; overflow: hidden !important; contain: layout paint !important; box-sizing: border-box !important; }
-        #sapsong-pwa-bar { max-width: calc(100vw - 28px) !important; box-sizing: border-box !important; }
-        #sapsong-push-pill-btn { max-width: calc(100vw - 28px) !important; box-sizing: border-box !important; white-space: nowrap !important; }
+        #sapsong-pwa-bar { max-width: calc(100vw - 24px) !important; box-sizing: border-box !important; }
         @media (max-width: 480px) {
           #sapsong-pwa-bar { left: 10px !important; bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important; padding: 6px 9px !important; gap: 6px !important; }
-          #sapsong-push-pill-btn { right: 10px !important; bottom: calc(62px + env(safe-area-inset-bottom, 0px)) !important; padding: 7px 11px !important; font-size: 11px !important; }
         }
       `;
       document.head.appendChild(vg);
@@ -669,7 +667,7 @@
     const btn = document.getElementById('sapsong-push-pill-btn');
     if (!btn) return;
     if (isOn) {
-      btn.innerText = '🔔 แจ้งเตือนปิดจอ: เปิดอยู่';
+      btn.innerText = '✅ เปิดอยู่ (กดทดสอบ)';
       btn.style.background = 'linear-gradient(135deg, #059669, #10b981)';
     } else {
       btn.innerText = '🔔 เปิดแจ้งเตือนปิดจอ';
@@ -680,21 +678,35 @@
   function mountAdminPushPill() {
     if (!document.body || !isAdminOrRiderPage()) return;
     if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
-    if (document.getElementById('sapsong-push-pill-btn')) return;
+    if (document.getElementById('sapsong-push-settings-card')) return;
     const shopId = getCurrentShopIdForPush();
     if (!shopId) return;
 
-    const btn = document.createElement('button');
-    btn.id = 'sapsong-push-pill-btn';
-    btn.type = 'button';
-    btn.style.cssText = 'position:fixed;right:14px;bottom:16px;z-index:99985;color:#fff;border:none;border-radius:9999px;padding:9px 14px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(15,23,42,0.35);font-family:Prompt,system-ui,sans-serif;';
-    btn.addEventListener('click', () => subscribeBackgroundPush());
-    document.body.appendChild(btn);
+    // Place cleanly inside Settings tab (or top of rider main) — NO floating button to avoid screen scale issues!
+    const container =
+      document.getElementById('view-settings') ||
+      document.querySelector('section#tab-settings') ||
+      document.querySelector('#main-app main') ||
+      document.getElementById('main-app');
+    if (!container) return;
 
+    const card = document.createElement('div');
+    card.id = 'sapsong-push-settings-card';
+    card.style.cssText = 'width:100%;max-width:42rem;margin:0 0 14px 0;padding:14px 16px;border-radius:18px;background:linear-gradient(135deg,#fffbeb,#fef3c7);border:1.5px solid #fcd34d;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;font-family:Prompt,system-ui,sans-serif;';
+    card.innerHTML = `
+      <div style="min-width:0;flex:1;">
+        <div style="font-weight:800;font-size:13px;color:#78350f;">🔔 แจ้งเตือนปิดหน้าจอ (Push Notification)</div>
+        <div style="font-size:11px;color:#92400e;margin-top:2px;">รับแจ้งเตือนออเดอร์ใหม่เด้งทะลุหน้าจอล็อก แม้ปิดแอปหรือล็อกจอมือถือ</div>
+      </div>
+      <button id="sapsong-push-pill-btn" type="button" style="color:#fff;border:none;border-radius:12px;padding:9px 14px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 4px 10px rgba(15,23,42,0.18);font-family:inherit;white-space:nowrap;"></button>
+    `;
+    container.prepend(card);
+
+    document.getElementById('sapsong-push-pill-btn').addEventListener('click', () => subscribeBackgroundPush());
     const alreadyOn = ('Notification' in window && Notification.permission === 'granted' && localStorage.getItem(`sapsong_push_on_${shopId}`) === '1');
     updatePushPillUI(alreadyOn);
   }
-  window.addEventListener('load', () => setTimeout(mountAdminPushPill, 1200));
+  window.addEventListener('load', () => setTimeout(mountAdminPushPill, 800));
 
   window.SapsongPWA = {
     isStandalone,
