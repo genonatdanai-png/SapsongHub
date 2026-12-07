@@ -292,17 +292,19 @@
       if (!target) return;
 
       const dbBase = 'https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app';
-      fetch(`${dbBase}/${target.root}/${encodeURIComponent(shopId)}/${target.node}.json`)
-        .then(r => r.ok ? r.json() : null)
-        .then(cfg => {
-          if (!cfg || typeof cfg !== 'object') return;
-          const realName = (cfg.shopName || cfg.academyName || cfg.dormName || cfg.arenaName || '').trim();
+      Promise.all([
+        fetch(`${dbBase}/${target.root}/${encodeURIComponent(shopId)}/${target.node}.json`).then(r => r.ok ? r.json() : null).catch(() => null),
+        fetch(`${dbBase}/sapsong_hub_shops/${encodeURIComponent(shopId)}.json`).then(r => r.ok ? r.json() : null).catch(() => null)
+      ])
+        .then(([cfg, hubShop]) => {
+          const cfgName = cfg && (cfg.shopName || cfg.academyName || cfg.dormName || cfg.arenaName);
+          const realName = String((cfgName && cfgName.toLowerCase() !== shopId ? cfgName : '') || (hubShop && hubShop.name) || cfgName || '').trim();
           if (realName) {
             const meta = pageMap[file] || {};
             const fullName = meta.suffix ? `${realName} (${meta.suffix})` : realName;
             applyDynamicManifest({ name: fullName, shortName: meta.suffix ? `${realName.slice(0, 12)} (${meta.suffix})` : realName });
           }
-          if (cfg.shopLogo) {
+          if (cfg && cfg.shopLogo) {
             syncShopLogoIcons(cfg.shopLogo);
           }
         })

@@ -4,7 +4,7 @@
  * - superadmin.html uses manifest-superadmin.json (keeps SAPSONG HUB logo & start_url)
  * - Network-First for HTML & JS so updates always apply immediately
  */
-const CACHE_NAME = 'sapsong-hub-pwa-v14';
+const CACHE_NAME = 'sapsong-hub-pwa-v15';
 const DB_BASE = 'https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app';
 
 const STATIC_ASSETS = [
@@ -75,8 +75,12 @@ async function buildDynamicShopManifestResponse(req) {
     const shopId = (params.get('shop') || params.get('id') || (route.root === 'shops_data' ? 'pangnawat' : '')).trim().toLowerCase();
     if (!shopId) return fetch(req);
 
-    const cfg = await fetchShopCfg(route.root, shopId, route.node);
-    const realName = (cfg && (cfg.shopName || cfg.academyName || cfg.dormName || cfg.arenaName)) || shopId;
+    const [cfg, hubShop] = await Promise.all([
+      fetchShopCfg(route.root, shopId, route.node),
+      fetch(`${DB_BASE}/sapsong_hub_shops/${encodeURIComponent(shopId)}.json`).then(r => r.ok ? r.json() : null).catch(() => null)
+    ]);
+    const cfgName = cfg && (cfg.shopName || cfg.academyName || cfg.dormName || cfg.arenaName);
+    const realName = String((cfgName && cfgName.toLowerCase() !== shopId ? cfgName : '') || (hubShop && hubShop.name) || cfgName || shopId).trim();
     const appName = route.suffix ? `${realName} (${route.suffix})` : realName;
     const shortName = appName.length > 18 ? appName.slice(0, 18).trim() : appName;
     const hasCustomLogo = Boolean(cfg && cfg.shopLogo && (String(cfg.shopLogo).startsWith('data:image/') || String(cfg.shopLogo).startsWith('http')));
