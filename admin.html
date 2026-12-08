@@ -1413,14 +1413,35 @@
             }
         }
 
+        const printedOrderKeys = new Set();
+        async function waitForReceiptImages(container) {
+            if (!container) return;
+            const imgs = [...container.querySelectorAll('img')];
+            await Promise.all(imgs.map(img => {
+                if (!img.src) return Promise.resolve();
+                if (img.complete && img.naturalWidth > 0) {
+                    return typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve();
+                }
+                return new Promise(res => {
+                    const done = () => res();
+                    img.addEventListener('load', done, { once: true });
+                    img.addEventListener('error', done, { once: true });
+                    setTimeout(done, 1500);
+                });
+            }));
+        }
+
         async function processAutoPrintQueue() {
             if (isAutoPrinting || autoPrintQueue.length === 0) return;
             isAutoPrinting = true;
             while (autoPrintQueue.length > 0) {
                 const orderKey = autoPrintQueue.shift();
+                if (!orderKey || printedOrderKeys.has(orderKey)) continue;
+                printedOrderKeys.add(orderKey);
                 try {
                     openReceiptModal(orderKey);
-                    await new Promise(resolve => setTimeout(resolve, 450));
+                    await waitForReceiptImages(document.getElementById('receipt-card'));
+                    await new Promise(resolve => setTimeout(resolve, 150));
                     await smartPrintReceipt();
                     await new Promise(resolve => setTimeout(resolve, 600));
                 } catch (e) {}
@@ -1620,10 +1641,11 @@
             const paperSize = document.getElementById('prt-paper-size').value;
             const targetWidth = paperSize === '58mm' ? 384 : 576;
             const card = document.getElementById('receipt-card');
+            await waitForReceiptImages(card);
             const noPrintEls = card.querySelectorAll('.no-print');
             noPrintEls.forEach(el => el.style.display = 'none');
 
-            const canvas = await html2canvas(card, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+            const canvas = await html2canvas(card, { scale: 2, backgroundColor: '#ffffff', useCORS: true, allowTaint: true });
             noPrintEls.forEach(el => el.style.display = '');
 
             const scaledCanvas = document.createElement('canvas');
@@ -1664,10 +1686,11 @@
 
         async function shareReceiptImageForIOS() {
             const card = document.getElementById('receipt-card');
+            await waitForReceiptImages(card);
             const noPrintEls = card.querySelectorAll('.no-print');
             noPrintEls.forEach(el => el.style.display = 'none');
             try {
-                const canvas = await html2canvas(card, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+                const canvas = await html2canvas(card, { scale: 2, backgroundColor: '#ffffff', useCORS: true, allowTaint: true });
                 noPrintEls.forEach(el => el.style.display = '');
                 const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
                 const file = new File([blob], `receipt-${Date.now()}.png`, { type: 'image/png' });
@@ -1689,6 +1712,77 @@
                 noPrintEls.forEach(el => el.style.display = '');
                 if (err.name !== 'AbortError') alert('ไม่สามารถสร้างรูปบิลได้: ' + err.message);
             }
+        }
+
+        async function printReceiptViaCleanIframe() {
+            const paperSize = document.getElementById('prt-paper-size')?.value || '80mm';
+            const fontSize = Math.max(10, Math.min(24, Number(document.getElementById('prt-font-size')?.value) || 13));
+            const widthCss = paperSize === '58mm' ? '48mm' : (paperSize === 'a4' ? '180mm' : '72mm');
+            const contentEl = document.getElementById('receipt-content');
+            const qrWrap = document.getElementById('rcp-qr-wrap');
+            if (!contentEl) return window.print();
+
+            await waitForReceiptImages(document.getElementById('receipt-card'));
+
+            let qrSectionHtml = '';
+            if (qrWrap && !qrWrap.classList.contains('hidden')) {
+                const qrImg = qrWrap.querySelector('#rcp-qr-box img');
+                const qrTitle = document.getElementById('rcp-qr-title')?.innerText || 'สแกนจ่ายพร้อมเพย์';
+                const qrInfo = document.getElementById('rcp-qr-info')?.innerText || '';
+                if (qrImg && qrImg.src) {
+                    qrSectionHtml = `
+                        <div class="qr-box">
+                            <div class="qr-title">${window.escapeHtml ? window.escapeHtml(qrTitle) : qrTitle}</div>
+                            <img src="${qrImg.src}" alt="PromptPay QR" class="qr-img">
+                            ${qrInfo ? `<div class="qr-info">${window.escapeHtml ? window.escapeHtml(qrInfo) : qrInfo}</div>` : ''}
+                        </div>
+                    `;
+                }
+            }
+
+            let frame = document.getElementById('sapsong-print-frame');
+            if (frame) frame.remove();
+            frame = document.createElement('iframe');
+            frame.id = 'sapsong-print-frame';
+            frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none;';
+            document.body.appendChild(frame);
+
+            const doc = frame.contentDocument || frame.contentWindow.document;
+            doc.open();
+            doc.write(`<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>Receipt</title>
+                <style>
+                    @page { margin: 0; }
+                    * { box-sizing: border-box; color: #000 !important; }
+                    html, body { margin: 0; padding: 0; background: #fff; font-family: 'Prompt', Tahoma, sans-serif; font-size: ${fontSize}px; line-height: 1.45; }
+                    .slip { width: ${widthCss}; max-width: 100%; margin: 0 auto; padding: 2.5mm 2mm; }
+                    .text-center { text-align: center; }
+                    .border-b { border-bottom: 1px dashed #333; padding-bottom: 6px; margin-bottom: 6px; }
+                    .border-t { border-top: 1px dashed #333; padding-top: 6px; margin-top: 6px; }
+                    img { max-width: 100%; height: auto; }
+                    .slip img.w-16 { width: 58px !important; height: 58px !important; object-fit: contain; display: block; margin: 0 auto 5px auto; }
+                    .rcp-shop-title { font-size: ${Math.round(fontSize * 1.35)}px; font-weight: 800; margin: 2px 0; }
+                    .rcp-queue-box { display: inline-block; border: 2px solid #000; border-radius: 8px; padding: 2px 12px; font-size: ${Math.round(fontSize * 1.55)}px; font-weight: 800; margin: 4px auto; }
+                    .rcp-meta { font-size: ${Math.max(10, Math.round(fontSize * 0.88))}px; margin: 2px 0; }
+                    .rcp-total-row { font-size: ${Math.round(fontSize * 1.25)}px; font-weight: 800; }
+                    .flex { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+                    .flex > span:first-child { flex: 1; word-break: break-word; }
+                    .flex > span:last-child { flex-shrink: 0; font-weight: 700; text-align: right; white-space: nowrap; }
+                    .space-y-1 > * + * { margin-top: 3px; }
+                    .qr-box { text-align: center; border-top: 1px dashed #333; margin-top: 8px; padding-top: 8px; page-break-inside: avoid; break-inside: avoid; }
+                    .qr-title { font-weight: 700; font-size: ${Math.max(11, fontSize - 1)}px; margin-bottom: 5px; }
+                    .qr-img { width: 155px !important; height: 155px !important; display: block; margin: 0 auto; }
+                    .qr-info { font-family: monospace; font-weight: 700; font-size: ${Math.max(10, fontSize - 2)}px; margin-top: 5px; }
+                </style></head><body>
+                <div class="slip">
+                    ${contentEl.innerHTML}
+                    ${qrSectionHtml}
+                </div></body></html>`);
+            doc.close();
+
+            await waitForReceiptImages(doc.body);
+            await new Promise(r => setTimeout(r, 120));
+            frame.contentWindow.focus();
+            frame.contentWindow.print();
         }
 
         async function smartPrintReceipt() {
@@ -1735,7 +1829,7 @@
                 return;
             }
 
-            window.print();
+            return printReceiptViaCleanIframe();
         }
 
         function testPrintReceipt() {
