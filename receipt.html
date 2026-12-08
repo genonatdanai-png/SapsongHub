@@ -78,8 +78,16 @@
                     <button onclick="setThermalMode('normal')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded-xl text-[11px] font-bold transition">📄 โหมดปกติ</button>
                 </div>
                 <div class="flex gap-2">
-                    <button onclick="toggleQrTarget()" id="btn-qr-mode" class="flex-1 bg-amber-100 hover:bg-amber-200 text-amber-900 py-2 rounded-full text-xs font-bold transition">🔄 QR: สั่งซ้ำ</button>
+                    <button onclick="toggleQrTarget()" id="btn-qr-mode" class="flex-1 bg-amber-100 hover:bg-amber-200 text-amber-900 py-2 rounded-full text-xs font-bold transition">💳 QR: พร้อมเพย์</button>
                     <button onclick="navigator.clipboard.writeText(window.location.href).then(()=>alert('คัดลอกลิงก์ใบเสร็จแล้วครับ'))" class="flex-1 bg-sky-100 hover:bg-sky-200 text-sky-900 py-2 rounded-full text-xs font-bold transition">🔗 คัดลอกลิงก์บิล</button>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                    <span class="text-xs font-bold text-slate-600">🔤 ขนาดตัวอักษรใบเสร็จ:</span>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="stepOnlineReceiptFont(-1)" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">A-</button>
+                        <span id="rc-font-lbl" class="text-xs font-mono font-bold text-slate-700 min-w-[36px] text-center">13px</span>
+                        <button type="button" onclick="stepOnlineReceiptFont(1)" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">A+</button>
+                    </div>
                 </div>
                 <div id="history-bar" class="hidden pt-2 border-t border-slate-100 space-y-1.5">
                     <label class="block text-xs font-bold text-slate-700">🧾 เลือกดูประวัติบิลที่สั่งจากอุปกรณ์นี้</label>
@@ -101,6 +109,7 @@
             <div class="text-center border-b border-dashed pb-4 space-y-1.5">
                 <img id="rc-logo" src="" alt="Logo" class="hidden w-16 h-16 rounded-2xl object-cover mx-auto border shadow-sm">
                 <h1 id="rc-shop-name" class="text-lg font-extrabold text-slate-900">กำลังโหลดชื่อร้าน...</h1>
+                <div id="rc-queue-badge" class="hidden inline-block border-2 border-slate-900 rounded-xl px-4 py-0.5 text-base font-extrabold text-slate-900">คิวที่ #1</div>
                 <p id="rc-order-id" class="text-xs font-mono font-bold text-orange-600">-</p>
                 <p id="rc-time" class="text-[11px] text-slate-400">-</p>
             </div>
@@ -323,6 +332,8 @@
             paymentConfig = {
                 shopLogo: cfg.shopLogo || '',
                 shopName: cfg.shopName || '',
+                promptpayId: cfg.promptpayId || '',
+                accountName: cfg.accountName || '',
                 receiptFooter: cfg.receiptFooter || 'ขอบคุณที่มาอุดหนุนครับ'
             };
             renderReceipt();
@@ -489,27 +500,99 @@
             renderReceiptQR(target);
         }
 
-        let qrTargetMode = 'reorder'; // 'reorder' | 'track'
+        function crc16Receipt(data) {
+            let crc = 0xFFFF;
+            for (let i = 0; i < data.length; i++) {
+                crc ^= data.charCodeAt(i) << 8;
+                for (let j = 0; j < 8; j++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+            }
+            return crc.toString(16).toUpperCase().padStart(4, '0');
+        }
+        function buildPromptPayReceiptQR(id, amt) {
+            const clean = String(id || '').replace(/[^0-9]/g, '');
+            if (!clean) return '';
+            const tlv = (t, v) => `${t}${v.length.toString().padStart(2, '0')}${v}`;
+            const target = (clean.length === 10 && clean.startsWith('0')) ? tlv('01', '0066' + clean.substring(1)) : tlv('02', clean);
+            const m = tlv('00', 'A000000677010111') + target;
+            let p = tlv('00', '01') + tlv('01', amt > 0 ? '12' : '11') + tlv('29', m) + tlv('53', '764');
+            if (amt > 0) p += tlv('54', Number(amt).toFixed(2));
+            p += tlv('58', 'TH') + '6304';
+            return p + crc16Receipt(p);
+        }
+
+        function applyOnlineReceiptFont(px) {
+            const size = Math.max(10, Math.min(22, Number(px) || 13));
+            const area = document.getElementById('print-area');
+            if (area) area.style.fontSize = size + 'px';
+            const lbl = document.getElementById('rc-font-lbl');
+            if (lbl) lbl.innerText = size + 'px';
+        }
+        function stepOnlineReceiptFont(delta) {
+            try {
+                const cur = Number(localStorage.getItem(`sapsong_rc_font_${SHOP_ID}`) || 13);
+                const next = Math.max(10, Math.min(22, cur + delta));
+                localStorage.setItem(`sapsong_rc_font_${SHOP_ID}`, String(next));
+                applyOnlineReceiptFont(next);
+            } catch (e) {}
+        }
+        try { applyOnlineReceiptFont(Number(localStorage.getItem(`sapsong_rc_font_${SHOP_ID}`) || 13)); } catch (e) {}
+
+        let qrTargetMode = 'promptpay'; // 'promptpay' | 'reorder' | 'track'
         function toggleQrTarget() {
-            qrTargetMode = qrTargetMode === 'reorder' ? 'track' : 'reorder';
+            qrTargetMode = qrTargetMode === 'promptpay' ? 'reorder' : (qrTargetMode === 'reorder' ? 'track' : 'promptpay');
             const btn = document.getElementById('btn-qr-mode');
-            if (btn) btn.innerText = qrTargetMode === 'reorder' ? '🔄 QR: สั่งซ้ำ' : '📍 QR: ดูบิล/ติดตาม';
+            if (btn) {
+                btn.innerText = qrTargetMode === 'promptpay' ? '💳 QR: พร้อมเพย์' : (qrTargetMode === 'reorder' ? '🔄 QR: สั่งซ้ำ' : '📍 QR: ดูบิล/ติดตาม');
+            }
             renderReceiptQR(getActiveReceiptTarget());
         }
 
         function renderReceiptQR(target) {
             const box = document.getElementById('rc-qr-box');
             const cap = document.getElementById('rc-qr-caption');
+            const qBadge = document.getElementById('rc-queue-badge');
+            if (qBadge && target) {
+                const seenKeys = new Set();
+                const allRemote = [];
+                Object.values(firebaseOrdersMap || {}).forEach(v => {
+                    if (!v || !v.key || seenKeys.has(v.key)) return;
+                    seenKeys.add(v.key);
+                    allRemote.push(v);
+                });
+                if (allRemote.length > 0) {
+                    const toDay = ts => { const d = new Date(Number(ts || Date.now())); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+                    const tDay = toDay(target.createdAt);
+                    const sameDay = allRemote.filter(o => o.status !== 'cancelled' && toDay(o.createdAt) === tDay).sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
+                    const idx = sameDay.findIndex(o => (target.key && o.key === target.key) || (target.orderId && o.orderId === target.orderId));
+                    if (idx >= 0) {
+                        qBadge.innerText = `คิวที่ #${idx + 1}`;
+                        qBadge.classList.remove('hidden');
+                    }
+                }
+            }
             if (!box || typeof QRCode === 'undefined') return;
             box.innerHTML = '';
             const baseDir = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
             const billId = target && (target.orderId || target.id) ? (target.orderId || target.id) : '';
-            const qrUrl = qrTargetMode === 'track' && billId
-                ? `${baseDir}receipt.html?shop=${encodeURIComponent(SHOP_ID)}&bill=${encodeURIComponent(billId)}`
-                : `${baseDir}index.html?shop=${encodeURIComponent(SHOP_ID)}`;
-            if (cap) cap.innerText = qrTargetMode === 'track' && billId ? 'สแกนเพื่อเปิดบิล / ติดตามสถานะ' : 'สแกนเพื่อกลับมาสั่งซ้ำ';
+            const totalAmt = target ? Number(target.total || 0) : 0;
+            let qrText = '';
+            let qrSize = 110;
+            if (qrTargetMode === 'promptpay' && paymentConfig.promptpayId && totalAmt > 0) {
+                qrText = buildPromptPayReceiptQR(paymentConfig.promptpayId, totalAmt);
+                qrSize = 155;
+                if (cap) cap.innerText = `📱 สแกนจ่ายพร้อมเพย์ ${totalAmt.toLocaleString()} บาท (${paymentConfig.promptpayId})`;
+            } else if (qrTargetMode === 'track' && billId) {
+                qrText = `${baseDir}receipt.html?shop=${encodeURIComponent(SHOP_ID)}&bill=${encodeURIComponent(billId)}`;
+                if (cap) cap.innerText = 'สแกนเพื่อเปิดบิล / ติดตามสถานะ';
+            } else {
+                qrText = `${baseDir}index.html?shop=${encodeURIComponent(SHOP_ID)}`;
+                if (cap) cap.innerText = 'สแกนเพื่อกลับมาสั่งซ้ำ';
+            }
             try {
-                new QRCode(box, { text: qrUrl, width: 96, height: 96, colorDark: '#0f172a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+                new QRCode(box, { text: qrText, width: qrSize, height: qrSize, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+                const cv = box.querySelector('canvas');
+                const im = box.querySelector('img');
+                if (cv) { cv.style.display = 'block'; cv.style.margin = '0 auto'; if (im) im.remove(); }
             } catch (e) {}
         }
 

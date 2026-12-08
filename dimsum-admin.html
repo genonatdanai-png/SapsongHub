@@ -317,7 +317,16 @@
                 </div>
             </div>
 
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap gap-2 items-center">
+                <div class="flex items-center gap-1 bg-stone-100 px-2.5 py-2 rounded-2xl">
+                    <span class="text-[11px] font-bold text-stone-600">🔤 ขนาดบิล:</span>
+                    <select id="tm-font-size" onchange="saveDimsumBillFontSize(this.value)" class="text-xs font-bold bg-white border rounded-lg px-2 py-1">
+                        <option value="11">เล็ก (11px)</option>
+                        <option value="13" selected>ปกติ (13px)</option>
+                        <option value="16">ใหญ่ (16px)</option>
+                        <option value="19">ใหญ่มาก (19px)</option>
+                    </select>
+                </div>
                 <button onclick="printThermalReceipt()" class="bg-stone-800 hover:bg-stone-900 text-amber-300 px-4 py-3 rounded-2xl font-extrabold text-sm shadow">🖨️ พิมพ์ใบเสร็จ</button>
                 <button onclick="closeTableBill('cash')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-2xl font-extrabold text-sm shadow">💵 ปิดบิลเงินสด</button>
                 <button onclick="closeTableBill('promptpay')" class="flex-1 bg-indigo-700 hover:bg-indigo-800 text-white py-3 rounded-2xl font-extrabold text-sm shadow">📱 ปิดบิลโอน/พร้อมเพย์</button>
@@ -466,6 +475,29 @@
             if (btn) btn.innerText = on ? '✕ ออกจากเต็มจอ' : '🖥️ เต็มจอ KDS';
         }
 
+        function saveDimsumBillFontSize(val) {
+            try { localStorage.setItem(`sapsong_dimsum_font_${SHOP_ID}`, String(Number(val) || 13)); } catch (e) {}
+        }
+        function getDimsumBillFontSize() {
+            try {
+                const v = Number(localStorage.getItem(`sapsong_dimsum_font_${SHOP_ID}`) || 13);
+                return Math.max(10, Math.min(24, v || 13));
+            } catch (e) { return 13; }
+        }
+        function getDimsumDailyQueue(firstOrder) {
+            if (!firstOrder) return 1;
+            const toDay = ts => {
+                const d = new Date(Number(ts || Date.now()));
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            };
+            const dayStr = toDay(firstOrder.createdAt);
+            const sameDay = orders
+                .filter(o => o.status !== 'cancelled' && toDay(o.createdAt) === dayStr)
+                .sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
+            const idx = sameDay.findIndex(o => o.key === firstOrder.key);
+            return idx >= 0 ? (idx + 1) : (sameDay.length + 1);
+        }
+
         function printThermalReceipt() {
             if (!activeTableNo) return;
             const tOrders = orders.filter(o => o.orderMode === 'dinein' && String(o.tableNo) === activeTableNo && o.billStatus !== 'paid' && o.status !== 'cancelled');
@@ -473,21 +505,35 @@
             const calc = calcTableTotals(tOrders);
             const allItems = [];
             tOrders.forEach(o => (o.items || []).forEach(it => allItems.push(it)));
-            const win = window.open('', '_blank', 'width=340,height=600');
+            const queueNo = getDimsumDailyQueue(tOrders[0]);
+            const fontPx = getDimsumBillFontSize();
+
+            // Capture crisp PromptPay QR directly as PNG DataURL from canvas
+            let qrDataUrl = '';
+            if (configData.promptpayId && calc.grand > 0) {
+                const cv = document.querySelector('#tm-qr-box canvas');
+                if (cv && typeof cv.toDataURL === 'function') {
+                    qrDataUrl = cv.toDataURL('image/png');
+                }
+            }
+
+            const win = window.open('', '_blank', 'width=360,height=680');
             if (!win) return alert('กรุณาอนุญาต Pop-up เพื่อพิมพ์ใบเสร็จครับ');
             const esc = window.escapeHtml || (s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
             win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>ใบเสร็จ โต๊ะ ${esc(activeTableNo)}</title>
-            <style>body{font-family:monospace;width:280px;margin:0 auto;padding:12px;font-size:12px;}h2,p{margin:2px 0;text-align:center;}hr{border:none;border-top:1px dashed #333;margin:8px 0;}.row{display:flex;justify-content:space-between;margin:3px 0;}</style>
+            <style>body{font-family:Prompt,Tahoma,sans-serif;width:280px;margin:0 auto;padding:12px;font-size:${fontPx}px;line-height:1.45;color:#000;}h2,p{margin:2px 0;text-align:center;}hr{border:none;border-top:1px dashed #333;margin:8px 0;}.row{display:flex;justify-content:space-between;margin:3px 0;gap:6px;}.qbox{display:inline-block;border:2px solid #000;border-radius:8px;padding:3px 14px;font-weight:800;font-size:${Math.round(fontPx * 1.55)}px;margin:6px auto;}.qrwrap{text-align:center;margin-top:8px;}.qrwrap img{width:170px;height:170px;display:block;margin:6px auto;}</style>
             </head><body>
-            <h2>${esc(configData.shopName || SHOP_ID)}</h2>
+            <h2 style="font-size:${Math.round(fontPx * 1.35)}px;">${esc(configData.shopName || SHOP_ID)}</h2>
+            <div style="text-align:center;"><span class="qbox">คิวที่ #${queueNo}</span></div>
             <p>โต๊ะ ${esc(activeTableNo)} • ${new Date().toLocaleString('th-TH')}</p><hr>
             ${allItems.map(it => `<div class="row"><span>${esc(it.name)} x${Number(it.qty || 1)}</span><span>${Number(it.total || 0).toLocaleString()}</span></div>`).join('')}
             <hr>
             <div class="row"><span>รวมอาหาร</span><span>${calc.subtotal.toLocaleString()} บ.</span></div>
             ${calc.promoDisc > 0 ? `<div class="row"><span>โปรแถมฟรี (${calc.freeCnt} เข่ง)</span><span>-${calc.promoDisc.toLocaleString()} บ.</span></div>` : ''}
-            <div class="row" style="font-weight:bold;font-size:15px;"><span>ยอดสุทธิ</span><span>${calc.grand.toLocaleString()} ฿</span></div>
+            <div class="row" style="font-weight:bold;font-size:${Math.round(fontPx * 1.25)}px;"><span>ยอดสุทธิ</span><span>${calc.grand.toLocaleString()} ฿</span></div>
+            ${qrDataUrl ? `<hr><div class="qrwrap"><p style="font-weight:bold;">📱 สแกนจ่ายพร้อมเพย์ ${calc.grand.toLocaleString()} บาท</p><img src="${qrDataUrl}" alt="PromptPay QR"><p style="font-size:${Math.max(10, fontPx - 2)}px;">พร้อมเพย์: ${esc(configData.promptpayId)}</p></div>` : ''}
             <hr><p>ขอบคุณที่อุดหนุนครับ 🙏</p>
-            <script>window.onload=function(){window.print();};<\/script></body></html>`);
+            <script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script></body></html>`);
             win.document.close();
         }
 
@@ -756,10 +802,15 @@
             } else pRow.classList.add('hidden');
             document.getElementById('tm-grand').innerText = `${calc.grand.toLocaleString()} ฿`;
 
+            const fsSel = document.getElementById('tm-font-size');
+            if (fsSel) fsSel.value = String(getDimsumBillFontSize());
             const qrBox = document.getElementById('tm-qr-box');
             qrBox.innerHTML = '';
             if (configData.promptpayId && calc.grand > 0) {
-                new QRCode(qrBox, { text: generatePromptPayPayload(configData.promptpayId, calc.grand), width: 135, height: 135 });
+                new QRCode(qrBox, { text: generatePromptPayPayload(configData.promptpayId, calc.grand), width: 160, height: 160, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+                const cv = qrBox.querySelector('canvas');
+                const im = qrBox.querySelector('img');
+                if (cv) { cv.style.display = 'block'; cv.style.margin = '0 auto'; if (im) im.remove(); }
             }
             calcChange();
         }

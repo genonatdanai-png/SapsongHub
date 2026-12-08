@@ -36,8 +36,14 @@
         body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; touch-action: manipulation; overflow-x: hidden; }
         @media screen and (max-width: 768px) { input, select, textarea { font-size: 16px !important; } }
         #rn-qr-box img, #rn-qr-box canvas, #tbl-qr-box img, #tbl-qr-box canvas, #rcp-qr-box img, #rcp-qr-box canvas {
-            margin: 0 auto; border-radius: 0.75rem;
+            margin: 0 auto; border-radius: 0.5rem; display: block;
         }
+        #receipt-card { --rcp-font-size: 13px; }
+        #receipt-card #receipt-content { font-size: var(--rcp-font-size, 13px); line-height: 1.45; }
+        #receipt-card .rcp-shop-title { font-size: calc(var(--rcp-font-size, 13px) * 1.35); line-height: 1.25; }
+        #receipt-card .rcp-queue-box { font-size: calc(var(--rcp-font-size, 13px) * 1.65); line-height: 1.2; }
+        #receipt-card .rcp-total-row { font-size: calc(var(--rcp-font-size, 13px) * 1.22); }
+        #receipt-card .rcp-meta { font-size: calc(var(--rcp-font-size, 13px) * 0.88); }
         @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
         .animate-slide-down { animation: slideDown .22s cubic-bezier(.2,.8,.2,1) both; }
         @media print {
@@ -52,8 +58,8 @@
                 box-shadow: none !important; border: none !important; margin: 0 auto !important;
                 padding: 4px !important; border-radius: 0 !important;
             }
-            body.paper-58mm #receipt-card { width: 58mm !important; max-width: 58mm !important; font-size: 10px !important; }
-            body.paper-80mm #receipt-card { width: 80mm !important; max-width: 80mm !important; font-size: 12px !important; }
+            body.paper-58mm #receipt-card { width: 58mm !important; max-width: 58mm !important; }
+            body.paper-80mm #receipt-card { width: 80mm !important; max-width: 80mm !important; }
             body.paper-a4 #receipt-card { width: 100% !important; max-width: 190mm !important; }
             .no-print { display: none !important; }
         }
@@ -831,7 +837,7 @@
                         <div id="ios-printer-notice" class="hidden bg-blue-50 border border-blue-200 p-3 rounded-xl text-xs text-blue-900">
                             🍎 <strong>ตรวจพบอุปกรณ์ iOS:</strong> สำหรับเครื่องปริ้น <strong>Wi-Fi (AirPrint)</strong> เลือกโหมด "พิมพ์ผ่านระบบเครื่อง" ได้เลย ส่วนเครื่องปริ้น <strong>Bluetooth</strong> ให้เลือกโหมด "แชร์รูปเข้าแอปปริ้น (iOS)" ครับ
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-600 mb-1">โหมดการพิมพ์</label>
                                 <select id="prt-mode" onchange="savePrinterConfig()" class="adm-field text-xs font-bold bg-white">
@@ -847,6 +853,16 @@
                                     <option value="80mm">ใบเสร็จสลิป 80mm</option>
                                     <option value="58mm">ใบเสร็จสลิป 58mm</option>
                                     <option value="a4">กระดาษ A4 / ทั่วไป</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">🔤 ขนาดตัวอักษรใบเสร็จ</label>
+                                <select id="prt-font-size" onchange="savePrinterConfig()" class="adm-field text-xs font-bold bg-white">
+                                    <option value="11">เล็ก (11px)</option>
+                                    <option value="13" selected>ปกติ (13px)</option>
+                                    <option value="15">ใหญ่ (15px)</option>
+                                    <option value="17">ใหญ่มาก (17px)</option>
+                                    <option value="20">ใหญ่พิเศษ (20px)</option>
                                 </select>
                             </div>
                             <div>
@@ -916,10 +932,19 @@
     <!-- Modal บิล / ใบเสร็จรับเงิน + QR พร้อมเพย์ + ลิงก์บิลออนไลน์ -->
     <div id="receipt-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div id="receipt-card" onclick="event.stopPropagation()" class="bg-white rounded-[2rem] max-w-sm w-full p-5 space-y-3 shadow-2xl border max-h-[92vh] overflow-y-auto">
-            <div id="receipt-content" class="space-y-2.5 text-xs text-slate-800"></div>
-            <div id="rcp-qr-wrap" class="hidden text-center bg-sky-50/70 border border-sky-200 rounded-2xl p-3 space-y-1">
-                <p class="text-[11px] font-bold text-sky-950">📱 สแกนจ่ายพร้อมเพย์</p>
-                <div id="rcp-qr-box" class="bg-white p-2 rounded-xl border inline-block"></div>
+            <div class="flex items-center justify-between gap-2 pb-2 border-b no-print">
+                <span class="text-[11px] font-bold text-slate-500">🔤 ขนาดตัวอักษรบิล:</span>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="stepReceiptFontSize(-1)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">A-</button>
+                    <span id="rcp-font-size-lbl" class="text-xs font-mono font-bold text-slate-700 min-w-[36px] text-center">13px</span>
+                    <button type="button" onclick="stepReceiptFontSize(1)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">A+</button>
+                </div>
+            </div>
+            <div id="receipt-content" class="space-y-2.5 text-slate-800"></div>
+            <div id="rcp-qr-wrap" class="hidden text-center bg-white border-2 border-dashed border-slate-300 rounded-2xl p-3 space-y-1.5">
+                <p id="rcp-qr-title" class="font-bold text-slate-900 rcp-meta">📱 สแกนจ่ายพร้อมเพย์</p>
+                <div id="rcp-qr-box" class="bg-white p-2 rounded-xl inline-block"></div>
+                <p id="rcp-qr-info" class="font-mono text-slate-700 font-bold rcp-meta"></p>
             </div>
             <div class="flex flex-wrap gap-2 pt-2 border-t no-print">
                 <button type="button" onclick="smartPrintReceipt()" class="flex-1 bg-gradient-to-r from-orange-500 to-rose-500 text-white py-2.5 rounded-full text-xs font-bold shadow-sm">🖨️ พิมพ์บิล</button>
@@ -1412,6 +1437,65 @@
             document.body.classList.add(`paper-${size || '80mm'}`);
         }
 
+        function applyReceiptFontSize(px) {
+            const size = Math.max(10, Math.min(24, Number(px) || 13));
+            const card = document.getElementById('receipt-card');
+            if (card) card.style.setProperty('--rcp-font-size', size + 'px');
+            const lbl = document.getElementById('rcp-font-size-lbl');
+            if (lbl) lbl.innerText = size + 'px';
+            const sel = document.getElementById('prt-font-size');
+            if (sel && [...sel.options].some(o => Number(o.value) === size)) sel.value = String(size);
+        }
+
+        function stepReceiptFontSize(delta) {
+            try {
+                const cfg = JSON.parse(localStorage.getItem(`sapsong_printer_${SHOP_ID}`) || '{}');
+                const next = Math.max(10, Math.min(24, (Number(cfg.fontSize) || 13) + delta));
+                cfg.fontSize = next;
+                localStorage.setItem(`sapsong_printer_${SHOP_ID}`, JSON.stringify(cfg));
+                applyReceiptFontSize(next);
+            } catch (e) {}
+        }
+
+        function renderReceiptPromptPayQR(qrBox, promptpayId, amount) {
+            qrBox.innerHTML = '';
+            if (!promptpayId || Number(amount) <= 0 || typeof QRCode === 'undefined') return false;
+            const payload = buildPromptPayQR(promptpayId, Number(amount));
+            new QRCode(qrBox, {
+                text: payload,
+                width: 170,
+                height: 170,
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+            // Force visible <canvas> directly so html2canvas (Bluetooth/USB/iOS Share) & window.print() ALWAYS print the QR sharply!
+            const cv = qrBox.querySelector('canvas');
+            const im = qrBox.querySelector('img');
+            if (cv) {
+                cv.style.display = 'block';
+                cv.style.margin = '0 auto';
+                cv.style.width = '170px';
+                cv.style.height = '170px';
+                if (im) im.remove();
+            }
+            return true;
+        }
+
+        function getDailyQueueNumber(targetOrder) {
+            if (!targetOrder) return 1;
+            const targetTs = parseOrderTs(targetOrder);
+            const dayKey = targetTs ? formatLocalDateStr(targetTs) : formatLocalDateStr(Date.now());
+            const sameDay = orders
+                .filter(o => o.status !== 'cancelled' && formatLocalDateStr(parseOrderTs(o) || Date.now()) === dayKey)
+                .sort((a, b) => {
+                    const diff = parseOrderTs(a) - parseOrderTs(b);
+                    return diff !== 0 ? diff : String(a.key || '').localeCompare(String(b.key || ''));
+                });
+            const idx = sameDay.findIndex(o => o.key === targetOrder.key || (targetOrder.orderId && o.orderId === targetOrder.orderId));
+            return idx >= 0 ? (idx + 1) : (sameDay.length + 1);
+        }
+
         function loadPrinterConfig() {
             if (IS_IOS) {
                 const notice = document.getElementById('ios-printer-notice');
@@ -1421,10 +1505,12 @@
                 const cfg = JSON.parse(localStorage.getItem(`sapsong_printer_${SHOP_ID}`) || '{}');
                 const mode = cfg.mode || 'system';
                 const paperSize = cfg.paperSize || '80mm';
+                const fontSize = Number(cfg.fontSize) || 13;
                 document.getElementById('prt-mode').value = mode;
                 document.getElementById('prt-paper-size').value = paperSize;
                 if (cfg.name) document.getElementById('prt-name').value = cfg.name;
                 applyPaperSizeClass(paperSize);
+                applyReceiptFontSize(fontSize);
                 updatePrinterBadge(mode, paperSize, cfg.name || '');
             } catch (e) {}
         }
@@ -1443,9 +1529,11 @@
         function savePrinterConfig() {
             const mode = document.getElementById('prt-mode').value;
             const paperSize = document.getElementById('prt-paper-size').value;
+            const fontSize = Number(document.getElementById('prt-font-size')?.value) || 13;
             const name = document.getElementById('prt-name').value.trim();
-            localStorage.setItem(`sapsong_printer_${SHOP_ID}`, JSON.stringify({ mode, paperSize, name }));
+            localStorage.setItem(`sapsong_printer_${SHOP_ID}`, JSON.stringify({ mode, paperSize, fontSize, name }));
             applyPaperSizeClass(paperSize);
+            applyReceiptFontSize(fontSize);
             updatePrinterBadge(mode, paperSize, name);
         }
 
@@ -1648,22 +1736,31 @@
             document.getElementById('receipt-content').innerHTML = `
                 <div class="text-center border-b border-dashed pb-2.5">
                     ${logoHtml}
-                    <h3 class="font-bold text-base text-slate-900">${shopTitle}</h3>
-                    <p class="text-[11px] text-slate-500">*** ใบทดสอบพิมพ์เครื่องปริ้น ***</p>
+                    <h3 class="font-bold text-slate-900 rcp-shop-title">${shopTitle}</h3>
+                    <div class="mt-1.5 inline-block border-2 border-slate-900 rounded-xl px-4 py-1 font-extrabold text-slate-900 rcp-queue-box">คิวที่ #1</div>
+                    <p class="text-slate-500 mt-1 rcp-meta">*** ใบทดสอบพิมพ์เครื่องปริ้น ***</p>
                 </div>
                 <div class="space-y-1 border-b border-dashed pb-2">
                     <div><strong>สถานะเครื่องปริ้น:</strong> ${document.getElementById('printer-status-badge').innerText}</div>
                     <div><strong>เวลาทดสอบ:</strong> ${new Date().toLocaleString('th-TH')}</div>
                 </div>
                 <div class="flex justify-between"><span>รายการทดสอบ x1</span><span class="font-bold">50 บ.</span></div>
-                <div class="flex justify-between font-bold text-sm pt-2 border-t">
+                <div class="flex justify-between font-bold pt-2 border-t rcp-total-row">
                     <span>ยอดรวมทดสอบ</span>
                     <span class="text-orange-600">50 บาท</span>
                 </div>
             `;
-            document.getElementById('rcp-qr-wrap').classList.add('hidden');
+            const qrWrap = document.getElementById('rcp-qr-wrap');
+            const qrBox = document.getElementById('rcp-qr-box');
+            if (paymentConfig.promptpayId && renderReceiptPromptPayQR(qrBox, paymentConfig.promptpayId, 50)) {
+                document.getElementById('rcp-qr-title').innerText = '📱 สแกนจ่ายพร้อมเพย์ (ทดสอบ 50 บ.)';
+                document.getElementById('rcp-qr-info').innerText = `${paymentConfig.accountName || shopTitle} • ${paymentConfig.promptpayId}`;
+                qrWrap.classList.remove('hidden');
+            } else {
+                qrWrap.classList.add('hidden');
+            }
             document.getElementById('receipt-modal').classList.remove('hidden');
-            setTimeout(() => smartPrintReceipt(), 300);
+            setTimeout(() => smartPrintReceipt(), 350);
         }
 
         auth.onAuthStateChanged(user => {
@@ -2146,13 +2243,16 @@
             const logoHtml = paymentConfig.shopLogo
                 ? `<img src="${paymentConfig.shopLogo}" class="w-16 h-16 mx-auto mb-1.5 rounded-xl object-contain bg-white">`
                 : '';
+            const queueNo = getDailyQueueNumber(o);
+            const amt = getOrderAmount(o);
 
             document.getElementById('receipt-content').innerHTML = `
                 <div class="text-center border-b border-dashed pb-2.5">
                     ${logoHtml}
-                    <h3 class="font-bold text-base text-slate-900">${shopTitle}</h3>
-                    <p class="text-[11px] text-slate-500">ใบเสร็จรับเงิน / ใบสรุปรายการ</p>
-                    <p class="font-mono text-[11px] text-slate-400 mt-0.5">#${o.orderId || o.key.slice(-6)} • ${o.createdAt ? new Date(o.createdAt).toLocaleString('th-TH') : ''}</p>
+                    <h3 class="font-bold text-slate-900 rcp-shop-title">${shopTitle}</h3>
+                    <div class="mt-1.5 inline-block border-2 border-slate-900 rounded-xl px-4 py-1 font-extrabold text-slate-900 rcp-queue-box">คิวที่ #${queueNo}</div>
+                    <p class="text-slate-500 mt-1 rcp-meta">ใบเสร็จรับเงิน / ใบออเดอร์</p>
+                    <p class="font-mono text-slate-500 mt-0.5 rcp-meta">#${o.orderId || o.key.slice(-6)} • ${o.createdAt ? new Date(o.createdAt).toLocaleString('th-TH') : ''}</p>
                 </div>
                 <div class="space-y-1 border-b border-dashed pb-2">
                     <div><strong>ลูกค้า:</strong> ${o.customerName || '-'} (${o.customerPhone || '-'})</div>
@@ -2162,22 +2262,24 @@
                 <div class="space-y-1 border-b border-dashed pb-2.5">
                     ${itemsHtml}
                     ${Number(o.deliveryFee || 0) > 0 ? `<div class="flex justify-between text-orange-700"><span>🛵 ค่าจัดส่ง</span><span>${Number(o.deliveryFee).toLocaleString()} บ.</span></div>` : ''}
+                    ${Number(o.discount || 0) > 0 ? `<div class="flex justify-between text-emerald-700"><span>🎟️ ส่วนลด</span><span>-${Number(o.discount).toLocaleString()} บ.</span></div>` : ''}
                 </div>
-                <div class="flex justify-between items-center text-sm font-bold pt-1">
+                <div class="flex justify-between items-center font-bold pt-1 rcp-total-row">
                     <span>ยอดรวมสุทธิ</span>
-                    <span class="text-base text-orange-600">${Number(o.total || 0).toLocaleString()} บาท</span>
+                    <span class="text-orange-600">${amt.toLocaleString()} บาท</span>
                 </div>
-                <p class="text-center text-[11px] text-slate-400 pt-1">${paymentConfig.receiptFooter || 'ขอบคุณที่มาอุดหนุนครับ'}</p>
+                <p class="text-center text-slate-400 pt-1 rcp-meta">${paymentConfig.receiptFooter || 'ขอบคุณที่มาอุดหนุนครับ'}</p>
             `;
 
             const qrWrap = document.getElementById('rcp-qr-wrap');
             const qrBox = document.getElementById('rcp-qr-box');
-            qrBox.innerHTML = '';
-            const amt = Number(o.total || 0);
-            if (paymentConfig.promptpayId && amt > 0 && o.paymentStatus !== 'paid') {
-                new QRCode(qrBox, { text: buildPromptPayQR(paymentConfig.promptpayId, amt), width: 135, height: 135 });
+            if (paymentConfig.promptpayId && amt > 0 && renderReceiptPromptPayQR(qrBox, paymentConfig.promptpayId, amt)) {
+                const paidTag = o.paymentStatus === 'paid' ? ' (ชำระแล้ว)' : '';
+                document.getElementById('rcp-qr-title').innerText = `📱 สแกนจ่ายพร้อมเพย์ ${amt.toLocaleString()} บาท${paidTag}`;
+                document.getElementById('rcp-qr-info').innerText = `${paymentConfig.accountName || shopTitle} • ${paymentConfig.promptpayId}`;
                 qrWrap.classList.remove('hidden');
             } else {
+                qrBox.innerHTML = '';
                 qrWrap.classList.add('hidden');
             }
 
@@ -2266,11 +2368,13 @@
                         : `<span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full text-[11px] font-bold">⏱️ ${waitMin} น.</span>`)
                     : '';
 
+                const qNo = getDailyQueueNumber(o);
                 return `
                     <div class="bg-white p-4 rounded-2xl shadow-sm ${waitMin >= 15 ? 'border-2 border-rose-500' : 'border'} space-y-3">
                         <div class="flex justify-between items-start gap-2">
                             <div>
                                 <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="bg-slate-900 text-amber-300 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold">คิว #${qNo}</span>
                                     <span class="font-mono text-xs font-bold text-slate-500">#${o.orderId || o.key.slice(-6)}</span>
                                     ${typeBadge} ${stepBadge} ${payBadge} ${waitBadge}
                                 </div>
