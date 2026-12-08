@@ -46,10 +46,13 @@
         #receipt-card .rcp-meta { font-size: calc(var(--rcp-font-size, 13px) * 0.88); }
         @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
         .animate-slide-down { animation: slideDown .22s cubic-bezier(.2,.8,.2,1) both; }
+        #sapsong-print-sheet { display: none; }
         @media print {
             @page { margin: 0; }
-            html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; height: auto !important; overflow: visible !important; }
-            body > *:not(#receipt-modal) { display: none !important; }
+            html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; height: auto !important; overflow: visible !important; }
+            body.sapsong-printing > *:not(#sapsong-print-sheet) { display: none !important; }
+            body.sapsong-printing #sapsong-print-sheet { display: block !important; margin: 0 auto !important; padding: 2mm !important; background: #fff !important; color: #000 !important; }
+            body:not(.sapsong-printing) > *:not(#receipt-modal) { display: none !important; }
             #receipt-modal {
                 position: static !important; inset: auto !important; background: #fff !important;
                 padding: 0 !important; margin: 0 !important; display: block !important;
@@ -62,9 +65,9 @@
                 box-sizing: border-box !important;
             }
             #rcp-qr-wrap { page-break-inside: avoid !important; break-inside: avoid !important; }
-            body.paper-58mm #receipt-card { width: 50mm !important; max-width: 50mm !important; }
-            body.paper-80mm #receipt-card { width: 72mm !important; max-width: 72mm !important; }
-            body.paper-a4 #receipt-card { width: 100% !important; max-width: 190mm !important; }
+            body.paper-58mm #receipt-card, body.paper-58mm #sapsong-print-sheet { width: 48mm !important; max-width: 48mm !important; }
+            body.paper-80mm #receipt-card, body.paper-80mm #sapsong-print-sheet { width: 72mm !important; max-width: 72mm !important; }
+            body.paper-a4 #receipt-card, body.paper-a4 #sapsong-print-sheet { width: 100% !important; max-width: 185mm !important; }
             .no-print { display: none !important; }
         }
         .adm-dark-ready { transition: background 0.2s, color 0.2s; }
@@ -1637,16 +1640,81 @@
             }
         }
 
+        async function buildCleanPrintSheet() {
+            const paperSize = document.getElementById('prt-paper-size')?.value || '80mm';
+            const cssFontVal = parseInt(document.getElementById('receipt-card')?.style.getPropertyValue('--rcp-font-size'), 10);
+            const fontSize = Math.max(10, Math.min(24, cssFontVal || Number(document.getElementById('prt-font-size')?.value) || 13));
+            const widthCss = paperSize === '58mm' ? '48mm' : (paperSize === 'a4' ? '185mm' : '72mm');
+            const contentEl = document.getElementById('receipt-content');
+            const qrWrap = document.getElementById('rcp-qr-wrap');
+            if (!contentEl) return null;
+
+            await waitForReceiptImages(document.getElementById('receipt-card'));
+
+            let qrSectionHtml = '';
+            if (qrWrap && !qrWrap.classList.contains('hidden')) {
+                const qrImg = qrWrap.querySelector('#rcp-qr-box img');
+                const qrTitle = document.getElementById('rcp-qr-title')?.innerText || 'สแกนจ่ายพร้อมเพย์';
+                const qrInfo = document.getElementById('rcp-qr-info')?.innerText || '';
+                if (qrImg && qrImg.src) {
+                    qrSectionHtml = `
+                        <div style="text-align:center;border-top:1px dashed #000;margin-top:8px;padding-top:8px;page-break-inside:avoid;break-inside:avoid;">
+                            <div style="font-weight:700;font-size:${Math.max(11, fontSize - 1)}px;margin-bottom:5px;color:#000;">${window.escapeHtml ? window.escapeHtml(qrTitle) : qrTitle}</div>
+                            <img src="${qrImg.src}" alt="PromptPay QR" style="width:155px;height:155px;display:block;margin:0 auto;">
+                            ${qrInfo ? `<div style="font-family:monospace;font-weight:700;font-size:${Math.max(10, fontSize - 2)}px;margin-top:5px;color:#000;">${window.escapeHtml ? window.escapeHtml(qrInfo) : qrInfo}</div>` : ''}
+                        </div>
+                    `;
+                }
+            }
+
+            let sheet = document.getElementById('sapsong-print-sheet');
+            if (sheet) sheet.remove();
+            sheet = document.createElement('div');
+            sheet.id = 'sapsong-print-sheet';
+            sheet.innerHTML = `
+                <style>
+                    #sapsong-print-sheet { font-family: 'Prompt', Tahoma, sans-serif; font-size: ${fontSize}px; line-height: 1.45; color: #000 !important; background: #fff !important; width: ${widthCss}; max-width: 100%; box-sizing: border-box; padding: 6px; }
+                    #sapsong-print-sheet * { color: #000 !important; box-sizing: border-box; }
+                    #sapsong-print-sheet .text-center { text-align: center; }
+                    #sapsong-print-sheet .border-b { border-bottom: 1px dashed #000; padding-bottom: 6px; margin-bottom: 6px; }
+                    #sapsong-print-sheet .border-t { border-top: 1px dashed #000; padding-top: 6px; margin-top: 6px; }
+                    #sapsong-print-sheet img.w-16 { width: 58px !important; height: 58px !important; max-width: 58px !important; max-height: 58px !important; object-fit: contain; display: block !important; margin: 0 auto 5px auto !important; }
+                    #sapsong-print-sheet .rcp-shop-title { font-size: ${Math.round(fontSize * 1.35)}px; font-weight: 800; margin: 2px 0; }
+                    #sapsong-print-sheet .rcp-queue-box { display: inline-block; border: 2px solid #000; border-radius: 8px; padding: 2px 12px; font-size: ${Math.round(fontSize * 1.55)}px; font-weight: 800; margin: 4px auto; }
+                    #sapsong-print-sheet .rcp-meta { font-size: ${Math.max(10, Math.round(fontSize * 0.88))}px; margin: 2px 0; }
+                    #sapsong-print-sheet .rcp-total-row { font-size: ${Math.round(fontSize * 1.25)}px; font-weight: 800; }
+                    #sapsong-print-sheet .flex { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+                    #sapsong-print-sheet .flex > span:first-child { flex: 1; word-break: break-word; }
+                    #sapsong-print-sheet .flex > span:last-child { flex-shrink: 0; font-weight: 700; text-align: right; white-space: nowrap; }
+                    #sapsong-print-sheet .space-y-1 > * + * { margin-top: 3px; }
+                </style>
+                <div>
+                    ${contentEl.innerHTML}
+                    ${qrSectionHtml}
+                </div>
+            `;
+            document.body.appendChild(sheet);
+            await waitForReceiptImages(sheet);
+            return sheet;
+        }
+
+        async function captureCleanReceiptCanvas() {
+            const sheet = await buildCleanPrintSheet();
+            if (!sheet) return null;
+            sheet.style.cssText = 'display:block;position:fixed;left:-9999px;top:0;z-index:-1;background:#fff;';
+            try {
+                await waitForReceiptImages(sheet);
+                return await html2canvas(sheet, { scale: 2, backgroundColor: '#ffffff', useCORS: true, allowTaint: true });
+            } finally {
+                sheet.style.cssText = '';
+            }
+        }
+
         async function buildEscPosRasterFromReceipt() {
             const paperSize = document.getElementById('prt-paper-size').value;
             const targetWidth = paperSize === '58mm' ? 384 : 576;
-            const card = document.getElementById('receipt-card');
-            await waitForReceiptImages(card);
-            const noPrintEls = card.querySelectorAll('.no-print');
-            noPrintEls.forEach(el => el.style.display = 'none');
-
-            const canvas = await html2canvas(card, { scale: 2, backgroundColor: '#ffffff', useCORS: true, allowTaint: true });
-            noPrintEls.forEach(el => el.style.display = '');
+            const canvas = await captureCleanReceiptCanvas();
+            if (!canvas) throw new Error('ไม่สามารถสร้างรูปใบเสร็จได้');
 
             const scaledCanvas = document.createElement('canvas');
             const ratio = targetWidth / canvas.width;
@@ -1685,13 +1753,9 @@
         }
 
         async function shareReceiptImageForIOS() {
-            const card = document.getElementById('receipt-card');
-            await waitForReceiptImages(card);
-            const noPrintEls = card.querySelectorAll('.no-print');
-            noPrintEls.forEach(el => el.style.display = 'none');
             try {
-                const canvas = await html2canvas(card, { scale: 2, backgroundColor: '#ffffff', useCORS: true, allowTaint: true });
-                noPrintEls.forEach(el => el.style.display = '');
+                const canvas = await captureCleanReceiptCanvas();
+                if (!canvas) throw new Error('ไม่พบข้อมูลใบเสร็จ');
                 const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
                 const file = new File([blob], `receipt-${Date.now()}.png`, { type: 'image/png' });
 
@@ -1709,80 +1773,22 @@
                     alert('บันทึกรูปใบเสร็จแล้ว สามารถเปิดพิมพ์จากแอปเครื่องปริ้นได้เลยครับ');
                 }
             } catch (err) {
-                noPrintEls.forEach(el => el.style.display = '');
-                if (err.name !== 'AbortError') alert('ไม่สามารถสร้างรูปบิลได้: ' + err.message);
+                if (err && err.name !== 'AbortError') alert('ไม่สามารถสร้างรูปบิลได้: ' + err.message);
             }
         }
 
         async function printReceiptViaCleanIframe() {
-            const paperSize = document.getElementById('prt-paper-size')?.value || '80mm';
-            const fontSize = Math.max(10, Math.min(24, Number(document.getElementById('prt-font-size')?.value) || 13));
-            const widthCss = paperSize === '58mm' ? '48mm' : (paperSize === 'a4' ? '180mm' : '72mm');
-            const contentEl = document.getElementById('receipt-content');
-            const qrWrap = document.getElementById('rcp-qr-wrap');
-            if (!contentEl) return window.print();
-
-            await waitForReceiptImages(document.getElementById('receipt-card'));
-
-            let qrSectionHtml = '';
-            if (qrWrap && !qrWrap.classList.contains('hidden')) {
-                const qrImg = qrWrap.querySelector('#rcp-qr-box img');
-                const qrTitle = document.getElementById('rcp-qr-title')?.innerText || 'สแกนจ่ายพร้อมเพย์';
-                const qrInfo = document.getElementById('rcp-qr-info')?.innerText || '';
-                if (qrImg && qrImg.src) {
-                    qrSectionHtml = `
-                        <div class="qr-box">
-                            <div class="qr-title">${window.escapeHtml ? window.escapeHtml(qrTitle) : qrTitle}</div>
-                            <img src="${qrImg.src}" alt="PromptPay QR" class="qr-img">
-                            ${qrInfo ? `<div class="qr-info">${window.escapeHtml ? window.escapeHtml(qrInfo) : qrInfo}</div>` : ''}
-                        </div>
-                    `;
-                }
-            }
-
-            let frame = document.getElementById('sapsong-print-frame');
-            if (frame) frame.remove();
-            frame = document.createElement('iframe');
-            frame.id = 'sapsong-print-frame';
-            frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none;';
-            document.body.appendChild(frame);
-
-            const doc = frame.contentDocument || frame.contentWindow.document;
-            doc.open();
-            doc.write(`<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>Receipt</title>
-                <style>
-                    @page { margin: 0; }
-                    * { box-sizing: border-box; color: #000 !important; }
-                    html, body { margin: 0; padding: 0; background: #fff; font-family: 'Prompt', Tahoma, sans-serif; font-size: ${fontSize}px; line-height: 1.45; }
-                    .slip { width: ${widthCss}; max-width: 100%; margin: 0 auto; padding: 2.5mm 2mm; }
-                    .text-center { text-align: center; }
-                    .border-b { border-bottom: 1px dashed #333; padding-bottom: 6px; margin-bottom: 6px; }
-                    .border-t { border-top: 1px dashed #333; padding-top: 6px; margin-top: 6px; }
-                    img { max-width: 100%; height: auto; }
-                    .slip img.w-16 { width: 58px !important; height: 58px !important; object-fit: contain; display: block; margin: 0 auto 5px auto; }
-                    .rcp-shop-title { font-size: ${Math.round(fontSize * 1.35)}px; font-weight: 800; margin: 2px 0; }
-                    .rcp-queue-box { display: inline-block; border: 2px solid #000; border-radius: 8px; padding: 2px 12px; font-size: ${Math.round(fontSize * 1.55)}px; font-weight: 800; margin: 4px auto; }
-                    .rcp-meta { font-size: ${Math.max(10, Math.round(fontSize * 0.88))}px; margin: 2px 0; }
-                    .rcp-total-row { font-size: ${Math.round(fontSize * 1.25)}px; font-weight: 800; }
-                    .flex { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
-                    .flex > span:first-child { flex: 1; word-break: break-word; }
-                    .flex > span:last-child { flex-shrink: 0; font-weight: 700; text-align: right; white-space: nowrap; }
-                    .space-y-1 > * + * { margin-top: 3px; }
-                    .qr-box { text-align: center; border-top: 1px dashed #333; margin-top: 8px; padding-top: 8px; page-break-inside: avoid; break-inside: avoid; }
-                    .qr-title { font-weight: 700; font-size: ${Math.max(11, fontSize - 1)}px; margin-bottom: 5px; }
-                    .qr-img { width: 155px !important; height: 155px !important; display: block; margin: 0 auto; }
-                    .qr-info { font-family: monospace; font-weight: 700; font-size: ${Math.max(10, fontSize - 2)}px; margin-top: 5px; }
-                </style></head><body>
-                <div class="slip">
-                    ${contentEl.innerHTML}
-                    ${qrSectionHtml}
-                </div></body></html>`);
-            doc.close();
-
-            await waitForReceiptImages(doc.body);
+            const sheet = await buildCleanPrintSheet();
+            if (!sheet) return window.print();
+            document.body.classList.add('sapsong-printing');
+            const cleanup = () => {
+                document.body.classList.remove('sapsong-printing');
+                window.removeEventListener('afterprint', cleanup);
+            };
+            window.addEventListener('afterprint', cleanup);
+            setTimeout(cleanup, 15000);
             await new Promise(r => setTimeout(r, 120));
-            frame.contentWindow.focus();
-            frame.contentWindow.print();
+            window.print();
         }
 
         async function smartPrintReceipt() {
