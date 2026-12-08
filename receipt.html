@@ -32,9 +32,9 @@
             @page { margin: 0; }
             body { background: #ffffff !important; padding: 0 !important; }
             .no-print { display: none !important; }
-            .receipt-paper { box-shadow: none !important; border: none !important; border-radius: 0 !important; max-width: 80mm !important; margin: 0 auto !important; }
-            body.thermal-58 .receipt-paper { max-width: 58mm !important; }
-            body.thermal-80 .receipt-paper { max-width: 80mm !important; }
+            .receipt-paper { box-shadow: none !important; border: none !important; border-radius: 0 !important; width: 72mm !important; max-width: 72mm !important; margin: 0 auto !important; box-sizing: border-box !important; }
+            body.thermal-58 .receipt-paper { width: 50mm !important; max-width: 50mm !important; }
+            body.thermal-80 .receipt-paper { width: 72mm !important; max-width: 72mm !important; }
         }
     </style>
 </head>
@@ -589,10 +589,19 @@
                 if (cap) cap.innerText = 'สแกนเพื่อกลับมาสั่งซ้ำ';
             }
             try {
-                new QRCode(box, { text: qrText, width: qrSize, height: qrSize, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
-                const cv = box.querySelector('canvas');
-                const im = box.querySelector('img');
-                if (cv) { cv.style.display = 'block'; cv.style.margin = '0 auto'; if (im) im.remove(); }
+                const tmp = document.createElement('div');
+                new QRCode(tmp, { text: qrText, width: qrSize, height: qrSize, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+                const cv = tmp.querySelector('canvas');
+                if (cv && typeof cv.toDataURL === 'function') {
+                    const img = document.createElement('img');
+                    img.src = cv.toDataURL('image/png');
+                    img.alt = 'QR Code';
+                    img.style.cssText = `width:${qrSize}px;height:${qrSize}px;display:block;margin:0 auto;`;
+                    box.appendChild(img);
+                } else {
+                    const im = tmp.querySelector('img');
+                    if (im) { im.style.cssText = `width:${qrSize}px;height:${qrSize}px;display:block;margin:0 auto;`; box.appendChild(im); }
+                }
             } catch (e) {}
         }
 

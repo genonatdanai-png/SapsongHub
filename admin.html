@@ -48,18 +48,22 @@
         .animate-slide-down { animation: slideDown .22s cubic-bezier(.2,.8,.2,1) both; }
         @media print {
             @page { margin: 0; }
-            body * { visibility: hidden !important; }
-            #receipt-modal, #receipt-modal * { visibility: visible !important; }
+            html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; height: auto !important; overflow: visible !important; }
+            body > *:not(#receipt-modal) { display: none !important; }
             #receipt-modal {
-                position: fixed !important; inset: 0 !important; background: #fff !important;
+                position: static !important; inset: auto !important; background: #fff !important;
                 padding: 0 !important; margin: 0 !important; display: block !important;
+                width: 100% !important; height: auto !important; overflow: visible !important;
             }
             #receipt-card {
                 box-shadow: none !important; border: none !important; margin: 0 auto !important;
-                padding: 4px !important; border-radius: 0 !important;
+                padding: 2.5mm !important; border-radius: 0 !important;
+                max-height: none !important; height: auto !important; overflow: visible !important;
+                box-sizing: border-box !important;
             }
-            body.paper-58mm #receipt-card { width: 58mm !important; max-width: 58mm !important; }
-            body.paper-80mm #receipt-card { width: 80mm !important; max-width: 80mm !important; }
+            #rcp-qr-wrap { page-break-inside: avoid !important; break-inside: avoid !important; }
+            body.paper-58mm #receipt-card { width: 50mm !important; max-width: 50mm !important; }
+            body.paper-80mm #receipt-card { width: 72mm !important; max-width: 72mm !important; }
             body.paper-a4 #receipt-card { width: 100% !important; max-width: 190mm !important; }
             .no-print { display: none !important; }
         }
@@ -1461,25 +1465,31 @@
             qrBox.innerHTML = '';
             if (!promptpayId || Number(amount) <= 0 || typeof QRCode === 'undefined') return false;
             const payload = buildPromptPayQR(promptpayId, Number(amount));
-            new QRCode(qrBox, {
+            const tmp = document.createElement('div');
+            new QRCode(tmp, {
                 text: payload,
-                width: 170,
-                height: 170,
+                width: 165,
+                height: 165,
                 colorDark: '#000000',
                 colorLight: '#ffffff',
                 correctLevel: QRCode.CorrectLevel.M
             });
-            // Force visible <canvas> directly so html2canvas (Bluetooth/USB/iOS Share) & window.print() ALWAYS print the QR sharply!
-            const cv = qrBox.querySelector('canvas');
-            const im = qrBox.querySelector('img');
-            if (cv) {
-                cv.style.display = 'block';
-                cv.style.margin = '0 auto';
-                cv.style.width = '170px';
-                cv.style.height = '170px';
-                if (im) im.remove();
+            // Convert canvas to a real PNG <img> so iOS AirPrint, window.print(), PDF & html2canvas NEVER print a blank QR!
+            const cv = tmp.querySelector('canvas');
+            if (cv && typeof cv.toDataURL === 'function') {
+                const img = document.createElement('img');
+                img.src = cv.toDataURL('image/png');
+                img.alt = 'PromptPay QR';
+                img.style.cssText = 'width:165px;height:165px;display:block;margin:0 auto;border-radius:6px;';
+                qrBox.appendChild(img);
+            } else {
+                const im = tmp.querySelector('img');
+                if (im) {
+                    im.style.cssText = 'width:165px;height:165px;display:block;margin:0 auto;border-radius:6px;';
+                    qrBox.appendChild(im);
+                }
             }
-            return true;
+            return qrBox.children.length > 0;
         }
 
         function getDailyQueueNumber(targetOrder) {
@@ -1730,8 +1740,9 @@
 
         function testPrintReceipt() {
             const shopTitle = paymentConfig.shopName || shopMeta.name || SHOP_ID;
-            const logoHtml = paymentConfig.shopLogo
-                ? `<img src="${paymentConfig.shopLogo}" class="w-16 h-16 mx-auto mb-1.5 rounded-xl object-contain bg-white">`
+            const logoSrc = paymentConfig.shopLogo || shopMeta.logo || '';
+            const logoHtml = logoSrc
+                ? `<img src="${logoSrc}" class="w-16 h-16 mx-auto mb-1.5 rounded-xl object-contain bg-white" style="max-width:64px;max-height:64px;display:block;">`
                 : '';
             document.getElementById('receipt-content').innerHTML = `
                 <div class="text-center border-b border-dashed pb-2.5">
@@ -1752,9 +1763,10 @@
             `;
             const qrWrap = document.getElementById('rcp-qr-wrap');
             const qrBox = document.getElementById('rcp-qr-box');
-            if (paymentConfig.promptpayId && renderReceiptPromptPayQR(qrBox, paymentConfig.promptpayId, 50)) {
-                document.getElementById('rcp-qr-title').innerText = '📱 สแกนจ่ายพร้อมเพย์ (ทดสอบ 50 บ.)';
-                document.getElementById('rcp-qr-info').innerText = `${paymentConfig.accountName || shopTitle} • ${paymentConfig.promptpayId}`;
+            const ppId = String(paymentConfig.promptpayId || hubPaymentConfig.promptpayId || '').trim();
+            if (ppId && renderReceiptPromptPayQR(qrBox, ppId, 50)) {
+                document.getElementById('rcp-qr-title').innerText = 'สแกนจ่ายพร้อมเพย์ (ทดสอบ 50 บ.)';
+                document.getElementById('rcp-qr-info').innerText = `${paymentConfig.accountName || shopTitle} • ${ppId}`;
                 qrWrap.classList.remove('hidden');
             } else {
                 qrWrap.classList.add('hidden');
@@ -2240,8 +2252,9 @@
             const baseDir = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
             currentOnlineBillUrl = `${baseDir}/receipt.html?shop=${encodeURIComponent(SHOP_ID)}&bill=${encodeURIComponent(o.orderId || o.key)}`;
 
-            const logoHtml = paymentConfig.shopLogo
-                ? `<img src="${paymentConfig.shopLogo}" class="w-16 h-16 mx-auto mb-1.5 rounded-xl object-contain bg-white">`
+            const logoSrc = paymentConfig.shopLogo || shopMeta.logo || '';
+            const logoHtml = logoSrc
+                ? `<img src="${logoSrc}" class="w-16 h-16 mx-auto mb-1.5 rounded-xl object-contain bg-white" style="max-width:64px;max-height:64px;display:block;">`
                 : '';
             const queueNo = getDailyQueueNumber(o);
             const amt = getOrderAmount(o);
@@ -2261,8 +2274,8 @@
                 </div>
                 <div class="space-y-1 border-b border-dashed pb-2.5">
                     ${itemsHtml}
-                    ${Number(o.deliveryFee || 0) > 0 ? `<div class="flex justify-between text-orange-700"><span>🛵 ค่าจัดส่ง</span><span>${Number(o.deliveryFee).toLocaleString()} บ.</span></div>` : ''}
-                    ${Number(o.discount || 0) > 0 ? `<div class="flex justify-between text-emerald-700"><span>🎟️ ส่วนลด</span><span>-${Number(o.discount).toLocaleString()} บ.</span></div>` : ''}
+                    ${Number(o.deliveryFee || 0) > 0 ? `<div class="flex justify-between text-orange-700"><span>ค่าจัดส่ง</span><span>${Number(o.deliveryFee).toLocaleString()} บ.</span></div>` : ''}
+                    ${Number(o.discount || 0) > 0 ? `<div class="flex justify-between text-emerald-700"><span>ส่วนลด</span><span>-${Number(o.discount).toLocaleString()} บ.</span></div>` : ''}
                 </div>
                 <div class="flex justify-between items-center font-bold pt-1 rcp-total-row">
                     <span>ยอดรวมสุทธิ</span>
@@ -2273,10 +2286,11 @@
 
             const qrWrap = document.getElementById('rcp-qr-wrap');
             const qrBox = document.getElementById('rcp-qr-box');
-            if (paymentConfig.promptpayId && amt > 0 && renderReceiptPromptPayQR(qrBox, paymentConfig.promptpayId, amt)) {
+            const ppId = String(paymentConfig.promptpayId || hubPaymentConfig.promptpayId || '').trim();
+            if (ppId && amt > 0 && renderReceiptPromptPayQR(qrBox, ppId, amt)) {
                 const paidTag = o.paymentStatus === 'paid' ? ' (ชำระแล้ว)' : '';
-                document.getElementById('rcp-qr-title').innerText = `📱 สแกนจ่ายพร้อมเพย์ ${amt.toLocaleString()} บาท${paidTag}`;
-                document.getElementById('rcp-qr-info').innerText = `${paymentConfig.accountName || shopTitle} • ${paymentConfig.promptpayId}`;
+                document.getElementById('rcp-qr-title').innerText = `สแกนจ่ายพร้อมเพย์ ${amt.toLocaleString()} บาท${paidTag}`;
+                document.getElementById('rcp-qr-info').innerText = `${paymentConfig.accountName || shopTitle} • ${ppId}`;
                 qrWrap.classList.remove('hidden');
             } else {
                 qrBox.innerHTML = '';
