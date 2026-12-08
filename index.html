@@ -458,11 +458,11 @@
                 </div>
 
                 <!-- แผนที่เรียลไทม์ -->
-                <div class="rounded-3xl overflow-hidden border border-slate-200 shadow-sm relative">
+                <div id="lt-map-wrap" class="rounded-3xl overflow-hidden border border-slate-200 shadow-sm relative">
                     <div id="lt-map" class="w-full h-64 sm:h-72 z-10 bg-slate-100"></div>
                 </div>
 
-                <div class="flex justify-between items-center text-[11px] text-slate-500 px-1">
+                <div id="lt-rider-row" class="flex justify-between items-center text-[11px] text-slate-500 px-1">
                     <span id="lt-rider-info">🛵 ไรเดอร์: รอรับงาน</span>
                     <span id="lt-updated-at">-</span>
                 </div>
@@ -685,10 +685,39 @@
             shopCoupons = (Array.isArray(raw) ? raw : Object.values(raw)).filter(Boolean);
         });
 
+        let liveOrdersByKey = {};
+        let liveOrdersByOrderId = {};
+        function getLiveOrderMatch(o) {
+            if (!o) return o;
+            const live = (o.key && liveOrdersByKey[o.key]) || (o.orderId && liveOrdersByOrderId[o.orderId]) || null;
+            return live ? { ...o, ...live } : o;
+        }
+        function getOrderStatusBadgeHtml(o) {
+            const st = (o && o.status === 'done') ? 'completed' : ((o && o.status) || 'pending');
+            if (st === 'cancelled') return `<span class="bg-rose-100 text-rose-700 font-bold px-2.5 py-0.5 rounded-full text-[11px]">❌ ยกเลิกแล้ว</span>`;
+            if (st === 'completed' || (o && o.deliveryStatus === 'delivered')) return `<span class="bg-emerald-100 text-emerald-800 font-bold px-2.5 py-0.5 rounded-full text-[11px]">✅ รับแล้ว / สำเร็จ</span>`;
+            if (st === 'delivering' || (o && o.deliveryStatus === 'delivering')) return `<span class="bg-sky-100 text-sky-800 font-bold px-2.5 py-0.5 rounded-full text-[11px]">🛵 กำลังจัดส่ง</span>`;
+            if (st === 'cooking') return `<span class="bg-orange-100 text-orange-800 font-bold px-2.5 py-0.5 rounded-full text-[11px]">👨‍🍳 กำลังทำ</span>`;
+            return `<span class="bg-amber-100 text-amber-800 font-bold px-2.5 py-0.5 rounded-full text-[11px]">⏳ รอร้านรับออเดอร์</span>`;
+        }
+
         shopRef.child('orders').on('value', snap => {
             const raw = snap.val() || {};
-            const allOrders = Object.values(raw).filter(Boolean);
+            liveOrdersByKey = {};
+            liveOrdersByOrderId = {};
+            Object.entries(raw).forEach(([k, v]) => {
+                if (!v) return;
+                const rec = { ...v, key: k };
+                liveOrdersByKey[k] = rec;
+                if (rec.orderId) liveOrdersByOrderId[rec.orderId] = rec;
+            });
+            const allOrders = Object.values(liveOrdersByKey);
             const activeCount = allOrders.filter(o => o.status === 'pending' || o.status === 'cooking').length;
+
+            const myModal = document.getElementById('my-orders-modal');
+            if (myModal && !myModal.classList.contains('hidden')) {
+                renderMyOrdersList();
+            }
 
             // นับยอดขายวันนี้ต่อเมนูเพื่อตัดโควตาอัตโนมัติ
             const nowD = new Date();
@@ -1872,7 +1901,10 @@
             activeBillForTrack = o;
             const trackBtn = document.getElementById('online-bill-track-btn');
             if (trackBtn) {
-                trackBtn.classList.toggle('hidden', o.orderType !== 'delivery');
+                trackBtn.classList.remove('hidden');
+                trackBtn.innerText = o.orderType === 'delivery'
+                    ? '🗺️ ติดตามสถานะ & ตำแหน่งไรเดอร์สด'
+                    : '📍 ติดตามสถานะออเดอร์สด (รอรับ / กำลังทำ / เสร็จแล้ว)';
             }
             document.getElementById('online-bill-modal').classList.remove('hidden');
         }
@@ -1942,19 +1974,31 @@
             if (!o) return;
             if (o.key) currentTrackOrderKey = o.key;
             document.getElementById('lt-title').innerText = `ติดตามออเดอร์ #${o.orderId || ''}`;
+            const isDelivery = o.orderType === 'delivery';
+            const ltTitle = document.getElementById('lt-title');
+            if (ltTitle) ltTitle.innerText = isDelivery ? `ติดตามไรเดอร์ #${o.orderId || ''}` : `สถานะออเดอร์ #${o.orderId || ''}`;
+            const step3 = document.getElementById('lt-step-3');
+            const step4 = document.getElementById('lt-step-4');
+            if (step3) step3.innerText = isDelivery ? '🛵 กำลังส่ง' : '🛍️ เตรียมเสร็จ';
+            if (step4) step4.innerText = isDelivery ? '✅ ถึงแล้ว' : '✅ รับแล้ว';
+            const mapWrap = document.getElementById('lt-map-wrap');
+            const riderRow = document.getElementById('lt-rider-row');
+            if (mapWrap) mapWrap.classList.toggle('hidden', !isDelivery);
+            if (riderRow) riderRow.classList.toggle('hidden', !isDelivery);
+
             const st = o.status === 'done' ? 'completed' : (o.status || 'pending');
-            const distNow = (o.riderLat && o.riderLng && o.deliveryLat && o.deliveryLng)
+            const distNow = (isDelivery && o.riderLat && o.riderLng && o.deliveryLat && o.deliveryLng)
                 ? haversineMeters(Number(o.riderLat), Number(o.riderLng), Number(o.deliveryLat), Number(o.deliveryLng))
                 : null;
             const statusKey = `${st}|${o.deliveryStatus || ''}|${distNow !== null && distNow <= 300 ? 'near' : ''}`;
             if (lastTrackedStatusKey && lastTrackedStatusKey !== statusKey) {
-                if (st === 'completed' || o.deliveryStatus === 'delivered') notifyOrderStatusChange('✅ อาหารมาส่งเรียบร้อยแล้ว!');
+                if (st === 'completed' || o.deliveryStatus === 'delivered') notifyOrderStatusChange(isDelivery ? '✅ อาหารมาส่งเรียบร้อยแล้ว!' : '✅ ออเดอร์เสร็จสมบูรณ์ / รับสินค้าแล้ว!');
                 else if (distNow !== null && distNow <= 300) notifyOrderStatusChange('🔔 ไรเดอร์ใกล้ถึงหน้าบ้านแล้ว!');
                 else if (st === 'delivering' || o.deliveryStatus === 'delivering') notifyOrderStatusChange('🛵 ไรเดอร์กำลังออกมาส่งให้คุณแล้ว!');
                 else if (st === 'cooking') notifyOrderStatusChange('👨‍🍳 ร้านกำลังทำอาหารของคุณแล้ว!');
             }
             lastTrackedStatusKey = statusKey;
-            const stepRank = st === 'completed' ? 4 : (st === 'delivering' || o.deliveryStatus === 'delivering' ? 3 : (st === 'cooking' ? 2 : 1));
+            const stepRank = st === 'cancelled' ? 0 : (st === 'completed' || o.deliveryStatus === 'delivered' ? 4 : (st === 'delivering' || o.deliveryStatus === 'delivering' ? 3 : (st === 'cooking' ? 2 : 1)));
             for (let i = 1; i <= 4; i++) {
                 const el = document.getElementById('lt-step-' + i);
                 if (!el) continue;
@@ -1977,10 +2021,22 @@
             const hasRiderGps = Boolean(o.riderLat && o.riderLng);
             const hasCustGps = Boolean(o.deliveryLat && o.deliveryLng);
 
-            if (st === 'completed' || o.deliveryStatus === 'delivered') {
+            if (st === 'cancelled') {
+                banner.className = 'bg-rose-50 border border-rose-200 rounded-2xl p-3.5 space-y-1';
+                mainEl.innerText = '❌ ออเดอร์นี้ถูกยกเลิกแล้ว';
+                subEl.innerText = 'หากมีข้อสงสัยสามารถติดต่อร้านค้าได้โดยตรงครับ';
+            } else if (st === 'completed' || o.deliveryStatus === 'delivered') {
                 banner.className = 'bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 space-y-1';
-                mainEl.innerText = '✅ จัดส่งสินค้าสำเร็จเรียบร้อยแล้ว!';
-                subEl.innerText = o.deliveredBy ? `ส่งโดย ${o.deliveredBy} • ขอบคุณที่ใช้บริการครับ` : 'ขอบคุณที่ใช้บริการครับ';
+                mainEl.innerText = isDelivery ? '✅ จัดส่งสินค้าสำเร็จเรียบร้อยแล้ว!' : '✅ ออเดอร์เสร็จเรียบร้อย / รับสินค้าแล้ว!';
+                subEl.innerText = o.deliveredBy ? `ส่งโดย ${o.deliveredBy} • ขอบคุณที่ใช้บริการครับ` : 'ขอบคุณที่มาอุดหนุนครับ';
+            } else if (!isDelivery && st === 'cooking') {
+                banner.className = 'bg-orange-50 border border-orange-200 rounded-2xl p-3.5 space-y-1';
+                mainEl.innerText = '👨‍🍳 ร้านกำลังทำออเดอร์ของคุณอยู่';
+                subEl.innerText = o.orderType === 'dinein' ? `เสิร์ฟที่โต๊ะ ${o.tableNo || '-'} เมื่อเสร็จแล้ว` : 'สามารถมารับสินค้าที่หน้าร้านได้เมื่อร้านทำเสร็จครับ';
+            } else if (!isDelivery) {
+                banner.className = 'bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-1';
+                mainEl.innerText = '⏳ ส่งออเดอร์แล้ว รอร้านกดรับออเดอร์';
+                subEl.innerText = 'หน้านี้จะอัปเดตสถานะให้อัตโนมัติแบบเรียลไทม์ครับ';
             } else if (hasRiderGps && hasCustGps) {
                 const dist = haversineMeters(Number(o.riderLat), Number(o.riderLng), Number(o.deliveryLat), Number(o.deliveryLng));
                 const distText = dist < 1000 ? `${Math.round(dist)} เมตร` : `${(dist / 1000).toFixed(1)} กม.`;
@@ -2105,19 +2161,23 @@
             if (list[idx]) showOnlineBill(list[idx]);
         }
 
-        function openMyOrdersModal() {
-            const list = getMySavedOrders();
+        function renderMyOrdersList() {
+            const list = getMySavedOrders().map(getLiveOrderMatch);
             const wrap = document.getElementById('my-orders-list');
+            if (!wrap) return;
             if (list.length === 0) {
                 wrap.innerHTML = `<p class="text-center text-slate-400 text-sm py-8">ยังไม่มีประวัติการสั่งซื้อจากอุปกรณ์นี้</p>`;
             } else {
                 wrap.innerHTML = list.map((o, idx) => `
                     <div class="bg-slate-50 p-3.5 rounded-2xl border space-y-2 text-xs">
-                        <div class="flex justify-between items-center">
+                        <div class="flex justify-between items-center gap-1.5 flex-wrap">
                             <span class="font-mono font-bold text-slate-800">#${o.orderId}</span>
-                            <span class="bg-orange-100 text-orange-800 font-bold px-2.5 py-0.5 rounded-full">
-                                ${o.orderType === 'delivery' ? '🛵 จัดส่ง' : (o.orderType === 'dinein' ? `🍽️ โต๊ะ ${o.tableNo}` : '🛍️ รับเอง')}
-                            </span>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                ${getOrderStatusBadgeHtml(o)}
+                                <span class="bg-slate-200 text-slate-700 font-bold px-2.5 py-0.5 rounded-full text-[11px]">
+                                    ${o.orderType === 'delivery' ? '🛵 จัดส่ง' : (o.orderType === 'dinein' ? `🍽️ โต๊ะ ${o.tableNo}` : '🛍️ รับเอง')}
+                                </span>
+                            </div>
                         </div>
                         <div class="text-slate-600 space-y-0.5">
                             ${(o.items || []).map(it => `<div>• ${it.name} x${it.qty} (${Number(it.total).toLocaleString()} บ.)</div>`).join('')}
@@ -2127,7 +2187,7 @@
                             <div class="flex flex-wrap gap-1.5">
                                 <button type="button" onclick="openSavedOrderBill(${idx})" class="bg-white border border-slate-300 text-slate-800 px-2.5 py-1 rounded-lg text-[11px] font-bold">🧾 ดูบิล</button>
                                 <button type="button" onclick="reorderSavedOrder(${idx})" class="bg-amber-100 text-amber-900 px-2.5 py-1 rounded-lg text-[11px] font-bold">🔄 สั่งซ้ำ</button>
-                                ${o.orderType === 'delivery' ? `<button type="button" onclick="openSavedOrderTrack(${idx})" class="bg-gradient-to-r from-orange-500 to-rose-500 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">🗺️ ติดตามสด</button>` : ''}
+                                <button type="button" onclick="openSavedOrderTrack(${idx})" class="bg-gradient-to-r from-orange-500 to-rose-500 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">📍 ดูสถานะสด</button>
                                 <a href="receipt.html?shop=${encodeURIComponent(SHOP_ID)}&bill=${encodeURIComponent(o.orderId || o.key || '')}" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">📄 ใบเสร็จ</a>
                             </div>
                             <span class="text-orange-600 text-sm">${Number(o.total).toLocaleString()} บาท</span>
@@ -2135,6 +2195,10 @@
                     </div>
                 `).join('');
             }
+        }
+
+        function openMyOrdersModal() {
+            renderMyOrdersList();
             document.getElementById('my-orders-modal').classList.remove('hidden');
         }
 
