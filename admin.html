@@ -876,6 +876,16 @@
                                 <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อเครื่องปริ้น / หมายเหตุ</label>
                                 <input type="text" id="prt-name" onchange="savePrinterConfig()" placeholder="เช่น POS-80, AirPrint" class="adm-field text-xs">
                             </div>
+                            <div class="sm:col-span-2 lg:col-span-4">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">⏱️ ความเร็วในการเตรียมข้อมูลก่อนพิมพ์ (โหลดโลโก้ & QR ให้ครบ 100%)</label>
+                                <select id="prt-delay-ms" onchange="savePrinterConfig()" class="adm-field text-xs font-bold bg-white">
+                                    <option value="300">⚡ เร็ว (0.3 วินาที)</option>
+                                    <option value="800">👌 ปานกลาง (0.8 วินาที)</option>
+                                    <option value="1500" selected>🛡️ ช้าแต่ชัวร์ (1.5 วินาที — แนะนำสำหรับปริ้นออโต้)</option>
+                                    <option value="2500">🐢 ช้าพิเศษ (2.5 วินาที — รอโหลดโลโก้ & QR ชัวร์ 100%)</option>
+                                    <option value="4000">🕰️ ช้ามากพิเศษ (4.0 วินาที — สำหรับเน็ต/เครื่องปริ้นช้า)</option>
+                                </select>
+                            </div>
                         </div>
                         <div class="flex flex-wrap gap-2">
                             <button type="button" onclick="connectBluetoothPrinter()" class="bg-sky-600 hover:bg-sky-700 text-white px-4 py-2 rounded-full text-xs font-bold">📶 เชื่อมต่อ Bluetooth</button>
@@ -1429,9 +1439,19 @@
                     const done = () => res();
                     img.addEventListener('load', done, { once: true });
                     img.addEventListener('error', done, { once: true });
-                    setTimeout(done, 1500);
+                    setTimeout(done, 5000);
                 });
             }));
+        }
+
+        function getPrinterDelayMs() {
+            const el = document.getElementById('prt-delay-ms');
+            const val = el ? Number(el.value) : NaN;
+            if (!isNaN(val) && val >= 100) return val;
+            try {
+                const cfg = JSON.parse(localStorage.getItem(`sapsong_printer_${SHOP_ID}`) || '{}');
+                return Number(cfg.printDelayMs) >= 100 ? Number(cfg.printDelayMs) : 1500;
+            } catch (e) { return 1500; }
         }
 
         async function processAutoPrintQueue() {
@@ -1442,11 +1462,12 @@
                 if (!orderKey || printedOrderKeys.has(orderKey)) continue;
                 printedOrderKeys.add(orderKey);
                 try {
+                    const delayMs = getPrinterDelayMs();
+                    await new Promise(resolve => setTimeout(resolve, Math.min(800, Math.round(delayMs / 2))));
                     openReceiptModal(orderKey);
                     await waitForReceiptImages(document.getElementById('receipt-card'));
-                    await new Promise(resolve => setTimeout(resolve, 150));
                     await smartPrintReceipt();
-                    await new Promise(resolve => setTimeout(resolve, 600));
+                    await new Promise(resolve => setTimeout(resolve, Math.max(600, Math.round(delayMs * 0.5))));
                 } catch (e) {}
             }
             isAutoPrinting = false;
@@ -1540,8 +1561,10 @@
                 const mode = cfg.mode || 'system';
                 const paperSize = cfg.paperSize || '80mm';
                 const fontSize = Number(cfg.fontSize) || 13;
+                const printDelayMs = Number(cfg.printDelayMs) >= 100 ? Number(cfg.printDelayMs) : 1500;
                 document.getElementById('prt-mode').value = mode;
                 document.getElementById('prt-paper-size').value = paperSize;
+                if (document.getElementById('prt-delay-ms')) document.getElementById('prt-delay-ms').value = String(printDelayMs);
                 if (cfg.name) document.getElementById('prt-name').value = cfg.name;
                 applyPaperSizeClass(paperSize);
                 applyReceiptFontSize(fontSize);
@@ -1564,8 +1587,9 @@
             const mode = document.getElementById('prt-mode').value;
             const paperSize = document.getElementById('prt-paper-size').value;
             const fontSize = Number(document.getElementById('prt-font-size')?.value) || 13;
+            const printDelayMs = Number(document.getElementById('prt-delay-ms')?.value) || 1500;
             const name = document.getElementById('prt-name').value.trim();
-            localStorage.setItem(`sapsong_printer_${SHOP_ID}`, JSON.stringify({ mode, paperSize, fontSize, name }));
+            localStorage.setItem(`sapsong_printer_${SHOP_ID}`, JSON.stringify({ mode, paperSize, fontSize, printDelayMs, name }));
             applyPaperSizeClass(paperSize);
             applyReceiptFontSize(fontSize);
             updatePrinterBadge(mode, paperSize, name);
@@ -1704,6 +1728,8 @@
             sheet.style.cssText = 'display:block;position:fixed;left:-9999px;top:0;z-index:-1;background:#fff;';
             try {
                 await waitForReceiptImages(sheet);
+                await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+                await new Promise(r => setTimeout(r, getPrinterDelayMs()));
                 return await html2canvas(sheet, { scale: 2, backgroundColor: '#ffffff', useCORS: true, allowTaint: true });
             } finally {
                 sheet.style.cssText = '';
@@ -1780,6 +1806,9 @@
         async function printReceiptViaCleanIframe() {
             const sheet = await buildCleanPrintSheet();
             if (!sheet) return window.print();
+            await waitForReceiptImages(sheet);
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            await new Promise(r => setTimeout(r, getPrinterDelayMs()));
             document.body.classList.add('sapsong-printing');
             const cleanup = () => {
                 document.body.classList.remove('sapsong-printing');
@@ -1787,7 +1816,6 @@
             };
             window.addEventListener('afterprint', cleanup);
             setTimeout(cleanup, 15000);
-            await new Promise(r => setTimeout(r, 120));
             window.print();
         }
 
@@ -1807,6 +1835,7 @@
                 try {
                     const data = await buildEscPosRasterFromReceipt();
                     const chunkSize = 180;
+                    const slowBle = getPrinterDelayMs() >= 1500;
                     for (let i = 0; i < data.length; i += chunkSize) {
                         const chunk = data.slice(i, i + chunkSize);
                         if (btCharacteristic.properties.writeWithoutResponse) {
@@ -1814,6 +1843,7 @@
                         } else {
                             await btCharacteristic.writeValue(chunk);
                         }
+                        if (slowBle) await new Promise(r => setTimeout(r, 15));
                     }
                 } catch (err) {
                     alert('พิมพ์ผ่าน Bluetooth ไม่สำเร็จ: ' + err.message);
