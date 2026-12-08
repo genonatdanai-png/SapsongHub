@@ -1220,9 +1220,15 @@
 
         function getAudioCtx() {
             if (!sharedAudioCtx) sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+            if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume().catch(() => {});
             return sharedAudioCtx;
         }
+        // Unlock Web Audio on the very first click/tap/keypress so incoming orders ALWAYS chime without silent blocks
+        ['pointerdown', 'touchstart', 'keydown'].forEach(evt => {
+            window.addEventListener(evt, () => {
+                try { getAudioCtx(); } catch (e) {}
+            }, { once: true, passive: true });
+        });
 
         function playTone(ctx, freq, startOffset, duration, type = 'sine', volume = 1.0) {
             if (soundVolume <= 0) return;
@@ -1242,8 +1248,11 @@
             osc.stop(now + duration);
         }
 
-        function playSynthOnce() {
+        async function playSynthOnce() {
             const ctx = getAudioCtx();
+            if (ctx.state === 'suspended') {
+                try { await ctx.resume(); } catch (e) {}
+            }
             if (selectedSoundType === 'dingdong') {
                 playTone(ctx, 880, 0, 0.35, 'triangle', 1.2);
                 playTone(ctx, 659.25, 0.25, 0.55, 'triangle', 1.2);
