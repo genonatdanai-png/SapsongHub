@@ -171,6 +171,7 @@
                             <button type="button" onclick="toggleDeliveryOpen()" id="btn-delivery-status" class="px-3.5 py-2 bg-orange-600 text-white font-bold rounded-full text-xs">🛵 จัดส่งเปิด</button>
                             <button type="button" onclick="toggleOrderSound()" id="btn-order-sound" class="px-3.5 py-2 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-full text-xs">🔔 เสียงเข้า</button>
                             <button type="button" onclick="toggleAutoPrint()" id="btn-auto-print" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-full text-xs">🖨️ ปริ้นออโต้: ปิด</button>
+                            <button type="button" onclick="toggleKeepAwake()" id="btn-keep-awake" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-full text-xs">☀️ กันจอดับ: ปิด</button>
                             <a id="nav-link-front" href="index.html" target="_blank" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-full text-xs">🛒 เปิดหน้าร้าน</a>
                             <a id="nav-link-rider" href="rider.html" target="_blank" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-full text-xs">🛵 หน้าไรเดอร์</a>
                             <button type="button" onclick="logout()" class="px-3.5 py-2 bg-red-600/90 hover:bg-red-600 text-white rounded-full text-xs font-bold ml-auto">🚪 ออกจากระบบ</button>
@@ -1431,7 +1432,8 @@
             localStorage.setItem(`sapsong_autoprint_${SHOP_ID}`, autoPrintEnabled ? '1' : '0');
             renderAutoPrintButton();
             if (autoPrintEnabled) {
-                alert('เปิดระบบปริ้นออโต้แล้วครับ เมื่อมีออเดอร์ใหม่เข้าระบบจะสั่งพิมพ์บิลให้อัตโนมัติ (แนะนำใช้งานบนคอม Windows หรือ Android)');
+                if (!keepAwakeEnabled) setKeepAwake(true);
+                alert('เปิดระบบปริ้นออโต้แล้วครับ! ระบบเปิดโหมด "☀️ กันจอดับ" ให้อัตโนมัติด้วย เพื่อไม่ให้ Bluetooth หลุดเวลาเปิดร้าน');
             }
         }
 
@@ -1484,8 +1486,70 @@
 
         renderAutoPrintButton();
 
+        // ================= ระบบป้องกันหน้าจอดับ (Screen Wake Lock) =================
+        let keepAwakeEnabled = localStorage.getItem(`sapsong_keep_awake_${SHOP_ID}`) === '1';
+        let screenWakeLock = null;
+
+        function renderKeepAwakeButton() {
+            const btn = document.getElementById('btn-keep-awake');
+            if (!btn) return;
+            if (keepAwakeEnabled) {
+                btn.innerText = '☀️ กันจอดับ: เปิด';
+                btn.className = 'px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold rounded-full text-xs transition';
+            } else {
+                btn.innerText = '☀️ กันจอดับ: ปิด';
+                btn.className = 'px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-full text-xs transition';
+            }
+        }
+
+        async function requestWakeLockNow() {
+            if (!keepAwakeEnabled || !('wakeLock' in navigator)) return;
+            try {
+                if (screenWakeLock && !screenWakeLock.released) return;
+                screenWakeLock = await navigator.wakeLock.request('screen');
+                screenWakeLock.addEventListener('release', () => { screenWakeLock = null; });
+            } catch (e) {}
+        }
+
+        async function setKeepAwake(on) {
+            keepAwakeEnabled = Boolean(on);
+            localStorage.setItem(`sapsong_keep_awake_${SHOP_ID}`, keepAwakeEnabled ? '1' : '0');
+            renderKeepAwakeButton();
+            if (keepAwakeEnabled) {
+                await requestWakeLockNow();
+            } else if (screenWakeLock) {
+                try { await screenWakeLock.release(); } catch (e) {}
+                screenWakeLock = null;
+            }
+        }
+
+        function toggleKeepAwake() {
+            setKeepAwake(!keepAwakeEnabled);
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                if (keepAwakeEnabled) requestWakeLockNow();
+                if (document.getElementById('prt-mode')?.value === 'bluetooth' && btDevice && (!btDevice.gatt || !btDevice.gatt.connected)) {
+                    reconnectBluetoothPrinter().catch(() => {});
+                }
+            }
+        });
+        ['pointerdown', 'touchstart'].forEach(ev => {
+            window.addEventListener(ev, () => {
+                if (keepAwakeEnabled && (!screenWakeLock || screenWakeLock.released)) requestWakeLockNow();
+            }, { passive: true });
+        });
+        renderKeepAwakeButton();
+        if (keepAwakeEnabled || autoPrintEnabled) {
+            if (!keepAwakeEnabled && autoPrintEnabled) { keepAwakeEnabled = true; renderKeepAwakeButton(); }
+            requestWakeLockNow();
+        }
+
         // ================= ระบบเครื่องปริ้นทุกแบบ (Wi-Fi / USB / Bluetooth / iOS) =================
+        let btDevice = null;
         let btCharacteristic = null;
+        let btReconnecting = false;
         let usbDevice = null;
         let usbEndpointOut = null;
         const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -1578,6 +1642,9 @@
                 applyPaperSizeClass(paperSize);
                 applyReceiptFontSize(fontSize);
                 updatePrinterBadge(mode, paperSize, cfg.name || '');
+                if (mode === 'bluetooth') {
+                    reconnectBluetoothPrinter().catch(() => {});
+                }
             } catch (e) {}
         }
 
@@ -1604,6 +1671,70 @@
             updatePrinterBadge(mode, paperSize, name);
         }
 
+        async function bindBluetoothDevice(device) {
+            const serviceUUIDs = [
+                '000018f0-0000-1000-8000-00805f9b34fb',
+                'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+                '49535343-fe7d-4ae5-8fa9-9fafd205e455'
+            ];
+            const server = await device.gatt.connect();
+            let foundChar = null;
+            for (const uuid of serviceUUIDs) {
+                try {
+                    const service = await server.getPrimaryService(uuid);
+                    const chars = await service.getCharacteristics();
+                    foundChar = chars.find(c => c.properties.write || c.properties.writeWithoutResponse);
+                    if (foundChar) break;
+                } catch (e) {}
+            }
+            if (!foundChar) {
+                const services = await server.getPrimaryServices();
+                for (const s of services) {
+                    const chars = await s.getCharacteristics();
+                    foundChar = chars.find(c => c.properties.write || c.properties.writeWithoutResponse);
+                    if (foundChar) break;
+                }
+            }
+            if (!foundChar) throw new Error('ไม่พบช่องทางส่งข้อมูลพิมพ์ (Write Characteristic) บนเครื่องปริ้นนี้');
+            btDevice = device;
+            btCharacteristic = foundChar;
+            if (!device.__sapsongDisconnectBound) {
+                device.__sapsongDisconnectBound = true;
+                device.addEventListener('gattserverdisconnected', () => {
+                    btCharacteristic = null;
+                    updatePrinterBadge(document.getElementById('prt-mode')?.value || 'bluetooth', document.getElementById('prt-paper-size')?.value || '80mm', document.getElementById('prt-name')?.value || '');
+                    setTimeout(() => { reconnectBluetoothPrinter().catch(() => {}); }, 1200);
+                });
+            }
+            updatePrinterBadge(document.getElementById('prt-mode')?.value || 'bluetooth', document.getElementById('prt-paper-size')?.value || '80mm', device.name || document.getElementById('prt-name')?.value || '');
+            return foundChar;
+        }
+
+        async function reconnectBluetoothPrinter() {
+            if (btReconnecting || IS_IOS || !navigator.bluetooth) return false;
+            btReconnecting = true;
+            try {
+                if (btDevice) {
+                    await bindBluetoothDevice(btDevice);
+                    return true;
+                }
+                if (typeof navigator.bluetooth.getDevices === 'function') {
+                    const devices = await navigator.bluetooth.getDevices();
+                    const savedName = (document.getElementById('prt-name')?.value || '').trim();
+                    const pick = (savedName && devices.find(d => d.name === savedName)) || devices[0];
+                    if (pick) {
+                        await bindBluetoothDevice(pick);
+                        return true;
+                    }
+                }
+                return false;
+            } catch (e) {
+                return false;
+            } finally {
+                btReconnecting = false;
+            }
+        }
+
         async function connectBluetoothPrinter() {
             if (IS_IOS || !navigator.bluetooth) {
                 return alert('อุปกรณ์ iOS หรือเบราว์เซอร์นี้ไม่รองรับ Web Bluetooth โดยตรงครับ\n\nแนะนำ: เลือกโหมด "🍎 แชร์รูปเข้าแอปปริ้น (iOS)" หรือใช้ Wi-Fi AirPrint แทนได้เลยครับ');
@@ -1618,31 +1749,12 @@
                     acceptAllDevices: true,
                     optionalServices: serviceUUIDs
                 });
-                const server = await device.gatt.connect();
-                let foundChar = null;
-                for (const uuid of serviceUUIDs) {
-                    try {
-                        const service = await server.getPrimaryService(uuid);
-                        const chars = await service.getCharacteristics();
-                        foundChar = chars.find(c => c.properties.write || c.properties.writeWithoutResponse);
-                        if (foundChar) break;
-                    } catch (e) {}
-                }
-                if (!foundChar) {
-                    const services = await server.getPrimaryServices();
-                    for (const s of services) {
-                        const chars = await s.getCharacteristics();
-                        foundChar = chars.find(c => c.properties.write || c.properties.writeWithoutResponse);
-                        if (foundChar) break;
-                    }
-                }
-                if (!foundChar) throw new Error('ไม่พบช่องทางส่งข้อมูลพิมพ์ (Write Characteristic) บนเครื่องปริ้นนี้');
-
-                btCharacteristic = foundChar;
+                await bindBluetoothDevice(device);
                 document.getElementById('prt-mode').value = 'bluetooth';
                 document.getElementById('prt-name').value = device.name || 'Bluetooth Printer';
                 savePrinterConfig();
-                alert(`เชื่อมต่อเครื่องปริ้น Bluetooth "${device.name || 'Printer'}" สำเร็จแล้วครับ!`);
+                if (!keepAwakeEnabled) setKeepAwake(true);
+                alert(`เชื่อมต่อเครื่องปริ้น Bluetooth "${device.name || 'Printer'}" สำเร็จแล้วครับ! (เปิดโหมดกันจอดับให้อัตโนมัติแล้ว)`);
             } catch (err) {
                 alert('เชื่อมต่อ Bluetooth ไม่สำเร็จ: ' + err.message);
             }
@@ -1837,25 +1949,43 @@
             }
 
             if (mode === 'bluetooth') {
+                if (!btCharacteristic || (btDevice && btDevice.gatt && !btDevice.gatt.connected)) {
+                    await reconnectBluetoothPrinter();
+                }
                 if (!btCharacteristic) {
                     alert('ยังไม่ได้เชื่อมต่อเครื่องปริ้น Bluetooth กรุณากดปุ่ม "📶 เชื่อมต่อ Bluetooth" ในหน้าตั้งค่าก่อนครับ');
                     return;
                 }
                 try {
                     const data = await buildEscPosRasterFromReceipt();
-                    const chunkSize = 180;
-                    const slowBle = getPrinterDelayMs() >= 1500;
-                    for (let i = 0; i < data.length; i += chunkSize) {
+                    // Send ESC @ reset first and wait 120ms so printer clears any stale buffer before GS v 0 raster
+                    const initCmd = new Uint8Array([0x1B, 0x40]);
+                    if (btCharacteristic.properties.write) {
+                        await btCharacteristic.writeValue(initCmd);
+                    } else {
+                        await btCharacteristic.writeValueWithoutResponse(initCmd);
+                    }
+                    await new Promise(r => setTimeout(r, 120));
+
+                    // Safe 60-byte BLE chunks + ACK/pacing so BLE thermal printers NEVER overflow into garbled ASCII text!
+                    const chunkSize = 60;
+                    const useAck = Boolean(btCharacteristic.properties.write);
+                    const paceMs = useAck ? 8 : (getPrinterDelayMs() >= 1500 ? 30 : 20);
+                    for (let i = 2; i < data.length; i += chunkSize) {
                         const chunk = data.slice(i, i + chunkSize);
-                        if (btCharacteristic.properties.writeWithoutResponse) {
-                            await btCharacteristic.writeValueWithoutResponse(chunk);
-                        } else {
+                        if (useAck) {
                             await btCharacteristic.writeValue(chunk);
+                        } else {
+                            await btCharacteristic.writeValueWithoutResponse(chunk);
                         }
-                        if (slowBle) await new Promise(r => setTimeout(r, 15));
+                        if (paceMs > 0) await new Promise(r => setTimeout(r, paceMs));
                     }
                 } catch (err) {
-                    alert('พิมพ์ผ่าน Bluetooth ไม่สำเร็จ: ' + err.message);
+                    // Retry once after automatic BLE reconnect if connection dropped briefly
+                    const reconnected = await reconnectBluetoothPrinter();
+                    if (!reconnected) {
+                        alert('พิมพ์ผ่าน Bluetooth ไม่สำเร็จ: ' + err.message);
+                    }
                 }
                 return;
             }
