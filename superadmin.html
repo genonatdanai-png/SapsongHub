@@ -39,7 +39,7 @@
     /* Login Screen */
     .auth-wrapper { position: fixed; inset: 0; background: linear-gradient(135deg, #0f172a, #1e3a8a); display: flex; justify-content: center; align-items: center; z-index: 9999; padding: 16px; }
     .auth-card { background: white; width: 100%; max-width: 400px; border-radius: 16px; padding: 32px 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); text-align: center; }
-    .auth-logo { width: 64px; height: 64px; border-radius: 16px; background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.5rem; margin: 0 auto 16px; overflow: hidden; }
+    .auth-logo { width: 64px; height: 64px; border-radius: 16px; background: #ffffff; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; overflow: hidden; box-shadow: 0 8px 18px rgba(15,23,42,0.12); }
     .auth-title { font-size: 1.4rem; font-weight: 700; color: var(--primary); margin-bottom: 4px; }
     .auth-sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 20px; }
     .auth-error { color: var(--danger); font-size: 0.85rem; margin-top: 12px; min-height: 20px; font-weight: 500; }
@@ -47,7 +47,7 @@
     /* Brand Header */
     .header { background: linear-gradient(135deg, #0f172a, #1e3a8a); color: white; padding: 18px 24px; border-radius: 20px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 14px; box-shadow: 0 12px 28px rgba(15,23,42,0.18); }
     .brand-box { display: flex; align-items: center; gap: 14px; }
-    .brand-logo { width: 50px; height: 50px; border-radius: 14px; background: linear-gradient(135deg, #f97316, #f43f5e); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.25rem; flex-shrink: 0; overflow: hidden; box-shadow: 0 6px 14px rgba(249,115,22,0.35); }
+    .brand-logo { width: 50px; height: 50px; border-radius: 14px; background: #ffffff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; box-shadow: 0 6px 14px rgba(15,23,42,0.28); border: 2px solid rgba(255,255,255,0.25); }
     .brand-title h1 { font-size: 1.35rem; font-weight: 700; color: white; letter-spacing: -0.3px; }
     .brand-title p { font-size: 0.8rem; color: #93c5fd; }
     .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -173,7 +173,7 @@
 
 <div class="auth-wrapper" id="authWrapper">
   <div class="auth-card">
-    <div class="auth-logo">SH</div>
+    <div class="auth-logo"><img src="./icons/icon-192.png" alt="SAPSONG HUB" style="width:100%;height:100%;object-fit:cover;display:block;"></div>
     <div class="auth-title">Sapsong HUB</div>
     <div class="auth-sub">ศูนย์ควบคุมกลางหลายธุรกิจ (Super Admin)</div>
 
@@ -196,7 +196,7 @@
 <div class="container" id="mainDashboard" style="display: none;">
   <div class="header">
     <div class="brand-box">
-      <div class="brand-logo">SH</div>
+      <div class="brand-logo"><img src="./icons/icon-192.png" alt="SAPSONG HUB" style="width:100%;height:100%;object-fit:cover;display:block;"></div>
       <div class="brand-title">
         <h1>Sapsong HUB</h1>
         <p id="loggedAdminEmail" style="font-size: 0.8rem; color: var(--success); font-weight: 600;">กำลังตรวจสอบสิทธิ์...</p>
