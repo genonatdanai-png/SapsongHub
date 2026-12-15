@@ -240,6 +240,7 @@
   <div class="hub-tabs">
     <button class="hub-tab active" id="htab-shops" onclick="switchHubSection('shops')">📋 รายชื่อธุรกิจ & ต่ออายุเอง</button>
     <button class="hub-tab" id="htab-renewals" onclick="switchHubSection('renewals')">🧾 ตรวจสลิปต่ออายุ (<span id="pending-renew-count">0</span>)</button>
+    <button class="hub-tab" id="htab-promos" onclick="switchHubSection('promos')">🎟️ โค้ดส่วนลด (<span id="promo-active-count">0</span>)</button>
   </div>
 
   <!-- แจ้งเตือนร้านที่ใกล้หมดอายุ (7 วัน / 3 วัน) พร้อมปุ่มคัดลอกทักต่ออายุ -->
@@ -286,6 +287,65 @@
       <h2 style="font-size: 1.05rem; font-weight: 700;">🧾 คำขอต่ออายุ & ตรวจสลิปโอนเงินจากลูกค้า</h2>
     </div>
     <div id="renewalsContainer" class="renewals-grid"></div>
+  </div>
+
+  <!-- แท็บจัดการโค้ดส่วนลด -->
+  <div id="sec-promos" class="card" style="display: none;">
+    <div class="card-header">
+      <div>
+        <h2 style="font-size: 1.05rem; font-weight: 700;">🎟️ จัดการโค้ดส่วนลดต่ออายุแพ็กเกจ (Promo Codes)</h2>
+        <p style="font-size: 0.8rem; color: var(--muted);">ลูกค้าสามารถกรอกโค้ดนี้ในหน้าต่ออายุของร้านค้า คอร์ส หอพัก คลังสินค้า สนามกีฬา และร้านตัดเสื้อได้ทันที</p>
+      </div>
+    </div>
+    <div class="ledger-form" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));">
+      <div class="form-group" style="margin-bottom:0;">
+        <label>รหัสโค้ด (A-Z, 0-9)</label>
+        <input type="text" id="promo-code" placeholder="เช่น SAVE50" style="text-transform:uppercase; font-weight:700;">
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label>ประเภทส่วนลด</label>
+        <select id="promo-type">
+          <option value="fixed">ลดเป็นบาท (฿)</option>
+          <option value="percent">ลดเป็นเปอร์เซ็นต์ (%)</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label>มูลค่าส่วนลด</label>
+        <input type="number" id="promo-value" placeholder="เช่น 50" min="1">
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label>ขั้นต่ำแพ็กเกจ (บาท)</label>
+        <input type="number" id="promo-min" value="0" min="0">
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label>จำกัดสิทธิ์ (0 = ไม่จำกัด)</label>
+        <input type="number" id="promo-max" value="0" min="0">
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label>วันหมดอายุ (เว้นว่าง = ตลอด)</label>
+        <input type="date" id="promo-expire">
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label>หมายเหตุ</label>
+        <input type="text" id="promo-note" placeholder="เช่น โปรเปิดร้านใหม่">
+      </div>
+      <button class="btn btn-primary" onclick="savePromoCode()" style="align-self:end;">+ สร้าง / อัปเดตโค้ด</button>
+    </div>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>โค้ด</th>
+            <th>ส่วนลด</th>
+            <th>เงื่อนไข / วันหมดอายุ</th>
+            <th>ใช้แล้ว</th>
+            <th>สถานะ</th>
+            <th>จัดการ</th>
+          </tr>
+        </thead>
+        <tbody id="promoTableBody"></tbody>
+      </table>
+    </div>
   </div>
 
   <div id="sec-ledger" class="card" style="display: none;">
@@ -651,12 +711,14 @@
   }
 
   function switchHubSection(sec) {
-    ['shops', 'renewals', 'ledger', 'settings'].forEach(s => {
+    ['shops', 'renewals', 'promos', 'ledger', 'settings'].forEach(s => {
       document.getElementById('sec-' + s).style.display = (s === sec) ? 'block' : 'none';
       document.getElementById('htab-' + s).classList.toggle('active', s === sec);
     });
     toggleHubMoreTools(false);
   }
+
+  let promoCodesMap = {};
 
   function startHubData() {
     if (dataLoaded) return;
@@ -673,6 +735,8 @@
       if (bcAct) bcAct.checked = Boolean(bc.active);
       if (bcType) bcType.value = bc.type || 'warning';
       if (bcMsg) bcMsg.value = bc.message || '';
+      promoCodesMap = cfg.promoCodes || {};
+      renderPromoCodes();
     });
 
     db.ref('sapsong_hub_shops').on('value', (snap) => {
@@ -1346,7 +1410,112 @@
     if (shopIdx === -1) return alert(`ไม่พบรหัสธุรกิจ "${req.shopId}" ในระบบ HUB กรุณาตรวจสอบก่อนอนุมัติ`);
     applyRenewalToShop(shopIdx, req.days, req.amount, true);
     db.ref(`sapsong_hub_renewals/${reqKey}/status`).set('approved');
+    if (req.promoCode && promoCodesMap[req.promoCode]) {
+      db.ref(`sapsong_hub_config/promoCodes/${req.promoCode}/usedCount`).transaction(n => (Number(n) || 0) + 1);
+    }
     showToast(`อนุมัติต่ออายุ ${req.shopName} +${req.days} วัน และบันทึกรายรับแล้วครับ`);
+  }
+
+  function savePromoCode() {
+    const code = document.getElementById('promo-code').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    const type = document.getElementById('promo-type').value === 'percent' ? 'percent' : 'fixed';
+    const value = Math.max(0, Number(document.getElementById('promo-value').value) || 0);
+    const minAmount = Math.max(0, Number(document.getElementById('promo-min').value) || 0);
+    const maxUses = Math.max(0, Number(document.getElementById('promo-max').value) || 0);
+    const expireDate = document.getElementById('promo-expire').value || '';
+    const note = document.getElementById('promo-note').value.trim();
+
+    if (!code) return alert('กรุณากรอกรหัสโค้ดส่วนลดครับ (เช่น SAVE50)');
+    if (value <= 0) return alert('กรุณากรอกมูลค่าส่วนลดมากกว่า 0 ครับ');
+    if (type === 'percent' && value > 100) return alert('ส่วนลดเปอร์เซ็นต์ต้องไม่เกิน 100% ครับ');
+
+    const existing = promoCodesMap[code] || {};
+    db.ref('sapsong_hub_config/promoCodes/' + code).set({
+      code,
+      type,
+      value,
+      minAmount,
+      maxUses,
+      usedCount: Number(existing.usedCount) || 0,
+      expireDate,
+      note,
+      active: true,
+      createdAt: existing.createdAt || Date.now()
+    }).then(() => {
+      document.getElementById('promo-code').value = '';
+      document.getElementById('promo-value').value = '';
+      document.getElementById('promo-note').value = '';
+      showToast(`🎟️ บันทึกโค้ดส่วนลด "${code}" เรียบร้อย!`);
+    }).catch(err => alert('บันทึกโค้ดไม่สำเร็จ: ' + err.message));
+  }
+
+  function togglePromoActive(code) {
+    const p = promoCodesMap[code];
+    if (!p) return;
+    const next = p.active === false;
+    db.ref(`sapsong_hub_config/promoCodes/${code}/active`).set(next)
+      .then(() => showToast(next ? `เปิดใช้งานโค้ด "${code}" แล้ว` : `ปิดใช้งานโค้ด "${code}" แล้ว`));
+  }
+
+  function deletePromoCode(code) {
+    if (!confirm(`ยืนยันการลบโค้ดส่วนลด "${code}"?`)) return;
+    db.ref(`sapsong_hub_config/promoCodes/${code}`).remove()
+      .then(() => showToast(`ลบโค้ด "${code}" แล้ว`));
+  }
+
+  function renderPromoCodes() {
+    const tbody = document.getElementById('promoTableBody');
+    const cntEl = document.getElementById('promo-active-count');
+    if (!tbody) return;
+    const list = Object.values(promoCodesMap || {}).filter(Boolean).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    const today = formatLocalYMD(new Date());
+    let activeCount = 0;
+
+    if (list.length === 0) {
+      if (cntEl) cntEl.innerText = '0';
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted);">ยังไม่มีโค้ดส่วนลด — สร้างโค้ดด้านบนได้เลยครับ</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = list.map(p => {
+      const isExp = Boolean(p.expireDate && p.expireDate < today);
+      const isFull = Number(p.maxUses) > 0 && (Number(p.usedCount) || 0) >= Number(p.maxUses);
+      const isOff = p.active === false;
+      const isUsable = !isExp && !isFull && !isOff;
+      if (isUsable) activeCount++;
+
+      const discText = p.type === 'percent' ? `ลด ${Number(p.value || 0)}%` : `ลด ${Number(p.value || 0).toLocaleString()} ฿`;
+      const condParts = [];
+      if (Number(p.minAmount) > 0) condParts.push(`ขั้นต่ำ ${Number(p.minAmount).toLocaleString()} ฿`);
+      if (p.expireDate) condParts.push(`หมดอายุ ${p.expireDate}`);
+      if (p.note) condParts.push(p.note);
+      const condText = condParts.length ? condParts.join(' • ') : 'ไม่มีเงื่อนไข';
+      const usageText = Number(p.maxUses) > 0 ? `${Number(p.usedCount) || 0} / ${Number(p.maxUses)}` : `${Number(p.usedCount) || 0} / ไม่จำกัด`;
+      const badge = isOff
+        ? `<span class="badge badge-suspended">ปิดใช้งาน</span>`
+        : isExp
+          ? `<span class="badge badge-expired">หมดอายุ</span>`
+          : isFull
+            ? `<span class="badge badge-near">ครบสิทธิ์แล้ว</span>`
+            : `<span class="badge badge-active">ใช้งานได้</span>`;
+
+      return `
+        <tr>
+          <td><strong style="font-family:monospace; font-size:0.95rem; color:var(--primary);">${p.code}</strong></td>
+          <td style="font-weight:700; color:#059669;">${discText}</td>
+          <td style="font-size:0.8rem; color:var(--muted);">${condText}</td>
+          <td style="font-weight:600;">${usageText}</td>
+          <td>${badge}</td>
+          <td>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-sm ${isOff ? 'btn-success' : 'btn-warning'}" onclick="togglePromoActive('${p.code}')">${isOff ? 'เปิดใช้' : 'ปิดชั่วคราว'}</button>
+              <button class="btn btn-sm btn-danger" onclick="deletePromoCode('${p.code}')">ลบ</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+    if (cntEl) cntEl.innerText = String(activeCount);
   }
 
   function rejectRenewalRequest(reqKey) {
@@ -1395,6 +1564,7 @@
               <div style="font-size:0.82rem; color:var(--primary); font-weight:600; margin-top:2px;">
                 ต่ออายุ +${r.days} วัน • ยอด ${Number(r.amount || 0).toLocaleString()} บาท
               </div>
+              ${r.promoCode ? `<div style="font-size:0.75rem; color:#059669; font-weight:700; margin-top:2px;">🎟️ โค้ด ${r.promoCode} (ลด ${Number(r.discountAmount || 0).toLocaleString()} ฿ จาก ${Number(r.originalAmount || 0).toLocaleString()} ฿)</div>` : ''}
             </div>
             ${stBadge}
           </div>

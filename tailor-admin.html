@@ -1011,12 +1011,19 @@
             r.readAsDataURL(f);
         }
         function submitTailorRenewRequest() {
-            if (!trnSlipBase64) return alert('กรุณาแนบสลิปโอนเงินก่อนครับ');
-            const [days, amount] = document.getElementById('trn-preset').value.split('|').map(Number);
+            const [days] = document.getElementById('trn-preset').value.split('|').map(Number);
+            const amount = Number(document.getElementById('trn-amount').value) || 0;
+            const promoInfo = window.SapsongPromo ? window.SapsongPromo.getApplied('trn') : null;
+            if (amount > 0 && !trnSlipBase64) return alert('กรุณาแนบสลิปโอนเงินก่อนครับ');
             db.ref('sapsong_hub_renewals').push({
                 shopId: SHOP_ID, shopName: shopMeta.name || SHOP_ID, bizType: 'tailor',
-                days, amount, slipImage: trnSlipBase64, status: 'pending', createdAt: Date.now()
+                days, amount,
+                originalAmount: promoInfo ? promoInfo.originalAmount : amount,
+                discountAmount: promoInfo ? promoInfo.discountAmount : 0,
+                promoCode: promoInfo ? promoInfo.promoCode : '',
+                slipImage: trnSlipBase64, status: 'pending', createdAt: Date.now()
             }).then(() => {
+                if (window.SapsongPromo) window.SapsongPromo.clear('trn');
                 document.getElementById('tailor-renew-modal').classList.add('hidden');
                 alert('ส่งคำขอต่ออายุเรียบร้อยแล้วครับ รอ Sapsong HUB ตรวจสอบ');
             });

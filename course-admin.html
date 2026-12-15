@@ -1263,8 +1263,9 @@
             const [daysStr] = document.getElementById('crn-preset').value.split('|');
             const days = Number(daysStr) || 30;
             const amount = Number(document.getElementById('crn-amount').value) || 0;
+            const promoInfo = window.SapsongPromo ? window.SapsongPromo.getApplied('crn') : null;
             const hasTrial = courseMeta && (courseMeta.allowFree30d === true || courseMeta.allowFree90d === true);
-            if (amount === 0 && !hasTrial) return alert('บัญชีนี้ยังไม่ได้รับสิทธิ์ทดลองฟรี 14 วันครับ');
+            if (amount === 0 && !hasTrial && !(promoInfo && promoInfo.discountAmount > 0)) return alert('บัญชีนี้ยังไม่ได้รับสิทธิ์ทดลองฟรี 14 วันครับ');
             if (amount > 0 && !crnSlipBase64) return alert('กรุณาแนบสลิปโอนเงินก่อนครับ');
 
             db.ref('sapsong_hub_renewals').push({
@@ -1272,11 +1273,15 @@
                 shopName: configData.academyName || courseMeta.name || SHOP_ID,
                 bizType: 'course',
                 days, amount,
+                originalAmount: promoInfo ? promoInfo.originalAmount : amount,
+                discountAmount: promoInfo ? promoInfo.discountAmount : 0,
+                promoCode: promoInfo ? promoInfo.promoCode : '',
                 slipImage: crnSlipBase64,
                 slipTransRef: crnSlipRef,
                 status: 'pending',
                 createdAt: Date.now()
             }).then(() => {
+                if (window.SapsongPromo) window.SapsongPromo.clear('crn');
                 document.getElementById('course-renew-modal').classList.add('hidden');
                 alert('ส่งคำขอต่ออายุให้ Sapsong HUB เรียบร้อยแล้วครับ!');
             });

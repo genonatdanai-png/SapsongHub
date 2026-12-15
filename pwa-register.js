@@ -1314,4 +1314,230 @@
       }
     }
   };
+
+  // ================= ระบบโค้ดส่วนลดต่ออายุแพ็กเกจ (ใช้ร่วมกันทุก Admin) =================
+  window.SapsongPromo = (function () {
+    const appliedByPrefix = {};
+    const PRESET_FN = {
+      rn: 'onRenewPresetChange',
+      crn: 'onCourseRenewPresetChange',
+      arn: 'onArenaRenewPresetChange',
+      drn: 'onDormRenewPresetChange',
+      srn: 'onStockRenewPresetChange',
+      trn: 'onTailorRenewPresetChange'
+    };
+    const QR_FN = {
+      rn: 'renderRenewQR',
+      crn: 'renderCourseRenewQR',
+      drn: 'renderDormRenewQR',
+      srn: 'renderStockRenewQR'
+    };
+
+    function getBaseAmount(prefix) {
+      const sel = document.getElementById(prefix + '-preset');
+      if (!sel || !sel.value) return 0;
+      const parts = String(sel.value).split('|');
+      return Math.max(0, Number(parts[1]) || 0);
+    }
+
+    function todayYMD() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function calcDiscount(promo, baseAmount) {
+      if (!promo || baseAmount <= 0) return 0;
+      const val = Math.max(0, Number(promo.value) || 0);
+      let disc = promo.type === 'percent' ? Math.round((baseAmount * val) / 100) : Math.round(val);
+      return Math.max(0, Math.min(baseAmount, disc));
+    }
+
+    function validatePromoObj(promo, baseAmount) {
+      if (!promo || promo.active === false) return { ok: false, message: '❌ โค้ดส่วนลดนี้ไม่ถูกต้องหรือถูกปิดใช้งานแล้ว' };
+      if (baseAmount <= 0) return { ok: false, message: '⚠️ โค้ดส่วนลดใช้ได้เฉพาะแพ็กเกจที่มียอดชำระครับ' };
+      const exp = String(promo.expireDate || '').trim();
+      if (exp && exp < todayYMD()) return { ok: false, message: '⏰ โค้ดส่วนลดนี้หมดอายุแล้ว (' + exp + ')' };
+      const maxU = Number(promo.maxUses) || 0;
+      const used = Number(promo.usedCount) || 0;
+      if (maxU > 0 && used >= maxU) return { ok: false, message: '🚫 โค้ดส่วนลดนี้ถูกใช้ครบสิทธิ์แล้ว' };
+      const minA = Number(promo.minAmount) || 0;
+      if (minA > 0 && baseAmount < minA) return { ok: false, message: '⚠️ ยอดแพ็กเกจขั้นต่ำสำหรับโค้ดนี้คือ ' + minA.toLocaleString() + ' บาท' };
+      const discount = calcDiscount(promo, baseAmount);
+      if (discount <= 0) return { ok: false, message: '⚠️ โค้ดนี้ไม่มีมูลค่าส่วนลดสำหรับรายการนี้' };
+      return {
+        ok: true,
+        promoCode: String(promo.code || '').toUpperCase(),
+        discountAmount: discount,
+        originalAmount: baseAmount,
+        finalAmount: Math.max(0, baseAmount - discount)
+      };
+    }
+
+    function refreshQRForPrefix(prefix, finalAmount) {
+      const qrFnName = QR_FN[prefix];
+      if (qrFnName && typeof window[qrFnName] === 'function') {
+        window[qrFnName]();
+        return;
+      }
+      const box = document.getElementById(prefix + '-qr-box');
+      if (!box) return;
+      box.innerHTML = '';
+      const ppId = (window.hubPaymentConfig && window.hubPaymentConfig.promptpayId) || '';
+      if (finalAmount > 0 && ppId && typeof window.buildPromptPayQR === 'function' && typeof window.QRCode === 'function') {
+        new window.QRCode(box, { text: window.buildPromptPayQR(ppId, finalAmount), width: 150, height: 150 });
+      } else if (finalAmount <= 0) {
+        box.innerHTML = '<p class="text-xs font-bold text-emerald-700 py-4 px-2">🎁 ส่วนลดครบ 100% (ยอดชำระ 0 บาท)</p>';
+      }
+    }
+
+    function syncAmountAndUI(prefix) {
+      const baseAmount = getBaseAmount(prefix);
+      const amtEl = document.getElementById(prefix + '-amount');
+      const statusEl = document.getElementById(prefix + '-promo-status');
+      const clearBtn = document.getElementById(prefix + '-promo-clear');
+      if (!amtEl) return;
+
+      const cur = appliedByPrefix[prefix];
+      if (cur && cur._rawPromo) {
+        const check = validatePromoObj(cur._rawPromo, baseAmount);
+        if (check.ok) {
+          appliedByPrefix[prefix] = Object.assign({ _rawPromo: cur._rawPromo }, check);
+          amtEl.value = check.finalAmount;
+          if (statusEl) {
+            statusEl.className = 'text-[11px] font-bold text-emerald-700 mt-1';
+            statusEl.innerText = '✅ ใช้โค้ด ' + check.promoCode + ' ลด ' + check.discountAmount.toLocaleString() + ' บ. (เหลือ ' + check.finalAmount.toLocaleString() + ' บ.)';
+            statusEl.classList.remove('hidden');
+          }
+          if (clearBtn) clearBtn.classList.remove('hidden');
+          refreshQRForPrefix(prefix, check.finalAmount);
+          return;
+        } else {
+          delete appliedByPrefix[prefix];
+          if (statusEl) {
+            statusEl.className = 'text-[11px] font-bold text-rose-600 mt-1';
+            statusEl.innerText = check.message;
+            statusEl.classList.remove('hidden');
+          }
+        }
+      }
+      if (clearBtn) clearBtn.classList.add('hidden');
+      amtEl.value = baseAmount;
+      refreshQRForPrefix(prefix, baseAmount);
+    }
+
+    async function applyCode(prefix) {
+      const inp = document.getElementById(prefix + '-promo-code');
+      const statusEl = document.getElementById(prefix + '-promo-status');
+      if (!inp) return;
+      const code = inp.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      inp.value = code;
+      if (!code) {
+        if (statusEl) {
+          statusEl.className = 'text-[11px] font-semibold text-amber-700 mt-1';
+          statusEl.innerText = '⚠️ กรุณากรอกโค้ดส่วนลดก่อนครับ';
+          statusEl.classList.remove('hidden');
+        }
+        return;
+      }
+      if (typeof window.firebase === 'undefined' || !firebase.database) return;
+      if (statusEl) {
+        statusEl.className = 'text-[11px] font-semibold text-slate-500 mt-1';
+        statusEl.innerText = '🔍 กำลังตรวจสอบโค้ดส่วนลด...';
+        statusEl.classList.remove('hidden');
+      }
+      try {
+        const snap = await firebase.database().ref('sapsong_hub_config/promoCodes/' + code).once('value');
+        const promo = snap.val();
+        const baseAmount = getBaseAmount(prefix);
+        const check = validatePromoObj(promo, baseAmount);
+        if (!check.ok) {
+          delete appliedByPrefix[prefix];
+          if (statusEl) {
+            statusEl.className = 'text-[11px] font-bold text-rose-600 mt-1';
+            statusEl.innerText = check.message;
+          }
+          syncAmountAndUI(prefix);
+          return;
+        }
+        appliedByPrefix[prefix] = Object.assign({ _rawPromo: promo }, check);
+        syncAmountAndUI(prefix);
+      } catch (e) {
+        if (statusEl) {
+          statusEl.className = 'text-[11px] font-bold text-rose-600 mt-1';
+          statusEl.innerText = '❌ ตรวจสอบโค้ดไม่สำเร็จ: ' + (e && e.message ? e.message : e);
+        }
+      }
+    }
+
+    function clearCode(prefix) {
+      delete appliedByPrefix[prefix];
+      const inp = document.getElementById(prefix + '-promo-code');
+      const statusEl = document.getElementById(prefix + '-promo-status');
+      if (inp) inp.value = '';
+      if (statusEl) { statusEl.innerText = ''; statusEl.classList.add('hidden'); }
+      syncAmountAndUI(prefix);
+    }
+
+    function mountPrefix(prefix) {
+      const presetEl = document.getElementById(prefix + '-preset');
+      const amtEl = document.getElementById(prefix + '-amount');
+      if (!presetEl || !amtEl) return;
+      if (document.getElementById(prefix + '-promo-wrap')) return;
+      const grid = amtEl.closest('.grid');
+      if (!grid || !grid.parentNode) return;
+
+      const wrap = document.createElement('div');
+      wrap.id = prefix + '-promo-wrap';
+      wrap.className = 'bg-slate-50 border border-slate-200 rounded-2xl p-2.5 text-xs';
+      wrap.innerHTML =
+        '<label class="block font-bold text-slate-700 mb-1">🎟️ โค้ดส่วนลดจาก Sapsong HUB (ถ้ามี)</label>' +
+        '<div class="flex gap-1.5">' +
+          '<input type="text" id="' + prefix + '-promo-code" placeholder="กรอกโค้ด เช่น SAVE50" class="flex-1 px-3 py-1.5 border rounded-xl font-bold uppercase bg-white outline-none text-slate-800">' +
+          '<button type="button" id="' + prefix + '-promo-btn" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold shrink-0">ใช้โค้ด</button>' +
+          '<button type="button" id="' + prefix + '-promo-clear" class="hidden px-2.5 py-1.5 bg-rose-100 text-rose-700 rounded-xl font-bold shrink-0">ล้าง</button>' +
+        '</div>' +
+        '<p id="' + prefix + '-promo-status" class="hidden text-[11px] mt-1"></p>';
+      grid.parentNode.insertBefore(wrap, grid.nextSibling);
+
+      document.getElementById(prefix + '-promo-btn').addEventListener('click', () => applyCode(prefix));
+      document.getElementById(prefix + '-promo-clear').addEventListener('click', () => clearCode(prefix));
+
+      const fnName = PRESET_FN[prefix];
+      if (fnName && typeof window[fnName] === 'function' && !window[fnName].__promoWrapped) {
+        const orig = window[fnName];
+        const wrapped = function () {
+          const res = orig.apply(this, arguments);
+          syncAmountAndUI(prefix);
+          return res;
+        };
+        wrapped.__promoWrapped = true;
+        window[fnName] = wrapped;
+      }
+    }
+
+    function initAll() {
+      if (location.pathname.toLowerCase().includes('superadmin')) return;
+      Object.keys(PRESET_FN).forEach(mountPrefix);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initAll);
+    } else {
+      initAll();
+    }
+
+    return {
+      getApplied(prefix) {
+        const c = appliedByPrefix[prefix];
+        if (!c) return null;
+        return {
+          promoCode: c.promoCode,
+          discountAmount: c.discountAmount,
+          originalAmount: c.originalAmount,
+          finalAmount: c.finalAmount
+        };
+      },
+      clear: clearCode
+    };
+  })();
 })();

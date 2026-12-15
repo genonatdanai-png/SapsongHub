@@ -1448,8 +1448,9 @@
             const [daysStr] = document.getElementById('drn-preset').value.split('|');
             const days = Number(daysStr) || 30;
             const amount = Number(document.getElementById('drn-amount').value) || 0;
+            const promoInfo = window.SapsongPromo ? window.SapsongPromo.getApplied('drn') : null;
             const hasTrial = dormMeta && (dormMeta.allowFree30d === true || dormMeta.allowFree90d === true);
-            if (amount === 0 && !hasTrial) {
+            if (amount === 0 && !hasTrial && !(promoInfo && promoInfo.discountAmount > 0)) {
                 return alert('บัญชีนี้ยังไม่ได้รับสิทธิ์ทดลองฟรี 14 วันครับ');
             }
             if (amount > 0 && !drnSlipBase64) return alert('กรุณาแนบสลิปโอนเงินก่อนครับ');
@@ -1459,11 +1460,15 @@
                 shopName: configData.dormName || dormMeta.name || SHOP_ID,
                 bizType: 'dorm',
                 days, amount,
+                originalAmount: promoInfo ? promoInfo.originalAmount : amount,
+                discountAmount: promoInfo ? promoInfo.discountAmount : 0,
+                promoCode: promoInfo ? promoInfo.promoCode : '',
                 slipImage: drnSlipBase64,
                 slipTransRef: drnSlipRef,
                 status: 'pending',
                 createdAt: Date.now()
             }).then(() => {
+                if (window.SapsongPromo) window.SapsongPromo.clear('drn');
                 document.getElementById('dorm-renew-modal').classList.add('hidden');
                 alert('ส่งคำขอต่ออายุให้ Sapsong HUB เรียบร้อยแล้วครับ!');
             });

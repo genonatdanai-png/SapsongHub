@@ -3994,8 +3994,9 @@
             const [daysStr] = document.getElementById('rn-preset').value.split('|');
             const days = Number(daysStr) || 30;
             const amount = Number(document.getElementById('rn-amount').value) || 0;
+            const promoInfo = window.SapsongPromo ? window.SapsongPromo.getApplied('rn') : null;
             const hasTrial = shopMeta && (shopMeta.allowFree30d === true || shopMeta.allowFree90d === true);
-            if (amount === 0 && !hasTrial) return alert('บัญชีนี้ยังไม่ได้รับสิทธิ์ทดลองฟรี 14 วันครับ');
+            if (amount === 0 && !hasTrial && !(promoInfo && promoInfo.discountAmount > 0)) return alert('บัญชีนี้ยังไม่ได้รับสิทธิ์ทดลองฟรี 14 วันครับ');
             if (amount > 0 && !rnSlipBase64) return alert('กรุณาแนบสลิปโอนเงินก่อนครับ');
 
             db.ref('sapsong_hub_renewals').push({
@@ -4003,11 +4004,15 @@
                 shopName: paymentConfig.shopName || shopMeta.name || SHOP_ID,
                 bizType: 'food',
                 days, amount,
+                originalAmount: promoInfo ? promoInfo.originalAmount : amount,
+                discountAmount: promoInfo ? promoInfo.discountAmount : 0,
+                promoCode: promoInfo ? promoInfo.promoCode : '',
                 slipImage: rnSlipBase64,
                 slipTransRef: rnSlipRef,
                 status: 'pending',
                 createdAt: Date.now()
             }).then(() => {
+                if (window.SapsongPromo) window.SapsongPromo.clear('rn');
                 document.getElementById('renew-modal').classList.add('hidden');
                 alert('ส่งคำขอต่ออายุให้ Sapsong HUB เรียบร้อยแล้วครับ!');
             });
