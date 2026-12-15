@@ -118,13 +118,12 @@
                 </div>
             </section>
 
-            <!-- TAB 2: 5-STATION KDS + STEAMER TIMER -->
+            <!-- TAB 2: 5-STATION KDS -->
             <section id="tab-kds" class="hidden space-y-4">
                 <div class="bg-stone-900 text-white rounded-3xl p-4 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h2 class="font-extrabold text-base text-amber-300">👨‍🍳 จอครัวแยก 5 สถานี (KDS) + ♨️ นาฬิกาจับเวลานึ่ง</h2>
+                        <h2 class="font-extrabold text-base text-amber-300">👨‍🍳 จอครัวแยก 5 สถานี (KDS)</h2>
                         <div class="flex items-center gap-2">
-                            <span class="text-xs text-stone-300">เวลานึ่ง: <strong id="kds-steam-min-label" class="text-amber-300">8 นาที</strong></span>
                             <button id="btn-kds-fs" onclick="toggleKdsFullscreen()" class="bg-amber-400 text-stone-950 px-3 py-1 rounded-full text-xs font-extrabold">🖥️ เต็มจอ KDS</button>
                         </div>
                     </div>
@@ -221,10 +220,6 @@
                             <div>
                                 <label class="block text-xs font-bold text-stone-600 mb-1">เบอร์พร้อมเพย์รับเงิน</label>
                                 <input id="cfg-pp" type="text" class="w-full px-3 py-2 border rounded-xl text-sm font-mono">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold text-stone-600 mb-1">เวลานึ่งมาตรฐาน (นาที)</label>
-                                <input id="cfg-steam-min" type="number" value="8" min="1" max="30" class="w-full px-3 py-2 border rounded-xl text-sm">
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-stone-600 mb-1">โปรติ่มซำ: ซื้อครบ (เข่ง)</label>
@@ -372,7 +367,7 @@
             { label: '🟡 จานพิเศษ', price: 60, cls: 'bg-amber-100 border-amber-500 text-amber-950' }
         ];
 
-        let configData = { shopName: SHOP_ID, tableCount: 15, promptpayId: '0855750995', steamMinutes: 8, promoBuy: 10, promoFree: 1, promoEnabled: true, isOpen: true, autoScheduleEnabled: false, openTime: '06:00', closeTime: '14:00', announcement: '' };
+        let configData = { shopName: SHOP_ID, tableCount: 15, promptpayId: '0855750995', promoBuy: 10, promoFree: 1, promoEnabled: true, isOpen: true, autoScheduleEnabled: false, openTime: '06:00', closeTime: '14:00', announcement: '' };
         let menus = [];
         let orders = [];
         let calls = [];
@@ -384,7 +379,6 @@
         let isFirstLoad = true;
         const knownOrders = new Set();
         const knownCalls = new Set();
-        const notifiedSteamDone = new Set();
 
         function parseLocalDate(d) {
             const p = String(d || '').split('-').map(Number);
@@ -568,7 +562,6 @@
                 document.getElementById('cfg-name').value = configData.shopName || '';
                 document.getElementById('cfg-tables').value = configData.tableCount || 15;
                 document.getElementById('cfg-pp').value = configData.promptpayId || '';
-                document.getElementById('cfg-steam-min').value = configData.steamMinutes || 8;
                 document.getElementById('cfg-promo-buy').value = configData.promoBuy !== undefined ? configData.promoBuy : 10;
                 document.getElementById('cfg-promo-free').value = configData.promoFree !== undefined ? configData.promoFree : 1;
                 document.getElementById('cfg-promo-on').checked = configData.promoEnabled !== false;
@@ -576,7 +569,6 @@
                 document.getElementById('cfg-open-time').value = configData.openTime || '06:00';
                 document.getElementById('cfg-close-time').value = configData.closeTime || '14:00';
                 document.getElementById('cfg-ann').value = configData.announcement || '';
-                document.getElementById('kds-steam-min-label').innerText = `${configData.steamMinutes || 8} นาที`;
 
                 renderTablesGrid();
                 if (activeTableNo) renderTableModalBody();
@@ -620,11 +612,6 @@
                 renderCallsAlert();
                 renderTablesGrid();
             });
-
-            // Live steamer countdown ticker
-            setInterval(() => {
-                if (!document.getElementById('tab-kds').classList.contains('hidden')) renderKDS();
-            }, 1000);
         }
 
         function renderCallsAlert() {
@@ -861,7 +848,7 @@
             });
         }
 
-        // ================= 5-Station KDS + Steamer Timer =================
+        // ================= 5-Station KDS =================
         function setKdsStation(st) {
             kdsStation = st;
             ['ALL', 'dimsum', 'khanomjeen', 'noodle', 'rice', 'drink'].forEach(k => {
@@ -875,7 +862,6 @@
         function renderKDS() {
             const active = orders.filter(o => o.status !== 'served' && o.status !== 'cancelled' && o.billStatus !== 'paid');
             document.getElementById('badge-kds').innerText = active.length;
-            const steamMs = Math.max(1, Number(configData.steamMinutes || 8)) * 60 * 1000;
 
             const filtered = active.filter(o => {
                 if (kdsStation === 'ALL') return true;
@@ -890,23 +876,6 @@
 
             grid.innerHTML = filtered.map(o => {
                 const items = (o.items || []).filter(it => kdsStation === 'ALL' || (it.station || 'dimsum') === kdsStation);
-                const hasDimsum = items.some(it => (it.station || 'dimsum') === 'dimsum');
-
-                let timerHtml = '';
-                if (hasDimsum && o.steamingStartedAt && Number(o.steamingStartedAt) > 0) {
-                    const rem = Math.max(0, Number(o.steamingStartedAt) + steamMs - Date.now());
-                    const mins = Math.floor(rem / 60000);
-                    const secs = Math.floor((rem % 60000) / 1000);
-                    if (rem === 0) {
-                        if (!notifiedSteamDone.has(o.key)) {
-                            notifiedSteamDone.add(o.key);
-                            speakThai(`โต๊ะ ${o.tableNo} ติ่มซำนึ่งสุกแล้ว พร้อมเสิร์ฟครับ`);
-                        }
-                        timerHtml = `<div class="bg-emerald-600 text-white text-center py-2 rounded-xl font-extrabold text-sm animate-pulse">✅ นึ่งสุกแล้ว! พร้อมเสิร์ฟ</div>`;
-                    } else {
-                        timerHtml = `<div class="bg-amber-100 border border-amber-400 text-amber-950 text-center py-2 rounded-xl font-mono font-extrabold text-base">♨️ กำลังนึ่ง: ${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}</div>`;
-                    }
-                }
 
                 return `
                     <div class="bg-white rounded-3xl p-4 border-2 ${o.status === 'cooking' ? 'border-amber-400' : 'border-red-300'} shadow-sm space-y-3">
@@ -914,7 +883,6 @@
                             <span class="font-extrabold text-lg text-stone-900">${o.orderMode === 'takeaway' ? `🛍️ ${o.customerName}` : `🪑 โต๊ะ ${o.tableNo}`}</span>
                             <span class="text-[11px] font-mono text-stone-400">${o.createdAt ? new Date(o.createdAt).toLocaleTimeString('th-TH', {hour:'2-digit',minute:'2-digit'}) : ''}</span>
                         </div>
-                        ${timerHtml}
                         <div class="space-y-1.5 text-xs bg-stone-50 rounded-2xl p-3">
                             ${items.map(it => {
                                 const st = STATION_META[it.station || 'dimsum'] || STATION_META.dimsum;
@@ -926,7 +894,7 @@
                             }).join('')}
                         </div>
                         <div class="flex gap-2">
-                            ${hasDimsum && !o.steamingStartedAt ? `<button onclick="startSteaming('${o.key}')" class="flex-1 bg-amber-500 hover:bg-amber-600 text-stone-950 py-2 rounded-xl text-xs font-extrabold">♨️ เริ่มจับเวลานึ่ง</button>` : ''}
+                            ${o.status !== 'cooking' ? `<button onclick="markCooking('${o.key}')" class="flex-1 bg-amber-500 hover:bg-amber-600 text-stone-950 py-2 rounded-xl text-xs font-extrabold">🔥 กำลังเตรียม</button>` : ''}
                             <button onclick="markServed('${o.key}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-xl text-xs font-extrabold">✅ เสิร์ฟแล้ว</button>
                         </div>
                     </div>
@@ -934,8 +902,8 @@
             }).join('');
         }
 
-        function startSteaming(key) {
-            dimRef.child(`orders/${key}`).update({ status: 'cooking', steamingStartedAt: Date.now() });
+        function markCooking(key) {
+            dimRef.child(`orders/${key}/status`).set('cooking');
         }
         function markServed(key) {
             dimRef.child(`orders/${key}/status`).set('served');
@@ -1140,7 +1108,6 @@
                 shopName: document.getElementById('cfg-name').value.trim() || SHOP_ID,
                 tableCount: Math.max(1, Math.min(60, Number(document.getElementById('cfg-tables').value || 15))),
                 promptpayId: document.getElementById('cfg-pp').value.trim(),
-                steamMinutes: Math.max(1, Number(document.getElementById('cfg-steam-min').value || 8)),
                 promoBuy: Math.max(0, Number(document.getElementById('cfg-promo-buy').value || 0)),
                 promoFree: Math.max(0, Number(document.getElementById('cfg-promo-free').value || 0)),
                 promoEnabled: document.getElementById('cfg-promo-on').checked,

@@ -1,0 +1,6 @@
+# Safety: never commit secret/backup files
+*รูน*
+*worker*
+*.bak
+*.backup*
+.env*
