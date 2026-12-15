@@ -1160,7 +1160,7 @@
                 .catch(err => alert('บันทึกไม่สำเร็จ: ' + err.message));
         }
 
-        // ================= ต่ออายุแพ็กเกจ (ฟรี 1 เดือน / 30 วัน) =================
+        // ================= ต่ออายุแพ็กเกจ (ทดลองฟรี 14 วัน) =================
         function crc16(data) {
             let crc = 0xFFFF;
             for (let i = 0; i < data.length; i++) { crc ^= data.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) crc = ((crc & 0x8000) !== 0) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF; }
@@ -1189,7 +1189,7 @@
             const sel = document.getElementById('crn-preset');
             let opts = '';
             if (courseMeta && (courseMeta.allowFree30d === true || courseMeta.allowFree90d === true)) {
-                opts += `<option value="30|0">🎁 ทดลองฟรี 1 เดือน (30 วัน — 0 บ.)</option>`;
+                opts += `<option value="14|0">🎁 ทดลองฟรี 14 วัน (0 บ.)</option>`;
             }
             opts += `
                 <option value="30|299">1 เดือน (299 บ.)</option>
@@ -1217,7 +1217,7 @@
                 new QRCode(box, { text: buildPromptPayQR(hubPaymentConfig.promptpayId, amt), width: 150, height: 150 });
             } else {
                 slipWrap.classList.add('hidden');
-                box.innerHTML = `<p class="text-xs font-bold text-emerald-700 py-4 px-2">🎁 สิทธิ์ทดลองฟรี 1 เดือน (30 วัน — 0 บาท)</p>`;
+                box.innerHTML = `<p class="text-xs font-bold text-emerald-700 py-4 px-2">🎁 สิทธิ์ทดลองฟรี 14 วัน (0 บาท)</p>`;
             }
         }
 
@@ -1264,7 +1264,7 @@
             const days = Number(daysStr) || 30;
             const amount = Number(document.getElementById('crn-amount').value) || 0;
             const hasTrial = courseMeta && (courseMeta.allowFree30d === true || courseMeta.allowFree90d === true);
-            if (amount === 0 && !hasTrial) return alert('บัญชีนี้ยังไม่ได้รับสิทธิ์ทดลองฟรี 1 เดือนครับ');
+            if (amount === 0 && !hasTrial) return alert('บัญชีนี้ยังไม่ได้รับสิทธิ์ทดลองฟรี 14 วันครับ');
             if (amount > 0 && !crnSlipBase64) return alert('กรุณาแนบสลิปโอนเงินก่อนครับ');
 
             db.ref('sapsong_hub_renewals').push({

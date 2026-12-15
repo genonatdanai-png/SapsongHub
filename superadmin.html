@@ -412,7 +412,7 @@
     <div class="form-group">
       <label>รูปแบบแพ็กเกจ</label>
       <select id="inp-plan" onchange="toggleAddCustomFields()">
-        <option value="trial30d">🎁 ทดลองฟรี 1 เดือน (30 วัน) — 0 บาท</option>
+        <option value="trial14d">🎁 ทดลองฟรี 14 วัน — 0 บาท</option>
         <option value="custom">กำหนดวันและราคาเอง (Custom)</option>
         <option value="30d">1 เดือน (30 วัน) — 299 บาท</option>
         <option value="180d">6 เดือน (180 วัน) — 1,649 บาท</option>
@@ -423,7 +423,7 @@
     <div class="form-group">
       <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600; color:var(--primary);">
         <input type="checkbox" id="inp-allow-free30" style="width:auto;">
-        อนุญาตให้รายนี้ใช้สิทธิ์ "ทดลองฟรี 1 เดือน (30 วัน)" ในหน้าต่ออายุเอง
+        อนุญาตให้รายนี้ใช้สิทธิ์ "ทดลองฟรี 14 วัน" ในหน้าต่ออายุเอง
       </label>
     </div>
     <div id="add-custom-box" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
@@ -475,7 +475,7 @@
     <div class="form-group">
       <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600; color:var(--primary);">
         <input type="checkbox" id="edit-allow-free30" style="width:auto;">
-        อนุญาตให้รายนี้ใช้สิทธิ์ "ทดลองฟรี 1 เดือน (30 วัน)" ในหน้าต่ออายุเอง
+        อนุญาตให้รายนี้ใช้สิทธิ์ "ทดลองฟรี 14 วัน" ในหน้าต่ออายุเอง
       </label>
     </div>
     <div class="form-group">
@@ -547,7 +547,7 @@
       </div>
     </div>
     <div class="preset-row">
-      <button type="button" class="btn btn-sm btn-outline" onclick="presetRenew(30, 0)">ฟรี 1 เดือน / 0 ฿</button>
+      <button type="button" class="btn btn-sm btn-outline" onclick="presetRenew(14, 0)">ฟรี 14 วัน / 0 ฿</button>
       <button type="button" class="btn btn-sm btn-outline" onclick="presetRenew(30, 299)">1 เดือน / 299 ฿</button>
       <button type="button" class="btn btn-sm btn-outline" onclick="presetRenew(180, 1649)">6 เดือน / 1,649 ฿</button>
       <button type="button" class="btn btn-sm btn-outline" onclick="presetRenew(365, 2990)">1 ปี / 2,990 ฿</button>
@@ -858,7 +858,7 @@
     shop.allowFree30d = next;
     shop.allowFree90d = false;
     saveShopItem(shop);
-    showToast(next ? `เปิดสิทธิ์ทดลองฟรี 1 เดือนให้ "${shop.name}" แล้ว` : `ปิดสิทธิ์ทดลองฟรี 1 เดือนของ "${shop.name}" แล้ว`);
+    showToast(next ? `เปิดสิทธิ์ทดลองฟรี 14 วันให้ "${shop.name}" แล้ว` : `ปิดสิทธิ์ทดลองฟรี 14 วันของ "${shop.name}" แล้ว`);
   }
 
   function getBizUrls(bizType, id, baseDir) {
@@ -1043,7 +1043,7 @@
       if (!(shop.name || '').toLowerCase().includes(keyword) && !(shop.id || '').toLowerCase().includes(keyword)) return;
 
       const info = getBizUrls(bizType, shop.id, baseDir);
-      const free30Badge = allowFree30 ? `<span class="badge-free30">🎁 สิทธิ์ฟรี 1 เดือน</span>` : '';
+      const free30Badge = allowFree30 ? `<span class="badge-free30">🎁 สิทธิ์ฟรี 14 วัน</span>` : '';
       const pkgText = isLifetime ? 'ฟรีตลอดชีพ (VIP)' : `${shop.days || 30} วัน — ${Number(shop.price || 0).toLocaleString()} ฿`;
 
       const cachedLogo = shopLogoCache[shop.id];
@@ -1080,7 +1080,7 @@
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="btn btn-sm btn-success" onclick="openRenewModal(${index})">🔄 ต่ออายุ</button>
             <button class="btn btn-sm ${allowFree30 ? 'btn-primary' : 'btn-outline'}" onclick="toggleFree30Permission(${index})">
-              ${allowFree30 ? '🎁 ปิดฟรี 1 ด.' : '🎁 ให้ฟรี 1 ด.'}
+              ${allowFree30 ? '🎁 ปิดฟรี 14 วัน' : '🎁 ให้ฟรี 14 วัน'}
             </button>
             <button class="btn btn-sm btn-info" onclick="openEditModal(${index})">✏️ แก้ไข</button>
             <button class="btn btn-sm btn-outline" onclick="backupShopByIndex(${index})" title="สำรองข้อมูล JSON">💾 Backup</button>
@@ -1130,7 +1130,7 @@
     const box = document.getElementById('add-custom-box');
     if (val === 'lifetime') { box.style.display = 'none'; return; }
     box.style.display = 'grid';
-    if (val === 'trial30d') { daysInp.value = 30; priceInp.value = 0; }
+    if (val === 'trial14d' || val === 'trial30d') { daysInp.value = 14; priceInp.value = 0; }
     else if (val === '30d') { daysInp.value = 30; priceInp.value = 299; }
     else if (val === '180d') { daysInp.value = 180; priceInp.value = 1649; }
     else if (val === '365d') { daysInp.value = 365; priceInp.value = 2990; }
@@ -1144,7 +1144,7 @@
     const name = document.getElementById('inp-name').value.trim();
     const contact = document.getElementById('inp-contact').value.trim();
     const planSel = document.getElementById('inp-plan').value;
-    const allowFree30 = document.getElementById('inp-allow-free30').checked || planSel === 'trial30d';
+    const allowFree30 = document.getElementById('inp-allow-free30').checked || planSel === 'trial14d' || planSel === 'trial30d';
     const days = Number(document.getElementById('inp-custom-days').value) || 30;
     const price = Number(document.getElementById('inp-custom-price').value) || 0;
 

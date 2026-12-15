@@ -1462,7 +1462,7 @@
             const sel = document.getElementById('srn-preset');
             let opts = '';
             if (shopMeta && (shopMeta.allowFree30d === true || shopMeta.allowFree90d === true)) {
-                opts += `<option value="30|0">🎁 ทดลองฟรี 1 เดือน (30 วัน — 0 บ.)</option>`;
+                opts += `<option value="14|0">🎁 ทดลองฟรี 14 วัน (0 บ.)</option>`;
             }
             opts += `
                 <option value="30|299">1 เดือน (299 บ.)</option>
@@ -1490,7 +1490,7 @@
                 new QRCode(box, { text: buildPromptPayQR(hubPaymentConfig.promptpayId, amt), width: 150, height: 150 });
             } else {
                 slipWrap.classList.add('hidden');
-                box.innerHTML = `<p class="text-xs font-bold text-emerald-700 py-4 px-2">🎁 สิทธิ์ทดลองฟรี 1 เดือน (30 วัน — 0 บาท)</p>`;
+                box.innerHTML = `<p class="text-xs font-bold text-emerald-700 py-4 px-2">🎁 สิทธิ์ทดลองฟรี 14 วัน (0 บาท)</p>`;
             }
         }
 
@@ -1537,7 +1537,7 @@
             const days = Number(daysStr) || 30;
             const amount = Number(document.getElementById('srn-amount').value) || 0;
             const hasTrial = shopMeta && (shopMeta.allowFree30d === true || shopMeta.allowFree90d === true);
-            if (amount === 0 && !hasTrial) return alert('บัญชีนี้ยังไม่ได้รับสิทธิ์ทดลองฟรี 1 เดือนครับ');
+            if (amount === 0 && !hasTrial) return alert('บัญชีนี้ยังไม่ได้รับสิทธิ์ทดลองฟรี 14 วันครับ');
             if (amount > 0 && !srnSlipBase64) return alert('กรุณาแนบสลิปโอนเงินก่อนครับ');
 
             db.ref('sapsong_hub_renewals').push({
