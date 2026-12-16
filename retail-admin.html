@@ -100,6 +100,7 @@
                 <div class="flex flex-wrap gap-2">
                     <button type="button" onclick="openCameraScanner('pos')" class="rtl-subtab !bg-teal-600 !text-white">📷 กล้องสแกนบาร์โค้ด</button>
                     <button type="button" onclick="copyOnlineStorefrontUrl()" class="rtl-subtab !bg-sky-600 !text-white">🔗 ลิงก์สั่งออนไลน์ (ลูกค้า)</button>
+                    <button type="button" onclick="copyRetailRiderUrl()" class="rtl-subtab !bg-indigo-600 !text-white">🛵 ลิงก์หน้าไรเดอร์</button>
                     <button type="button" onclick="openQuickProductModal('')" class="rtl-subtab !bg-emerald-600 !text-white">➕ เพิ่มสินค้าใหม่ด่วน</button>
                     <button type="button" onclick="openImportCSVModal()" class="rtl-subtab">📥 นำเข้าสินค้า CSV</button>
                     <button type="button" onclick="toggleBeepSound()" id="btn-beep-sound" class="rtl-subtab">🔊 เสียงติ๊ด: เปิด</button>
@@ -212,7 +213,10 @@
                             <h2 class="text-base font-extrabold">📲 ออเดอร์สั่งซื้อออนไลน์จากลูกค้า</h2>
                             <p class="text-xs text-slate-500">แจ้งเตือนสดเมื่อลูกค้าสั่งผ่านหน้าร้านออนไลน์ • กดปิดบิลเพื่อตัดสต็อกและลงยอดขายอัตโนมัติ</p>
                         </div>
-                        <button type="button" onclick="copyOnlineStorefrontUrl()" class="px-3.5 py-2 rounded-xl bg-sky-600 text-white font-bold text-xs">🔗 คัดลอกลิงก์หน้าร้านลูกค้า</button>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="copyOnlineStorefrontUrl()" class="px-3 py-2 rounded-xl bg-sky-600 text-white font-bold text-xs">🔗 ลิงก์ลูกค้า</button>
+                            <button type="button" onclick="copyRetailRiderUrl()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white font-bold text-xs">🛵 ลิงก์ไรเดอร์</button>
+                        </div>
                     </div>
                     <div id="online-orders-list" class="grid md:grid-cols-2 gap-3"></div>
                 </div>
@@ -662,6 +666,18 @@
         }
     }
 
+    function copyRetailRiderUrl() {
+        const base = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
+        const url = `${base}/retail-rider.html?shop=${SHOP_ID}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url)
+                .then(() => alert(`✅ คัดลอกลิงก์หน้าไรเดอร์แล้วครับ:\n${url}`))
+                .catch(() => prompt('คัดลอกลิงก์หน้าไรเดอร์:', url));
+        } else {
+            prompt('คัดลอกลิงก์หน้าไรเดอร์:', url);
+        }
+    }
+
     function renderOnlineOrders() {
         const box = document.getElementById('online-orders-list');
         if (!box) return;
@@ -672,7 +688,8 @@
         const stBadge = {
             pending: '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">⏳ รอรับออเดอร์</span>',
             preparing: '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold">📦 กำลังจัดของ</span>',
-            delivering: '<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold">🛵 กำลังส่ง/พร้อมรับ</span>',
+            delivering: '<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold">🛵 ไรเดอร์กำลังส่ง</span>',
+            delivered: '<span class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 font-bold">📬 ไรเดอร์ส่งแล้ว (รอปิดบิล)</span>',
             completed: '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">✅ ปิดบิลแล้ว</span>',
             cancelled: '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold">❌ ยกเลิก</span>'
         };

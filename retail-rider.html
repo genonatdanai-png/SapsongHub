@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ระบบไรเดอร์ค้าปลีก — SAPSONG HUB</title>
+    <meta name="theme-color" content="#0f766e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="ไรเดอร์ค้าปลีก">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+    <script src="./pwa-register.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        body { font-family: 'Prompt', sans-serif; background: #f1f5f9; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen pb-12">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-30 bg-gradient-to-r from-slate-900 via-teal-900 to-slate-900 text-white shadow-lg">
+        <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <img id="shop-logo" src="" class="hidden w-10 h-10 rounded-2xl object-cover bg-white shrink-0">
+                <div id="shop-logo-fb" class="w-10 h-10 rounded-2xl bg-teal-500/25 flex items-center justify-center text-xl shrink-0">🛵</div>
+                <div class="min-w-0">
+                    <h1 id="shop-title" class="font-extrabold text-sm sm:text-base truncate">ไรเดอร์ส่งของ</h1>
+                    <p id="gps-status-txt" class="text-[11px] text-emerald-300 truncate">พร้อมรับงานจัดส่ง</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="window.SapsongPWA && window.SapsongPWA.install()" class="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-xs border border-white/20">📲 ลงแอป</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto p-3 sm:p-4 space-y-4">
+        <!-- Rider Profile Card -->
+        <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+            <div class="text-xs font-extrabold text-slate-700">👤 ข้อมูลไรเดอร์ (แสดงให้ลูกค้าเห็นตอนติดตามพัสดุ)</div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+                <input type="text" id="rider-name" oninput="saveRiderProfile()" placeholder="ชื่อไรเดอร์ เช่น พี่ต้น" class="px-3 py-2 rounded-xl border bg-slate-50 outline-none focus:border-teal-500">
+                <input type="tel" id="rider-phone" oninput="saveRiderProfile()" placeholder="เบอร์โทรไรเดอร์" class="px-3 py-2 rounded-xl border bg-slate-50 outline-none focus:border-teal-500">
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex gap-2 text-xs">
+            <button type="button" onclick="setRiderTab('active')" id="rtab-active" class="flex-1 py-2.5 rounded-2xl bg-teal-600 text-white font-extrabold shadow-sm">🛵 งานรอส่ง / กำลังส่ง (<span id="cnt-active">0</span>)</button>
+            <button type="button" onclick="setRiderTab('done')" id="rtab-done" class="flex-1 py-2.5 rounded-2xl bg-white border border-slate-200 text-slate-700 font-bold">✅ ส่งเสร็จวันนี้ (<span id="cnt-done">0</span>)</button>
+        </div>
+
+        <!-- Orders List -->
+        <div id="rider-orders-list" class="space-y-3">
+            <div class="bg-white rounded-3xl border p-8 text-center text-xs text-slate-400">กำลังโหลดรายการจัดส่ง...</div>
+        </div>
+    </main>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+        authDomain: "sapsonghub.firebaseapp.com",
+        databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "sapsonghub",
+        storageBucket: "sapsonghub.firebasestorage.app",
+        messagingSenderId: "448301529212",
+        appId: "1:448301529212:web:7366898a663dcbd556f1f9",
+        measurementId: "G-0SPWW0K3WD"
+    };
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const SHOP_ID = (urlParams.get('shop') || 'demo').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'demo';
+    const retailRef = db.ref('retails_data/' + SHOP_ID);
+
+    let allOrders = [];
+    let currentTab = 'active';
+    let gpsWatchId = null;
+    let activeTrackingOrderKey = null;
+    let prevActiveCount = -1;
+
+    // Load saved rider profile
+    document.getElementById('rider-name').value = localStorage.getItem('sapsong_rtl_rider_name') || '';
+    document.getElementById('rider-phone').value = localStorage.getItem('sapsong_rtl_rider_phone') || '';
+    function saveRiderProfile() {
+        localStorage.setItem('sapsong_rtl_rider_name', document.getElementById('rider-name').value.trim());
+        localStorage.setItem('sapsong_rtl_rider_phone', document.getElementById('rider-phone').value.trim());
+    }
+
+    function playAlertSound() {
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            const ctx = new Ctx();
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine'; osc.frequency.value = 1280; g.gain.value = 0.16;
+            osc.connect(g); g.connect(ctx.destination);
+            osc.start(); osc.stop(ctx.currentTime + 0.18);
+        } catch (e) {}
+    }
+
+    retailRef.child('config').on('value', snap => {
+        const c = snap.val() || {};
+        document.getElementById('shop-title').innerText = '🛵 ไรเดอร์ • ' + (c.shopName || SHOP_ID);
+        document.title = 'ไรเดอร์ • ' + (c.shopName || SHOP_ID);
+        if (c.shopLogo) {
+            const img = document.getElementById('shop-logo');
+            img.src = c.shopLogo; img.classList.remove('hidden');
+            document.getElementById('shop-logo-fb').classList.add('hidden');
+        }
+    });
+
+    retailRef.child('onlineOrders').on('value', snap => {
+        const val = snap.val() || {};
+        allOrders = Object.entries(val)
+            .map(([k, v]) => Object.assign({ key: k }, v))
+            .filter(o => o && o.deliveryType === 'delivery')
+            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+        const active = allOrders.filter(o => o.status === 'pending' || o.status === 'preparing' || o.status === 'delivering');
+        const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+        const doneToday = allOrders.filter(o => (o.status === 'delivered' || o.status === 'completed') && (o.createdAt || 0) >= todayStart.getTime());
+
+        document.getElementById('cnt-active').innerText = active.length;
+        document.getElementById('cnt-done').innerText = doneToday.length;
+
+        if (prevActiveCount >= 0 && active.length > prevActiveCount) playAlertSound();
+        prevActiveCount = active.length;
+        renderRiderOrders();
+    });
+
+    function setRiderTab(t) {
+        currentTab = t;
+        document.getElementById('rtab-active').className = t === 'active'
+            ? 'flex-1 py-2.5 rounded-2xl bg-teal-600 text-white font-extrabold shadow-sm'
+            : 'flex-1 py-2.5 rounded-2xl bg-white border border-slate-200 text-slate-700 font-bold';
+        document.getElementById('rtab-done').className = t === 'done'
+            ? 'flex-1 py-2.5 rounded-2xl bg-emerald-600 text-white font-extrabold shadow-sm'
+            : 'flex-1 py-2.5 rounded-2xl bg-white border border-slate-200 text-slate-700 font-bold';
+        renderRiderOrders();
+    }
+
+    function renderRiderOrders() {
+        const box = document.getElementById('rider-orders-list');
+        const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+        const list = currentTab === 'active'
+            ? allOrders.filter(o => o.status === 'pending' || o.status === 'preparing' || o.status === 'delivering')
+            : allOrders.filter(o => (o.status === 'delivered' || o.status === 'completed') && (o.createdAt || 0) >= todayStart.getTime());
+
+        if (!list.length) {
+            box.innerHTML = `<div class="bg-white rounded-3xl border p-10 text-center text-xs text-slate-400">${currentTab === 'active' ? 'ยังไม่มีงานจัดส่งที่รอรับในตอนนี้' : 'ยังไม่มีงานที่ส่งเสร็จในวันนี้'}</div>`;
+            return;
+        }
+
+        box.innerHTML = list.map(o => {
+            const isDelivering = o.status === 'delivering';
+            const isDone = o.status === 'delivered' || o.status === 'completed';
+            const isCOD = o.payMethod !== 'promptpay';
+            const mapUrl = (o.custLat && o.custLng)
+                ? `https://www.google.com/maps/dir/?api=1&destination=${o.custLat},${o.custLng}`
+                : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address || '')}`;
+            return `
+                <div class="bg-white rounded-3xl border ${isDelivering ? 'border-indigo-400 ring-2 ring-indigo-100' : 'border-slate-200'} p-4 shadow-sm space-y-3 text-xs">
+                    <div class="flex justify-between items-start gap-2">
+                        <div>
+                            <div class="font-extrabold text-sm text-slate-900">#${window.escapeHtml(o.orderNo || o.key.slice(-6))} • ${window.escapeHtml(o.customerName || '-')}</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">${new Date(o.createdAt || 0).toLocaleString('th-TH')}</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full font-bold text-[11px] ${isDone ? 'bg-emerald-100 text-emerald-800' : isDelivering ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800'}">
+                            ${isDone ? '✅ ส่งแล้ว' : isDelivering ? '🛵 กำลังจัดส่ง' : '⏳ รอไรเดอร์รับ'}
+                        </span>
+                    </div>
+
+                    <div class="p-3 rounded-2xl bg-slate-50 border space-y-1">
+                        <div class="font-bold text-slate-800">📍 ${window.escapeHtml(o.address || 'ไม่ระบุที่อยู่')}</div>
+                        ${o.note ? `<div class="text-amber-800">📝 ${window.escapeHtml(o.note)}</div>` : ''}
+                        <div class="flex flex-wrap gap-2 pt-1.5">
+                            ${o.customerPhone ? `<a href="tel:${window.escapeHtml(o.customerPhone)}" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold">📞 โทร ${window.escapeHtml(o.customerPhone)}</a>` : ''}
+                            <a href="${mapUrl}" target="_blank" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white font-bold">🗺️ เปิด Google Maps</a>
+                        </div>
+                    </div>
+
+                    <div class="p-2.5 rounded-2xl border space-y-1">
+                        ${(o.items || []).map(i => `<div class="flex justify-between"><span>${window.escapeHtml(i.name)} ×${i.qty}</span><span class="font-bold">${(Number(i.sellPrice || 0) * Number(i.qty || 0)).toLocaleString()} ฿</span></div>`).join('')}
+                        <div class="flex justify-between pt-1.5 border-t font-black text-sm ${isCOD ? 'text-rose-600' : 'text-emerald-700'}">
+                            <span>${isCOD ? '💵 เก็บเงินสดปลายทาง' : '📱 โอนพร้อมเพย์แล้ว'}</span>
+                            <span>${Number(o.totalAmount || 0).toLocaleString()} ฿</span>
+                        </div>
+                    </div>
+
+                    ${!isDone ? `
+                        <div class="flex gap-2">
+                            ${!isDelivering ? `<button type="button" onclick="startDelivery('${o.key}')" class="flex-1 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow">🛵 รับงาน & เริ่มส่ง (เปิด GPS)</button>` : `
+                                <button type="button" onclick="startGPSBroadcast('${o.key}')" class="px-3 py-3 rounded-2xl bg-sky-100 text-sky-800 font-bold">📡 อัปเดต GPS</button>
+                                <button type="button" onclick="markDelivered('${o.key}')" class="flex-1 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow">✅ ส่งถึงลูกค้าแล้ว</button>
+                            `}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }).join('');
+    }
+
+    function startDelivery(key) {
+        const rName = document.getElementById('rider-name').value.trim() || 'ไรเดอร์ร้าน';
+        const rPhone = document.getElementById('rider-phone').value.trim();
+        saveRiderProfile();
+        retailRef.child('onlineOrders/' + key).update({
+            status: 'delivering',
+            riderStatus: 'delivering',
+            riderName: rName,
+            riderPhone: rPhone,
+            riderUpdatedAt: Date.now()
+        }).then(() => {
+            startGPSBroadcast(key);
+        }).catch(err => alert('❌ รับงานไม่สำเร็จ: ' + err.message));
+    }
+
+    function startGPSBroadcast(key) {
+        activeTrackingOrderKey = key;
+        if (!('geolocation' in navigator)) {
+            document.getElementById('gps-status-txt').innerText = 'อุปกรณ์ไม่รองรับ GPS (ส่งแบบไม่มีพิกัดสด)';
+            return;
+        }
+        if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
+        document.getElementById('gps-status-txt').innerText = '📡 กำลังส่งพิกัด GPS สดให้ลูกค้า...';
+        gpsWatchId = navigator.geolocation.watchPosition(
+            pos => {
+                if (!activeTrackingOrderKey) return;
+                retailRef.child('onlineOrders/' + activeTrackingOrderKey).update({
+                    riderLat: pos.coords.latitude,
+                    riderLng: pos.coords.longitude,
+                    riderUpdatedAt: Date.now()
+                }).catch(() => {});
+                document.getElementById('gps-status-txt').innerText = `📡 ส่งพิกัด GPS สดแล้ว (${new Date().toLocaleTimeString('th-TH')})`;
+            },
+            () => {
+                document.getElementById('gps-status-txt').innerText = '⚠️ กรุณาอนุญาต GPS เพื่อให้ลูกค้าเห็นตำแหน่งไรเดอร์';
+            },
+            { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+        );
+    }
+
+    function markDelivered(key) {
+        if (!confirm('ยืนยันส่งสินค้าถึงมือลูกค้าเรียบร้อยแล้ว?')) return;
+        if (gpsWatchId !== null && activeTrackingOrderKey === key) {
+            navigator.geolocation.clearWatch(gpsWatchId);
+            gpsWatchId = null;
+            activeTrackingOrderKey = null;
+            document.getElementById('gps-status-txt').innerText = 'พร้อมรับงานจัดส่ง';
+        }
+        retailRef.child('onlineOrders/' + key).update({
+            status: 'delivered',
+            riderStatus: 'delivered',
+            riderUpdatedAt: Date.now()
+        }).catch(err => alert('❌ อัปเดตสถานะไม่สำเร็จ: ' + err.message));
+    }
+</script>
+</body>
+</html>

@@ -107,8 +107,12 @@
             </div>
 
             <div id="co-addr-wrap" class="hidden space-y-1.5">
-                <label class="block font-bold text-slate-600">ที่อยู่จัดส่ง / จุดสังเกต *</label>
+                <div class="flex items-center justify-between">
+                    <label class="block font-bold text-slate-600">ที่อยู่จัดส่ง / จุดสังเกต *</label>
+                    <button type="button" onclick="pinCustomerGPS()" id="btn-pin-gps" class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 font-bold text-[11px]">📍 แชร์พิกัด GPS</button>
+                </div>
                 <textarea id="co-address" rows="2" class="w-full px-3 py-2 border rounded-xl bg-slate-50 outline-none" placeholder="บ้านเลขที่ ซอย อาคาร..."></textarea>
+                <p id="co-gps-status" class="hidden text-[11px] font-bold text-emerald-700"></p>
             </div>
 
             <div>
@@ -169,7 +173,23 @@
     let cart = [];
     let activeCat = 'ALL';
     let slipBase64 = '';
+    let custLat = null, custLng = null;
     const TRACK_KEY = 'sapsong_retail_last_order_' + SHOP_ID;
+
+    function pinCustomerGPS() {
+        const st = document.getElementById('co-gps-status');
+        if (!('geolocation' in navigator)) return alert('อุปกรณ์ไม่รองรับ GPS ครับ');
+        st.classList.remove('hidden'); st.innerText = '📡 กำลังดึงพิกัด GPS ของคุณ...';
+        navigator.geolocation.getCurrentPosition(
+            pos => {
+                custLat = pos.coords.latitude;
+                custLng = pos.coords.longitude;
+                st.innerText = `✅ ปักหมุด GPS แล้ว (${custLat.toFixed(5)}, ${custLng.toFixed(5)}) ไรเดอร์นำทางได้ทันที`;
+            },
+            () => { st.innerText = '⚠️ ไม่สามารถดึงพิกัดได้ กรุณาพิมพ์ที่อยู่ให้ชัดเจนครับ'; },
+            { enableHighAccuracy: true, timeout: 12000 }
+        );
+    }
 
     retailRef.child('config').on('value', snap => {
         shopConfig = Object.assign({ shopName: SHOP_ID, shopAddr: '', promptpayId: '', accountName: '', shopLogo: '' }, snap.val() || {});
@@ -367,6 +387,8 @@
                 customerPhone: phone,
                 deliveryType,
                 address,
+                custLat: deliveryType === 'delivery' ? custLat : null,
+                custLng: deliveryType === 'delivery' ? custLng : null,
                 note,
                 payMethod,
                 slipImage: slipBase64,
@@ -426,13 +448,24 @@
         const stMap = {
             pending: { label: '⏳ รอร้านรับออเดอร์', color: 'bg-amber-100 text-amber-800' },
             preparing: { label: '📦 ร้านกำลังจัดของให้คุณ', color: 'bg-sky-100 text-sky-800' },
-            delivering: { label: trackedOrder.deliveryType === 'delivery' ? '🛵 กำลังจัดส่งถึงบ้าน' : '🏪 จัดของเสร็จแล้ว มารับได้เลย', color: 'bg-indigo-100 text-indigo-800' },
+            delivering: { label: trackedOrder.deliveryType === 'delivery' ? '🛵 ไรเดอร์กำลังจัดส่งถึงบ้าน' : '🏪 จัดของเสร็จแล้ว มารับได้เลย', color: 'bg-indigo-100 text-indigo-800' },
+            delivered: { label: '✅ ไรเดอร์ส่งถึงมือลูกค้าแล้ว', color: 'bg-emerald-100 text-emerald-800' },
             completed: { label: '✅ เสร็จสิ้น / รับสินค้าแล้ว', color: 'bg-emerald-100 text-emerald-800' },
             cancelled: { label: '❌ ออเดอร์ถูกยกเลิก', color: 'bg-rose-100 text-rose-800' }
         };
         const st = stMap[trackedOrder.status] || stMap.pending;
+        const riderBox = trackedOrder.riderName ? `
+            <div class="p-2.5 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-1.5">
+                <div class="font-extrabold text-indigo-900">🛵 ไรเดอร์: ${window.escapeHtml(trackedOrder.riderName)}</div>
+                <div class="flex flex-wrap gap-1.5">
+                    ${trackedOrder.riderPhone ? `<a href="tel:${window.escapeHtml(trackedOrder.riderPhone)}" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">📞 โทร ${window.escapeHtml(trackedOrder.riderPhone)}</a>` : ''}
+                    ${(trackedOrder.riderLat && trackedOrder.riderLng) ? `<a href="https://www.google.com/maps?q=${trackedOrder.riderLat},${trackedOrder.riderLng}" target="_blank" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold">🗺️ ดูตำแหน่งไรเดอร์สด</a>` : ''}
+                </div>
+            </div>
+        ` : '';
         box.innerHTML = `
             <div class="p-3 rounded-2xl ${st.color} font-extrabold text-sm text-center">${st.label}</div>
+            ${riderBox}
             <div class="space-y-1">
                 <div><strong>เลขออเดอร์:</strong> #${window.escapeHtml(trackedOrder.orderNo || '')}</div>
                 <div><strong>ผู้สั่ง:</strong> ${window.escapeHtml(trackedOrder.customerName || '')} (${window.escapeHtml(trackedOrder.customerPhone || '')})</div>

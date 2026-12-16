@@ -1019,12 +1019,12 @@
       return {
         frontUrl: `${baseDir}/retail.html?shop=${id}`,
         backUrl: `${baseDir}/retail-admin.html?shop=${id}`,
-        riderUrl: '',
+        riderUrl: `${baseDir}/retail-rider.html?shop=${id}`,
         receiptUrl: '',
         frontLabel: '🛒 หน้าร้านออนไลน์',
         backLabel: '⚙️ หลังบ้าน POS',
         bizBadge: `<span class="biz-stock" style="background:#ccfbf1;color:#0f766e;">🏪 ค้าปลีก POS</span>`,
-        bizText: 'ระบบร้านค้าปลีก / มินิมาร์ท POS (ยิงบาร์โค้ด + สั่งออนไลน์ + ตัดสต็อก + กำไร)'
+        bizText: 'ระบบร้านค้าปลีก / มินิมาร์ท POS (ยิงบาร์โค้ด + สั่งออนไลน์ + ไรเดอร์ GPS + ตัดสต็อก)'
       };
     }
     if (bizType === 'dimsum') {
