@@ -2252,6 +2252,9 @@
                 payMethod,
                 slipImage: payMethod === 'promptpay' ? slipBase64 : '',
                 slipTransRef: payMethod === 'promptpay' ? slipTransRef : '',
+                slipCheckStatus: payMethod === 'promptpay' && window._lastSlipCheck ? window._lastSlipCheck.status : '',
+                slipCheckNote: payMethod === 'promptpay' && window._lastSlipCheck ? window._lastSlipCheck.adminBadgeText : '',
+                slipBankName: payMethod === 'promptpay' && window._lastSlipCheck ? window._lastSlipCheck.bankName : '',
                 paymentStatus: payMethod === 'promptpay' ? 'pending_review' : 'unpaid',
                 status: 'pending',
                 createdAt: Date.now()

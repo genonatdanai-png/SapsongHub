@@ -2686,6 +2686,18 @@
                             ${o.quickMessage ? `<p class="bg-sky-100 text-sky-900 font-bold px-2.5 py-1.5 rounded-lg mt-1">💬 ข้อความด่วนจากลูกค้า: ${o.quickMessage}</p>` : ''}
                         </div>
 
+                        ${(() => {
+                            if (!o.slipImage) return '';
+                            const isDupRef = Boolean(o.slipTransRef && orders.some(x => x.key !== o.key && x.slipTransRef === o.slipTransRef && x.status !== 'cancelled'));
+                            if (isDupRef || o.slipCheckStatus === 'duplicate') {
+                                return `<div class="p-2 rounded-xl text-[11px] font-bold bg-rose-100 text-rose-700 border border-rose-300">🚨 สลิปซ้ำ! รหัสอ้างอิงนี้เคยถูกใช้ในบิลอื่นแล้ว — ร้านโปรดตรวจยอดเงินเข้าบัญชีก่อนรับออเดอร์</div>`;
+                            }
+                            if (o.slipCheckStatus === 'verified_qr') {
+                                return `<div class="p-2 rounded-xl text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">${window.escapeHtml(o.slipCheckNote || ('✅ สลิปธนาคารจริง' + (o.slipBankName ? ' (' + o.slipBankName + ')' : '') + ' • ไม่ซ้ำ • โปรดตรวจยอดโอน'))}</div>`;
+                            }
+                            return `<div class="p-2 rounded-xl text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">${window.escapeHtml(o.slipCheckNote || '⚠️ ไม่พบ QR สลิปธนาคาร — ร้านโปรดตรวจยอดเงินเข้าบัญชีก่อนรับออเดอร์')}</div>`;
+                        })()}
+
                         <div class="flex flex-wrap gap-1.5 pt-1">
                             ${o.slipImage ? `<button onclick="openOrderImage('${o.key}', 'slip')" class="bg-blue-100 text-blue-800 px-3 py-1.5 rounded-xl text-xs font-bold">🔍 ดูสลิป</button>` : ''}
                             ${!isPaid ? `<button onclick="approveOrderPayment('${o.key}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold">✅ ยืนยันรับเงิน</button>` : ''}
