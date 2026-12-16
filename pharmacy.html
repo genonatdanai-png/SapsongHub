@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>สั่งซื้อยาและเวชภัณฑ์ออนไลน์ — SAPSONG HUB</title>
+    <meta name="theme-color" content="#0369a1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="ร้านขายยาออนไลน์">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+    <script src="./pwa-register.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <style>
+        body { font-family: 'Prompt', sans-serif; background: #f0f9ff; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen pb-28">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-30 bg-gradient-to-r from-sky-800 via-cyan-700 to-teal-700 text-white shadow-lg">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <img id="shop-logo" src="" class="hidden w-11 h-11 rounded-2xl object-cover bg-white ring-2 ring-white/30 shrink-0">
+                <div id="shop-logo-fb" class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center text-2xl shrink-0">💊</div>
+                <div class="min-w-0">
+                    <h1 id="shop-name" class="font-extrabold text-base sm:text-lg truncate">ร้านขายยาออนไลน์</h1>
+                    <p id="shop-sub" class="text-[11px] text-sky-100 truncate">ดูแลโดยเภสัชกร • คัดกรองประวัติแพ้ยาก่อนจัดส่ง</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="openTrackModal()" id="btn-track-order" class="hidden px-3 py-1.5 rounded-full bg-amber-400 text-slate-950 font-extrabold text-xs shadow">📦 ติดตามยา</button>
+                <button type="button" onclick="window.SapsongPWA && window.SapsongPWA.install()" class="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-xs border border-white/20">📲 ลงแอป</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Search & Category Bar -->
+    <div class="max-w-5xl mx-auto px-4 pt-4 space-y-3">
+        <input type="search" id="search-input" oninput="renderProducts()" placeholder="🔍 ค้นหาชื่อยา ชื่อสามัญ อาการ หรือหมวดหมู่..." class="w-full px-4 py-3 rounded-2xl bg-white border border-sky-200 shadow-sm text-sm outline-none focus:border-sky-500">
+        <div id="cat-tabs" class="flex gap-2 overflow-x-auto pb-1 no-scrollbar"></div>
+    </div>
+
+    <!-- Product Grid -->
+    <main class="max-w-5xl mx-auto px-4 pt-3">
+        <div id="products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            <div class="col-span-full text-center py-12 text-xs text-slate-400">กำลังโหลดรายการยาและเวชภัณฑ์...</div>
+        </div>
+    </main>
+
+    <!-- Floating Cart Bar -->
+    <div id="floating-cart-bar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-lg">
+        <button type="button" onclick="openCheckoutModal()" class="w-full bg-gradient-to-r from-sky-700 to-teal-600 text-white rounded-2xl px-4 py-3.5 shadow-2xl flex items-center justify-between gap-3 active:scale-[0.99] transition">
+            <div class="flex items-center gap-2.5">
+                <span id="cart-badge" class="w-7 h-7 rounded-xl bg-white/20 font-black text-sm flex items-center justify-center">0</span>
+                <span class="font-extrabold text-sm">ดูรายการยา & สั่งซื้อ</span>
+            </div>
+            <span id="cart-total-bar" class="font-black text-base">0 ฿</span>
+        </button>
+    </div>
+
+    <!-- Checkout Modal with Patient Allergy Screening -->
+    <div id="checkout-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 space-y-3.5 shadow-2xl max-h-[92vh] overflow-y-auto text-xs">
+            <div class="flex justify-between items-center border-b pb-2.5">
+                <h2 class="text-base font-extrabold text-slate-900">💊 สรุปรายการ & คัดกรองความปลอดภัย</h2>
+                <button type="button" onclick="document.getElementById('checkout-modal').classList.add('hidden')" class="text-2xl font-bold text-slate-400">&times;</button>
+            </div>
+
+            <div id="checkout-items" class="space-y-2 max-h-40 overflow-y-auto"></div>
+
+            <!-- Patient Screening Box -->
+            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3 space-y-2">
+                <div class="font-extrabold text-rose-800">🩺 ข้อมูลคัดกรองสำหรับเภสัชกร (สำคัญ)</div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ประวัติการแพ้ยา *</label>
+                    <input type="text" id="co-allergy" class="w-full px-3 py-2 border border-rose-200 rounded-xl bg-white outline-none" placeholder="เช่น ไม่มีประวัติแพ้ยา หรือ แพ้ยาเพนิซิลลิน" value="ไม่มีประวัติแพ้ยา">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">อาการเบื้องต้น / โรคประจำตัว / ตั้งครรภ์-ให้นมบุตร</label>
+                    <input type="text" id="co-symptoms" class="w-full px-3 py-2 border border-rose-200 rounded-xl bg-white outline-none" placeholder="เช่น เจ็บคอ มีไข้ / ความดันโลหิตสูง (ถ้ามี)">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block font-bold text-slate-600 mb-1">ชื่อผู้รับ *</label>
+                    <input type="text" id="co-name" class="w-full px-3 py-2 border rounded-xl bg-slate-50 outline-none" placeholder="ชื่อผู้รับยา">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-600 mb-1">เบอร์โทร *</label>
+                    <input type="tel" id="co-phone" class="w-full px-3 py-2 border rounded-xl bg-slate-50 outline-none" placeholder="08x-xxx-xxxx">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block font-bold text-slate-600 mb-1">วิธีรับยา</label>
+                    <select id="co-delivery" onchange="toggleDeliveryFields()" class="w-full px-3 py-2 border rounded-xl bg-slate-50 font-bold outline-none">
+                        <option value="pickup">🏪 รับยาที่ร้าน</option>
+                        <option value="delivery">🛵 ไรเดอร์จัดส่งถึงบ้าน</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-600 mb-1">วิธีชำระเงิน</label>
+                    <select id="co-pay" onchange="updateCheckoutQR()" class="w-full px-3 py-2 border rounded-xl bg-slate-50 font-bold outline-none">
+                        <option value="promptpay">📱 โอนพร้อมเพย์</option>
+                        <option value="cod">💵 จ่ายเงินสดตอนรับ</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="co-addr-wrap" class="hidden space-y-1.5">
+                <div class="flex items-center justify-between">
+                    <label class="block font-bold text-slate-600">ที่อยู่จัดส่ง *</label>
+                    <button type="button" onclick="pinCustomerGPS()" class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 font-bold text-[11px]">📍 แชร์พิกัด GPS</button>
+                </div>
+                <textarea id="co-address" rows="2" class="w-full px-3 py-2 border rounded-xl bg-slate-50 outline-none" placeholder="บ้านเลขที่ ซอย อาคาร..."></textarea>
+                <p id="co-gps-status" class="hidden text-[11px] font-bold text-emerald-700"></p>
+            </div>
+
+            <div id="co-qr-wrap" class="hidden bg-sky-50 border border-sky-200 rounded-2xl p-3 text-center space-y-2">
+                <div class="font-bold text-sky-900">สแกนจ่ายพร้อมเพย์ (<span id="co-pp-id" class="font-mono">-</span>)</div>
+                <div id="co-qr-box" class="inline-block bg-white p-2 rounded-xl border"></div>
+                <div class="text-left bg-white p-2.5 rounded-xl border space-y-1.5">
+                    <label class="block font-bold text-slate-700">📎 แนบสลิปโอนเงิน *</label>
+                    <input type="file" id="co-slip" accept="image/*" onchange="handleSlipUpload(event)" class="block w-full text-xs">
+                    <p id="co-slip-status" class="hidden p-2 rounded-xl text-[11px] font-bold"></p>
+                    <img id="co-slip-prev" class="hidden max-h-32 mx-auto rounded-lg border">
+                </div>
+            </div>
+
+            <div class="flex justify-between items-center pt-2 border-t text-base font-black">
+                <span>ยอดรวมทั้งหมด</span>
+                <span id="co-total" class="text-sky-700 text-xl">0 ฿</span>
+            </div>
+
+            <button type="button" id="btn-submit-order" onclick="submitOnlineOrder()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-700 to-teal-600 text-white font-extrabold text-sm shadow-lg">✅ ส่งคำสั่งซื้อให้เภสัชกรตรวจสอบ</button>
+        </div>
+    </div>
+
+    <!-- Track Modal -->
+    <div id="track-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl text-xs">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="text-base font-extrabold">📦 สถานะคำสั่งซื้อยาของคุณ</h3>
+                <button type="button" onclick="document.getElementById('track-modal').classList.add('hidden')" class="text-2xl font-bold text-slate-400">&times;</button>
+            </div>
+            <div id="track-body" class="space-y-3"></div>
+        </div>
+    </div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+        authDomain: "sapsonghub.firebaseapp.com",
+        databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "sapsonghub",
+        storageBucket: "sapsonghub.firebasestorage.app",
+        messagingSenderId: "448301529212",
+        appId: "1:448301529212:web:7366898a663dcbd556f1f9",
+        measurementId: "G-0SPWW0K3WD"
+    };
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const SHOP_ID = (urlParams.get('shop') || 'demo').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'demo';
+    const phrRef = db.ref('pharmacys_data/' + SHOP_ID);
+
+    let shopConfig = { shopName: SHOP_ID, pharmacistName: '', licenseNo: '', shopAddr: '', promptpayId: '', accountName: '', shopLogo: '' };
+    let productsMap = {};
+    let existingOnlineOrders = [];
+    let cart = [];
+    let activeCat = 'ALL';
+    let slipBase64 = '';
+    let slipTransRef = '';
+    let lastSlipCheck = null;
+    let custLat = null, custLng = null;
+    let trackedOrder = null;
+    const TRACK_KEY = 'sapsong_pharmacy_last_order_' + SHOP_ID;
+
+    db.ref('sapsong_hub_shops/' + SHOP_ID).on('value', snap => {
+        const meta = snap.val();
+        if (!meta) return;
+        const today = new Date().toISOString().slice(0, 10);
+        const expired = meta.planKey !== 'lifetime' && meta.expireDate && meta.expireDate < today;
+        if (meta.isSuspended || expired) {
+            document.body.innerHTML = `<div class="min-h-screen flex items-center justify-center p-6 bg-slate-100 text-center"><div class="bg-white rounded-3xl p-8 max-w-sm shadow-xl space-y-2"><div class="text-4xl">💊</div><h2 class="text-lg font-extrabold text-slate-800">ร้านขายยาปิดให้บริการชั่วคราว</h2><p class="text-xs text-slate-500">ขออภัยในความไม่สะดวก กรุณาลองใหม่ภายหลังครับ</p></div></div>`;
+        }
+    });
+
+    phrRef.child('config').on('value', snap => {
+        shopConfig = Object.assign({ shopName: SHOP_ID, pharmacistName: '', licenseNo: '', shopAddr: '', promptpayId: '', accountName: '', shopLogo: '' }, snap.val() || {});
+        document.title = (shopConfig.shopName || SHOP_ID) + ' — ร้านขายยาออนไลน์';
+        document.getElementById('shop-name').innerText = shopConfig.shopName || SHOP_ID;
+        const subParts = [];
+        if (shopConfig.pharmacistName) subParts.push('ภก. ' + shopConfig.pharmacistName);
+        if (shopConfig.licenseNo) subParts.push('ใบอนุญาต ' + shopConfig.licenseNo);
+        if (shopConfig.shopAddr) subParts.push(shopConfig.shopAddr);
+        if (subParts.length) document.getElementById('shop-sub').innerText = subParts.join(' • ');
+        if (shopConfig.shopLogo) {
+            const img = document.getElementById('shop-logo');
+            img.src = shopConfig.shopLogo; img.classList.remove('hidden');
+            document.getElementById('shop-logo-fb').classList.add('hidden');
+        }
+    });
+
+    phrRef.child('products').on('value', snap => {
+        productsMap = snap.val() || {};
+        renderProducts();
+    });
+    phrRef.child('onlineOrders').on('value', snap => {
+        existingOnlineOrders = Object.values(snap.val() || {}).filter(Boolean);
+    });
+
+    function setCat(c) { activeCat = c; renderProducts(); }
+
+    function renderProducts() {
+        const today = new Date().toISOString().slice(0, 10);
+        const list = Object.entries(productsMap)
+            .map(([key, p]) => Object.assign({ key }, p))
+            .filter(p => p && (!p.expiryDate || p.expiryDate >= today)); // Hide expired medicine from storefront!
+
+        const cats = [...new Set(list.map(p => (p.category || '').trim()).filter(Boolean))];
+        const catBox = document.getElementById('cat-tabs');
+        const mk = (k, lbl, cnt) => {
+            const act = activeCat === k;
+            const sk = String(k).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            return `<button type="button" onclick="setCat('${sk}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition ${act ? 'bg-sky-700 text-white shadow-sm' : 'bg-white border border-sky-200 text-slate-700'}">${window.escapeHtml(lbl)} (${cnt})</button>`;
+        };
+        let ch = mk('ALL', 'ทั้งหมด', list.length);
+        cats.forEach(c => ch += mk(c, c, list.filter(p => (p.category || '').trim() === c).length));
+        catBox.innerHTML = ch;
+
+        const kw = (document.getElementById('search-input').value || '').trim().toLowerCase();
+        const filtered = list.filter(p => {
+            const c = (p.category || '').trim();
+            const okC = activeCat === 'ALL' || c === activeCat;
+            const okK = !kw || (p.name || '').toLowerCase().includes(kw) || (p.genericName || '').toLowerCase().includes(kw) || (p.dosage || '').toLowerCase().includes(kw) || c.toLowerCase().includes(kw);
+            return okC && okK;
+        });
+
+        const grid = document.getElementById('products-grid');
+        if (!filtered.length) {
+            grid.innerHTML = `<div class="col-span-full text-center py-12 text-xs text-slate-400">ไม่พบรายการยาหรือสินค้าที่ค้นหา</div>`;
+            return;
+        }
+        grid.innerHTML = filtered.map(p => {
+            const stk = Number(p.stock || 0);
+            const out = stk <= 0;
+            const inCart = cart.find(x => x.key === p.key);
+            return `
+                <div class="bg-white rounded-2xl border border-sky-100 overflow-hidden shadow-sm flex flex-col justify-between ${out ? 'opacity-60' : ''}">
+                    <div class="aspect-square bg-sky-50 relative overflow-hidden flex items-center justify-center">
+                        ${p.image ? `<img src="${window.escapeHtml(p.image)}" class="w-full h-full object-cover">` : `<span class="text-4xl">💊</span>`}
+                        ${p.requiresPharmacist ? `<span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">🩺 เภสัชกรคัดกรอง</span>` : ''}
+                        ${out ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-slate-800 text-white text-[10px] font-bold">หมด</span>` : `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/55 text-white text-[10px] font-semibold">เหลือ ${stk}</span>`}
+                    </div>
+                    <div class="p-3 space-y-1.5 flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="font-bold text-xs sm:text-sm text-slate-800 line-clamp-2">${window.escapeHtml(p.name)}</div>
+                            ${p.genericName ? `<div class="text-[10px] text-sky-700 font-semibold truncate">${window.escapeHtml(p.genericName)}</div>` : ''}
+                            ${p.dosage ? `<div class="text-[10px] text-slate-500 line-clamp-1">${window.escapeHtml(p.dosage)}</div>` : ''}
+                        </div>
+                        <div class="flex items-center justify-between gap-2 pt-1">
+                            <span class="font-black text-sm text-sky-700">${Number(p.sellPrice || 0).toLocaleString()} ฿</span>
+                            ${out ? `<span class="text-[11px] font-bold text-slate-400">หมด</span>` : (
+                                inCart ? `
+                                    <div class="flex items-center gap-1">
+                                        <button type="button" onclick="changeQty('${p.key}', -1)" class="w-7 h-7 rounded-xl bg-slate-100 font-black text-sm">-</button>
+                                        <span class="w-5 text-center font-extrabold text-xs">${inCart.qty}</span>
+                                        <button type="button" onclick="changeQty('${p.key}', 1)" class="w-7 h-7 rounded-xl bg-sky-700 text-white font-black text-sm">+</button>
+                                    </div>
+                                ` : `<button type="button" onclick="changeQty('${p.key}', 1)" class="px-3 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs">+ เพิ่ม</button>`
+                            )}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function changeQty(key, delta) {
+        const p = productsMap[key];
+        if (!p) return;
+        const maxStk = Math.max(0, Number(p.stock || 0));
+        let item = cart.find(x => x.key === key);
+        if (!item && delta > 0) {
+            if (maxStk <= 0) return;
+            cart.push({ key, barcode: p.barcode || '', name: p.name, dosage: p.dosage || '', costPrice: Number(p.costPrice || 0), sellPrice: Number(p.sellPrice || 0), qty: 1 });
+        } else if (item) {
+            const next = item.qty + delta;
+            if (next <= 0) cart = cart.filter(x => x.key !== key);
+            else if (next > maxStk) return alert(`สินค้า "${p.name}" มีคงเหลือสูงสุด ${maxStk} ชิ้นครับ`);
+            else item.qty = next;
+        }
+        renderProducts();
+        updateCartBar();
+    }
+
+    function getCartTotal() { return cart.reduce((s, x) => s + (x.sellPrice * x.qty), 0); }
+    function updateCartBar() {
+        const cnt = cart.reduce((s, x) => s + x.qty, 0);
+        document.getElementById('floating-cart-bar').classList.toggle('hidden', cnt === 0);
+        document.getElementById('cart-badge').innerText = cnt;
+        document.getElementById('cart-total-bar').innerText = getCartTotal().toLocaleString() + ' ฿';
+    }
+
+    function openCheckoutModal() {
+        if (!cart.length) return;
+        document.getElementById('checkout-items').innerHTML = cart.map(it => `
+            <div class="flex justify-between items-center p-2 rounded-xl bg-slate-50 border">
+                <div class="min-w-0 flex-1 pr-2"><div class="font-bold truncate">${window.escapeHtml(it.name)}</div><div class="text-[11px] text-slate-500">${it.sellPrice.toLocaleString()} ฿ × ${it.qty}</div></div>
+                <div class="font-extrabold text-sky-700 shrink-0">${(it.sellPrice * it.qty).toLocaleString()} ฿</div>
+            </div>
+        `).join('');
+        document.getElementById('co-total').innerText = getCartTotal().toLocaleString() + ' ฿';
+        if (!shopConfig.promptpayId) document.getElementById('co-pay').value = 'cod';
+        toggleDeliveryFields();
+        updateCheckoutQR();
+        document.getElementById('checkout-modal').classList.remove('hidden');
+    }
+
+    function toggleDeliveryFields() {
+        document.getElementById('co-addr-wrap').classList.toggle('hidden', document.getElementById('co-delivery').value !== 'delivery');
+    }
+
+    function pinCustomerGPS() {
+        const st = document.getElementById('co-gps-status');
+        if (!('geolocation' in navigator)) return alert('อุปกรณ์ไม่รองรับ GPS ครับ');
+        st.classList.remove('hidden'); st.innerText = '📡 กำลังดึงพิกัด GPS...';
+        navigator.geolocation.getCurrentPosition(
+            pos => { custLat = pos.coords.latitude; custLng = pos.coords.longitude; st.innerText = `✅ ปักหมุด GPS แล้ว (${custLat.toFixed(5)}, ${custLng.toFixed(5)})`; },
+            () => { st.innerText = '⚠️ ดึงพิกัดไม่สำเร็จ กรุณาระบุที่อยู่ให้ชัดเจนครับ'; },
+            { enableHighAccuracy: true, timeout: 12000 }
+        );
+    }
+
+    function crc16(data) { let crc = 0xFFFF; for (let i = 0; i < data.length; i++) { crc ^= data.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) crc = ((crc & 0x8000) !== 0) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF; } return crc.toString(16).toUpperCase().padStart(4, '0'); }
+    function tlv(t, v) { return `${t}${v.length.toString().padStart(2, '0')}${v}`; }
+    function buildPromptPayQR(id, amt) {
+        const clean = String(id || '').replace(/[^0-9]/g, '');
+        const target = (clean.length === 10 && clean.startsWith('0')) ? tlv('01', '0066' + clean.substring(1)) : tlv('02', clean);
+        const m = tlv('00', 'A000000677010111') + target;
+        let p = tlv('00', '01') + tlv('01', amt > 0 ? '12' : '11') + tlv('29', m) + tlv('53', '764');
+        if (amt > 0) p += tlv('54', Number(amt).toFixed(2));
+        p += tlv('58', 'TH') + '6304';
+        return p + crc16(p);
+    }
+
+    function updateCheckoutQR() {
+        const pay = document.getElementById('co-pay').value;
+        const wrap = document.getElementById('co-qr-wrap');
+        const total = getCartTotal();
+        if (pay === 'promptpay' && shopConfig.promptpayId && total > 0) {
+            wrap.classList.remove('hidden');
+            document.getElementById('co-pp-id').innerText = shopConfig.promptpayId;
+            const box = document.getElementById('co-qr-box'); box.innerHTML = '';
+            new QRCode(box, { text: buildPromptPayQR(shopConfig.promptpayId, total), width: 150, height: 150 });
+        } else wrap.classList.add('hidden');
+    }
+
+    function handleSlipUpload(e) {
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = ev => {
+            const img = new Image();
+            img.onload = () => {
+                const c = document.createElement('canvas'); const w = 480, h = Math.round((img.height / img.width) * 480) || 480;
+                c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+                slipBase64 = c.toDataURL('image/jpeg', 0.72);
+                const p = document.getElementById('co-slip-prev'); p.src = slipBase64; p.classList.remove('hidden');
+                const st = document.getElementById('co-slip-status');
+                lastSlipCheck = (window.SapsongSlipCheck && window.SapsongSlipCheck.inspectImage(img, existingOnlineOrders)) || null;
+                slipTransRef = lastSlipCheck ? lastSlipCheck.transRef : '';
+                if (st) {
+                    st.className = 'p-2 rounded-xl text-[11px] font-bold ' + (lastSlipCheck ? lastSlipCheck.customerClass : 'bg-emerald-100 text-emerald-800');
+                    st.innerText = lastSlipCheck ? lastSlipCheck.customerMessage : '✅ แนบสลิปแล้ว • รอร้านตรวจสอบ';
+                    st.classList.remove('hidden');
+                }
+            };
+            img.src = ev.target.result;
+        };
+        r.readAsDataURL(f);
+    }
+
+    async function submitOnlineOrder() {
+        const drugAllergy = document.getElementById('co-allergy').value.trim();
+        const symptoms = document.getElementById('co-symptoms').value.trim();
+        const name = document.getElementById('co-name').value.trim();
+        const phone = document.getElementById('co-phone').value.trim();
+        const deliveryType = document.getElementById('co-delivery').value;
+        const address = document.getElementById('co-address').value.trim();
+        const payMethod = document.getElementById('co-pay').value;
+
+        if (!drugAllergy) return alert('กรุณาระบุประวัติการแพ้ยา (หากไม่มีให้พิมพ์ "ไม่มี") ครับ');
+        if (!name || !phone) return alert('กรุณากรอกชื่อและเบอร์โทรครับ');
+        if (deliveryType === 'delivery' && !address) return alert('กรุณากรอกที่อยู่จัดส่งครับ');
+        if (payMethod === 'promptpay' && shopConfig.promptpayId && !slipBase64) return alert('กรุณาแนบสลิปโอนเงินก่อนครับ');
+
+        const totalAmount = getCartTotal();
+        const totalCost = cart.reduce((s, x) => s + (x.costPrice * x.qty), 0);
+        const orderNo = 'RX-' + String(Date.now()).slice(-6);
+        const btn = document.getElementById('btn-submit-order');
+        btn.disabled = true; btn.innerText = 'กำลังส่งคำสั่งซื้อ...';
+
+        try {
+            const ref = await phrRef.child('onlineOrders').push({
+                orderNo, customerName: name, customerPhone: phone,
+                drugAllergy, symptoms,
+                deliveryType, address,
+                custLat: deliveryType === 'delivery' ? custLat : null,
+                custLng: deliveryType === 'delivery' ? custLng : null,
+                payMethod,
+                slipImage: slipBase64,
+                slipTransRef: slipTransRef || '',
+                slipCheckStatus: lastSlipCheck ? lastSlipCheck.status : 'unverified',
+                slipCheckNote: lastSlipCheck ? lastSlipCheck.adminBadgeText : '',
+                items: JSON.parse(JSON.stringify(cart)),
+                totalAmount, totalCost, profit: totalAmount - totalCost,
+                status: 'pending', createdAt: Date.now()
+            });
+            localStorage.setItem(TRACK_KEY, ref.key);
+            if (window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+                window.SapsongPWA.triggerShopPush(SHOP_ID, `💊 ออเดอร์ยาใหม่ #${orderNo}`, `${name} • แพ้ยา: ${drugAllergy} • ${totalAmount.toLocaleString()} ฿`, `./pharmacy-admin.html?shop=${SHOP_ID}`);
+            }
+            cart = []; slipBase64 = ''; slipTransRef = ''; lastSlipCheck = null;
+            document.getElementById('co-slip').value = '';
+            document.getElementById('co-slip-prev').classList.add('hidden');
+            document.getElementById('checkout-modal').classList.add('hidden');
+            renderProducts(); updateCartBar();
+            startTrackingOrder(ref.key); openTrackModal();
+        } catch (err) {
+            alert('❌ ส่งคำสั่งซื้อไม่สำเร็จ: ' + err.message);
+        } finally {
+            btn.disabled = false; btn.innerText = '✅ ส่งคำสั่งซื้อให้เภสัชกรตรวจสอบ';
+        }
+    }
+
+    function startTrackingOrder(orderKey) {
+        if (!orderKey) return;
+        document.getElementById('btn-track-order').classList.remove('hidden');
+        phrRef.child('onlineOrders/' + orderKey).on('value', snap => {
+            trackedOrder = snap.val();
+            if (trackedOrder) renderTrackBody();
+        });
+    }
+    function openTrackModal() { renderTrackBody(); document.getElementById('track-modal').classList.remove('hidden'); }
+    function renderTrackBody() {
+        const box = document.getElementById('track-body');
+        if (!trackedOrder) { box.innerHTML = '<p class="text-slate-400 text-center py-4">ไม่พบข้อมูลออเดอร์</p>'; return; }
+        const stMap = {
+            pending: { label: '⏳ รอเภสัชกรตรวจสอบ', color: 'bg-amber-100 text-amber-800' },
+            preparing: { label: '💊 เภสัชกรกำลังจัดยาให้คุณ', color: 'bg-sky-100 text-sky-800' },
+            delivering: { label: trackedOrder.deliveryType === 'delivery' ? '🛵 ไรเดอร์กำลังนำยาส่งถึงบ้าน' : '🏪 จัดยาเสร็จแล้ว มารับได้เลย', color: 'bg-indigo-100 text-indigo-800' },
+            delivered: { label: '✅ ไรเดอร์ส่งยาถึงมือแล้ว', color: 'bg-emerald-100 text-emerald-800' },
+            completed: { label: '✅ เสร็จสิ้น / รับยาแล้ว', color: 'bg-emerald-100 text-emerald-800' },
+            cancelled: { label: '❌ คำสั่งซื้อถูกยกเลิก', color: 'bg-rose-100 text-rose-800' }
+        };
+        const st = stMap[trackedOrder.status] || stMap.pending;
+        const riderBox = trackedOrder.riderName ? `
+            <div class="p-2.5 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-1.5">
+                <div class="font-extrabold text-indigo-900">🛵 ไรเดอร์ส่งยา: ${window.escapeHtml(trackedOrder.riderName)}</div>
+                <div class="flex flex-wrap gap-1.5">
+                    ${trackedOrder.riderPhone ? `<a href="tel:${window.escapeHtml(trackedOrder.riderPhone)}" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">📞 โทร ${window.escapeHtml(trackedOrder.riderPhone)}</a>` : ''}
+                    ${(trackedOrder.riderLat && trackedOrder.riderLng) ? `<a href="https://www.google.com/maps?q=${trackedOrder.riderLat},${trackedOrder.riderLng}" target="_blank" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold">🗺️ ดูตำแหน่งไรเดอร์สด</a>` : ''}
+                </div>
+            </div>
+        ` : '';
+        box.innerHTML = `
+            <div class="p-3 rounded-2xl ${st.color} font-extrabold text-sm text-center">${st.label}</div>
+            ${riderBox}
+            <div class="space-y-1">
+                <div><strong>เลขที่สั่งยา:</strong> #${window.escapeHtml(trackedOrder.orderNo || '')}</div>
+                <div><strong>ประวัติแพ้ยา:</strong> <span class="text-rose-700 font-bold">${window.escapeHtml(trackedOrder.drugAllergy || '-')}</span></div>
+                <div><strong>ยอดรวม:</strong> <strong class="text-sky-700">${Number(trackedOrder.totalAmount || 0).toLocaleString()} ฿</strong></div>
+            </div>
+            <div class="border-t pt-2 space-y-1">
+                ${(trackedOrder.items || []).map(i => `<div class="flex justify-between"><span>${window.escapeHtml(i.name)} ×${i.qty}</span><span>${(i.sellPrice * i.qty).toLocaleString()} ฿</span></div>`).join('')}
+            </div>
+        `;
+    }
+
+    const savedTrack = localStorage.getItem(TRACK_KEY);
+    if (savedTrack) startTrackingOrder(savedTrack);
+</script>
+</body>
+</html>

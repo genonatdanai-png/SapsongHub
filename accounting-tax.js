@@ -12,8 +12,9 @@
 
   const pageName = (location.pathname.split('/').pop() || '').toLowerCase();
   const BIZ_MAP = {
-    'admin.html':        { root: 'shops_data',   revNode: 'orders',   invNode: 'menus',    label: 'ร้านอาหาร / คาเฟ่' },
-    'retail-admin.html': { root: 'retails_data', revNode: 'sales',    invNode: 'products', label: 'ร้านมินิมาร์ท / ค้าปลีก' },
+    'admin.html':          { root: 'shops_data',     revNode: 'orders',   invNode: 'menus',    label: 'ร้านอาหาร / คาเฟ่' },
+    'retail-admin.html':   { root: 'retails_data',   revNode: 'sales',    invNode: 'products', label: 'ร้านมินิมาร์ท / ค้าปลีก' },
+    'pharmacy-admin.html': { root: 'pharmacys_data', revNode: 'sales',    invNode: 'products', label: 'ร้านขายยา / เภสัชกรรม' },
     'dimsum-admin.html': { root: 'dimsums_data', revNode: 'orders',   invNode: 'menus',    label: 'ร้านติ่มซำ 5 สถานี' },
     'course-admin.html': { root: 'courses_data', revNode: 'orders',   invNode: 'courses',  label: 'คอร์สเรียนออนไลน์' },
     'court-admin.html':  { root: 'courts_data',  revNode: 'bookings', invNode: '',         label: 'สนามกีฬา' },

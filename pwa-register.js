@@ -779,7 +779,8 @@
     'tailor-admin.html': 'tailors_data',
     'lotto-admin.html':  'lottos_data',
     'dimsum-admin.html': 'dimsums_data',
-    'retail-admin.html': 'retails_data'
+    'retail-admin.html': 'retails_data',
+    'pharmacy-admin.html': 'pharmacys_data'
   };
 
   function mountShopBackupCard() {
@@ -1327,14 +1328,16 @@
       drn: 'onDormRenewPresetChange',
       srn: 'onStockRenewPresetChange',
       trn: 'onTailorRenewPresetChange',
-      rrn: 'onRetailRenewPresetChange'
+      rrn: 'onRetailRenewPresetChange',
+      prn: 'onPharmacyRenewPresetChange'
     };
     const QR_FN = {
       rn: 'renderRenewQR',
       crn: 'renderCourseRenewQR',
       drn: 'renderDormRenewQR',
       srn: 'renderStockRenewQR',
-      rrn: 'renderRetailRenewQR'
+      rrn: 'renderRetailRenewQR',
+      prn: 'renderPharmacyRenewQR'
     };
 
     function getBaseAmount(prefix) {
@@ -1548,14 +1551,14 @@
   // Load Style #4 Floating Rounded Sidebar on all admin pages
   if (!window.__sapsongSidebarLoaded && !document.querySelector('script[src*="sidebar-layout.js"]')) {
     const sbScript = document.createElement('script');
-    sbScript.src = './sidebar-layout.js?v=51';
+    sbScript.src = './sidebar-layout.js?v=67';
     document.head.appendChild(sbScript);
   }
 
   // Load Universal Accounting & Thai Tax Pack on all 9 business admin pages
   if (!window.__sapsongAccountingLoaded && !document.querySelector('script[src*="accounting-tax.js"]')) {
     const accScript = document.createElement('script');
-    accScript.src = './accounting-tax.js?v=66';
+    accScript.src = './accounting-tax.js?v=67';
     document.head.appendChild(accScript);
   }
 

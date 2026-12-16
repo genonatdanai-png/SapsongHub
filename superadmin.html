@@ -287,6 +287,7 @@
         <button class="filter-pill" id="pill-lotto" onclick="setBizFilter('lotto')">🎟️ แผงลอตเตอรี่</button>
         <button class="filter-pill" id="pill-dimsum" onclick="setBizFilter('dimsum')">🥟 ร้านติ่มซำ/5 ครัว</button>
         <button class="filter-pill" id="pill-retail" onclick="setBizFilter('retail')">🏪 ค้าปลีก/มินิมาร์ท</button>
+        <button class="filter-pill" id="pill-pharmacy" onclick="setBizFilter('pharmacy')">💊 ร้านขายยา</button>
       </div>
       <input type="text" class="search-box" id="searchInput" placeholder="ค้นหาชื่อ หรือ ID..." onkeyup="renderTable()">
     </div>
@@ -470,6 +471,7 @@
         <option value="lotto">🎟️ ระบบขายลอตเตอรี่ / แผงสลากออนไลน์ (lotto.html / lotto-admin.html)</option>
         <option value="dimsum">🥟 ระบบร้านติ่มซำ + ขนมจีน + ก๋วยเตี๋ยว + ข้าว 5 สถานีครัว (dimsum.html / dimsum-admin.html)</option>
         <option value="retail">🏪 ระบบร้านค้าปลีก / มินิมาร์ท POS ยิงบาร์โค้ด (retail-admin.html)</option>
+        <option value="pharmacy">💊 ระบบร้านขายยา & เภสัชกรรม POS + ไรเดอร์ + ภาษี (pharmacy.html / pharmacy-admin.html)</option>
       </select>
     </div>
     <div class="form-group">
@@ -538,6 +540,7 @@
         <option value="lotto">🎟️ ระบบขายลอตเตอรี่ / แผงสลากออนไลน์</option>
         <option value="dimsum">🥟 ระบบร้านติ่มซำ + ขนมจีน + ก๋วยเตี๋ยว + ข้าว (5 สถานีครัว)</option>
         <option value="retail">🏪 ระบบร้านค้าปลีก / มินิมาร์ท POS ยิงบาร์โค้ด</option>
+        <option value="pharmacy">💊 ระบบร้านขายยา & เภสัชกรรม POS + ไรเดอร์</option>
       </select>
     </div>
     <div class="form-group">
@@ -823,6 +826,7 @@
     if (bizType === 'lotto') return 'lottos_data';
     if (bizType === 'dimsum') return 'dimsums_data';
     if (bizType === 'retail') return 'retails_data';
+    if (bizType === 'pharmacy') return 'pharmacys_data';
     return 'shops_data';
   }
 
@@ -926,7 +930,7 @@
 
   function setBizFilter(type) {
     currentBizFilter = type;
-    ['ALL', 'food', 'course', 'dorm', 'stock', 'court', 'tailor', 'lotto', 'dimsum', 'retail'].forEach(k => {
+    ['ALL', 'food', 'course', 'dorm', 'stock', 'court', 'tailor', 'lotto', 'dimsum', 'retail', 'pharmacy'].forEach(k => {
       document.getElementById('pill-' + k).classList.toggle('active', k === type);
     });
     renderTable();
@@ -1013,6 +1017,18 @@
         backLabel: '⚙️ หลังบ้านแผง',
         bizBadge: `<span class="biz-stock" style="background:#fef3c7;color:#92400e;">🎟️ แผงลอตเตอรี่</span>`,
         bizText: 'ระบบขายสลากกินแบ่งรัฐบาล / แผงลอตเตอรี่ออนไลน์'
+      };
+    }
+    if (bizType === 'pharmacy') {
+      return {
+        frontUrl: `${baseDir}/pharmacy.html?shop=${id}`,
+        backUrl: `${baseDir}/pharmacy-admin.html?shop=${id}`,
+        riderUrl: `${baseDir}/pharmacy-rider.html?shop=${id}`,
+        receiptUrl: '',
+        frontLabel: '💊 หน้าร้านขายยา',
+        backLabel: '⚙️ หลังบ้านร้านยา',
+        bizBadge: `<span class="biz-stock" style="background:#e0f2fe;color:#0369a1;">💊 ร้านขายยา</span>`,
+        bizText: 'ระบบร้านขายยา & เภสัชกรรม (คัดกรองแพ้ยา + ล็อต/วันหมดอายุ + ยิงบาร์โค้ด + ไรเดอร์ + บัญชีภาษี)'
       };
     }
     if (bizType === 'retail') {
