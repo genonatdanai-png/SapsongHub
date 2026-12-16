@@ -972,7 +972,7 @@
 
     function printOnlineOrder(key) {
         const o = onlineOrdersList.find(x => x.key === key);
-        if (o) printRetailReceipt({ billNo: o.orderNo, queueNo: 'ONL', items: o.items || [], totalAmount: o.totalAmount, payMethod: o.payMethod, cashReceived: o.totalAmount, change: 0, createdAt: o.createdAt || Date.now() });
+        if (o) printRetailReceipt({ billNo: o.orderNo, queueNo: 'ONL', customerName: o.customerName || '', drugAllergy: o.drugAllergy || '', items: o.items || [], totalAmount: o.totalAmount, payMethod: o.payMethod, cashReceived: o.totalAmount, change: 0, createdAt: o.createdAt || Date.now() });
     }
 
     function switchTab(tab) {
@@ -1908,8 +1908,10 @@
                     <div style="font-weight:800;font-size:14px;">${window.escapeHtml(taxCfg.taxName || configData.shopName || SHOP_ID)}</div>
                     ${vatOn && taxCfg.taxId ? `<div style="font-size:10px;font-weight:700;">เลขประจำตัวผู้เสียภาษี: ${window.escapeHtml(taxCfg.taxId)}</div>` : ''}
                     ${configData.shopAddr ? `<div style="font-size:10px;">${window.escapeHtml(configData.shopAddr)}</div>` : ''}
-                    <div style="font-size:11px;margin-top:3px;font-weight:700;">${vatOn ? 'ใบกำกับภาษีอย่างย่อ (ABB)' : 'ใบเสร็จรับเงิน'} • คิว #${sale.queueNo || 1}</div>
+                    ${(configData.pharmacistName || configData.licenseNo) ? `<div style="font-size:10px;font-weight:700;">เภสัชกร: ${window.escapeHtml(configData.pharmacistName || '-')}${configData.licenseNo ? ' (' + window.escapeHtml(configData.licenseNo) + ')' : ''}</div>` : ''}
+                    <div style="font-size:11px;margin-top:3px;font-weight:700;">${vatOn ? 'ใบกำกับภาษีอย่างย่อ (ABB)' : 'ใบเสร็จรับเงิน / ฉลากยา'} • คิว #${sale.queueNo || 1}</div>
                     <div style="font-size:10px;">#${window.escapeHtml(sale.billNo || '')} • ${new Date(sale.createdAt).toLocaleString('th-TH')}</div>
+                    ${sale.customerName ? `<div style="font-size:10px;margin-top:2px;">คนไข้: ${window.escapeHtml(sale.customerName)}${sale.drugAllergy ? ' • แพ้ยา: ' + window.escapeHtml(sale.drugAllergy) : ''}</div>` : ''}
                 </div>
                 <div style="border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;">
                     ${(sale.items || []).map(i => `<div style="margin-bottom:3px;"><div style="display:flex;justify-content:space-between;"><span>${window.escapeHtml(i.name)} ×${i.qty}</span><span>${(i.sellPrice * i.qty).toLocaleString()}</span></div>${i.dosage ? `<div style="font-size:9px;color:#333;padding-left:4px;">วิธีใช้: ${window.escapeHtml(i.dosage)}</div>` : ''}</div>`).join('')}
