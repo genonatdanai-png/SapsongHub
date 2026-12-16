@@ -720,6 +720,7 @@
                             ${(o.items || []).map(i => `<div class="flex justify-between"><span>${window.escapeHtml(i.name)} ×${i.qty}</span><span class="font-bold">${(Number(i.sellPrice || 0) * Number(i.qty || 0)).toLocaleString()} ฿</span></div>`).join('')}
                             <div class="flex justify-between pt-1 border-t font-black text-teal-700"><span>ยอดรวม (${o.payMethod === 'promptpay' ? 'พร้อมเพย์' : 'จ่ายสด'})</span><span>${Number(o.totalAmount || 0).toLocaleString()} ฿</span></div>
                         </div>
+                        ${o.slipCheckNote ? `<div class="p-2 rounded-xl text-[11px] font-bold ${o.slipCheckStatus === 'duplicate' ? 'bg-rose-100 text-rose-700 border border-rose-300' : o.slipCheckStatus === 'verified_qr' ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-amber-100 text-amber-800 border border-amber-300'}">${window.escapeHtml(o.slipCheckNote)}</div>` : ''}
                         ${o.slipImage ? `<a href="${o.slipImage}" target="_blank" class="inline-block"><img src="${o.slipImage}" class="max-h-32 rounded-xl border" title="คลิกดูสลิปเต็ม"></a>` : ''}
                     </div>
                     <div class="flex flex-wrap gap-1.5 pt-1">

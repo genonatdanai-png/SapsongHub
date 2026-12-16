@@ -1551,4 +1551,110 @@
     sbScript.src = './sidebar-layout.js?v=51';
     document.head.appendChild(sbScript);
   }
+
+  // ================= ระบบตรวจสอบสลิปเบื้องต้น (เช็ก QR ธนาคารไทย + เช็กสลิปซ้ำ → ส่งร้านตรวจยอด) =================
+  window.SapsongSlipCheck = (function () {
+    const BANK_CODES = {
+      '002': 'ธ.กรุงเทพ (BBL)',
+      '004': 'ธ.กสิกรไทย (KBank)',
+      '006': 'ธ.กรุงไทย (KTB)',
+      '011': 'ธ.ทหารไทยธนชาต (TTB)',
+      '014': 'ธ.ไทยพาณิชย์ (SCB)',
+      '022': 'CIMB Thai',
+      '024': 'UOB',
+      '025': 'ธ.กรุงศรี (BAY)',
+      '030': 'ธ.ออมสิน (GSB)',
+      '033': 'ธอส. (GHB)',
+      '034': 'ธ.ก.ส. (BAAC)',
+      '066': 'ธ.อิสลาม',
+      '067': 'TISCO',
+      '069': 'เกียรตินาคินภัทร (KKP)',
+      '073': 'LH Bank'
+    };
+
+    function parseThaiSlipQR(qrText) {
+      const s = String(qrText || '').trim();
+      if (!s || s.length < 25) return { isThaiBankSlip: false, bankCode: '', bankName: '', transRef: '' };
+      // BOT Mini-QR contains 000001 (Verify Slip AID) + 0103<BankCode> + 02<len><TransRef>
+      const hasAid = s.includes('000001') || /^00\d{2}0006000001/.test(s);
+      const bankM = s.match(/0103(\d{3})/);
+      const refM = s.match(/02(\d{2})([A-Za-z0-9]{10,64})/);
+      const bankCode = bankM ? bankM[1] : '';
+      const bankName = BANK_CODES[bankCode] || (bankCode ? ('ธนาคารรหัส ' + bankCode) : '');
+      let transRef = '';
+      if (refM) {
+        const refLen = parseInt(refM[1], 10);
+        transRef = refLen > 0 ? refM[2].slice(0, refLen) : refM[2];
+      } else {
+        transRef = s.slice(-20);
+      }
+      const isThaiBankSlip = Boolean(hasAid && bankCode && transRef.length >= 10);
+      return { isThaiBankSlip, bankCode, bankName, transRef };
+    }
+
+    function inspectImage(img, existingOrders) {
+      const res = {
+        hasQr: false,
+        isThaiBankSlip: false,
+        isDuplicate: false,
+        bankName: '',
+        transRef: '',
+        status: 'unverified', // 'verified_qr' | 'duplicate' | 'unverified'
+        customerMessage: '⚠️ ไม่พบ QR สลิปธนาคาร • ส่งรูปให้ร้านตรวจยอดโอนเอง',
+        customerClass: 'bg-amber-100 text-amber-800',
+        adminBadgeText: '⚠️ ไม่พบ QR สลิปธนาคาร — ร้านโปรดตรวจยอดเงินเข้าบัญชีก่อนรับออเดอร์'
+      };
+      try {
+        if (typeof window.jsQR !== 'function' || !img || !img.width) return res;
+        const sc = document.createElement('canvas');
+        const max = 900;
+        let sw = img.width, sh = img.height;
+        if (sw > max || sh > max) {
+          if (sw > sh) { sh = Math.round((sh * max) / sw); sw = max; }
+          else { sw = Math.round((sw * max) / sh); sh = max; }
+        }
+        sc.width = sw; sc.height = sh;
+        const ctx = sc.getContext('2d');
+        ctx.drawImage(img, 0, 0, sw, sh);
+        const qr = window.jsQR(ctx.getImageData(0, 0, sw, sh).data, sw, sh);
+        if (!qr || !qr.data) return res;
+
+        res.hasQr = true;
+        const parsed = parseThaiSlipQR(qr.data);
+        res.isThaiBankSlip = parsed.isThaiBankSlip;
+        res.bankName = parsed.bankName;
+        res.transRef = parsed.transRef;
+
+        const usedRefs = new Set(
+          (Array.isArray(existingOrders) ? existingOrders : [])
+            .filter(o => o && o.slipTransRef && o.status !== 'cancelled' && o.status !== 'rejected')
+            .map(o => String(o.slipTransRef))
+        );
+        if (res.transRef && usedRefs.has(res.transRef)) {
+          res.isDuplicate = true;
+          res.status = 'duplicate';
+          res.customerMessage = '🚨 ตรวจพบว่าสลิปนี้เคยถูกใช้ไปแล้ว! (ส่งให้ร้านตรวจสอบอีกครั้ง)';
+          res.customerClass = 'bg-rose-100 text-rose-700';
+          res.adminBadgeText = `🚨 สลิปซ้ำ! เคยใช้แล้ว (Ref: ${res.transRef.slice(-8)}) — ห้ามรับก่อนตรวจยอด`;
+          return res;
+        }
+        if (res.isThaiBankSlip) {
+          res.status = 'verified_qr';
+          res.customerMessage = `✅ สลิปจริง (${res.bankName}) • ไม่ซ้ำ • ส่งให้ร้านตรวจยอดโอนก่อนรับออเดอร์`;
+          res.customerClass = 'bg-emerald-100 text-emerald-800';
+          res.adminBadgeText = `✅ สลิปธนาคารจริง (${res.bankName}) • ไม่ซ้ำ (Ref: ${res.transRef.slice(-8)}) • โปรดตรวจยอดโอน`;
+          return res;
+        }
+        res.status = 'unverified';
+        res.customerMessage = '⚠️ พบ QR แต่ไม่ใช่รูปแบบสลิปธนาคารไทย • ส่งให้ร้านตรวจยอดโอนเอง';
+        res.customerClass = 'bg-amber-100 text-amber-800';
+        res.adminBadgeText = '⚠️ QR ไม่ใช่สลิปธนาคารมาตรฐาน — ร้านโปรดตรวจยอดเงินเข้าบัญชีก่อนรับออเดอร์';
+        return res;
+      } catch (e) {
+        return res;
+      }
+    }
+
+    return { inspectImage, parseThaiSlipQR };
+  })();
 })();

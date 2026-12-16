@@ -16,6 +16,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
     <style>
         body { font-family: 'Prompt', sans-serif; background: #f1f5f9; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -126,6 +127,7 @@
                 <div class="text-left bg-white p-2.5 rounded-xl border space-y-1.5">
                     <label class="block font-bold text-slate-700">📎 แนบสลิปโอนเงิน *</label>
                     <input type="file" id="co-slip" accept="image/*" onchange="handleSlipUpload(event)" class="block w-full text-xs">
+                    <p id="co-slip-status" class="hidden p-2 rounded-xl text-[11px] font-bold"></p>
                     <img id="co-slip-prev" class="hidden max-h-32 mx-auto rounded-lg border">
                 </div>
             </div>
@@ -173,7 +175,13 @@
     let cart = [];
     let activeCat = 'ALL';
     let slipBase64 = '';
+    let slipTransRef = '';
+    let lastSlipCheck = null;
+    let existingOnlineOrders = [];
     let custLat = null, custLng = null;
+    retailRef.child('onlineOrders').on('value', snap => {
+        existingOnlineOrders = Object.values(snap.val() || {}).filter(Boolean);
+    });
     const TRACK_KEY = 'sapsong_retail_last_order_' + SHOP_ID;
 
     function pinCustomerGPS() {
@@ -356,6 +364,14 @@
                 c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
                 slipBase64 = c.toDataURL('image/jpeg', 0.72);
                 const p = document.getElementById('co-slip-prev'); p.src = slipBase64; p.classList.remove('hidden');
+                const st = document.getElementById('co-slip-status');
+                lastSlipCheck = (window.SapsongSlipCheck && window.SapsongSlipCheck.inspectImage(img, existingOnlineOrders)) || null;
+                slipTransRef = lastSlipCheck ? lastSlipCheck.transRef : '';
+                if (st) {
+                    st.className = 'p-2 rounded-xl text-[11px] font-bold ' + (lastSlipCheck ? lastSlipCheck.customerClass : 'bg-emerald-100 text-emerald-800');
+                    st.innerText = lastSlipCheck ? lastSlipCheck.customerMessage : '✅ แนบสลิปเรียบร้อยแล้ว • รอร้านตรวจยอดโอน';
+                    st.classList.remove('hidden');
+                }
             };
             img.src = ev.target.result;
         };
@@ -392,6 +408,10 @@
                 note,
                 payMethod,
                 slipImage: slipBase64,
+                slipTransRef: slipTransRef || '',
+                slipCheckStatus: lastSlipCheck ? lastSlipCheck.status : 'unverified',
+                slipCheckNote: lastSlipCheck ? lastSlipCheck.adminBadgeText : '',
+                slipBankName: lastSlipCheck ? lastSlipCheck.bankName : '',
                 items: JSON.parse(JSON.stringify(cart)),
                 totalAmount,
                 totalCost,

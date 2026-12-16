@@ -766,15 +766,17 @@
                         prev.src = slipBase64;
                         prev.classList.remove('hidden');
 
+                        const otherBills = (typeof bills !== 'undefined' ? bills : []).filter(b => !pendingPayBill || b.key !== pendingPayBill.key);
+                        const chk = (window.SapsongSlipCheck && window.SapsongSlipCheck.inspectImage(img, otherBills)) || null;
                         isDuplicateSlip = false;
-                        slipTransRef = '';
-                        stBox.className = 'p-2.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800';
-                        stBox.innerText = '✅ แนบสลิปเรียบร้อยแล้ว • รอเจ้าของหอ/แอดมินตรวจสอบยอดโอนเอง';
+                        slipTransRef = chk ? chk.transRef : '';
+                        stBox.className = 'p-2.5 rounded-xl text-xs font-bold ' + (chk ? chk.customerClass : 'bg-emerald-100 text-emerald-800');
+                        stBox.innerText = chk ? chk.customerMessage : '✅ แนบสลิปเรียบร้อยแล้ว • รอเจ้าของหอ/แอดมินตรวจสอบยอดโอนเอง';
                     } catch (err) {
                         isDuplicateSlip = false;
                         slipTransRef = '';
-                        stBox.className = 'p-2.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800';
-                        stBox.innerText = '✅ แนบสลิปเรียบร้อยแล้ว • รอเจ้าของหอ/แอดมินตรวจสอบยอดโอนเอง';
+                        stBox.className = 'p-2.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-800';
+                        stBox.innerText = '⚠️ แนบสลิปแล้ว • รอเจ้าของหอ/แอดมินตรวจสอบยอดโอนเอง';
                     }
                 };
                 img.src = ev.target.result;

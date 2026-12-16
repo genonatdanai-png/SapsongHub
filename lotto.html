@@ -907,9 +907,10 @@
                     prev.src = slipBase64;
                     prev.classList.remove('hidden');
 
-                    slipTransRef = '';
-                    st.className = 'text-[11px] font-bold text-emerald-700';
-                    st.innerText = '✅ แนบสลิปเรียบร้อยแล้ว • รอแอดมินตรวจสอบยอดโอนเอง';
+                    const chk = (window.SapsongSlipCheck && window.SapsongSlipCheck.inspectImage(img, typeof allOrders !== 'undefined' ? allOrders : [])) || null;
+                    slipTransRef = chk ? chk.transRef : '';
+                    st.className = 'text-[11px] font-bold p-1.5 rounded-lg ' + (chk ? chk.customerClass : 'bg-emerald-100 text-emerald-800');
+                    st.innerText = chk ? chk.customerMessage : '✅ แนบสลิปเรียบร้อยแล้ว • รอแอดมินตรวจสอบยอดโอนเอง';
                 };
                 img.src = ev.target.result;
             };

@@ -787,15 +787,16 @@
                         vc.getContext('2d').drawImage(img, 0, 0, w, h);
                         slipBase64 = vc.toDataURL('image/jpeg', 0.72);
                         const p = document.getElementById('slip-preview'); p.src = slipBase64; p.classList.remove('hidden');
+                        const chk = (window.SapsongSlipCheck && window.SapsongSlipCheck.inspectImage(img, typeof bookings !== 'undefined' ? bookings : [])) || null;
                         isDuplicateSlip = false;
-                        slipTransRef = '';
-                        stBox.className = 'p-2 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800';
-                        stBox.innerText = '✅ แนบสลิปเรียบร้อยแล้ว • รอแอดมินสนามตรวจสอบยอดโอนเอง';
+                        slipTransRef = chk ? chk.transRef : '';
+                        stBox.className = 'p-2 rounded-xl text-xs font-bold ' + (chk ? chk.customerClass : 'bg-emerald-100 text-emerald-800');
+                        stBox.innerText = chk ? chk.customerMessage : '✅ แนบสลิปเรียบร้อยแล้ว • รอแอดมินสนามตรวจสอบยอดโอนเอง';
                     } catch (err) {
                         isDuplicateSlip = false;
                         slipTransRef = '';
-                        stBox.className = 'p-2 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800';
-                        stBox.innerText = '✅ แนบสลิปเรียบร้อยแล้ว • รอแอดมินสนามตรวจสอบยอดโอนเอง';
+                        stBox.className = 'p-2 rounded-xl text-xs font-bold bg-amber-100 text-amber-800';
+                        stBox.innerText = '⚠️ แนบสลิปแล้ว • รอแอดมินสนามตรวจสอบยอดโอนเอง';
                     }
                 };
                 img.src = ev.target.result;
