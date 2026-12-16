@@ -287,6 +287,7 @@
             </div>
         `).join('');
         document.getElementById('co-total').innerText = getCartTotal().toLocaleString() + ' ฿';
+        if (!shopConfig.promptpayId) document.getElementById('co-pay').value = 'cod';
         toggleDeliveryFields();
         updateCheckoutQR();
         document.getElementById('checkout-modal').classList.remove('hidden');
@@ -399,6 +400,15 @@
     }
 
     let trackedOrder = null;
+    db.ref('sapsong_hub_shops/' + SHOP_ID).on('value', snap => {
+        const meta = snap.val();
+        if (!meta) return;
+        const today = new Date().toISOString().slice(0, 10);
+        const expired = meta.planKey !== 'lifetime' && meta.expireDate && meta.expireDate < today;
+        if (meta.isSuspended || expired) {
+            document.body.innerHTML = `<div class="min-h-screen flex items-center justify-center p-6 bg-slate-100 text-center"><div class="bg-white rounded-3xl p-8 max-w-sm shadow-xl space-y-2"><div class="text-4xl">🏪</div><h2 class="text-lg font-extrabold text-slate-800">ร้านปิดให้บริการชั่วคราว</h2><p class="text-xs text-slate-500">ขออภัยในความไม่สะดวก กรุณาลองใหม่ภายหลังครับ</p></div></div>`;
+        }
+    });
     function startTrackingOrder(orderKey) {
         if (!orderKey) return;
         document.getElementById('btn-track-order').classList.remove('hidden');

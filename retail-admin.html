@@ -650,7 +650,13 @@
     function copyOnlineStorefrontUrl() {
         const base = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
         const url = `${base}/retail.html?shop=${SHOP_ID}`;
-        navigator.clipboard.writeText(url).then(() => alert(`✅ คัดลอกลิงก์สั่งออนไลน์ของร้านแล้วครับ:\n${url}`));
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url)
+                .then(() => alert(`✅ คัดลอกลิงก์สั่งออนไลน์ของร้านแล้วครับ:\n${url}`))
+                .catch(() => prompt('คัดลอกลิงก์สั่งออนไลน์ของร้าน:', url));
+        } else {
+            prompt('คัดลอกลิงก์สั่งออนไลน์ของร้าน:', url);
+        }
     }
 
     function renderOnlineOrders() {
@@ -705,33 +711,42 @@
         retailRef.child(`onlineOrders/${key}/status`).set(status);
     }
 
+    const completingOnlineKeys = new Set();
     async function completeOnlineOrder(key) {
+        if (completingOnlineKeys.has(key)) return;
         const o = onlineOrdersList.find(x => x.key === key);
         if (!o || o.status === 'completed') return;
-        const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
-        const queueNo = salesList.filter(s => (s.createdAt || 0) >= todayStart.getTime()).length + 1;
-        await retailRef.child('sales').push({
-            billNo: o.orderNo || ('ONL-' + key.slice(-6)),
-            queueNo,
-            items: o.items || [],
-            subTotal: Number(o.totalAmount || 0),
-            discount: 0,
-            totalAmount: Number(o.totalAmount || 0),
-            totalCost: Number(o.totalCost || 0),
-            profit: Number(o.profit || 0),
-            payMethod: o.payMethod === 'promptpay' ? 'promptpay' : 'cash',
-            cashReceived: Number(o.totalAmount || 0),
-            change: 0,
-            source: 'online',
-            createdAt: Date.now()
-        });
-        const updates = {};
-        (o.items || []).forEach(it => {
-            if (productsMap[it.key]) updates[`products/${it.key}/stock`] = Math.max(0, Number(productsMap[it.key].stock || 0) - Number(it.qty || 0));
-        });
-        if (Object.keys(updates).length) await retailRef.update(updates);
-        await retailRef.child(`onlineOrders/${key}/status`).set('completed');
-        alert(`✅ ปิดบิลออนไลน์ #${o.orderNo} ตัดสต็อกและบันทึกยอดขายเรียบร้อย!`);
+        completingOnlineKeys.add(key);
+        try {
+            const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+            const queueNo = salesList.filter(s => (s.createdAt || 0) >= todayStart.getTime()).length + 1;
+            await retailRef.child('sales').push({
+                billNo: o.orderNo || ('ONL-' + key.slice(-6)),
+                queueNo,
+                items: o.items || [],
+                subTotal: Number(o.totalAmount || 0),
+                discount: 0,
+                totalAmount: Number(o.totalAmount || 0),
+                totalCost: Number(o.totalCost || 0),
+                profit: Number(o.profit || 0),
+                payMethod: o.payMethod === 'promptpay' ? 'promptpay' : 'cash',
+                cashReceived: Number(o.totalAmount || 0),
+                change: 0,
+                source: 'online',
+                createdAt: Date.now()
+            });
+            const updates = {};
+            (o.items || []).forEach(it => {
+                if (productsMap[it.key]) updates[`products/${it.key}/stock`] = Math.max(0, Number(productsMap[it.key].stock || 0) - Number(it.qty || 0));
+            });
+            if (Object.keys(updates).length) await retailRef.update(updates);
+            await retailRef.child(`onlineOrders/${key}/status`).set('completed');
+            alert(`✅ ปิดบิลออนไลน์ #${o.orderNo} ตัดสต็อกและบันทึกยอดขายเรียบร้อย!`);
+        } catch (err) {
+            alert('❌ ปิดบิลออนไลน์ไม่สำเร็จ: ' + err.message);
+        } finally {
+            completingOnlineKeys.delete(key);
+        }
     }
 
     function printOnlineOrder(key) {
