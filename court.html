@@ -781,40 +781,21 @@
                 const img = new Image();
                 img.onload = () => {
                     try {
-                        const sc = document.createElement('canvas');
-                        const max = 800;
-                        let sw = img.width, sh = img.height;
-                        if (sw > max || sh > max) { if (sw > sh) { sh = Math.round(sh * max / sw); sw = max; } else { sw = Math.round(sw * max / sh); sh = max; } }
-                        sc.width = sw; sc.height = sh;
-                        const ctx = sc.getContext('2d');
-                        ctx.drawImage(img, 0, 0, sw, sh);
-                        const qr = (typeof jsQR === 'function') ? jsQR(ctx.getImageData(0, 0, sw, sh).data, sw, sh) : null;
                         const vc = document.createElement('canvas');
                         const w = 500, h = Math.round((img.height / img.width) * 500) || 500;
                         vc.width = w; vc.height = h;
                         vc.getContext('2d').drawImage(img, 0, 0, w, h);
                         slipBase64 = vc.toDataURL('image/jpeg', 0.72);
                         const p = document.getElementById('slip-preview'); p.src = slipBase64; p.classList.remove('hidden');
-                        if (qr && qr.data) {
-                            const m = qr.data.match(/02\d{2}([A-Za-z0-9]{10,})/);
-                            slipTransRef = m ? m[1] : qr.data.slice(-16);
-                            const used = new Set(bookings.filter(b => b.slipTransRef).map(b => b.slipTransRef));
-                            if (used.has(slipTransRef)) {
-                                isDuplicateSlip = true;
-                                stBox.className = 'p-2 rounded-xl text-xs font-bold bg-red-100 text-red-700';
-                                stBox.innerText = '❌ สลิปนี้ถูกใช้งานไปแล้ว กรุณาใช้สลิปใหม่ครับ';
-                                slipTransRef = '';
-                            } else {
-                                stBox.className = 'p-2 rounded-xl text-xs font-bold bg-blue-100 text-blue-900';
-                                stBox.innerText = `✅ พบ QR สลิป (Ref: ${slipTransRef.slice(-8)})`;
-                            }
-                        } else {
-                            slipTransRef = '';
-                            stBox.className = 'p-2 rounded-xl text-xs font-semibold bg-amber-100 text-amber-800';
-                            stBox.innerText = '⚠️ แนบสลิปแล้ว รอเจ้าหน้าที่สนามตรวจสอบ';
-                        }
+                        isDuplicateSlip = false;
+                        slipTransRef = '';
+                        stBox.className = 'p-2 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800';
+                        stBox.innerText = '✅ แนบสลิปเรียบร้อยแล้ว • รอแอดมินสนามตรวจสอบยอดโอนเอง';
                     } catch (err) {
-                        stBox.innerText = '⚠️ แนบสลิปแล้ว รอเจ้าหน้าที่สนามตรวจสอบ';
+                        isDuplicateSlip = false;
+                        slipTransRef = '';
+                        stBox.className = 'p-2 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800';
+                        stBox.innerText = '✅ แนบสลิปเรียบร้อยแล้ว • รอแอดมินสนามตรวจสอบยอดโอนเอง';
                     }
                 };
                 img.src = ev.target.result;

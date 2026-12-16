@@ -907,30 +907,9 @@
                     prev.src = slipBase64;
                     prev.classList.remove('hidden');
 
-                    try {
-                        const imgData = ctx.getImageData(0, 0, c.width, c.height);
-                        const qr = jsQR(imgData.data, c.width, c.height);
-                        if (qr && qr.data) {
-                            slipTransRef = qr.data.slice(0, 120);
-                            const dup = allOrders.find(o => o.slipTransRef && o.slipTransRef === slipTransRef && o.status !== 'cancelled');
-                            if (dup) {
-                                slipBase64 = '';
-                                slipTransRef = '';
-                                prev.classList.add('hidden');
-                                st.className = 'text-[11px] font-bold text-rose-600';
-                                st.innerText = '❌ สลิปนี้เคยถูกใช้สั่งซื้อไปแล้ว กรุณาใช้สลิปใหม่ครับ';
-                                return;
-                            }
-                            st.className = 'text-[11px] font-bold text-emerald-700';
-                            st.innerText = '✅ อ่าน QR สลิปผ่าน (ไม่ซ้ำในระบบ)';
-                        } else {
-                            slipTransRef = '';
-                            st.className = 'text-[11px] font-bold text-amber-700';
-                            st.innerText = '⚠️ แนบสลิปแล้ว (รอแอดมินตรวจสอบด้วยตา)';
-                        }
-                    } catch (e) {
-                        st.innerText = '✅ แนบสลิปแล้ว';
-                    }
+                    slipTransRef = '';
+                    st.className = 'text-[11px] font-bold text-emerald-700';
+                    st.innerText = '✅ แนบสลิปเรียบร้อยแล้ว • รอแอดมินตรวจสอบยอดโอนเอง';
                 };
                 img.src = ev.target.result;
             };
