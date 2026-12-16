@@ -88,6 +88,7 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                     <button type="button" onclick="toggleAdminDark()" id="btn-adm-dark" class="px-2.5 py-1.5 bg-white/15 hover:bg-white/25 text-amber-200 font-bold rounded-full text-xs">🌙</button>
                     <button type="button" onclick="switchTab('pos')" id="tab-pos" class="rtl-tab-active">🛒 ขายหน้าร้าน POS</button>
+                    <button type="button" onclick="switchTab('online')" id="tab-online" class="rtl-tab">📲 ออเดอร์ออนไลน์ (<span id="badge-online-orders">0</span>)</button>
                     <button type="button" onclick="switchTab('products')" id="tab-products" class="rtl-tab">📦 สินค้า & สต็อก (<span id="badge-low-stock">0</span>)</button>
                     <button type="button" onclick="switchTab('sales')" id="tab-sales" class="rtl-tab">🧾 ประวัติบิล</button>
                     <button type="button" onclick="switchTab('profit')" id="tab-profit" class="rtl-tab">📊 ยอดขาย & กำไร</button>
@@ -98,6 +99,7 @@
             <div id="retail-tools-panel" class="hidden border-t border-teal-900 p-3">
                 <div class="flex flex-wrap gap-2">
                     <button type="button" onclick="openCameraScanner('pos')" class="rtl-subtab !bg-teal-600 !text-white">📷 กล้องสแกนบาร์โค้ด</button>
+                    <button type="button" onclick="copyOnlineStorefrontUrl()" class="rtl-subtab !bg-sky-600 !text-white">🔗 ลิงก์สั่งออนไลน์ (ลูกค้า)</button>
                     <button type="button" onclick="openQuickProductModal('')" class="rtl-subtab !bg-emerald-600 !text-white">➕ เพิ่มสินค้าใหม่ด่วน</button>
                     <button type="button" onclick="openImportCSVModal()" class="rtl-subtab">📥 นำเข้าสินค้า CSV</button>
                     <button type="button" onclick="toggleBeepSound()" id="btn-beep-sound" class="rtl-subtab">🔊 เสียงติ๊ด: เปิด</button>
@@ -199,6 +201,20 @@
                             </button>
                         </div>
                     </div>
+                </div>
+            </section>
+
+            <!-- TAB 1.5: ONLINE ORDERS -->
+            <section id="view-online" class="hidden space-y-4">
+                <div class="rtl-card space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-base font-extrabold">📲 ออเดอร์สั่งซื้อออนไลน์จากลูกค้า</h2>
+                            <p class="text-xs text-slate-500">แจ้งเตือนสดเมื่อลูกค้าสั่งผ่านหน้าร้านออนไลน์ • กดปิดบิลเพื่อตัดสต็อกและลงยอดขายอัตโนมัติ</p>
+                        </div>
+                        <button type="button" onclick="copyOnlineStorefrontUrl()" class="px-3.5 py-2 rounded-xl bg-sky-600 text-white font-bold text-xs">🔗 คัดลอกลิงก์หน้าร้านลูกค้า</button>
+                    </div>
+                    <div id="online-orders-list" class="grid md:grid-cols-2 gap-3"></div>
                 </div>
             </section>
 
@@ -475,6 +491,8 @@
     let configData = { shopName: SHOP_ID, shopAddr: '', promptpayId: '', accountName: '', paperSize: '58', autoPrint: false, shopLogo: '' };
     let productsMap = {};
     let salesList = [];
+    let onlineOrdersList = [];
+    let prevPendingOnlineCount = -1;
     let cart = [];
     let holdBills = [];
     let selectedPOSCat = 'ALL';
@@ -613,10 +631,116 @@
             renderSalesHistory();
             renderProfitReport();
         });
+
+        retailRef.child('onlineOrders').on('value', snap => {
+            const val = snap.val() || {};
+            onlineOrdersList = Object.entries(val).map(([k, v]) => Object.assign({ key: k }, v)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            const pendingCnt = onlineOrdersList.filter(o => o.status === 'pending' || o.status === 'preparing' || o.status === 'delivering').length;
+            const bEl = document.getElementById('badge-online-orders');
+            if (bEl) bEl.innerText = pendingCnt;
+            if (prevPendingOnlineCount >= 0 && pendingCnt > prevPendingOnlineCount) {
+                playBeep(1320, 0.16);
+                setTimeout(() => playBeep(1560, 0.2), 180);
+            }
+            prevPendingOnlineCount = pendingCnt;
+            renderOnlineOrders();
+        });
+    }
+
+    function copyOnlineStorefrontUrl() {
+        const base = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
+        const url = `${base}/retail.html?shop=${SHOP_ID}`;
+        navigator.clipboard.writeText(url).then(() => alert(`✅ คัดลอกลิงก์สั่งออนไลน์ของร้านแล้วครับ:\n${url}`));
+    }
+
+    function renderOnlineOrders() {
+        const box = document.getElementById('online-orders-list');
+        if (!box) return;
+        if (!onlineOrdersList.length) {
+            box.innerHTML = `<div class="col-span-full text-center py-10 text-xs text-slate-400">ยังไม่มีออเดอร์ออนไลน์ — ส่งลิงก์หน้าร้านให้ลูกค้าเริ่มสั่งซื้อได้เลยครับ</div>`;
+            return;
+        }
+        const stBadge = {
+            pending: '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">⏳ รอรับออเดอร์</span>',
+            preparing: '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold">📦 กำลังจัดของ</span>',
+            delivering: '<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold">🛵 กำลังส่ง/พร้อมรับ</span>',
+            completed: '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">✅ ปิดบิลแล้ว</span>',
+            cancelled: '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold">❌ ยกเลิก</span>'
+        };
+        box.innerHTML = onlineOrdersList.map(o => {
+            const done = o.status === 'completed' || o.status === 'cancelled';
+            return `
+                <div class="p-3.5 rounded-2xl border bg-slate-50 space-y-2.5 text-xs flex flex-col justify-between">
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between items-start gap-2">
+                            <div>
+                                <div class="font-extrabold text-sm">#${window.escapeHtml(o.orderNo || o.key.slice(-6))} • ${window.escapeHtml(o.customerName || '-')}</div>
+                                <div class="text-[11px] text-slate-500">📞 ${window.escapeHtml(o.customerPhone || '-')} • ${o.deliveryType === 'delivery' ? '🛵 จัดส่งถึงบ้าน' : '🏪 รับหน้าร้าน'} • ${new Date(o.createdAt || 0).toLocaleString('th-TH')}</div>
+                            </div>
+                            ${stBadge[o.status] || stBadge.pending}
+                        </div>
+                        ${o.address ? `<div class="text-[11px] bg-white p-2 rounded-xl border text-slate-700">📍 ${window.escapeHtml(o.address)}</div>` : ''}
+                        ${o.note ? `<div class="text-[11px] text-amber-800">📝 ${window.escapeHtml(o.note)}</div>` : ''}
+                        <div class="bg-white p-2.5 rounded-xl border space-y-1">
+                            ${(o.items || []).map(i => `<div class="flex justify-between"><span>${window.escapeHtml(i.name)} ×${i.qty}</span><span class="font-bold">${(Number(i.sellPrice || 0) * Number(i.qty || 0)).toLocaleString()} ฿</span></div>`).join('')}
+                            <div class="flex justify-between pt-1 border-t font-black text-teal-700"><span>ยอดรวม (${o.payMethod === 'promptpay' ? 'พร้อมเพย์' : 'จ่ายสด'})</span><span>${Number(o.totalAmount || 0).toLocaleString()} ฿</span></div>
+                        </div>
+                        ${o.slipImage ? `<a href="${o.slipImage}" target="_blank" class="inline-block"><img src="${o.slipImage}" class="max-h-32 rounded-xl border" title="คลิกดูสลิปเต็ม"></a>` : ''}
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 pt-1">
+                        ${!done ? `
+                            ${o.status === 'pending' ? `<button type="button" onclick="updateOnlineStatus('${o.key}','preparing')" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white font-bold">📦 รับ & จัดของ</button>` : ''}
+                            ${o.status !== 'delivering' ? `<button type="button" onclick="updateOnlineStatus('${o.key}','delivering')" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold">🛵 พร้อมส่ง/รับ</button>` : ''}
+                            <button type="button" onclick="completeOnlineOrder('${o.key}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold">✅ ปิดบิล & ตัดสต็อก</button>
+                            <button type="button" onclick="updateOnlineStatus('${o.key}','cancelled')" class="px-2.5 py-1.5 rounded-xl bg-rose-100 text-rose-700 font-bold">❌ ยกเลิก</button>
+                        ` : ''}
+                        <button type="button" onclick="printOnlineOrder('${o.key}')" class="px-2.5 py-1.5 rounded-xl bg-white border font-bold">🖨️ ปริ้นบิล</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function updateOnlineStatus(key, status) {
+        retailRef.child(`onlineOrders/${key}/status`).set(status);
+    }
+
+    async function completeOnlineOrder(key) {
+        const o = onlineOrdersList.find(x => x.key === key);
+        if (!o || o.status === 'completed') return;
+        const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+        const queueNo = salesList.filter(s => (s.createdAt || 0) >= todayStart.getTime()).length + 1;
+        await retailRef.child('sales').push({
+            billNo: o.orderNo || ('ONL-' + key.slice(-6)),
+            queueNo,
+            items: o.items || [],
+            subTotal: Number(o.totalAmount || 0),
+            discount: 0,
+            totalAmount: Number(o.totalAmount || 0),
+            totalCost: Number(o.totalCost || 0),
+            profit: Number(o.profit || 0),
+            payMethod: o.payMethod === 'promptpay' ? 'promptpay' : 'cash',
+            cashReceived: Number(o.totalAmount || 0),
+            change: 0,
+            source: 'online',
+            createdAt: Date.now()
+        });
+        const updates = {};
+        (o.items || []).forEach(it => {
+            if (productsMap[it.key]) updates[`products/${it.key}/stock`] = Math.max(0, Number(productsMap[it.key].stock || 0) - Number(it.qty || 0));
+        });
+        if (Object.keys(updates).length) await retailRef.update(updates);
+        await retailRef.child(`onlineOrders/${key}/status`).set('completed');
+        alert(`✅ ปิดบิลออนไลน์ #${o.orderNo} ตัดสต็อกและบันทึกยอดขายเรียบร้อย!`);
+    }
+
+    function printOnlineOrder(key) {
+        const o = onlineOrdersList.find(x => x.key === key);
+        if (o) printRetailReceipt({ billNo: o.orderNo, queueNo: 'ONL', items: o.items || [], totalAmount: o.totalAmount, payMethod: o.payMethod, cashReceived: o.totalAmount, change: 0, createdAt: o.createdAt || Date.now() });
     }
 
     function switchTab(tab) {
-        ['pos', 'products', 'sales', 'profit', 'settings'].forEach(t => {
+        ['pos', 'online', 'products', 'sales', 'profit', 'settings'].forEach(t => {
             const v = document.getElementById('view-' + t);
             const b = document.getElementById('tab-' + t);
             if (v) v.classList.toggle('hidden', t !== tab);

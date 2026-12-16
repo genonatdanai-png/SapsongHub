@@ -4,7 +4,7 @@
  * - superadmin.html uses manifest-superadmin.json (keeps SAPSONG HUB logo & start_url)
  * - Network-First for HTML & JS so updates always apply immediately
  */
-const CACHE_NAME = 'sapsong-hub-pwa-v52';
+const CACHE_NAME = 'sapsong-hub-pwa-v53';
 const PUSH_META_CACHE = 'sapsong-push-meta-v1';
 const DB_BASE = 'https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app';
 
@@ -36,6 +36,7 @@ const SHOP_ROUTE_MAP = {
   'lotto-admin.html':  { root: 'lottos_data',  node: 'config',        suffix: 'แอดมิน' },
   'dimsum.html':       { root: 'dimsums_data', node: 'config',        suffix: '' },
   'dimsum-admin.html': { root: 'dimsums_data', node: 'config',        suffix: 'แอดมิน' },
+  'retail.html':       { root: 'retails_data', node: 'config',        suffix: '' },
   'retail-admin.html': { root: 'retails_data', node: 'config',        suffix: 'POS ค้าปลีก' }
 };
 

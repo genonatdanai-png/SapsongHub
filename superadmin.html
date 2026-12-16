@@ -1017,14 +1017,14 @@
     }
     if (bizType === 'retail') {
       return {
-        frontUrl: `${baseDir}/retail-admin.html?shop=${id}`,
+        frontUrl: `${baseDir}/retail.html?shop=${id}`,
         backUrl: `${baseDir}/retail-admin.html?shop=${id}`,
         riderUrl: '',
         receiptUrl: '',
-        frontLabel: '🛒 เปิด POS ค้าปลีก',
-        backLabel: '⚙️ หลังบ้านค้าปลีก',
+        frontLabel: '🛒 หน้าร้านออนไลน์',
+        backLabel: '⚙️ หลังบ้าน POS',
         bizBadge: `<span class="biz-stock" style="background:#ccfbf1;color:#0f766e;">🏪 ค้าปลีก POS</span>`,
-        bizText: 'ระบบร้านค้าปลีก / มินิมาร์ท POS (ยิงบาร์โค้ด + ตัดสต็อก + กำไร)'
+        bizText: 'ระบบร้านค้าปลีก / มินิมาร์ท POS (ยิงบาร์โค้ด + สั่งออนไลน์ + ตัดสต็อก + กำไร)'
       };
     }
     if (bizType === 'dimsum') {
