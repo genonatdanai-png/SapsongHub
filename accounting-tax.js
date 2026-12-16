@@ -51,6 +51,7 @@
   function extractAmount(o) {
     if (!o || typeof o !== 'object') return 0;
     if (o.status === 'cancelled' || o.status === 'rejected' || o.billStatus === 'void') return 0;
+    if (pageName === 'dorm-admin.html' && o.status !== 'paid' && o.isPaid !== true) return 0;
     const v = o.totalAmount ?? o.total ?? o.grandTotal ?? o.finalPrice ?? o.amount ?? o.price ?? 0;
     return Math.max(0, Number(v) || 0);
   }
@@ -414,12 +415,14 @@
   }
 
   function exportVatSalesCSV() {
-    const rows = [['วันที่', 'เลขที่บิล', 'มูลค่าก่อน VAT (บาท)', 'VAT 7% (บาท)', 'ยอดรวมสุทธิ (บาท)']];
+    const rows = [['วันที่', 'เลขที่บิล', 'โหมด VAT', 'มูลค่าก่อน VAT (บาท)', 'VAT 7% (บาท)', 'ยอดรวมสุทธิ (บาท)']];
+    const isExcl = taxConfig.vatMode === 'excluded';
     revenueList.filter(r => inRange(r.ts, 'month')).forEach(r => {
-      const total = r.amount;
-      const base = +(total / 1.07).toFixed(2);
-      const vat = +(total - base).toFixed(2);
-      rows.push([new Date(r.ts).toLocaleString('th-TH'), '#' + r.refNo, base, vat, total]);
+      const amt = r.amount;
+      const base = isExcl ? amt : +(amt / 1.07).toFixed(2);
+      const vat = isExcl ? +(amt * 0.07).toFixed(2) : +(amt - base).toFixed(2);
+      const grand = isExcl ? +(base + vat).toFixed(2) : amt;
+      rows.push([new Date(r.ts).toLocaleString('th-TH'), '#' + r.refNo, isExcl ? 'Excluded' : 'Included', base, vat, grand]);
     });
     downloadCSV(`vat-sales-pp30-${SHOP_ID}-${new Date().toISOString().slice(0, 7)}.csv`, rows);
   }
@@ -451,10 +454,13 @@
     if (toolsList.parentNode) toolsList.parentNode.style.display = '';
   }
 
-  // Wait for sidebar-layout.js & Firebase auth to mount button + preload taxConfig
-  setInterval(() => {
+  // Wait for sidebar-layout.js & Firebase auth to mount button + preload taxConfig, then stop polling
+  const initTimer = setInterval(() => {
     mountAccountingButton();
     bindFirebaseOnce();
+    if (dataBound && document.getElementById('sapsong-btn-accounting')) {
+      clearInterval(initTimer);
+    }
   }, 1200);
 
   window.SapsongAccounting = {

@@ -1555,7 +1555,7 @@
   // Load Universal Accounting & Thai Tax Pack on all 9 business admin pages
   if (!window.__sapsongAccountingLoaded && !document.querySelector('script[src*="accounting-tax.js"]')) {
     const accScript = document.createElement('script');
-    accScript.src = './accounting-tax.js?v=65';
+    accScript.src = './accounting-tax.js?v=66';
     document.head.appendChild(accScript);
   }
 

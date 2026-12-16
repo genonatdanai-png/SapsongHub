@@ -1726,9 +1726,11 @@
         const widthMm = configData.paperSize === 'a4' ? '185mm' : (configData.paperSize === '80' ? '72mm' : '48mm');
         const taxCfg = (window.SapsongAccounting && window.SapsongAccounting.getTaxConfig()) || {};
         const vatOn = Boolean(taxCfg.vatEnabled);
-        const totalNum = Number(sale.totalAmount || 0);
-        const vatBase = +(totalNum / 1.07).toFixed(2);
-        const vatAmt = +(totalNum - vatBase).toFixed(2);
+        const isExcl = taxCfg.vatMode === 'excluded';
+        const rawTotal = Number(sale.totalAmount || 0);
+        const vatBase = isExcl ? rawTotal : +(rawTotal / 1.07).toFixed(2);
+        const vatAmt = isExcl ? +(rawTotal * 0.07).toFixed(2) : +(rawTotal - vatBase).toFixed(2);
+        const totalNum = (vatOn && isExcl) ? +(vatBase + vatAmt).toFixed(2) : rawTotal;
         let qrDataUrl = '';
         if (configData.promptpayId && totalNum > 0) {
             const tmp = document.createElement('div');
