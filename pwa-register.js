@@ -77,9 +77,10 @@
     }
   } catch (e) {}
 
-  // Auto-load SAPSONG Visual & Audio Effects Engine across all 18 pages
+  // Auto-load SAPSONG Visual & Audio Effects Engine (disabled on superadmin for calm readability)
   try {
-    if (!document.querySelector('script[src*="sapsong-fx.js"]') && document.head) {
+    const isSuperAdminPage = location.pathname.toLowerCase().includes('superadmin');
+    if (!isSuperAdminPage && !document.querySelector('script[src*="sapsong-fx.js"]') && document.head) {
       const fxScript = document.createElement('script');
       fxScript.src = './sapsong-fx.js';
       fxScript.defer = true;

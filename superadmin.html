@@ -146,6 +146,31 @@
 
     .toast { position: fixed; bottom: max(16px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: #0f172a; color: white; padding: 12px 20px; border-radius: 999px; font-size: 0.85rem; display: none; z-index: 2000; max-width: 92vw; text-align: center; }
 
+    /* Master-Detail Split View (Style #4 — Calm & Clear) */
+    .md-split { display: grid; grid-template-columns: minmax(280px, 5fr) minmax(340px, 7fr); gap: 16px; padding: 16px; align-items: start; }
+    .md-list-col { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: #ffffff; max-height: 70vh; overflow-y: auto; }
+    .md-list-item { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border: none; border-bottom: 1px solid var(--border); border-left: 4px solid transparent; background: #ffffff; cursor: pointer; text-align: left; font-family: inherit; transition: background 0.14s ease, border-color 0.14s ease; }
+    .md-list-item:last-child { border-bottom: none; }
+    .md-list-item:hover { background: #f8fafc; }
+    .md-list-item.selected { background: #eef2ff; border-left-color: #4f46e5; }
+    .md-detail-col { position: sticky; top: 82px; }
+    .md-detail-card { border: 1px solid var(--border); border-radius: 18px; background: #ffffff; padding: 20px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 4px 16px rgba(15,23,42,0.04); }
+    .md-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .md-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .md-info-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .md-info-label { font-size: 0.75rem; color: var(--muted); font-weight: 500; }
+    .md-info-val { font-size: 0.92rem; font-weight: 700; color: var(--text); margin-top: 3px; }
+    .md-section-label { font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+    .md-link-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+    .md-action-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .md-empty { padding: 36px 20px; text-align: center; color: var(--muted); font-size: 0.9rem; }
+    @media (max-width: 860px) {
+      .md-split { grid-template-columns: 1fr; padding: 12px; }
+      .md-list-col { max-height: 44vh; }
+      .md-detail-col { position: static; }
+      .md-info-grid { grid-template-columns: 1fr; }
+    }
+
     /* Mobile Responsive Support */
     body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     @media (max-width: 640px) {
@@ -264,21 +289,9 @@
       </div>
       <input type="text" class="search-box" id="searchInput" placeholder="ค้นหาชื่อ หรือ ID..." onkeyup="renderTable()">
     </div>
-    <div class="table-responsive">
-      <table>
-        <thead>
-          <tr>
-            <th>รหัส (ID)</th>
-            <th>ธุรกิจ / เจ้าของ</th>
-            <th>แพ็กเกจ / ราคา</th>
-            <th>วันหมดอายุ</th>
-            <th>สถานะ</th>
-            <th>ลิงก์ใช้งาน</th>
-            <th>จัดการสิทธิ์</th>
-          </tr>
-        </thead>
-        <tbody id="shopTableBody"></tbody>
-      </table>
+    <div class="md-split">
+      <div id="shopMasterList" class="md-list-col"></div>
+      <div id="shopDetailPane" class="md-detail-col"></div>
     </div>
   </div>
 
@@ -1071,13 +1084,26 @@
     }).catch(() => { shopLogoCache[shopId] = ''; });
   }
 
+  let selectedMasterShopId = null;
+
+  function selectMasterShop(shopId) {
+    selectedMasterShopId = shopId;
+    renderTable();
+    if (window.innerWidth <= 860) {
+      const pane = document.getElementById('shopDetailPane');
+      if (pane) pane.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
   function renderTable() {
-    const tbody = document.getElementById('shopTableBody');
-    const keyword = document.getElementById('searchInput').value.toLowerCase();
-    tbody.innerHTML = '';
+    const listEl = document.getElementById('shopMasterList');
+    const detailEl = document.getElementById('shopDetailPane');
+    if (!listEl || !detailEl) return;
+    const keyword = (document.getElementById('searchInput')?.value || '').toLowerCase();
 
     let activeCount = 0, alertCount = 0;
     const baseDir = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
+    const visibleItems = [];
 
     shops.forEach((shop, index) => {
       const bizType = shop.bizType || 'food';
@@ -1113,50 +1139,99 @@
       const cachedLogo = shopLogoCache[shop.id];
       const avatarHtml = cachedLogo
         ? `<img src="${cachedLogo}" alt="${shop.id}" class="shop-avatar" style="object-fit:cover;padding:0;background:#fff;border:1px solid #e2e8f0;">`
-        : `<div class="shop-avatar" data-logo-shop="${shop.id}">${shop.name.substring(0, 2).toUpperCase()}</div>`;
+        : `<div class="shop-avatar" data-logo-shop="${shop.id}">${String(shop.name || shop.id || '?').substring(0, 2).toUpperCase()}</div>`;
       if (cachedLogo === undefined) loadShopAvatarLogo(shop.id, bizType);
 
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td><strong>${shop.id}</strong></td>
-        <td>
-          <div class="shop-cell">
-            ${avatarHtml}
-            <div>
-              <div style="font-weight:600;">${shop.name}</div>
-              <div style="font-size:0.8rem; color:var(--muted);">${shop.contact}</div>
-              ${info.bizBadge} ${free30Badge}
+      visibleItems.push({ shop, index, isLifetime, allowFree30, statusBadge, info, free30Badge, pkgText, avatarHtml });
+    });
+
+    if (visibleItems.length === 0) {
+      listEl.innerHTML = `<div class="md-empty">ไม่พบรายชื่อธุรกิจที่ค้นหา</div>`;
+      detailEl.innerHTML = `<div class="md-detail-card"><div class="md-empty">เลือกรายชื่อธุรกิจจากฝั่งซ้ายเพื่อจัดการข้อมูลและลิงก์ใช้งาน</div></div>`;
+    } else {
+      let activeItem = visibleItems.find(it => it.shop.id === selectedMasterShopId);
+      if (!activeItem) {
+        activeItem = visibleItems[0];
+        selectedMasterShopId = activeItem.shop.id;
+      }
+
+      listEl.innerHTML = visibleItems.map(it => {
+        const isSel = it.shop.id === selectedMasterShopId;
+        const safeId = String(it.shop.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return `
+          <button type="button" class="md-list-item ${isSel ? 'selected' : ''}" onclick="selectMasterShop('${safeId}')">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+              ${it.avatarHtml}
+              <div style="min-width:0;">
+                <div style="font-weight:700; font-size:0.9rem; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                  ${it.shop.name} <span style="font-weight:500; font-size:0.75rem; color:var(--muted);">#${it.shop.id}</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px; margin-top:3px; flex-wrap:wrap;">
+                  ${it.info.bizBadge}
+                </div>
+              </div>
+            </div>
+            <div style="flex-shrink:0;">${it.statusBadge}</div>
+          </button>
+        `;
+      }).join('');
+
+      const a = activeItem;
+      detailEl.innerHTML = `
+        <div class="md-detail-card">
+          <div class="md-detail-head">
+            <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+              ${a.avatarHtml}
+              <div style="min-width:0;">
+                <div style="font-size:1.1rem; font-weight:800; color:var(--text);">
+                  ${a.shop.name} <span style="font-size:0.82rem; font-weight:500; color:var(--muted);">#${a.shop.id}</span>
+                </div>
+                <div style="font-size:0.82rem; color:var(--muted); margin-top:2px;">ติดต่อ: ${a.shop.contact || '-'}</div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">${a.info.bizBadge} ${a.free30Badge}</div>
+              </div>
+            </div>
+            <div>${a.statusBadge}</div>
+          </div>
+
+          <div class="md-info-grid">
+            <div class="md-info-box">
+              <div class="md-info-label">แพ็กเกจ / ราคา</div>
+              <div class="md-info-val">${a.pkgText}</div>
+            </div>
+            <div class="md-info-box">
+              <div class="md-info-label">วันหมดอายุ</div>
+              <div class="md-info-val" style="${a.isLifetime ? 'color:var(--purple);' : ''}">${a.isLifetime ? 'ไม่มีวันหมดอายุ' : a.shop.expireDate}</div>
             </div>
           </div>
-        </td>
-        <td>${pkgText}</td>
-        <td>${isLifetime ? '<span style="color:var(--purple); font-weight:500;">ไม่มีวันหมดอายุ</span>' : shop.expireDate}</td>
-        <td>${statusBadge}</td>
-        <td>
-          <div style="display:flex; gap:4px; flex-wrap:wrap;">
-            <button class="btn btn-sm btn-outline" onclick="copyLink('${info.frontUrl}', '${info.frontLabel}')">${info.frontLabel}</button>
-            <button class="btn btn-sm btn-outline" onclick="copyLink('${info.backUrl}', '${info.backLabel}')">${info.backLabel}</button>
-            ${info.riderUrl ? `<button class="btn btn-sm btn-info" onclick="copyLink('${info.riderUrl}', '🛵 ลิงก์ไรเดอร์')">🛵 ไรเดอร์</button>` : ''}
-            <button class="btn btn-sm btn-purple" onclick="copyHandoverText(${index})">📋 ส่งงาน</button>
+
+          <div>
+            <div class="md-section-label">🔗 ลิงก์ใช้งาน & ส่งงานลูกค้า</div>
+            <div class="md-link-grid">
+              <button type="button" class="btn btn-sm btn-outline" onclick="copyLink('${a.info.frontUrl}', '${a.info.frontLabel}')">${a.info.frontLabel}</button>
+              <button type="button" class="btn btn-sm btn-outline" onclick="copyLink('${a.info.backUrl}', '${a.info.backLabel}')">${a.info.backLabel}</button>
+              ${a.info.riderUrl ? `<button type="button" class="btn btn-sm btn-outline" onclick="copyLink('${a.info.riderUrl}', '🛵 ลิงก์ไรเดอร์')">🛵 ไรเดอร์</button>` : ''}
+              <button type="button" class="btn btn-sm btn-purple" onclick="copyHandoverText(${a.index})">📋 ส่งงาน</button>
+            </div>
           </div>
-        </td>
-        <td>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-sm btn-success" onclick="openRenewModal(${index})">🔄 ต่ออายุ</button>
-            <button class="btn btn-sm ${allowFree30 ? 'btn-primary' : 'btn-outline'}" onclick="toggleFree30Permission(${index})">
-              ${allowFree30 ? '🎁 ปิดฟรี 14 วัน' : '🎁 ให้ฟรี 14 วัน'}
-            </button>
-            <button class="btn btn-sm btn-info" onclick="openEditModal(${index})">✏️ แก้ไข</button>
-            <button class="btn btn-sm btn-outline" onclick="backupShopByIndex(${index})" title="สำรองข้อมูล JSON">💾 Backup</button>
-            <button class="btn btn-sm ${shop.isSuspended ? 'btn-primary' : 'btn-warning'}" onclick="toggleSuspend(${index})">
-              ${shop.isSuspended ? 'เปิดใช้งาน' : 'ระงับ'}
-            </button>
-            <button class="btn btn-sm btn-danger" onclick="deleteShop(${index})">ลบ</button>
+
+          <div style="padding-top:12px; border-top:1px solid var(--border);">
+            <div class="md-section-label">⚙️ จัดการสิทธิ์ & สำรองข้อมูล</div>
+            <div class="md-action-row">
+              <button type="button" class="btn btn-sm btn-primary" onclick="openRenewModal(${a.index})">🔄 ต่ออายุ</button>
+              <button type="button" class="btn btn-sm ${a.allowFree30 ? 'btn-success' : 'btn-outline'}" onclick="toggleFree30Permission(${a.index})">
+                ${a.allowFree30 ? '🎁 ปิดฟรี 14 วัน' : '🎁 ให้ฟรี 14 วัน'}
+              </button>
+              <button type="button" class="btn btn-sm btn-outline" onclick="openEditModal(${a.index})">✏️ แก้ไข</button>
+              <button type="button" class="btn btn-sm btn-outline" onclick="backupShopByIndex(${a.index})" title="สำรองข้อมูล JSON">💾 Backup</button>
+              <button type="button" class="btn btn-sm ${a.shop.isSuspended ? 'btn-primary' : 'btn-warning'}" onclick="toggleSuspend(${a.index})">
+                ${a.shop.isSuspended ? 'เปิดใช้งาน' : 'ระงับ'}
+              </button>
+              <button type="button" class="btn btn-sm btn-danger" onclick="deleteShop(${a.index})">🗑️ ลบ</button>
+            </div>
           </div>
-        </td>
+        </div>
       `;
-      tbody.appendChild(tr);
-    });
+    }
 
     document.getElementById('stat-total').innerText = shops.length;
     document.getElementById('stat-active').innerText = activeCount;
