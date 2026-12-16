@@ -1025,7 +1025,13 @@
                 return;
             }
         } catch (err) {
-            if (statusEl) statusEl.innerText = '❌ อ่านบาร์โค้ดจากรูปไม่เจอ ลองถ่ายให้ชัดและใกล้เส้นบาร์โค้ดมากขึ้นครับ';
+            if (statusEl) statusEl.innerText = '❌ อ่านบาร์โค้ดจากรูปไม่เจอ ลองถ่ายให้ชัดและใกล้เส้นบาร์โค้ดมากขึ้นครับ (กำลังเปิดกล้องสดให้ใหม่...)';
+            setTimeout(() => {
+                if (!document.getElementById('camera-modal').classList.contains('hidden')) {
+                    const sel = document.getElementById('cam-select');
+                    startScannerWithCamera(sel && sel.value ? sel.value : { facingMode: 'environment' }).catch(() => {});
+                }
+            }, 1400);
         }
     }
 
