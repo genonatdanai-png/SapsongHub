@@ -598,6 +598,7 @@
                             <h2 class="text-base font-extrabold text-slate-800">🛒 คีย์ออเดอร์หน้าร้าน (Walk-in POS)</h2>
                             <input type="search" id="pos-search" oninput="renderPOSMenus()" placeholder="🔍 ค้นหาเมนู..." class="px-3.5 py-1.5 bg-slate-50 border rounded-full text-xs outline-none w-48">
                         </div>
+                        <div id="pos-cat-tabs" class="flex gap-1.5 overflow-x-auto pb-1"></div>
                         <div id="pos-menus-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[65vh] overflow-y-auto pr-1"></div>
                     </div>
                     <div class="lg:col-span-5 adm-card space-y-3 flex flex-col justify-between">
@@ -3342,12 +3343,60 @@
         }
 
         // ================= โหมดคีย์ออเดอร์หน้าร้าน (Walk-in POS) =================
+        let posSelectedCategory = 'ALL';
+        function setPOSCategory(cat) {
+            posSelectedCategory = cat || 'ALL';
+            renderPOSMenus();
+        }
+        function renderPOSCategoryTabs() {
+            const box = document.getElementById('pos-cat-tabs');
+            if (!box) return;
+            const catOrder = [];
+            const seen = new Set();
+            (Array.isArray(categories) ? categories : []).forEach(c => {
+                const name = String(typeof c === 'object' ? (c && c.name) : c || '').trim();
+                if (name && !seen.has(name)) { seen.add(name); catOrder.push(name); }
+            });
+            let hasUncat = false;
+            menus.forEach(m => {
+                const c = String(m && m.category || '').trim();
+                if (c) { if (!seen.has(c)) { seen.add(c); catOrder.push(c); } }
+                else hasUncat = true;
+            });
+            if (posSelectedCategory !== 'ALL' && posSelectedCategory !== '__UNCAT__' && !seen.has(posSelectedCategory)) {
+                posSelectedCategory = 'ALL';
+            }
+            const mkBtn = (key, label, count) => {
+                const active = posSelectedCategory === key;
+                const safeKey = String(key).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                const safeLabel = String(label).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                return `<button type="button" onclick="setPOSCategory('${safeKey}')" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition ${active ? 'bg-orange-500 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">${safeLabel} (${count})</button>`;
+            };
+            let html = mkBtn('ALL', 'ทั้งหมด', menus.length);
+            catOrder.forEach(c => {
+                const cnt = menus.filter(m => String(m && m.category || '').trim() === c).length;
+                if (cnt > 0) html += mkBtn(c, c, cnt);
+            });
+            if (hasUncat && catOrder.length > 0) {
+                const cnt = menus.filter(m => !String(m && m.category || '').trim()).length;
+                html += mkBtn('__UNCAT__', 'อื่นๆ', cnt);
+            }
+            box.innerHTML = html;
+        }
         function renderPOSMenus() {
+            renderPOSCategoryTabs();
             const grid = document.getElementById('pos-menus-grid');
             if (!grid) return;
             const kw = (document.getElementById('pos-search')?.value || '').trim().toLowerCase();
             const soldMap = getTodaySoldByMenuName();
-            const list = menus.filter(m => !kw || (m.name || '').toLowerCase().includes(kw));
+            const list = menus.filter(m => {
+                const cat = String(m && m.category || '').trim();
+                const matchCat = posSelectedCategory === 'ALL'
+                    ? true
+                    : (posSelectedCategory === '__UNCAT__' ? !cat : cat === posSelectedCategory);
+                const matchKw = !kw || (m.name || '').toLowerCase().includes(kw) || cat.toLowerCase().includes(kw);
+                return matchCat && matchKw;
+            });
             if (list.length === 0) {
                 grid.innerHTML = `<p class="col-span-full text-center text-xs text-slate-400 py-8">ไม่พบเมนู</p>`;
                 return;
