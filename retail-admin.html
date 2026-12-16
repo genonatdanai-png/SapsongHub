@@ -1521,7 +1521,10 @@
         sheet.innerHTML = `<div style="width:${sheetWidth};margin:0 auto;display:grid;grid-template-columns:repeat(${cols},1fr);gap:4px;font-family:'Prompt',sans-serif;">${Array(qty).fill(labelHtml).join('')}</div>`;
         const imgs = Array.from(sheet.querySelectorAll('img'));
         Promise.all(imgs.map(im => im.complete ? Promise.resolve() : new Promise(res => { im.onload = res; im.onerror = res; setTimeout(res, 1000); })))
-            .then(() => setTimeout(() => window.print(), 250));
+            .then(async () => {
+                if (paper !== 'a4' && window.SapsongBTPrinter && await window.SapsongBTPrinter.printElement(sheet, paper)) return;
+                setTimeout(() => window.print(), 250);
+            });
     }
 
     // CSV Import / Export
@@ -1760,7 +1763,10 @@
         `;
         const imgs = Array.from(sheet.querySelectorAll('img'));
         Promise.all(imgs.map(im => im.complete ? Promise.resolve() : new Promise(res => { im.onload = res; im.onerror = res; setTimeout(res, 1200); })))
-            .then(() => setTimeout(() => window.print(), 250));
+            .then(async () => {
+                if (window.SapsongBTPrinter && await window.SapsongBTPrinter.printElement(sheet, configData.paperSize)) return;
+                setTimeout(() => window.print(), 250);
+            });
     }
 
     // PromptPay QR + Renew Modal (14-day trial + Promo Codes)

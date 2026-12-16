@@ -1567,11 +1567,18 @@
     document.head.appendChild(sbScript);
   }
 
-  // Load Universal Accounting & Thai Tax Pack on all 9 business admin pages
+  // Load Universal Accounting & Thai Tax Pack on all business admin pages
   if (!window.__sapsongAccountingLoaded && !document.querySelector('script[src*="accounting-tax.js"]')) {
     const accScript = document.createElement('script');
     accScript.src = './accounting-tax.js?v=67';
     document.head.appendChild(accScript);
+  }
+
+  // Load Universal Bluetooth Thermal Printer & Auto-Reconnect on dimsum/retail/pharmacy admin pages
+  if (!window.__sapsongBtPrinterLoaded && !document.querySelector('script[src*="bt-printer.js"]')) {
+    const btScript = document.createElement('script');
+    btScript.src = './bt-printer.js?v=72';
+    document.head.appendChild(btScript);
   }
 
   // ================= ระบบตรวจสอบสลิปเบื้องต้น (เช็ก QR ธนาคารไทย + เช็กสลิปซ้ำ → ส่งร้านตรวจยอด) =================

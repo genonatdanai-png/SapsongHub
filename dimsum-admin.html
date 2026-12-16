@@ -511,23 +511,34 @@
                 }
             }
 
+            const esc = window.escapeHtml || (s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
+            const receiptBody = `
+            <div style="font-family:Prompt,Tahoma,sans-serif;width:280px;margin:0 auto;padding:12px;font-size:${fontPx}px;line-height:1.45;color:#000;background:#fff;">
+            <h2 style="font-size:${Math.round(fontPx * 1.35)}px;margin:2px 0;text-align:center;">${esc(configData.shopName || SHOP_ID)}</h2>
+            <div style="text-align:center;"><span style="display:inline-block;border:2px solid #000;border-radius:8px;padding:3px 14px;font-weight:800;font-size:${Math.round(fontPx * 1.55)}px;margin:6px auto;">คิวที่ #${queueNo}</span></div>
+            <p style="margin:2px 0;text-align:center;">โต๊ะ ${esc(activeTableNo)} • ${new Date().toLocaleString('th-TH')}</p><hr style="border:none;border-top:1px dashed #333;margin:8px 0;">
+            ${allItems.map(it => `<div style="display:flex;justify-content:space-between;margin:3px 0;gap:6px;"><span>${esc(it.name)} x${Number(it.qty || 1)}</span><span>${Number(it.total || 0).toLocaleString()}</span></div>`).join('')}
+            <hr style="border:none;border-top:1px dashed #333;margin:8px 0;">
+            <div style="display:flex;justify-content:space-between;margin:3px 0;gap:6px;"><span>รวมอาหาร</span><span>${calc.subtotal.toLocaleString()} บ.</span></div>
+            ${calc.promoDisc > 0 ? `<div style="display:flex;justify-content:space-between;margin:3px 0;gap:6px;"><span>โปรแถมฟรี (${calc.freeCnt} เข่ง)</span><span>-${calc.promoDisc.toLocaleString()} บ.</span></div>` : ''}
+            <div style="display:flex;justify-content:space-between;margin:3px 0;gap:6px;font-weight:bold;font-size:${Math.round(fontPx * 1.25)}px;"><span>ยอดสุทธิ</span><span>${calc.grand.toLocaleString()} ฿</span></div>
+            ${qrDataUrl ? `<hr style="border:none;border-top:1px dashed #333;margin:8px 0;"><div style="text-align:center;margin-top:8px;"><p style="margin:2px 0;font-weight:bold;">📱 สแกนจ่ายพร้อมเพย์ ${calc.grand.toLocaleString()} บาท</p><img src="${qrDataUrl}" alt="PromptPay QR" style="width:170px;height:170px;display:block;margin:6px auto;"><p style="margin:2px 0;font-size:${Math.max(10, fontPx - 2)}px;">พร้อมเพย์: ${esc(configData.promptpayId)}</p></div>` : ''}
+            <hr style="border:none;border-top:1px dashed #333;margin:8px 0;"><p style="margin:2px 0;text-align:center;">ขอบคุณที่อุดหนุนครับ 🙏</p>
+            </div>`;
+            if (window.SapsongBTPrinter && window.SapsongBTPrinter.isEnabled()) {
+                window.SapsongBTPrinter.printHtml(receiptBody, '58mm').then(ok => {
+                    if (!ok) {
+                        const win = window.open('', '_blank', 'width=360,height=680');
+                        if (!win) return alert('กรุณาอนุญาต Pop-up เพื่อพิมพ์ใบเสร็จครับ');
+                        win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>ใบเสร็จ โต๊ะ ${esc(activeTableNo)}</title></head><body style="margin:0;">${receiptBody}<script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script></body></html>`);
+                        win.document.close();
+                    }
+                });
+                return;
+            }
             const win = window.open('', '_blank', 'width=360,height=680');
             if (!win) return alert('กรุณาอนุญาต Pop-up เพื่อพิมพ์ใบเสร็จครับ');
-            const esc = window.escapeHtml || (s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
-            win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>ใบเสร็จ โต๊ะ ${esc(activeTableNo)}</title>
-            <style>body{font-family:Prompt,Tahoma,sans-serif;width:280px;margin:0 auto;padding:12px;font-size:${fontPx}px;line-height:1.45;color:#000;}h2,p{margin:2px 0;text-align:center;}hr{border:none;border-top:1px dashed #333;margin:8px 0;}.row{display:flex;justify-content:space-between;margin:3px 0;gap:6px;}.qbox{display:inline-block;border:2px solid #000;border-radius:8px;padding:3px 14px;font-weight:800;font-size:${Math.round(fontPx * 1.55)}px;margin:6px auto;}.qrwrap{text-align:center;margin-top:8px;}.qrwrap img{width:170px;height:170px;display:block;margin:6px auto;}</style>
-            </head><body>
-            <h2 style="font-size:${Math.round(fontPx * 1.35)}px;">${esc(configData.shopName || SHOP_ID)}</h2>
-            <div style="text-align:center;"><span class="qbox">คิวที่ #${queueNo}</span></div>
-            <p>โต๊ะ ${esc(activeTableNo)} • ${new Date().toLocaleString('th-TH')}</p><hr>
-            ${allItems.map(it => `<div class="row"><span>${esc(it.name)} x${Number(it.qty || 1)}</span><span>${Number(it.total || 0).toLocaleString()}</span></div>`).join('')}
-            <hr>
-            <div class="row"><span>รวมอาหาร</span><span>${calc.subtotal.toLocaleString()} บ.</span></div>
-            ${calc.promoDisc > 0 ? `<div class="row"><span>โปรแถมฟรี (${calc.freeCnt} เข่ง)</span><span>-${calc.promoDisc.toLocaleString()} บ.</span></div>` : ''}
-            <div class="row" style="font-weight:bold;font-size:${Math.round(fontPx * 1.25)}px;"><span>ยอดสุทธิ</span><span>${calc.grand.toLocaleString()} ฿</span></div>
-            ${qrDataUrl ? `<hr><div class="qrwrap"><p style="font-weight:bold;">📱 สแกนจ่ายพร้อมเพย์ ${calc.grand.toLocaleString()} บาท</p><img src="${qrDataUrl}" alt="PromptPay QR"><p style="font-size:${Math.max(10, fontPx - 2)}px;">พร้อมเพย์: ${esc(configData.promptpayId)}</p></div>` : ''}
-            <hr><p>ขอบคุณที่อุดหนุนครับ 🙏</p>
-            <script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script></body></html>`);
+            win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>ใบเสร็จ โต๊ะ ${esc(activeTableNo)}</title></head><body style="margin:0;">${receiptBody}<script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script></body></html>`);
             win.document.close();
         }
 
