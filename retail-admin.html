@@ -539,10 +539,11 @@
         if (p) p.classList.toggle('hidden');
     }
 
-    // Auth
+    // Auth (รองรับรหัสร้าน, admingeno@ss.com, และ admin@ss.com — พิมพ์แค่ ID ไม่ต้องใส่ @ss.com ก็ได้)
     document.getElementById('login-email').value = SHOP_ID + '@ss.com';
     function doLogin() {
-        const email = document.getElementById('login-email').value.trim();
+        let email = document.getElementById('login-email').value.trim().toLowerCase();
+        if (email && !email.includes('@')) email += '@ss.com';
         const pass = document.getElementById('login-pass').value;
         document.getElementById('login-err').innerText = '';
         auth.signInWithEmailAndPassword(email, pass).catch(() => {
@@ -552,7 +553,8 @@
     function doLogout() { auth.signOut(); }
 
     auth.onAuthStateChanged(user => {
-        const allowed = user && (user.email === SHOP_ID + '@ss.com' || user.email === 'admingeno@ss.com');
+        const email = user && user.email ? user.email.toLowerCase() : '';
+        const allowed = Boolean(user && (email === SHOP_ID + '@ss.com' || email === 'admingeno@ss.com' || email === 'admin@ss.com'));
         if (allowed) {
             document.getElementById('login-screen').classList.add('hidden');
             document.getElementById('main-app').classList.remove('hidden');
