@@ -778,7 +778,8 @@
     'court-admin.html':  'courts_data',
     'tailor-admin.html': 'tailors_data',
     'lotto-admin.html':  'lottos_data',
-    'dimsum-admin.html': 'dimsums_data'
+    'dimsum-admin.html': 'dimsums_data',
+    'retail-admin.html': 'retails_data'
   };
 
   function mountShopBackupCard() {
@@ -1325,13 +1326,15 @@
       arn: 'onArenaRenewPresetChange',
       drn: 'onDormRenewPresetChange',
       srn: 'onStockRenewPresetChange',
-      trn: 'onTailorRenewPresetChange'
+      trn: 'onTailorRenewPresetChange',
+      rrn: 'onRetailRenewPresetChange'
     };
     const QR_FN = {
       rn: 'renderRenewQR',
       crn: 'renderCourseRenewQR',
       drn: 'renderDormRenewQR',
-      srn: 'renderStockRenewQR'
+      srn: 'renderStockRenewQR',
+      rrn: 'renderRetailRenewQR'
     };
 
     function getBaseAmount(prefix) {
@@ -1545,7 +1548,7 @@
   // Load Style #4 Floating Rounded Sidebar on all admin pages
   if (!window.__sapsongSidebarLoaded && !document.querySelector('script[src*="sidebar-layout.js"]')) {
     const sbScript = document.createElement('script');
-    sbScript.src = './sidebar-layout.js?v=49';
+    sbScript.src = './sidebar-layout.js?v=51';
     document.head.appendChild(sbScript);
   }
 })();

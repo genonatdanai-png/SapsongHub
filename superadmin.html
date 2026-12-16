@@ -286,6 +286,7 @@
         <button class="filter-pill" id="pill-tailor" onclick="setBizFilter('tailor')">✂️ ร้านตัดเสื้อผ้า</button>
         <button class="filter-pill" id="pill-lotto" onclick="setBizFilter('lotto')">🎟️ แผงลอตเตอรี่</button>
         <button class="filter-pill" id="pill-dimsum" onclick="setBizFilter('dimsum')">🥟 ร้านติ่มซำ/5 ครัว</button>
+        <button class="filter-pill" id="pill-retail" onclick="setBizFilter('retail')">🏪 ค้าปลีก/มินิมาร์ท</button>
       </div>
       <input type="text" class="search-box" id="searchInput" placeholder="ค้นหาชื่อ หรือ ID..." onkeyup="renderTable()">
     </div>
@@ -468,6 +469,7 @@
         <option value="tailor">✂️ ระบบร้านตัดเสื้อผ้า / ตัดสูท / แก้ทรง (tailor.html / tailor-admin.html)</option>
         <option value="lotto">🎟️ ระบบขายลอตเตอรี่ / แผงสลากออนไลน์ (lotto.html / lotto-admin.html)</option>
         <option value="dimsum">🥟 ระบบร้านติ่มซำ + ขนมจีน + ก๋วยเตี๋ยว + ข้าว 5 สถานีครัว (dimsum.html / dimsum-admin.html)</option>
+        <option value="retail">🏪 ระบบร้านค้าปลีก / มินิมาร์ท POS ยิงบาร์โค้ด (retail-admin.html)</option>
       </select>
     </div>
     <div class="form-group">
@@ -535,6 +537,7 @@
         <option value="tailor">✂️ ระบบร้านตัดเสื้อผ้า / ตัดสูท / แก้ทรง</option>
         <option value="lotto">🎟️ ระบบขายลอตเตอรี่ / แผงสลากออนไลน์</option>
         <option value="dimsum">🥟 ระบบร้านติ่มซำ + ขนมจีน + ก๋วยเตี๋ยว + ข้าว (5 สถานีครัว)</option>
+        <option value="retail">🏪 ระบบร้านค้าปลีก / มินิมาร์ท POS ยิงบาร์โค้ด</option>
       </select>
     </div>
     <div class="form-group">
@@ -819,6 +822,7 @@
     if (bizType === 'tailor') return 'tailors_data';
     if (bizType === 'lotto') return 'lottos_data';
     if (bizType === 'dimsum') return 'dimsums_data';
+    if (bizType === 'retail') return 'retails_data';
     return 'shops_data';
   }
 
@@ -922,7 +926,7 @@
 
   function setBizFilter(type) {
     currentBizFilter = type;
-    ['ALL', 'food', 'course', 'dorm', 'stock', 'court', 'tailor', 'lotto', 'dimsum'].forEach(k => {
+    ['ALL', 'food', 'course', 'dorm', 'stock', 'court', 'tailor', 'lotto', 'dimsum', 'retail'].forEach(k => {
       document.getElementById('pill-' + k).classList.toggle('active', k === type);
     });
     renderTable();
@@ -1009,6 +1013,18 @@
         backLabel: '⚙️ หลังบ้านแผง',
         bizBadge: `<span class="biz-stock" style="background:#fef3c7;color:#92400e;">🎟️ แผงลอตเตอรี่</span>`,
         bizText: 'ระบบขายสลากกินแบ่งรัฐบาล / แผงลอตเตอรี่ออนไลน์'
+      };
+    }
+    if (bizType === 'retail') {
+      return {
+        frontUrl: `${baseDir}/retail-admin.html?shop=${id}`,
+        backUrl: `${baseDir}/retail-admin.html?shop=${id}`,
+        riderUrl: '',
+        receiptUrl: '',
+        frontLabel: '🛒 เปิด POS ค้าปลีก',
+        backLabel: '⚙️ หลังบ้านค้าปลีก',
+        bizBadge: `<span class="biz-stock" style="background:#ccfbf1;color:#0f766e;">🏪 ค้าปลีก POS</span>`,
+        bizText: 'ระบบร้านค้าปลีก / มินิมาร์ท POS (ยิงบาร์โค้ด + ตัดสต็อก + กำไร)'
       };
     }
     if (bizType === 'dimsum') {

@@ -17,7 +17,8 @@
     'dorm-admin.html',
     'lotto-admin.html',
     'stock-admin.html',
-    'tailor-admin.html'
+    'tailor-admin.html',
+    'retail-admin.html'
   ]);
   if (!ADMIN_PAGES.has(pageName)) return;
 
@@ -177,15 +178,15 @@
         display: inline !important;
       }
       /* Default inactive tab style inside sidebar */
-      #ss-nav-main .ss-nav-btn:not(.adm-tab-active):not(.crs-tab-active):not(.crt-tab-active):not(.drm-tab-active):not(.stk-tab-active):not(.tlr-tab-active):not(.active):not(.bg-amber-400) {
+      #ss-nav-main .ss-nav-btn:not(.adm-tab-active):not(.crs-tab-active):not(.crt-tab-active):not(.drm-tab-active):not(.stk-tab-active):not(.tlr-tab-active):not(.rtl-tab-active):not(.active):not(.bg-amber-400) {
         background: transparent !important;
         color: #334155 !important;
       }
-      body.dark-mode #ss-nav-main .ss-nav-btn:not(.adm-tab-active):not(.crs-tab-active):not(.crt-tab-active):not(.drm-tab-active):not(.stk-tab-active):not(.tlr-tab-active):not(.active):not(.bg-amber-400),
-      body.admin-dark #ss-nav-main .ss-nav-btn:not(.adm-tab-active):not(.crs-tab-active):not(.crt-tab-active):not(.drm-tab-active):not(.stk-tab-active):not(.tlr-tab-active):not(.active):not(.bg-amber-400) {
+      body.dark-mode #ss-nav-main .ss-nav-btn:not(.adm-tab-active):not(.crs-tab-active):not(.crt-tab-active):not(.drm-tab-active):not(.stk-tab-active):not(.tlr-tab-active):not(.rtl-tab-active):not(.active):not(.bg-amber-400),
+      body.admin-dark #ss-nav-main .ss-nav-btn:not(.adm-tab-active):not(.crs-tab-active):not(.crt-tab-active):not(.drm-tab-active):not(.stk-tab-active):not(.tlr-tab-active):not(.rtl-tab-active):not(.active):not(.bg-amber-400) {
         color: #cbd5e1 !important;
       }
-      #ss-nav-main .ss-nav-btn:not(.adm-tab-active):not(.crs-tab-active):not(.crt-tab-active):not(.drm-tab-active):not(.stk-tab-active):not(.tlr-tab-active):not(.active):not(.bg-amber-400):hover {
+      #ss-nav-main .ss-nav-btn:not(.adm-tab-active):not(.crs-tab-active):not(.crt-tab-active):not(.drm-tab-active):not(.stk-tab-active):not(.tlr-tab-active):not(.rtl-tab-active):not(.active):not(.bg-amber-400):hover {
         background: rgba(99, 102, 241, 0.08) !important;
         color: #4f46e5 !important;
       }
@@ -196,6 +197,7 @@
       #ss-nav-main .ss-nav-btn.drm-tab-active,
       #ss-nav-main .ss-nav-btn.stk-tab-active,
       #ss-nav-main .ss-nav-btn.tlr-tab-active,
+      #ss-nav-main .ss-nav-btn.rtl-tab-active,
       #ss-nav-main .ss-nav-btn.active,
       #ss-nav-main .ss-nav-btn.bg-amber-400 {
         background: linear-gradient(135deg, #4f46e5, #6366f1) !important;
@@ -208,7 +210,8 @@
       #ss-nav-tools .ss-nav-btn.crt-subtab,
       #ss-nav-tools .ss-nav-btn.drm-subtab,
       #ss-nav-tools .ss-nav-btn.stk-subtab,
-      #ss-nav-tools .ss-nav-btn.tlr-subtab {
+      #ss-nav-tools .ss-nav-btn.tlr-subtab,
+      #ss-nav-tools .ss-nav-btn.rtl-subtab {
         background: rgba(241, 245, 249, 0.85) !important;
         color: #1e293b !important;
         border-color: rgba(148, 163, 184, 0.25) !important;
@@ -525,7 +528,7 @@
       const titleEl = document.getElementById('ss-page-title');
       if (!titleEl) return;
       const activeBtn = navMainList.querySelector(
-        '.adm-tab-active, .crs-tab-active, .crt-tab-active, .drm-tab-active, .stk-tab-active, .tlr-tab-active, .active, .bg-amber-400'
+        '.adm-tab-active, .crs-tab-active, .crt-tab-active, .drm-tab-active, .stk-tab-active, .tlr-tab-active, .rtl-tab-active, .active, .bg-amber-400'
       );
       if (activeBtn) {
         titleEl.innerText = activeBtn.innerText.replace(/\s+/g, ' ').trim();
