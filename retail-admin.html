@@ -468,16 +468,17 @@
     <div id="sapsong-print-sheet"></div>
 
 <script>
-    const _k = ["AIzaSyAhtvwqgAP","gO-6iG75n-vK4F_","bY2s0K7qY"].join("");
-    firebase.initializeApp({
-        apiKey: _k,
+    const firebaseConfig = {
+        apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
         authDomain: "sapsonghub.firebaseapp.com",
         databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
         projectId: "sapsonghub",
         storageBucket: "sapsonghub.firebasestorage.app",
-        messagingSenderId: "1008568684366",
-        appId: "1:1008568684366:web:0445303f8a5cc0d965819a"
-    });
+        messagingSenderId: "448301529212",
+        appId: "1:448301529212:web:7366898a663dcbd556f1f9",
+        measurementId: "G-0SPWW0K3WD"
+    };
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
     const db = firebase.database();
 
