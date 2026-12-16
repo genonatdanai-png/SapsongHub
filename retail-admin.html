@@ -17,6 +17,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
     <style>
@@ -232,6 +233,7 @@
                         </div>
                         <div class="flex flex-wrap gap-2 text-xs">
                             <button type="button" onclick="openQuickProductModal('')" class="px-3.5 py-2 rounded-xl bg-teal-600 text-white font-bold">+ เพิ่มสินค้าใหม่</button>
+                            <button type="button" onclick="openBarcodeLabelModal('')" class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold">🏷️ ปริ้นป้ายบาร์โค้ด</button>
                             <button type="button" onclick="openImportCSVModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white font-bold">📥 นำเข้า CSV</button>
                             <button type="button" onclick="exportProductsCSV()" class="px-3.5 py-2 rounded-xl border border-slate-300 font-bold">📤 ส่งออก CSV</button>
                         </div>
@@ -359,6 +361,7 @@
                 <label class="block font-bold text-slate-700 mb-1">บาร์โค้ดสินค้า (ยิงหรือสแกนได้)</label>
                 <div class="flex gap-1.5">
                     <input type="text" id="pm-barcode" class="rtl-field font-mono font-bold" placeholder="เช่น 8851952350161">
+                    <button type="button" onclick="generateInternalBarcode()" title="สุ่มรหัสบาร์โค้ดภายในร้าน" class="px-2.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold shrink-0">🎲 สุ่มรหัส</button>
                     <button type="button" onclick="lookupBarcodeForModal()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white font-bold shrink-0">🔍 ดึงชื่อ-รูป</button>
                     <button type="button" onclick="openCameraScanner('modal')" class="px-2.5 py-2 rounded-xl bg-teal-600 text-white font-bold shrink-0">📷</button>
                 </div>
@@ -422,6 +425,54 @@
             </div>
             <div id="camera-reader" class="w-full rounded-2xl overflow-hidden bg-black min-h-[260px]"></div>
             <p id="cam-status-msg" class="text-[11px] text-center text-slate-600 font-semibold">วางเส้นบาร์โค้ดแนวนอนให้เต็มกรอบ ห่างกล้อง ~15–20 ซม. (ถ้านิ่งแล้วยังไม่ชัด กด "ถ่ายรูปอ่านบาร์โค้ด")</p>
+        </div>
+    </div>
+
+    <!-- Modal: Barcode Label Generator & Printer -->
+    <div id="barcode-label-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-[105000] flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-md w-full p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto text-xs">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="font-extrabold text-base text-slate-900">🏷️ สร้าง & ปริ้นป้ายบาร์โค้ดสินค้า</h3>
+                <button type="button" onclick="document.getElementById('barcode-label-modal').classList.add('hidden')" class="text-2xl font-bold text-slate-400">&times;</button>
+            </div>
+            <div>
+                <label class="block font-bold text-slate-700 mb-1">เลือกสินค้าจากคลัง (หรือกรอกเองด้านล่าง)</label>
+                <select id="bl-product-select" onchange="onSelectBarcodeProduct(this.value)" class="rtl-field font-bold"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div class="col-span-2">
+                    <label class="block font-bold text-slate-700 mb-1">รหัสบาร์โค้ด *</label>
+                    <div class="flex gap-1.5">
+                        <input type="text" id="bl-code" oninput="renderBarcodeLabelPreview()" class="rtl-field font-mono font-bold" placeholder="เช่น 200123456789">
+                        <button type="button" onclick="document.getElementById('bl-code').value=makeInternalBarcodeCode();renderBarcodeLabelPreview();" class="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold shrink-0">🎲 สุ่มรหัส</button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ชื่อสินค้าบนป้าย</label>
+                    <input type="text" id="bl-name" oninput="renderBarcodeLabelPreview()" class="rtl-field" placeholder="เช่น น้ำแข็งตักถุงใหญ่">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ราคาแสดงบนป้าย (บาท)</label>
+                    <input type="number" id="bl-price" oninput="renderBarcodeLabelPreview()" class="rtl-field font-bold text-teal-700" value="0" min="0">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">จำนวนดวงที่ต้องการปริ้น</label>
+                    <input type="number" id="bl-qty" class="rtl-field font-bold" value="6" min="1" max="60">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ขนาดกระดาษ / สติกเกอร์</label>
+                    <select id="bl-layout" class="rtl-field font-bold">
+                        <option value="58">สติกเกอร์ความร้อน 58mm (1 คอลัมน์)</option>
+                        <option value="80">สติกเกอร์ความร้อน 80mm (2 คอลัมน์)</option>
+                        <option value="a4">กระดาษ A4 (3 คอลัมน์ ตัดแปะ)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-3 text-center space-y-1">
+                <div class="text-[11px] font-bold text-slate-500">ตัวอย่างป้ายบาร์โค้ด (สแกนได้จริง)</div>
+                <div id="bl-preview-box" class="inline-block bg-white border rounded-xl px-4 py-2.5 shadow-sm"></div>
+            </div>
+            <button type="button" onclick="printBarcodeLabels()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:opacity-95 text-white font-extrabold text-sm shadow-lg">🖨️ สั่งปริ้นป้ายบาร์โค้ด</button>
         </div>
     </div>
 
@@ -1362,12 +1413,115 @@
                     <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full font-bold ${isLow ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${Number(p.stock || 0)} ${window.escapeHtml(p.unit || '')}</span></td>
                     <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
                         <button type="button" onclick="quickRestock('${p.key}')" class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold">+รับเข้า</button>
+                        <button type="button" onclick="openBarcodeLabelModal('${p.key}')" title="ปริ้นป้ายบาร์โค้ด" class="px-2 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold">🏷️ ป้าย</button>
                         <button type="button" onclick="openEditProductModal('${p.key}')" class="px-2 py-1 rounded-lg bg-slate-100 font-bold">✏️</button>
                         <button type="button" onclick="deleteProduct('${p.key}')" class="px-2 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold">🗑️</button>
                     </td>
                 </tr>
             `;
         }).join('');
+    }
+
+    // Internal Barcode Generator (GS1 200-prefix in-store standard) & Label Printer
+    function makeInternalBarcodeCode() {
+        return '200' + String(Date.now()).slice(-7) + String(Math.floor(10 + Math.random() * 89));
+    }
+    function generateInternalBarcode() {
+        document.getElementById('pm-barcode').value = makeInternalBarcodeCode();
+        playBeep(1200, 0.06);
+    }
+    function openBarcodeLabelModal(productKey) {
+        const sel = document.getElementById('bl-product-select');
+        const entries = Object.entries(productsMap).filter(([, p]) => Boolean(p));
+        sel.innerHTML = `<option value="">-- กำหนดป้ายเอง / เลือกสินค้า --</option>` + entries.map(([k, p]) =>
+            `<option value="${k}">${window.escapeHtml(p.name)} (${Number(p.sellPrice || 0)} ฿${p.barcode ? ' • ' + window.escapeHtml(p.barcode) : ''})</option>`
+        ).join('');
+        if (productKey && productsMap[productKey]) {
+            sel.value = productKey;
+            onSelectBarcodeProduct(productKey);
+        } else {
+            document.getElementById('bl-code').value = makeInternalBarcodeCode();
+            document.getElementById('bl-name').value = '';
+            document.getElementById('bl-price').value = 0;
+            renderBarcodeLabelPreview();
+        }
+        document.getElementById('barcode-label-modal').classList.remove('hidden');
+    }
+    function onSelectBarcodeProduct(key) {
+        const p = productsMap[key];
+        if (!p) return;
+        let code = String(p.barcode || '').trim();
+        if (!code) {
+            code = makeInternalBarcodeCode();
+            retailRef.child(`products/${key}/barcode`).set(code).catch(() => {});
+        }
+        document.getElementById('bl-code').value = code;
+        document.getElementById('bl-name').value = p.name || '';
+        document.getElementById('bl-price').value = Number(p.sellPrice || 0);
+        renderBarcodeLabelPreview();
+    }
+    function renderBarcodeDataUrl(code) {
+        const clean = String(code || '').trim();
+        if (!clean || typeof JsBarcode !== 'function') return '';
+        try {
+            const cv = document.createElement('canvas');
+            JsBarcode(cv, clean, {
+                format: 'CODE128',
+                width: 2,
+                height: 46,
+                displayValue: true,
+                fontSize: 13,
+                margin: 4,
+                background: '#ffffff',
+                lineColor: '#000000'
+            });
+            return cv.toDataURL('image/png');
+        } catch (e) {
+            return '';
+        }
+    }
+    function renderBarcodeLabelPreview() {
+        const box = document.getElementById('bl-preview-box');
+        if (!box) return;
+        const code = document.getElementById('bl-code').value.trim();
+        const name = document.getElementById('bl-name').value.trim() || 'ชื่อสินค้า';
+        const price = Number(document.getElementById('bl-price').value) || 0;
+        const imgUrl = renderBarcodeDataUrl(code);
+        if (!imgUrl) {
+            box.innerHTML = `<div class="text-rose-600 font-bold py-3">กรุณากรอกรหัสบาร์โค้ด (ตัวอักษรภาษาอังกฤษหรือตัวเลข)</div>`;
+            return;
+        }
+        box.innerHTML = `
+            <div style="font-size:10px;color:#475569;font-weight:700;">${window.escapeHtml(configData.shopName || SHOP_ID)}</div>
+            <div style="font-size:12px;font-weight:800;color:#0f172a;margin:2px 0;">${window.escapeHtml(name)}</div>
+            <img src="${imgUrl}" style="max-width:190px;height:auto;margin:0 auto;display:block;">
+            ${price > 0 ? `<div style="font-size:15px;font-weight:900;color:#0f766e;margin-top:2px;">${price.toLocaleString()} ฿</div>` : ''}
+        `;
+    }
+    function printBarcodeLabels() {
+        const code = document.getElementById('bl-code').value.trim();
+        const name = document.getElementById('bl-name').value.trim() || 'สินค้า';
+        const price = Number(document.getElementById('bl-price').value) || 0;
+        const qty = Math.max(1, Math.min(60, Number(document.getElementById('bl-qty').value) || 1));
+        const layout = document.getElementById('bl-layout').value || '58';
+        const imgUrl = renderBarcodeDataUrl(code);
+        if (!imgUrl) return alert('กรุณากรอกรหัสบาร์โค้ดที่ถูกต้องก่อนปริ้นครับ');
+
+        const cols = layout === 'a4' ? 3 : (layout === '80' ? 2 : 1);
+        const sheetWidth = layout === 'a4' ? '190mm' : (layout === '80' ? '74mm' : '48mm');
+        const labelHtml = `
+            <div style="border:1px dashed #333;border-radius:6px;padding:6px 4px;text-align:center;page-break-inside:avoid;background:#fff;">
+                <div style="font-size:9px;font-weight:700;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${window.escapeHtml(configData.shopName || SHOP_ID)}</div>
+                <div style="font-size:11px;font-weight:800;color:#000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:1px 0;">${window.escapeHtml(name)}</div>
+                <img src="${imgUrl}" style="width:100%;max-width:160px;height:auto;margin:2px auto;display:block;">
+                ${price > 0 ? `<div style="font-size:13px;font-weight:900;color:#000;">${price.toLocaleString()} ฿</div>` : ''}
+            </div>
+        `;
+        const sheet = document.getElementById('sapsong-print-sheet');
+        sheet.innerHTML = `<div style="width:${sheetWidth};margin:0 auto;display:grid;grid-template-columns:repeat(${cols},1fr);gap:4px;font-family:'Prompt',sans-serif;">${Array(qty).fill(labelHtml).join('')}</div>`;
+        const imgs = Array.from(sheet.querySelectorAll('img'));
+        Promise.all(imgs.map(im => im.complete ? Promise.resolve() : new Promise(res => { im.onload = res; im.onerror = res; setTimeout(res, 1000); })))
+            .then(() => setTimeout(() => window.print(), 250));
     }
 
     // CSV Import / Export
