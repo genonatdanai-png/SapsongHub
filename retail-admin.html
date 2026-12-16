@@ -642,7 +642,7 @@
         retailRef.child('onlineOrders').on('value', snap => {
             const val = snap.val() || {};
             onlineOrdersList = Object.entries(val).map(([k, v]) => Object.assign({ key: k }, v)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-            const pendingCnt = onlineOrdersList.filter(o => o.status === 'pending' || o.status === 'preparing' || o.status === 'delivering').length;
+            const pendingCnt = onlineOrdersList.filter(o => o.status === 'pending' || o.status === 'preparing' || o.status === 'delivering' || o.status === 'delivered').length;
             const bEl = document.getElementById('badge-online-orders');
             if (bEl) bEl.innerText = pendingCnt;
             if (prevPendingOnlineCount >= 0 && pendingCnt > prevPendingOnlineCount) {
@@ -706,6 +706,7 @@
                             ${stBadge[o.status] || stBadge.pending}
                         </div>
                         ${o.address ? `<div class="text-[11px] bg-white p-2 rounded-xl border text-slate-700">📍 ${window.escapeHtml(o.address)}</div>` : ''}
+                        ${o.riderName ? `<div class="text-[11px] text-indigo-700 font-bold">🛵 ไรเดอร์: ${window.escapeHtml(o.riderName)} ${o.riderPhone ? '(' + window.escapeHtml(o.riderPhone) + ')' : ''}</div>` : ''}
                         ${o.note ? `<div class="text-[11px] text-amber-800">📝 ${window.escapeHtml(o.note)}</div>` : ''}
                         <div class="bg-white p-2.5 rounded-xl border space-y-1">
                             ${(o.items || []).map(i => `<div class="flex justify-between"><span>${window.escapeHtml(i.name)} ×${i.qty}</span><span class="font-bold">${(Number(i.sellPrice || 0) * Number(i.qty || 0)).toLocaleString()} ฿</span></div>`).join('')}

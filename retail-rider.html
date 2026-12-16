@@ -208,8 +208,8 @@
     }
 
     function startDelivery(key) {
-        const rName = document.getElementById('rider-name').value.trim() || 'ไรเดอร์ร้าน';
-        const rPhone = document.getElementById('rider-phone').value.trim();
+        const rName = (document.getElementById('rider-name').value.trim() || 'ไรเดอร์ร้าน').slice(0, 80);
+        const rPhone = document.getElementById('rider-phone').value.trim().slice(0, 30);
         saveRiderProfile();
         retailRef.child('onlineOrders/' + key).update({
             status: 'delivering',
