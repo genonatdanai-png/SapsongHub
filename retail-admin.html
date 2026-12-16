@@ -1720,14 +1720,19 @@
         retailRef.child('config').update(configData).then(() => alert('✅ บันทึกการตั้งค่าร้านค้าปลีกเรียบร้อยแล้วครับ'));
     }
 
-    // Thermal Receipt Print (58mm / 80mm / A4 + Logo + PromptPay QR PNG)
+    // Thermal Receipt Print (58mm / 80mm / A4 + Logo + PromptPay QR PNG + optional VAT 7% ABB)
     function printRetailReceipt(sale) {
         const sheet = document.getElementById('sapsong-print-sheet');
         const widthMm = configData.paperSize === 'a4' ? '185mm' : (configData.paperSize === '80' ? '72mm' : '48mm');
+        const taxCfg = (window.SapsongAccounting && window.SapsongAccounting.getTaxConfig()) || {};
+        const vatOn = Boolean(taxCfg.vatEnabled);
+        const totalNum = Number(sale.totalAmount || 0);
+        const vatBase = +(totalNum / 1.07).toFixed(2);
+        const vatAmt = +(totalNum - vatBase).toFixed(2);
         let qrDataUrl = '';
-        if (configData.promptpayId && sale.totalAmount > 0) {
+        if (configData.promptpayId && totalNum > 0) {
             const tmp = document.createElement('div');
-            new QRCode(tmp, { text: buildPromptPayQR(configData.promptpayId, sale.totalAmount), width: 150, height: 150 });
+            new QRCode(tmp, { text: buildPromptPayQR(configData.promptpayId, totalNum), width: 150, height: 150 });
             const cv = tmp.querySelector('canvas');
             if (cv) qrDataUrl = cv.toDataURL('image/png');
         }
@@ -1735,15 +1740,17 @@
             <div style="width:${widthMm};margin:0 auto;font-family:'Prompt',sans-serif;font-size:12px;color:#000;line-height:1.35;">
                 <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;">
                     ${configData.shopLogo ? `<img src="${configData.shopLogo}" style="width:46px;height:46px;border-radius:8px;object-fit:cover;margin:0 auto 4px;display:block;">` : ''}
-                    <div style="font-weight:800;font-size:14px;">${window.escapeHtml(configData.shopName || SHOP_ID)}</div>
+                    <div style="font-weight:800;font-size:14px;">${window.escapeHtml(taxCfg.taxName || configData.shopName || SHOP_ID)}</div>
+                    ${vatOn && taxCfg.taxId ? `<div style="font-size:10px;font-weight:700;">เลขประจำตัวผู้เสียภาษี: ${window.escapeHtml(taxCfg.taxId)}</div>` : ''}
                     ${configData.shopAddr ? `<div style="font-size:10px;">${window.escapeHtml(configData.shopAddr)}</div>` : ''}
-                    <div style="font-size:11px;margin-top:3px;">ใบเสร็จรับเงิน • คิว #${sale.queueNo || 1}</div>
+                    <div style="font-size:11px;margin-top:3px;font-weight:700;">${vatOn ? 'ใบกำกับภาษีอย่างย่อ (ABB)' : 'ใบเสร็จรับเงิน'} • คิว #${sale.queueNo || 1}</div>
                     <div style="font-size:10px;">#${window.escapeHtml(sale.billNo || '')} • ${new Date(sale.createdAt).toLocaleString('th-TH')}</div>
                 </div>
                 <div style="border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;">
                     ${(sale.items || []).map(i => `<div style="display:flex;justify-content:space-between;"><span>${window.escapeHtml(i.name)} ×${i.qty}</span><span>${(i.sellPrice * i.qty).toLocaleString()}</span></div>`).join('')}
                 </div>
-                <div style="font-weight:800;display:flex;justify-content:space-between;font-size:13px;"><span>ยอดสุทธิ</span><span>${Number(sale.totalAmount || 0).toLocaleString()} ฿</span></div>
+                ${vatOn ? `<div style="display:flex;justify-content:space-between;font-size:11px;"><span>มูลค่าสินค้าก่อน VAT</span><span>${vatBase.toLocaleString(undefined,{minimumFractionDigits:2})} ฿</span></div><div style="display:flex;justify-content:space-between;font-size:11px;"><span>ภาษีมูลค่าเพิ่ม 7%</span><span>${vatAmt.toLocaleString(undefined,{minimumFractionDigits:2})} ฿</span></div>` : ''}
+                <div style="font-weight:800;display:flex;justify-content:space-between;font-size:13px;"><span>ยอดสุทธิ${vatOn ? ' (รวม VAT)' : ''}</span><span>${totalNum.toLocaleString()} ฿</span></div>
                 ${sale.payMethod === 'cash' ? `<div style="display:flex;justify-content:space-between;font-size:11px;"><span>รับเงินสด</span><span>${Number(sale.cashReceived || 0).toLocaleString()} ฿</span></div><div style="display:flex;justify-content:space-between;font-size:11px;"><span>เงินทอน</span><span>${Number(sale.change || 0).toLocaleString()} ฿</span></div>` : ''}
                 ${qrDataUrl ? `<div style="text-align:center;margin-top:8px;padding-top:6px;border-top:1px dashed #000;"><div style="font-size:10px;font-weight:700;">สแกนจ่ายพร้อมเพย์</div><img src="${qrDataUrl}" style="width:110px;height:110px;margin:4px auto;display:block;"></div>` : ''}
                 <div style="text-align:center;font-size:10px;margin-top:6px;">ขอบคุณที่ใช้บริการ 🙏</div>

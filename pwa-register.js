@@ -1552,6 +1552,13 @@
     document.head.appendChild(sbScript);
   }
 
+  // Load Universal Accounting & Thai Tax Pack on all 9 business admin pages
+  if (!window.__sapsongAccountingLoaded && !document.querySelector('script[src*="accounting-tax.js"]')) {
+    const accScript = document.createElement('script');
+    accScript.src = './accounting-tax.js?v=65';
+    document.head.appendChild(accScript);
+  }
+
   // ================= ระบบตรวจสอบสลิปเบื้องต้น (เช็ก QR ธนาคารไทย + เช็กสลิปซ้ำ → ส่งร้านตรวจยอด) =================
   window.SapsongSlipCheck = (function () {
     const BANK_CODES = {
