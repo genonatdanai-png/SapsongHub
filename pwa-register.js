@@ -1540,4 +1540,11 @@
       clear: clearCode
     };
   })();
+
+  // Load Style #4 Floating Rounded Sidebar on all admin pages
+  if (!window.__sapsongSidebarLoaded && !document.querySelector('script[src*="sidebar-layout.js"]')) {
+    const sbScript = document.createElement('script');
+    sbScript.src = './sidebar-layout.js?v=48';
+    document.head.appendChild(sbScript);
+  }
 })();
