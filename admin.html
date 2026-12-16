@@ -894,6 +894,9 @@
                             <button type="button" onclick="connectUSBPrinter()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-full text-xs font-bold">🔌 เชื่อมต่อ USB ตรง</button>
                             <button type="button" onclick="testPrintReceipt()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-full text-xs font-bold">🖨️ ทดสอบพิมพ์บิลตัวอย่าง</button>
                         </div>
+                        <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-[11px] text-sky-900 leading-relaxed">
+                            💡 <strong>เชื่อม Bluetooth อัตโนมัติหลังรีเฟรชหน้าจอ:</strong> ระบบจะเชื่อมต่อเครื่องปริ้นที่เคยจับคู่ให้อัตโนมัติทันทีที่เปิดหรือรีเฟรชหน้าเว็บ (หากใช้ Chrome Android/PC แล้วรีเฟรชไม่เชื่อมเอง ให้เปิด <code class="bg-white px-1 py-0.5 rounded border text-[10px]">chrome://flags/#enable-web-bluetooth-new-permissions-backend</code> เป็น <strong>Enabled</strong> แล้วเปิด Chrome ใหม่ครับ)
+                        </div>
                     </div>
                 </div>
 
@@ -1531,14 +1534,24 @@
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') {
                 if (keepAwakeEnabled) requestWakeLockNow();
-                if (document.getElementById('prt-mode')?.value === 'bluetooth' && btDevice && (!btDevice.gatt || !btDevice.gatt.connected)) {
+                if (document.getElementById('prt-mode')?.value === 'bluetooth' && (!btCharacteristic || (btDevice && btDevice.gatt && !btDevice.gatt.connected))) {
                     reconnectBluetoothPrinter().catch(() => {});
                 }
             }
         });
+        window.addEventListener('focus', () => {
+            if (document.getElementById('prt-mode')?.value === 'bluetooth' && !btCharacteristic) {
+                reconnectBluetoothPrinter().catch(() => {});
+            }
+        });
+        let lastBtTouchTry = 0;
         ['pointerdown', 'touchstart'].forEach(ev => {
             window.addEventListener(ev, () => {
                 if (keepAwakeEnabled && (!screenWakeLock || screenWakeLock.released)) requestWakeLockNow();
+                if (document.getElementById('prt-mode')?.value === 'bluetooth' && !btCharacteristic && !btReconnecting && (Date.now() - lastBtTouchTry > 8000)) {
+                    lastBtTouchTry = Date.now();
+                    reconnectBluetoothPrinter().catch(() => {});
+                }
             }, { passive: true });
         });
         renderKeepAwakeButton();
@@ -1551,9 +1564,34 @@
         let btDevice = null;
         let btCharacteristic = null;
         let btReconnecting = false;
+        let btSavedDeviceId = '';
+        let btReconnectBarDismissed = false;
         let usbDevice = null;
         let usbEndpointOut = null;
         const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+        function updateBtReconnectBar() {
+            let bar = document.getElementById('bt-reconnect-bar');
+            const mode = document.getElementById('prt-mode')?.value || 'system';
+            const shouldShow = !IS_IOS && Boolean(navigator.bluetooth) && mode === 'bluetooth' && !btCharacteristic && !btReconnectBarDismissed;
+            if (!shouldShow) {
+                if (bar) bar.classList.add('hidden');
+                return;
+            }
+            if (!bar) {
+                bar = document.createElement('div');
+                bar.id = 'bt-reconnect-bar';
+                bar.className = 'no-print fixed bottom-4 left-1/2 -translate-x-1/2 z-[140000] flex items-center gap-2 bg-slate-900/95 text-white px-4 py-2.5 rounded-full shadow-2xl border border-sky-400/50 text-xs font-bold max-w-[94vw]';
+                document.body.appendChild(bar);
+            }
+            const prtName = (document.getElementById('prt-name')?.value || 'เครื่องปริ้น Bluetooth').trim();
+            bar.innerHTML = btReconnecting
+                ? `<span class="animate-pulse">📶 กำลังเชื่อมต่อ Bluetooth "${window.escapeHtml(prtName)}" อัตโนมัติ...</span>`
+                : `<span class="truncate">📶 ${window.escapeHtml(prtName)} ยังไม่ได้เชื่อมต่อ</span>
+                   <button type="button" onclick="connectBluetoothPrinter()" class="px-3 py-1 rounded-full bg-sky-500 hover:bg-sky-400 text-white font-extrabold shrink-0">เชื่อมทันที</button>
+                   <button type="button" onclick="btReconnectBarDismissed=true;updateBtReconnectBar()" class="px-1.5 text-slate-300 hover:text-white shrink-0">✕</button>`;
+            bar.classList.remove('hidden');
+        }
 
         function applyPaperSizeClass(size) {
             document.body.classList.remove('paper-58mm', 'paper-80mm', 'paper-a4');
@@ -1640,24 +1678,45 @@
                 document.getElementById('prt-paper-size').value = paperSize;
                 if (document.getElementById('prt-delay-ms')) document.getElementById('prt-delay-ms').value = String(printDelayMs);
                 if (cfg.name) document.getElementById('prt-name').value = cfg.name;
+                btSavedDeviceId = cfg.deviceId || '';
                 applyPaperSizeClass(paperSize);
                 applyReceiptFontSize(fontSize);
                 updatePrinterBadge(mode, paperSize, cfg.name || '');
                 if (mode === 'bluetooth') {
-                    reconnectBluetoothPrinter().catch(() => {});
+                    autoReconnectBluetoothOnLoad();
                 }
             } catch (e) {}
+        }
+
+        async function autoReconnectBluetoothOnLoad() {
+            if (IS_IOS || !navigator.bluetooth) return;
+            updateBtReconnectBar();
+            const ok1 = await reconnectBluetoothPrinter();
+            if (ok1) return;
+            setTimeout(async () => {
+                if (btCharacteristic || document.getElementById('prt-mode')?.value !== 'bluetooth') return;
+                const ok2 = await reconnectBluetoothPrinter();
+                if (!ok2) {
+                    setTimeout(() => {
+                        if (!btCharacteristic && document.getElementById('prt-mode')?.value === 'bluetooth') {
+                            reconnectBluetoothPrinter().catch(() => {});
+                        }
+                    }, 2800);
+                }
+            }, 1500);
         }
 
         function updatePrinterBadge(mode, paperSize, name) {
             const labels = {
                 system: 'Wi-Fi / USB / AirPrint',
-                bluetooth: btCharacteristic ? 'Bluetooth เชื่อมต่อแล้ว' : 'Bluetooth (ยังไม่เชื่อมต่อ)',
+                bluetooth: btCharacteristic ? '✅ Bluetooth เชื่อมต่อแล้ว' : (btReconnecting ? '⏳ กำลังเชื่อม Bluetooth...' : 'Bluetooth (ยังไม่เชื่อมต่อ)'),
                 usb: usbDevice ? 'USB เชื่อมต่อแล้ว' : 'USB ตรง (ยังไม่เชื่อมต่อ)',
                 ios_share: 'แชร์รูปเข้าแอปปริ้น (iOS)'
             };
             const text = name ? `🖨️ ${name} • ${labels[mode] || mode} (${paperSize})` : `🖨️ ${labels[mode] || mode} (${paperSize})`;
-            document.getElementById('printer-status-badge').innerText = text;
+            const badge = document.getElementById('printer-status-badge');
+            if (badge) badge.innerText = text;
+            updateBtReconnectBar();
         }
 
         function savePrinterConfig() {
@@ -1666,10 +1725,38 @@
             const fontSize = Number(document.getElementById('prt-font-size')?.value) || 13;
             const printDelayMs = Number(document.getElementById('prt-delay-ms')?.value) || 1500;
             const name = document.getElementById('prt-name').value.trim();
-            localStorage.setItem(`sapsong_printer_${SHOP_ID}`, JSON.stringify({ mode, paperSize, fontSize, printDelayMs, name }));
+            const deviceId = (btDevice && btDevice.id) ? btDevice.id : btSavedDeviceId;
+            btSavedDeviceId = deviceId || '';
+            localStorage.setItem(`sapsong_printer_${SHOP_ID}`, JSON.stringify({ mode, paperSize, fontSize, printDelayMs, name, deviceId: btSavedDeviceId }));
             applyPaperSizeClass(paperSize);
             applyReceiptFontSize(fontSize);
             updatePrinterBadge(mode, paperSize, name);
+        }
+
+        async function connectDeviceWithWatch(device) {
+            try {
+                return await bindBluetoothDevice(device);
+            } catch (directErr) {
+                if (typeof device.watchAdvertisements !== 'function') throw directErr;
+                await new Promise((resolve, reject) => {
+                    const abortCtrl = new AbortController();
+                    const timer = setTimeout(() => {
+                        abortCtrl.abort();
+                        reject(directErr);
+                    }, 6000);
+                    const onAdv = () => {
+                        clearTimeout(timer);
+                        abortCtrl.abort();
+                        resolve();
+                    };
+                    device.addEventListener('advertisementreceived', onAdv, { once: true });
+                    device.watchAdvertisements({ signal: abortCtrl.signal }).catch(err => {
+                        clearTimeout(timer);
+                        reject(err || directErr);
+                    });
+                });
+                return await bindBluetoothDevice(device);
+            }
         }
 
         async function bindBluetoothDevice(device) {
@@ -1699,12 +1786,20 @@
             if (!foundChar) throw new Error('ไม่พบช่องทางส่งข้อมูลพิมพ์ (Write Characteristic) บนเครื่องปริ้นนี้');
             btDevice = device;
             btCharacteristic = foundChar;
+            btSavedDeviceId = device.id || btSavedDeviceId;
+            btReconnectBarDismissed = false;
             if (!device.__sapsongDisconnectBound) {
                 device.__sapsongDisconnectBound = true;
                 device.addEventListener('gattserverdisconnected', () => {
                     btCharacteristic = null;
                     updatePrinterBadge(document.getElementById('prt-mode')?.value || 'bluetooth', document.getElementById('prt-paper-size')?.value || '80mm', document.getElementById('prt-name')?.value || '');
-                    setTimeout(() => { reconnectBluetoothPrinter().catch(() => {}); }, 1200);
+                    [1200, 3500, 7000].forEach(ms => {
+                        setTimeout(() => {
+                            if (!btCharacteristic && document.getElementById('prt-mode')?.value === 'bluetooth') {
+                                reconnectBluetoothPrinter().catch(() => {});
+                            }
+                        }, ms);
+                    });
                 });
             }
             updatePrinterBadge(document.getElementById('prt-mode')?.value || 'bluetooth', document.getElementById('prt-paper-size')?.value || '80mm', device.name || document.getElementById('prt-name')?.value || '');
@@ -1713,18 +1808,23 @@
 
         async function reconnectBluetoothPrinter() {
             if (btReconnecting || IS_IOS || !navigator.bluetooth) return false;
+            if (btCharacteristic && btDevice && btDevice.gatt && btDevice.gatt.connected) return true;
             btReconnecting = true;
+            updatePrinterBadge(document.getElementById('prt-mode')?.value || 'bluetooth', document.getElementById('prt-paper-size')?.value || '80mm', document.getElementById('prt-name')?.value || '');
             try {
                 if (btDevice) {
-                    await bindBluetoothDevice(btDevice);
+                    await connectDeviceWithWatch(btDevice);
                     return true;
                 }
                 if (typeof navigator.bluetooth.getDevices === 'function') {
                     const devices = await navigator.bluetooth.getDevices();
                     const savedName = (document.getElementById('prt-name')?.value || '').trim();
-                    const pick = (savedName && devices.find(d => d.name === savedName)) || devices[0];
+                    const pick =
+                        (btSavedDeviceId && devices.find(d => d.id === btSavedDeviceId)) ||
+                        (savedName && devices.find(d => d.name === savedName)) ||
+                        devices[0];
                     if (pick) {
-                        await bindBluetoothDevice(pick);
+                        await connectDeviceWithWatch(pick);
                         return true;
                     }
                 }
@@ -1733,6 +1833,7 @@
                 return false;
             } finally {
                 btReconnecting = false;
+                updatePrinterBadge(document.getElementById('prt-mode')?.value || 'bluetooth', document.getElementById('prt-paper-size')?.value || '80mm', document.getElementById('prt-name')?.value || '');
             }
         }
 
