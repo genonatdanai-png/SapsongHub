@@ -34,11 +34,15 @@
       html.dark body.ss-sidebar-on {
         background: #020617;
       }
+      #mainDashboard.container {
+        max-width: 1520px !important;
+        padding: 0 !important;
+      }
       #ss-shell {
         display: flex;
         align-items: flex-start;
         gap: 16px;
-        padding: calc(var(--ss-safe-top, 12px) + 6px) 16px 24px 16px;
+        padding: 12px 16px 24px 16px;
         max-width: 1520px;
         margin: 0 auto;
         min-height: 100vh;
@@ -291,19 +295,25 @@
       }
       @media (max-width: 1023px) {
         #ss-shell {
-          padding: calc(var(--ss-safe-top, 12px) + 4px) 10px 20px 10px;
+          padding: 8px 10px 20px 10px;
         }
         #ss-menu-toggle {
           display: inline-flex;
         }
         #ss-sidebar {
           position: fixed;
-          top: calc(var(--ss-safe-top, 12px) + 8px);
+          top: max(12px, calc(env(safe-area-inset-top, 0px) + 8px));
           left: 10px;
           bottom: 10px;
           max-height: none;
           transform: translateX(-120%);
           transition: transform 0.22s ease;
+        }
+        html.ss-ios-pwa #ss-sidebar {
+          top: max(58px, calc(env(safe-area-inset-top, 0px) + 14px));
+        }
+        html.ss-android-pwa #ss-sidebar {
+          top: max(30px, calc(env(safe-area-inset-top, 0px) + 10px));
         }
         #ss-sidebar.open {
           transform: translateX(0);
@@ -372,9 +382,11 @@
     [oldHeader, oldHubTabs, oldMorePanel].forEach(box => {
       if (!box) return;
       box.querySelectorAll('button, a').forEach(el => {
-        if (el.id === 'btn-more-tools' || el.id === 'btn-hub-more') return;
+        const eid = el.id || '';
+        const oc = el.getAttribute('onclick') || '';
+        if (eid === 'btn-hub-more' || /^btn-.*-tools$/.test(eid) || /toggle[A-Za-z]*Tools\(/.test(oc)) return;
         // Skip duplicate mobile-only subtab without id when same switchTab target already exists
-        if (!el.id && el.classList.contains('sm:hidden') && isTabSwitchEl(el)) return;
+        if (!eid && el.classList.contains('sm:hidden') && isTabSwitchEl(el)) return;
         rawControls.push(el);
       });
     });
