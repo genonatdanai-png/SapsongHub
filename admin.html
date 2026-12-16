@@ -1544,6 +1544,11 @@
                 reconnectBluetoothPrinter().catch(() => {});
             }
         });
+        window.addEventListener('pageshow', () => {
+            if (document.getElementById('prt-mode')?.value === 'bluetooth' && !btCharacteristic) {
+                autoReconnectBluetoothOnLoad();
+            }
+        });
         let lastBtTouchTry = 0;
         ['pointerdown', 'touchstart'].forEach(ev => {
             window.addEventListener(ev, () => {
@@ -1688,8 +1693,38 @@
             } catch (e) {}
         }
 
+        let btWatchInterval = null;
+        function showBtConnectedToast(name) {
+            let t = document.getElementById('bt-connected-toast');
+            if (!t) {
+                t = document.createElement('div');
+                t.id = 'bt-connected-toast';
+                t.className = 'no-print fixed bottom-4 left-1/2 -translate-x-1/2 z-[145000] bg-emerald-600 text-white px-4 py-2.5 rounded-full shadow-2xl text-xs font-extrabold flex items-center gap-2 transition-opacity duration-300';
+                document.body.appendChild(t);
+            }
+            t.innerText = `✅ เชื่อมต่อเครื่องปริ้น Bluetooth "${name || 'Printer'}" อัตโนมัติแล้ว`;
+            t.classList.remove('hidden', 'opacity-0');
+            clearTimeout(t.__hideTimer);
+            t.__hideTimer = setTimeout(() => {
+                t.classList.add('opacity-0');
+                setTimeout(() => t.classList.add('hidden'), 320);
+            }, 3200);
+        }
+
+        function startBtAutoConnectWatcher() {
+            if (btWatchInterval || IS_IOS || !navigator.bluetooth) return;
+            btWatchInterval = setInterval(() => {
+                if (document.visibilityState !== 'visible') return;
+                if (document.getElementById('prt-mode')?.value !== 'bluetooth') return;
+                if (btCharacteristic && btDevice && btDevice.gatt && btDevice.gatt.connected) return;
+                if (btReconnecting) return;
+                reconnectBluetoothPrinter().catch(() => {});
+            }, 10000);
+        }
+
         async function autoReconnectBluetoothOnLoad() {
             if (IS_IOS || !navigator.bluetooth) return;
+            startBtAutoConnectWatcher();
             updateBtReconnectBar();
             const ok1 = await reconnectBluetoothPrinter();
             if (ok1) return;
@@ -1803,6 +1838,7 @@
                 });
             }
             updatePrinterBadge(document.getElementById('prt-mode')?.value || 'bluetooth', document.getElementById('prt-paper-size')?.value || '80mm', device.name || document.getElementById('prt-name')?.value || '');
+            showBtConnectedToast(device.name || document.getElementById('prt-name')?.value || 'Printer');
             return foundChar;
         }
 
