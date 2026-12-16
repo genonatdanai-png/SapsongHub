@@ -1544,8 +1544,8 @@
                 reconnectBluetoothPrinter().catch(() => {});
             }
         });
-        window.addEventListener('pageshow', () => {
-            if (document.getElementById('prt-mode')?.value === 'bluetooth' && !btCharacteristic) {
+        window.addEventListener('pageshow', (e) => {
+            if (e.persisted && document.getElementById('prt-mode')?.value === 'bluetooth' && !btCharacteristic) {
                 autoReconnectBluetoothOnLoad();
             }
         });
@@ -1694,6 +1694,7 @@
         }
 
         let btWatchInterval = null;
+        let btAutoLoadRunning = false;
         function showBtConnectedToast(name) {
             let t = document.getElementById('bt-connected-toast');
             if (!t) {
@@ -1703,11 +1704,12 @@
                 document.body.appendChild(t);
             }
             t.innerText = `✅ เชื่อมต่อเครื่องปริ้น Bluetooth "${name || 'Printer'}" อัตโนมัติแล้ว`;
-            t.classList.remove('hidden', 'opacity-0');
             clearTimeout(t.__hideTimer);
+            clearTimeout(t.__fadeTimer);
+            t.classList.remove('hidden', 'opacity-0');
             t.__hideTimer = setTimeout(() => {
                 t.classList.add('opacity-0');
-                setTimeout(() => t.classList.add('hidden'), 320);
+                t.__fadeTimer = setTimeout(() => t.classList.add('hidden'), 320);
             }, 3200);
         }
 
@@ -1718,27 +1720,29 @@
                 if (document.getElementById('prt-mode')?.value !== 'bluetooth') return;
                 if (btCharacteristic && btDevice && btDevice.gatt && btDevice.gatt.connected) return;
                 if (btReconnecting) return;
-                reconnectBluetoothPrinter().catch(() => {});
+                reconnectBluetoothPrinter(true).catch(() => {});
             }, 10000);
         }
 
         async function autoReconnectBluetoothOnLoad() {
-            if (IS_IOS || !navigator.bluetooth) return;
+            if (IS_IOS || !navigator.bluetooth || btAutoLoadRunning) return;
+            btAutoLoadRunning = true;
             startBtAutoConnectWatcher();
             updateBtReconnectBar();
-            const ok1 = await reconnectBluetoothPrinter();
-            if (ok1) return;
-            setTimeout(async () => {
+            try {
+                const ok1 = await reconnectBluetoothPrinter();
+                if (ok1) return;
+                await new Promise(r => setTimeout(r, 1500));
                 if (btCharacteristic || document.getElementById('prt-mode')?.value !== 'bluetooth') return;
                 const ok2 = await reconnectBluetoothPrinter();
-                if (!ok2) {
-                    setTimeout(() => {
-                        if (!btCharacteristic && document.getElementById('prt-mode')?.value === 'bluetooth') {
-                            reconnectBluetoothPrinter().catch(() => {});
-                        }
-                    }, 2800);
+                if (ok2) return;
+                await new Promise(r => setTimeout(r, 2800));
+                if (!btCharacteristic && document.getElementById('prt-mode')?.value === 'bluetooth') {
+                    await reconnectBluetoothPrinter(true);
                 }
-            }, 1500);
+            } finally {
+                btAutoLoadRunning = false;
+            }
         }
 
         function updatePrinterBadge(mode, paperSize, name) {
@@ -1765,6 +1769,10 @@
             localStorage.setItem(`sapsong_printer_${SHOP_ID}`, JSON.stringify({ mode, paperSize, fontSize, printDelayMs, name, deviceId: btSavedDeviceId }));
             applyPaperSizeClass(paperSize);
             applyReceiptFontSize(fontSize);
+            if (mode === 'bluetooth') {
+                btReconnectBarDismissed = false;
+                startBtAutoConnectWatcher();
+            }
             updatePrinterBadge(mode, paperSize, name);
         }
 
@@ -1775,18 +1783,20 @@
                 if (typeof device.watchAdvertisements !== 'function') throw directErr;
                 await new Promise((resolve, reject) => {
                     const abortCtrl = new AbortController();
-                    const timer = setTimeout(() => {
-                        abortCtrl.abort();
-                        reject(directErr);
-                    }, 6000);
                     const onAdv = () => {
                         clearTimeout(timer);
                         abortCtrl.abort();
                         resolve();
                     };
+                    const timer = setTimeout(() => {
+                        device.removeEventListener('advertisementreceived', onAdv);
+                        abortCtrl.abort();
+                        reject(directErr);
+                    }, 6000);
                     device.addEventListener('advertisementreceived', onAdv, { once: true });
                     device.watchAdvertisements({ signal: abortCtrl.signal }).catch(err => {
                         clearTimeout(timer);
+                        device.removeEventListener('advertisementreceived', onAdv);
                         reject(err || directErr);
                     });
                 });
@@ -1842,34 +1852,33 @@
             return foundChar;
         }
 
-        async function reconnectBluetoothPrinter() {
+        async function reconnectBluetoothPrinter(silent = false) {
             if (btReconnecting || IS_IOS || !navigator.bluetooth) return false;
             if (btCharacteristic && btDevice && btDevice.gatt && btDevice.gatt.connected) return true;
             btReconnecting = true;
-            updatePrinterBadge(document.getElementById('prt-mode')?.value || 'bluetooth', document.getElementById('prt-paper-size')?.value || '80mm', document.getElementById('prt-name')?.value || '');
             try {
-                if (btDevice) {
-                    await connectDeviceWithWatch(btDevice);
-                    return true;
-                }
-                if (typeof navigator.bluetooth.getDevices === 'function') {
+                let target = btDevice || null;
+                if (!target && typeof navigator.bluetooth.getDevices === 'function') {
                     const devices = await navigator.bluetooth.getDevices();
                     const savedName = (document.getElementById('prt-name')?.value || '').trim();
-                    const pick =
+                    target =
                         (btSavedDeviceId && devices.find(d => d.id === btSavedDeviceId)) ||
                         (savedName && devices.find(d => d.name === savedName)) ||
-                        devices[0];
-                    if (pick) {
-                        await connectDeviceWithWatch(pick);
-                        return true;
-                    }
+                        devices[0] || null;
                 }
-                return false;
+                if (!target) return false;
+                if (!silent) {
+                    updatePrinterBadge(document.getElementById('prt-mode')?.value || 'bluetooth', document.getElementById('prt-paper-size')?.value || '80mm', document.getElementById('prt-name')?.value || '');
+                }
+                await connectDeviceWithWatch(target);
+                return true;
             } catch (e) {
                 return false;
             } finally {
                 btReconnecting = false;
-                updatePrinterBadge(document.getElementById('prt-mode')?.value || 'bluetooth', document.getElementById('prt-paper-size')?.value || '80mm', document.getElementById('prt-name')?.value || '');
+                if (!silent || btCharacteristic) {
+                    updatePrinterBadge(document.getElementById('prt-mode')?.value || 'bluetooth', document.getElementById('prt-paper-size')?.value || '80mm', document.getElementById('prt-name')?.value || '');
+                }
             }
         }
 
