@@ -412,7 +412,7 @@
     </div>
 
     <!-- Modal: Renew Package with HUB (supports 14-day trial + promo codes) -->
-    <div id="retail-renew-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-[100000] flex items-center justify-center p-4">
+    <div id="retail-renew-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-[210000] flex items-center justify-center p-4">
         <div onclick="event.stopPropagation()" class="bg-white rounded-[2rem] max-w-md w-full p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-2">
                 <div>
@@ -750,7 +750,7 @@
         if (catTabs) {
             const mk = (k, lbl, cnt) => {
                 const act = selectedPOSCat === k;
-                const sk = String(k).replace(/'/g, "\\'");
+                const sk = String(k).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
                 return `<button type="button" onclick="setPOSCat('${sk}')" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 ${act ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-700'}">${window.escapeHtml(lbl)} (${cnt})</button>`;
             };
             let h = mk('ALL', 'ทั้งหมด', list.length);
@@ -892,7 +892,11 @@
         const totalAmount = Math.max(0, subTotal - discount);
         const profit = totalAmount - totalCost;
         const payMethod = document.getElementById('pos-pay-method').value;
-        const cashReceived = payMethod === 'cash' ? Math.max(totalAmount, Number(document.getElementById('pos-cash-received').value) || totalAmount) : totalAmount;
+        const rawCash = Number(document.getElementById('pos-cash-received').value) || 0;
+        if (payMethod === 'cash' && rawCash > 0 && rawCash < totalAmount) {
+            return alert(`รับเงินสด (${rawCash.toLocaleString()} ฿) น้อยกว่ายอดสุทธิ (${totalAmount.toLocaleString()} ฿) ครับ`);
+        }
+        const cashReceived = payMethod === 'cash' ? (rawCash > 0 ? rawCash : totalAmount) : totalAmount;
         const change = Math.max(0, cashReceived - totalAmount);
 
         const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
@@ -990,7 +994,13 @@
         if (barcode && barcode.length >= 4) {
             const safeBc = barcode.replace(/[.#$\[\]\/]/g, '');
             if (safeBc) {
-                db.ref('sapsong_hub_barcodes/' + safeBc).update({ barcode: safeBc, name, category, image, updatedAt: Date.now() }).catch(() => {});
+                db.ref('sapsong_hub_barcodes/' + safeBc).update({
+                    barcode: safeBc,
+                    name: name.slice(0, 200),
+                    category: category.slice(0, 80),
+                    image: image.slice(0, 2000),
+                    updatedAt: Date.now()
+                }).catch(() => {});
             }
         }
         document.getElementById('product-modal').classList.add('hidden');
@@ -1067,32 +1077,53 @@
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'sample-retail-products.csv'; a.click();
     }
+    function parseCSVLine(line) {
+        const res = [];
+        let cur = '', inQ = false;
+        for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') {
+                if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+                else inQ = !inQ;
+            } else if (ch === ',' && !inQ) {
+                res.push(cur.trim()); cur = '';
+            } else cur += ch;
+        }
+        res.push(cur.trim());
+        return res;
+    }
     function processCSVImport() {
         const file = document.getElementById('csv-file-input').files[0];
         if (!file) return alert('กรุณาเลือกไฟล์ CSV ก่อนครับ');
         const r = new FileReader();
         r.onload = async ev => {
             const lines = String(ev.target.result || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
-            let count = 0;
+            let added = 0, updated = 0;
             for (let i = 1; i < lines.length; i++) {
-                const cols = lines[i].split(',').map(s => s.trim().replace(/^"|"$/g, ''));
+                const cols = parseCSVLine(lines[i]);
                 if (!cols[1]) continue;
                 const payload = {
                     barcode: cols[0] || '',
                     name: cols[1],
                     category: cols[2] || 'ทั่วไป',
-                    costPrice: Number(cols[3]) || 0,
-                    sellPrice: Number(cols[4]) || 0,
-                    stock: Number(cols[5]) || 0,
+                    costPrice: Math.max(0, Number(cols[3]) || 0),
+                    sellPrice: Math.max(0, Number(cols[4]) || 0),
+                    stock: Math.max(0, Number(cols[5]) || 0),
                     unit: cols[6] || 'ชิ้น',
                     minStock: 5,
                     updatedAt: Date.now()
                 };
-                await retailRef.child('products').push(payload);
-                count++;
+                const existing = payload.barcode ? findProductByBarcode(payload.barcode) : null;
+                if (existing) {
+                    await retailRef.child('products/' + existing.key).update(payload);
+                    updated++;
+                } else {
+                    await retailRef.child('products').push(payload);
+                    added++;
+                }
             }
             document.getElementById('csv-modal').classList.add('hidden');
-            alert(`✅ นำเข้าสินค้าสำเร็จ ${count} รายการ!`);
+            alert(`✅ นำเข้าสินค้าสำเร็จ! เพิ่มใหม่ ${added} รายการ • อัปเดตซ้ำ ${updated} รายการ`);
         };
         r.readAsText(file, 'utf-8');
     }
@@ -1264,7 +1295,9 @@
                 <div style="text-align:center;font-size:10px;margin-top:6px;">ขอบคุณที่ใช้บริการ 🙏</div>
             </div>
         `;
-        setTimeout(() => window.print(), 250);
+        const imgs = Array.from(sheet.querySelectorAll('img'));
+        Promise.all(imgs.map(im => im.complete ? Promise.resolve() : new Promise(res => { im.onload = res; im.onerror = res; setTimeout(res, 1200); })))
+            .then(() => setTimeout(() => window.print(), 250));
     }
 
     // PromptPay QR + Renew Modal (14-day trial + Promo Codes)
