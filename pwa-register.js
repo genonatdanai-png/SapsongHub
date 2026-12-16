@@ -167,9 +167,15 @@
     'tailor-admin.html': { name: 'SAPSONG HUB — แอดมินตัดเสื้อ', short: 'แอดมินตัดเสื้อ', isShopPage: true, suffix: 'แอดมิน' },
     'lotto.html':        { name: 'SAPSONG HUB — แผงสลากออนไลน์', short: 'แผงสลาก', isShopPage: true },
     'lotto-admin.html':  { name: 'SAPSONG HUB — แอดมินแผงสลาก', short: 'แอดมินแผงสลาก', isShopPage: true, suffix: 'แอดมิน' },
-    'dimsum.html':       { name: 'SAPSONG HUB — ร้านติ่มซำ', short: 'ร้านติ่มซำ', isShopPage: true },
-    'dimsum-admin.html': { name: 'SAPSONG HUB — แอดมินติ่มซำ', short: 'แอดมินติ่มซำ', isShopPage: true, suffix: 'แอดมิน' },
-    'receipt.html':      { name: 'SAPSONG HUB — ใบเสร็จรับเงิน', short: 'ใบเสร็จ', isShopPage: true }
+    'dimsum.html':         { name: 'SAPSONG HUB — ร้านติ่มซำ', short: 'ร้านติ่มซำ', isShopPage: true },
+    'dimsum-admin.html':   { name: 'SAPSONG HUB — แอดมินติ่มซำ', short: 'แอดมินติ่มซำ', isShopPage: true, suffix: 'แอดมิน' },
+    'retail.html':         { name: 'SAPSONG HUB — ร้านค้าปลีกออนไลน์', short: 'ร้านค้าปลีก', isShopPage: true },
+    'retail-admin.html':   { name: 'SAPSONG HUB — POS ค้าปลีก', short: 'POS ค้าปลีก', isShopPage: true, suffix: 'แอดมิน' },
+    'retail-rider.html':   { name: 'SAPSONG HUB — ไรเดอร์ค้าปลีก', short: 'ไรเดอร์', isShopPage: true, suffix: 'ไรเดอร์' },
+    'pharmacy.html':       { name: 'SAPSONG HUB — ร้านขายยาออนไลน์', short: 'ร้านขายยา', isShopPage: true },
+    'pharmacy-admin.html': { name: 'SAPSONG HUB — POS ร้านขายยา', short: 'POS ร้านขายยา', isShopPage: true, suffix: 'แอดมิน' },
+    'pharmacy-rider.html': { name: 'SAPSONG HUB — ไรเดอร์ส่งยา', short: 'ไรเดอร์ส่งยา', isShopPage: true, suffix: 'ไรเดอร์' },
+    'receipt.html':        { name: 'SAPSONG HUB — ใบเสร็จรับเงิน', short: 'ใบเสร็จ', isShopPage: true }
   };
 
   let currentAppInfo = { name: '', shortName: '', icon192: '', icon512: '' };
@@ -360,8 +366,14 @@
         'tailor-admin.html': { root: 'tailors_data', node: 'config' },
         'lotto.html':        { root: 'lottos_data',  node: 'config' },
         'lotto-admin.html':  { root: 'lottos_data',  node: 'config' },
-        'dimsum.html':       { root: 'dimsums_data', node: 'config' },
-        'dimsum-admin.html': { root: 'dimsums_data', node: 'config' }
+        'dimsum.html':         { root: 'dimsums_data',   node: 'config' },
+        'dimsum-admin.html':   { root: 'dimsums_data',   node: 'config' },
+        'retail.html':         { root: 'retails_data',   node: 'config' },
+        'retail-admin.html':   { root: 'retails_data',   node: 'config' },
+        'retail-rider.html':   { root: 'retails_data',   node: 'config' },
+        'pharmacy.html':       { root: 'pharmacys_data', node: 'config' },
+        'pharmacy-admin.html': { root: 'pharmacys_data', node: 'config' },
+        'pharmacy-rider.html': { root: 'pharmacys_data', node: 'config' }
       };
       const target = rootMap[file];
       if (!target) return;
@@ -602,7 +614,7 @@
 
   function isAdminOrRiderPage() {
     const file = (location.pathname.split('/').pop() || '').toLowerCase();
-    return file.includes('-admin.html') || file === 'admin.html' || file === 'rider.html';
+    return file.includes('-admin.html') || file === 'admin.html' || file === 'rider.html' || file.includes('-rider.html');
   }
 
   const DEFAULT_PUSH_WORKER_URL = 'https://sapsong-push.genonatdanai.workers.dev';

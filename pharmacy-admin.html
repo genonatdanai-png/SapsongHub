@@ -211,17 +211,50 @@
                 <div class="phr-card space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <h2 class="text-base font-extrabold">📲 ออเดอร์สั่งซื้อออนไลน์จากลูกค้า</h2>
-                            <p class="text-xs text-slate-500">แจ้งเตือนสดเมื่อลูกค้าสั่งผ่านหน้าร้านออนไลน์ • กดปิดบิลเพื่อตัดสต็อกและลงยอดขายอัตโนมัติ</p>
+                            <h2 class="text-base font-extrabold">📲 ออเดอร์สั่งยาออนไลน์จากคนไข้</h2>
+                            <p class="text-xs text-slate-500">แจ้งเตือนสดพร้อมประวัติแพ้ยา &amp; สลิปโอนเงิน • กดรับออเดอร์ เรียกไรเดอร์ และปิดบิลตัดสต็อกอัตโนมัติ</p>
                         </div>
                         <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="toggleAutoPrintOnline()" id="btn-autoprint-online" class="px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs">🖨️ ปริ้นออโต้: ปิด</button>
+                            <button type="button" onclick="showOnlineStorefrontQr()" class="px-3 py-2 rounded-xl bg-teal-600 text-white font-bold text-xs">📱 QR หน้าร้านยา</button>
                             <button type="button" onclick="copyOnlineStorefrontUrl()" class="px-3 py-2 rounded-xl bg-sky-600 text-white font-bold text-xs">🔗 ลิงก์ลูกค้า</button>
                             <button type="button" onclick="copyPharmacyRiderUrl()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white font-bold text-xs">🛵 ลิงก์ไรเดอร์</button>
                         </div>
                     </div>
+                    <div id="online-status-filters" class="flex flex-wrap gap-1.5 text-xs">
+                        <button type="button" onclick="setOnlineFilter('all')" data-of="all" class="px-3 py-1.5 rounded-xl font-bold bg-teal-600 text-white">ทั้งหมด</button>
+                        <button type="button" onclick="setOnlineFilter('pending')" data-of="pending" class="px-3 py-1.5 rounded-xl font-bold bg-slate-100 text-slate-700">⏳ รอรับออเดอร์</button>
+                        <button type="button" onclick="setOnlineFilter('preparing')" data-of="preparing" class="px-3 py-1.5 rounded-xl font-bold bg-slate-100 text-slate-700">💊 กำลังจัดยา</button>
+                        <button type="button" onclick="setOnlineFilter('delivering')" data-of="delivering" class="px-3 py-1.5 rounded-xl font-bold bg-slate-100 text-slate-700">🛵 กำลังส่ง/ส่งแล้ว</button>
+                        <button type="button" onclick="setOnlineFilter('completed')" data-of="completed" class="px-3 py-1.5 rounded-xl font-bold bg-slate-100 text-slate-700">✅ ปิดบิลแล้ว</button>
+                    </div>
                     <div id="online-orders-list" class="grid md:grid-cols-2 gap-3"></div>
                 </div>
             </section>
+
+            <!-- ONLINE STOREFRONT QR MODAL -->
+            <div id="online-qr-modal" class="hidden fixed inset-0 z-[150000] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+                <div class="bg-white rounded-3xl max-w-sm w-full p-5 text-center space-y-3 shadow-2xl">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-extrabold text-sm">📱 QR Code หน้าร้านสั่งยาออนไลน์</h3>
+                        <button type="button" onclick="document.getElementById('online-qr-modal').classList.add('hidden')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold">✕</button>
+                    </div>
+                    <p class="text-[11px] text-slate-500">ให้ลูกค้าสแกน QR นี้เพื่อเลือกยา แจ้งประวัติแพ้ยา โอนเงิน และสั่งส่งถึงบ้านได้ทันที</p>
+                    <div id="online-qr-box" class="flex justify-center p-3 bg-slate-50 rounded-2xl border"></div>
+                    <div id="online-qr-url" class="text-[10px] text-slate-500 break-all bg-slate-50 p-2 rounded-xl border"></div>
+                    <button type="button" onclick="copyOnlineStorefrontUrl()" class="w-full py-2.5 rounded-xl bg-teal-600 text-white font-extrabold text-xs">🔗 คัดลอกลิงก์หน้าร้านยา</button>
+                </div>
+            </div>
+
+            <!-- LIVE NEW ONLINE ORDER TOAST -->
+            <div id="phr-online-toast" class="hidden fixed bottom-5 right-5 z-[160000] max-w-sm bg-teal-700 text-white p-4 rounded-2xl shadow-2xl border-2 border-teal-300 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="font-extrabold text-sm">🔔 มีออเดอร์สั่งยาออนไลน์เข้าใหม่!</div>
+                    <button type="button" onclick="document.getElementById('phr-online-toast').classList.add('hidden')" class="text-teal-100 hover:text-white font-bold text-xs">✕</button>
+                </div>
+                <div id="phr-online-toast-body" class="text-xs text-teal-50"></div>
+                <button type="button" onclick="document.getElementById('phr-online-toast').classList.add('hidden');switchTab('online')" class="w-full py-2 rounded-xl bg-white text-teal-800 font-extrabold text-xs">📲 เปิดดูออเดอร์ทันที</button>
+            </div>
 
             <!-- TAB 2: PRODUCTS & INVENTORY -->
             <section id="view-products" class="hidden space-y-4">
@@ -730,19 +763,84 @@
             renderProfitReport();
         });
 
+        updateAutoPrintOnlineBtn();
+
         phrRef.child('onlineOrders').on('value', snap => {
             const val = snap.val() || {};
             onlineOrdersList = Object.entries(val).map(([k, v]) => Object.assign({ key: k }, v)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
             const pendingCnt = onlineOrdersList.filter(o => o.status === 'pending' || o.status === 'preparing' || o.status === 'delivering' || o.status === 'delivered').length;
             const bEl = document.getElementById('badge-online-orders');
             if (bEl) bEl.innerText = pendingCnt;
-            if (prevPendingOnlineCount >= 0 && pendingCnt > prevPendingOnlineCount) {
-                playBeep(1320, 0.16);
-                setTimeout(() => playBeep(1560, 0.2), 180);
+
+            if (!initialOnlineLoaded) {
+                onlineOrdersList.forEach(o => seenOnlineKeys.add(o.key));
+                initialOnlineLoaded = true;
+            } else {
+                const newOrders = onlineOrdersList.filter(o => !seenOnlineKeys.has(o.key) && o.status === 'pending');
+                newOrders.forEach(o => {
+                    seenOnlineKeys.add(o.key);
+                    playBeep(1320, 0.16);
+                    setTimeout(() => playBeep(1560, 0.2), 180);
+                    setTimeout(() => playBeep(1760, 0.22), 400);
+                    const toast = document.getElementById('phr-online-toast');
+                    const toastBody = document.getElementById('phr-online-toast-body');
+                    if (toast && toastBody) {
+                        toastBody.innerHTML = `<strong>#${window.escapeHtml(o.orderNo || o.key.slice(-6))}</strong> • ${window.escapeHtml(o.customerName || '-')} (${Number(o.totalAmount || 0).toLocaleString()} ฿)<br>🩺 แพ้ยา: ${window.escapeHtml(o.drugAllergy || 'ไม่มี')}`;
+                        toast.classList.remove('hidden');
+                    }
+                    if (autoPrintOnline) {
+                        setTimeout(() => printOnlineOrder(o.key), 500);
+                    }
+                });
             }
             prevPendingOnlineCount = pendingCnt;
             renderOnlineOrders();
         });
+    }
+
+    let onlineFilter = 'all';
+    let autoPrintOnline = localStorage.getItem('phr_autoprint_' + SHOP_ID) === '1';
+    let seenOnlineKeys = new Set();
+    let initialOnlineLoaded = false;
+
+    function updateAutoPrintOnlineBtn() {
+        const btn = document.getElementById('btn-autoprint-online');
+        if (!btn) return;
+        btn.innerText = autoPrintOnline ? '🖨️ ปริ้นออโต้: เปิด' : '🖨️ ปริ้นออโต้: ปิด';
+        btn.className = autoPrintOnline
+            ? 'px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs'
+            : 'px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs';
+    }
+    function toggleAutoPrintOnline() {
+        autoPrintOnline = !autoPrintOnline;
+        localStorage.setItem('phr_autoprint_' + SHOP_ID, autoPrintOnline ? '1' : '0');
+        updateAutoPrintOnlineBtn();
+    }
+    function setOnlineFilter(f) {
+        onlineFilter = f;
+        document.querySelectorAll('#online-status-filters button[data-of]').forEach(b => {
+            const active = b.getAttribute('data-of') === f;
+            b.className = active
+                ? 'px-3 py-1.5 rounded-xl font-bold bg-teal-600 text-white'
+                : 'px-3 py-1.5 rounded-xl font-bold bg-slate-100 text-slate-700';
+        });
+        renderOnlineOrders();
+    }
+    function showOnlineStorefrontQr() {
+        const base = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
+        const url = `${base}/pharmacy.html?shop=${SHOP_ID}`;
+        const box = document.getElementById('online-qr-box');
+        const urlEl = document.getElementById('online-qr-url');
+        if (urlEl) urlEl.innerText = url;
+        if (box) {
+            box.innerHTML = '';
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(box, { text: url, width: 200, height: 200 });
+            } else {
+                box.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}" class="w-48 h-48 rounded-xl" alt="QR">`;
+            }
+        }
+        document.getElementById('online-qr-modal')?.classList.remove('hidden');
     }
 
     function copyOnlineStorefrontUrl() {
@@ -772,19 +870,24 @@
     function renderOnlineOrders() {
         const box = document.getElementById('online-orders-list');
         if (!box) return;
-        if (!onlineOrdersList.length) {
-            box.innerHTML = `<div class="col-span-full text-center py-10 text-xs text-slate-400">ยังไม่มีออเดอร์ออนไลน์ — ส่งลิงก์หน้าร้านให้ลูกค้าเริ่มสั่งซื้อได้เลยครับ</div>`;
+        const filtered = onlineOrdersList.filter(o => {
+            if (onlineFilter === 'all') return true;
+            if (onlineFilter === 'delivering') return o.status === 'delivering' || o.status === 'delivered';
+            return o.status === onlineFilter;
+        });
+        if (!filtered.length) {
+            box.innerHTML = `<div class="col-span-full text-center py-10 text-xs text-slate-400">ยังไม่มีออเดอร์ในหมวดนี้ — กดปุ่ม "📱 QR หน้าร้านยา" หรือ "🔗 ลิงก์ลูกค้า" เพื่อให้คนไข้เริ่มสั่งยาออนไลน์ได้เลยครับ</div>`;
             return;
         }
         const stBadge = {
             pending: '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">⏳ รอรับออเดอร์</span>',
-            preparing: '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold">📦 กำลังจัดของ</span>',
+            preparing: '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold">💊 กำลังจัดยา</span>',
             delivering: '<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold">🛵 ไรเดอร์กำลังส่ง</span>',
             delivered: '<span class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 font-bold">📬 ไรเดอร์ส่งแล้ว (รอปิดบิล)</span>',
             completed: '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">✅ ปิดบิลแล้ว</span>',
             cancelled: '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold">❌ ยกเลิก</span>'
         };
-        box.innerHTML = onlineOrdersList.map(o => {
+        box.innerHTML = filtered.map(o => {
             const done = o.status === 'completed' || o.status === 'cancelled';
             return `
                 <div class="p-3.5 rounded-2xl border bg-slate-50 space-y-2.5 text-xs flex flex-col justify-between">
@@ -797,7 +900,7 @@
                             ${stBadge[o.status] || stBadge.pending}
                         </div>
                         ${o.drugAllergy ? `<div class="text-[11px] bg-rose-50 border border-rose-300 text-rose-800 p-2 rounded-xl font-bold">🩺 แพ้ยา: ${window.escapeHtml(o.drugAllergy)}${o.symptoms ? ' • อาการ/โรคประจำตัว: ' + window.escapeHtml(o.symptoms) : ''}</div>` : ''}
-                        ${o.address ? `<div class="text-[11px] bg-white p-2 rounded-xl border text-slate-700">📍 ${window.escapeHtml(o.address)}</div>` : ''}
+                        ${o.address ? `<div class="text-[11px] bg-white p-2 rounded-xl border text-slate-700 flex flex-wrap items-center justify-between gap-1.5"><span>📍 ${window.escapeHtml(o.address)}</span>${(o.custLat && o.custLng) ? `<a href="https://www.google.com/maps?q=${o.custLat},${o.custLng}" target="_blank" class="px-2 py-0.5 rounded-lg bg-sky-100 text-sky-800 font-bold">🗺️ ดูพิกัด GPS</a>` : ''}</div>` : ''}
                         ${o.riderName ? `<div class="text-[11px] text-indigo-700 font-bold">🛵 ไรเดอร์: ${window.escapeHtml(o.riderName)} ${o.riderPhone ? '(' + window.escapeHtml(o.riderPhone) + ')' : ''}</div>` : ''}
                         ${o.note ? `<div class="text-[11px] text-amber-800">📝 ${window.escapeHtml(o.note)}</div>` : ''}
                         <div class="bg-white p-2.5 rounded-xl border space-y-1">
@@ -809,9 +912,9 @@
                     </div>
                     <div class="flex flex-wrap gap-1.5 pt-1">
                         ${!done ? `
-                            ${o.status === 'pending' ? `<button type="button" onclick="updateOnlineStatus('${o.key}','preparing')" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white font-bold">📦 รับ & จัดของ</button>` : ''}
-                            ${o.status !== 'delivering' ? `<button type="button" onclick="updateOnlineStatus('${o.key}','delivering')" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold">🛵 พร้อมส่ง/รับ</button>` : ''}
-                            <button type="button" onclick="completeOnlineOrder('${o.key}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold">✅ ปิดบิล & ตัดสต็อก</button>
+                            ${o.status === 'pending' ? `<button type="button" onclick="updateOnlineStatus('${o.key}','preparing')" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white font-bold">💊 รับออเดอร์ &amp; จัดยา</button>` : ''}
+                            ${o.status !== 'delivering' ? `<button type="button" onclick="updateOnlineStatus('${o.key}','delivering')" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold">${o.deliveryType === 'delivery' ? '🛵 เรียกไรเดอร์ส่งยา' : '🏪 จัดยาเสร็จ/พร้อมรับ'}</button>` : ''}
+                            <button type="button" onclick="completeOnlineOrder('${o.key}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold">✅ ปิดบิล &amp; ตัดสต็อก</button>
                             <button type="button" onclick="updateOnlineStatus('${o.key}','cancelled')" class="px-2.5 py-1.5 rounded-xl bg-rose-100 text-rose-700 font-bold">❌ ยกเลิก</button>
                         ` : ''}
                         <button type="button" onclick="printOnlineOrder('${o.key}')" class="px-2.5 py-1.5 rounded-xl bg-white border font-bold">🖨️ ปริ้นบิล</button>
@@ -823,6 +926,10 @@
 
     function updateOnlineStatus(key, status) {
         phrRef.child(`onlineOrders/${key}/status`).set(status);
+        const o = onlineOrdersList.find(x => x.key === key);
+        if (o && o.deliveryType === 'delivery' && (status === 'preparing' || status === 'delivering') && window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+            window.SapsongPWA.triggerShopPush(SHOP_ID, `🛵 งานส่งยาใหม่ #${o.orderNo || key.slice(-6)}`, `${o.customerName || 'ลูกค้า'} • ${o.address || ''}`, `./pharmacy-rider.html?shop=${SHOP_ID}`);
+        }
     }
 
     const completingOnlineKeys = new Set();
