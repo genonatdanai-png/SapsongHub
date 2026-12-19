@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="ลงเวลาทำงาน">
+    <script src="./pwa-register.js" defer></script>
+    <meta name="theme-color" content="#0369a1">
+    <title>ระบบลงเวลาทำงานลูกจ้างฟาร์ม - Sapsong HUB</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Firebase SDK (Database only) -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <!-- Core Module -->
+    <script src="./egg-modules/egg-core.js"></script>
+    <style>
+        body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; touch-action: manipulation; overflow-x: hidden; }
+        @media screen and (max-width: 768px) { input, select, textarea { font-size: 16px !important; } }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .numpad-btn { transition: transform .08s, background-color .12s; }
+        .numpad-btn:active { transform: scale(0.94); }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen pb-24 text-slate-800 antialiased">
+
+    <!-- Lock Gate (Sapsong HUB) -->
+    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
+        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-[2rem] shadow-2xl space-y-3">
+            <div class="text-5xl">🔒</div>
+            <h2 id="sapsong-lock-title" class="text-xl font-bold">ระบบปิดให้บริการชั่วคราว</h2>
+            <p id="sapsong-lock-msg" class="text-sm text-slate-400">บัญชีร้านถูกระงับหรือหมดอายุการใช้งาน</p>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODE A: PERSONAL MOBILE LOGIN SCREEN
+         ========================================================= -->
+    <div id="personal-login-screen" class="hidden fixed inset-0 bg-gradient-to-br from-sky-950 via-slate-900 to-indigo-950 z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-[2rem] max-w-sm w-full p-7 shadow-2xl space-y-5 text-center border border-slate-100">
+            <div class="w-16 h-16 bg-gradient-to-br from-sky-100 to-indigo-100 text-sky-700 rounded-2xl flex items-center justify-center text-3xl mx-auto shadow-inner">🕒</div>
+            <div>
+                <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-sky-700 bg-sky-50 px-2.5 py-0.5 rounded-full mb-1">Sapsong Farm HR</span>
+                <h1 id="pl-farm-name" class="text-xl font-extrabold text-slate-900">ลงเวลาทำงานลูกจ้าง</h1>
+                <p class="text-xs text-slate-500 mt-1">เข้าสู่ระบบด้วยรหัสพนักงานหรือเบอร์โทร + PIN</p>
+            </div>
+            <form onsubmit="handlePersonalLogin(event)" class="space-y-3 text-left">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">รหัสพนักงาน หรือ เบอร์โทร</label>
+                    <input type="text" id="pl-id" required placeholder="เช่น EMP01 หรือ 0893334444" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-mono font-bold outline-none focus:border-sky-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">รหัส PIN (4–6 หลัก)</label>
+                    <input type="password" inputmode="numeric" id="pl-pin" required placeholder="••••••" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-mono font-bold outline-none focus:border-sky-500">
+                </div>
+                <p id="pl-err" class="hidden text-xs text-rose-600 font-bold text-center"></p>
+                <button type="submit" class="w-full bg-gradient-to-r from-sky-600 to-indigo-600 hover:brightness-110 text-white font-extrabold py-3.5 rounded-full text-sm shadow-lg transition">เข้าสู่ระบบลงเวลา</button>
+            </form>
+            <div class="pt-2 border-t border-slate-100">
+                <a id="link-to-kiosk" href="#" class="text-xs font-bold text-slate-400 hover:text-sky-600">🖥️ สลับไปโหมดเครื่องลงเวลากลาง (Kiosk หน้าฟาร์ม)</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODE A: PERSONAL MOBILE APP
+         ========================================================= -->
+    <div id="personal-app" class="hidden">
+        <header class="bg-gradient-to-r from-sky-900 via-sky-800 to-indigo-900 text-white sticky top-0 z-30 shadow-lg">
+            <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <h1 id="pa-emp-name" class="font-extrabold text-sm sm:text-base truncate">👤 พนักงาน</h1>
+                        <span id="pa-conn-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+                    </div>
+                    <p id="pa-emp-sub" class="text-[11px] text-sky-200 truncate">-</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="pa-sync-btn" onclick="EggCore.flushOfflineQueue()" class="hidden px-2.5 py-1.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-extrabold animate-pulse">☁️ ซิงก์ (<span id="pa-sync-cnt">0</span>)</button>
+                    <button type="button" onclick="openChangePinModal(false)" class="px-2.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-bold">🔐 PIN</button>
+                    <button type="button" onclick="logoutPersonal()" class="px-3 py-1.5 rounded-full bg-rose-600/90 hover:bg-rose-600 text-xs font-bold">ออก</button>
+                </div>
+            </div>
+            <div class="max-w-2xl mx-auto px-4 pb-2.5 grid grid-cols-3 gap-1.5 text-xs">
+                <button type="button" id="ptab-clock"    onclick="switchPersonalTab('clock')"    class="py-2 rounded-xl font-extrabold bg-amber-400 text-slate-950 shadow">🕒 ลงเวลา</button>
+                <button type="button" id="ptab-requests" onclick="switchPersonalTab('requests')" class="py-2 rounded-xl font-bold bg-white/10 text-sky-100">📩 ลา / ลืม / OT</button>
+                <button type="button" id="ptab-summary"  onclick="switchPersonalTab('summary')"  class="py-2 rounded-xl font-bold bg-white/10 text-sky-100">💰 ค่าแรง / เบิก</button>
+            </div>
+        </header>
+
+        <main class="max-w-2xl mx-auto p-3.5 space-y-4">
+            <!-- Farm Announcement -->
+            <div id="pa-ann-bar" class="hidden bg-amber-50 border border-amber-200 text-amber-950 px-4 py-2.5 rounded-2xl text-xs font-bold shadow-sm">
+                📢 <span id="pa-ann-text"></span>
+            </div>
+
+            <!-- Tab 1: GPS Clock-In / Clock-Out -->
+            <section id="pview-clock" class="space-y-4">
+                <!-- Live Clock Card -->
+                <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm text-center space-y-2">
+                    <div id="pa-date-str" class="text-xs font-bold text-slate-500">-</div>
+                    <div id="pa-live-clock" class="font-mono text-4xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">00:00:00</div>
+                    <div id="pa-today-badge" class="pt-1"></div>
+                </div>
+
+                <!-- Punch Controls -->
+                <div id="pa-punch-card" class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-3"></div>
+
+                <!-- Today Timeline -->
+                <div id="pa-today-timeline" class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-2 text-xs"></div>
+            </section>
+
+            <!-- Tab 2: Leave / Missed Punch / OT Requests -->
+            <section id="pview-requests" class="hidden space-y-4">
+                <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-3 text-xs">
+                    <h2 class="font-extrabold text-sm text-slate-900">📩 ยื่นคำร้องแจ้งเจ้าของฟาร์ม</h2>
+                    <form onsubmit="submitStaffRequest(event)" class="space-y-2.5">
+                        <div class="grid grid-cols-2 gap-2">
+                            <select id="req-type" onchange="onReqTypeChange()" class="px-3 py-2 border rounded-xl bg-white font-bold">
+                                <option value="leave">🏖️ ขอลาหยุด</option>
+                                <option value="missed_punch">🕒 แจ้งลืมลงเวลา</option>
+                                <option value="ot">⚡ ขอทำล่วงเวลา (OT)</option>
+                            </select>
+                            <input id="req-date" type="date" required class="px-3 py-2 border rounded-xl bg-slate-50 font-bold">
+                        </div>
+                        <div id="req-leave-wrap">
+                            <select id="req-leave-type" class="w-full px-3 py-2 border rounded-xl bg-white font-bold">
+                                <option value="sick">🤒 ลาป่วย</option>
+                                <option value="personal">📝 ลากิจ</option>
+                                <option value="unpaid">💸 ลาไม่รับค่าจ้าง</option>
+                            </select>
+                        </div>
+                        <div id="req-ot-wrap" class="hidden">
+                            <input id="req-ot-hrs" type="number" step="0.5" min="0.5" value="2" placeholder="จำนวนชั่วโมง OT" class="w-full px-3 py-2 border rounded-xl bg-slate-50 font-bold">
+                        </div>
+                        <textarea id="req-detail" rows="2" required placeholder="ระบุรายละเอียด / เวลาที่เข้าออกจริง / เหตุผล *" class="w-full px-3 py-2 border rounded-xl bg-slate-50"></textarea>
+                        <button type="submit" id="btn-req-submit" class="w-full bg-sky-600 hover:bg-sky-700 text-white py-3 rounded-2xl font-extrabold shadow">📤 ส่งคำร้อง</button>
+                    </form>
+                </div>
+
+                <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-2.5 text-xs">
+                    <h3 class="font-extrabold text-sm text-slate-900">📋 ประวัติคำร้องของฉัน</h3>
+                    <div id="pa-req-list" class="space-y-2"></div>
+                </div>
+            </section>
+
+            <!-- Tab 3: Self-Service Wage & Advance Summary -->
+            <section id="pview-summary" class="hidden space-y-4">
+                <div id="pa-wage-summary" class="space-y-4"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- =========================================================
+         MODE B: SHARED KIOSK MODE (FACE-TO-FACE TABLET AT FARM)
+         ========================================================= -->
+    <div id="kiosk-app" class="hidden min-h-screen bg-slate-950 text-white flex flex-col">
+        <!-- Kiosk Unlock Gate -->
+        <div id="kiosk-unlock-gate" class="hidden fixed inset-0 bg-slate-950/98 z-50 flex items-center justify-center p-4">
+            <div class="bg-slate-900 border border-slate-700 rounded-[2rem] max-w-sm w-full p-7 text-center space-y-4 shadow-2xl">
+                <div class="text-5xl">🖥️</div>
+                <h2 class="text-xl font-extrabold text-amber-300">เปิดโหมดเครื่องลงเวลากลาง (Kiosk)</h2>
+                <p id="kiosk-gate-msg" class="text-xs text-slate-300">กรุณากรอกรหัส Owner PIN ของเจ้าของฟาร์มเพื่อยืนยันว่าเครื่องนี้คือเครื่องตอกบัตรประจำฟาร์ม</p>
+                <input id="kiosk-owner-pin" type="password" inputmode="numeric" placeholder="Owner PIN (4–6 หลัก)" class="w-full px-4 py-3 rounded-2xl bg-slate-800 border border-slate-600 text-center font-mono text-lg font-extrabold text-white outline-none focus:border-amber-400">
+                <button type="button" onclick="unlockKioskDevice()" class="w-full bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 py-3 rounded-full font-extrabold text-sm shadow-lg">🔓 ปลดล็อกเปิด Kiosk เครื่องนี้</button>
+                <a id="link-back-personal" href="#" class="inline-block text-xs text-slate-400 hover:text-sky-300">← กลับไปหน้าลงเวลามือถือส่วนตัว</a>
+            </div>
+        </div>
+
+        <!-- Kiosk Header -->
+        <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-2xl">🥚</div>
+                <div>
+                    <h1 id="kk-farm-name" class="font-extrabold text-base sm:text-lg text-amber-300">เครื่องลงเวลาหน้าฟาร์ม (Kiosk)</h1>
+                    <p id="kk-date-str" class="text-xs text-slate-400">-</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <button type="button" id="kk-sync-btn" onclick="EggCore.flushOfflineQueue()" class="hidden px-3 py-1.5 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold animate-pulse">☁️ รอซิงก์ (<span id="kk-sync-cnt">0</span>)</button>
+                <div id="kk-live-clock" class="font-mono text-2xl sm:text-3xl font-extrabold text-emerald-400 bg-slate-950 px-4 py-1.5 rounded-2xl border border-slate-800">00:00:00</div>
+                <button type="button" onclick="lockKioskDevice()" title="ล็อก/ออกจากโหมด Kiosk" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">🔒</button>
+            </div>
+        </header>
+
+        <!-- Kiosk Employee Grid -->
+        <main class="max-w-5xl w-full mx-auto p-4 sm:p-6 flex-1 space-y-4">
+            <div class="flex justify-between items-center text-xs text-slate-400">
+                <span>👇 แตะชื่อของคุณเพื่อตอกบัตรเข้า–ออกงานด้วยรหัส PIN</span>
+                <span id="kk-present-count" class="bg-emerald-500/20 text-emerald-300 px-3 py-1 rounded-full font-bold">มาทำงานแล้ว 0 คน</span>
+            </div>
+            <div id="kk-emp-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5"></div>
+        </main>
+    </div>
+
+    <!-- Kiosk PIN Numpad & Punch Action Modal -->
+    <div id="kiosk-pin-modal" onclick="closeKioskModal()" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[60] flex items-center justify-center p-3">
+        <div onclick="event.stopPropagation()" class="bg-slate-900 border border-slate-700 text-white rounded-[2rem] max-w-sm w-full p-5 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-2.5">
+                <div>
+                    <h3 id="kkm-emp-name" class="font-extrabold text-base text-amber-300">-</h3>
+                    <p id="kkm-emp-status" class="text-[11px] text-slate-400">-</p>
+                </div>
+                <button type="button" onclick="closeKioskModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 font-bold">✕</button>
+            </div>
+
+            <!-- Step 1: Enter PIN via Touch Numpad -->
+            <div id="kkm-step-pin" class="space-y-3">
+                <div class="text-center">
+                    <div class="text-xs text-slate-400 mb-1.5">กรอกรหัส PIN ส่วนตัว</div>
+                    <div id="kkm-pin-dots" class="font-mono text-2xl tracking-[0.4em] bg-slate-950 border border-slate-700 rounded-2xl py-3 min-h-[54px] text-amber-300"></div>
+                    <div id="kkm-pin-err" class="hidden text-xs text-rose-400 font-bold mt-1.5">รหัส PIN ไม่ถูกต้อง</div>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-lg font-extrabold">
+                    <button type="button" onclick="kioskPadPress('1')" class="numpad-btn py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700">1</button>
+                    <button type="button" onclick="kioskPadPress('2')" class="numpad-btn py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700">2</button>
+                    <button type="button" onclick="kioskPadPress('3')" class="numpad-btn py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700">3</button>
+                    <button type="button" onclick="kioskPadPress('4')" class="numpad-btn py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700">4</button>
+                    <button type="button" onclick="kioskPadPress('5')" class="numpad-btn py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700">5</button>
+                    <button type="button" onclick="kioskPadPress('6')" class="numpad-btn py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700">6</button>
+                    <button type="button" onclick="kioskPadPress('7')" class="numpad-btn py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700">7</button>
+                    <button type="button" onclick="kioskPadPress('8')" class="numpad-btn py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700">8</button>
+                    <button type="button" onclick="kioskPadPress('9')" class="numpad-btn py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700">9</button>
+                    <button type="button" onclick="kioskPadClear()"    class="numpad-btn py-3.5 rounded-2xl bg-rose-900/60 text-rose-300 text-sm">ล้าง</button>
+                    <button type="button" onclick="kioskPadPress('0')" class="numpad-btn py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700">0</button>
+                    <button type="button" onclick="kioskPadVerify()"   class="numpad-btn py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm">ตกลง ✓</button>
+                </div>
+            </div>
+
+            <!-- Step 2: Action Buttons after PIN Verified -->
+            <div id="kkm-step-action" class="hidden space-y-2.5"></div>
+        </div>
+    </div>
+
+    <!-- Forced / Voluntary PIN Change Modal -->
+    <div id="change-pin-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[80] flex items-center justify-center p-4">
+        <div class="bg-white rounded-[2rem] max-w-sm w-full p-6 space-y-4 shadow-2xl">
+            <div class="text-center space-y-1">
+                <div class="text-3xl">🔐</div>
+                <h3 id="cp-title" class="font-extrabold text-base text-slate-900">ตั้งรหัส PIN ส่วนตัวใหม่</h3>
+                <p id="cp-sub" class="text-xs text-slate-500">กรุณาตั้งรหัสตัวเลข 6 หลัก เพื่อความปลอดภัยของบัญชีคุณ</p>
+            </div>
+            <form onsubmit="submitChangePin(event)" class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">รหัส PIN ใหม่ (4–6 หลัก) *</label>
+                    <input id="cp-new1" type="password" inputmode="numeric" minlength="4" maxlength="6" required placeholder="เช่น 654321" class="w-full px-3.5 py-2.5 border rounded-xl font-mono text-center text-base font-extrabold bg-slate-50">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ยืนยันรหัส PIN ใหม่อีกครั้ง *</label>
+                    <input id="cp-new2" type="password" inputmode="numeric" minlength="4" maxlength="6" required placeholder="กรอกให้ตรงกัน" class="w-full px-3.5 py-2.5 border rounded-xl font-mono text-center text-base font-extrabold bg-slate-50">
+                </div>
+                <div class="flex gap-2 pt-1">
+                    <button type="button" id="cp-cancel-btn" onclick="document.getElementById('change-pin-modal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl bg-slate-100 font-bold text-slate-600">ยกเลิก</button>
+                    <button type="submit" class="flex-1 bg-sky-600 hover:bg-sky-700 text-white py-2.5 rounded-xl font-extrabold shadow">💾 บันทึก PIN ใหม่</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const C = window.EggCore;
+            const SHOP_ID = C.SHOP_ID;
+            const urlParams = new URLSearchParams(window.location.search);
+            const IS_KIOSK = (urlParams.get('mode') || '').toLowerCase() === 'kiosk';
+
+            const SESS_KEY = `sapsong_egg_staff_sess_${SHOP_ID}`;
+            const KIOSK_UNLOCK_KEY = `sapsong_egg_kiosk_unlock_${SHOP_ID}`;
+            const CACHE_KEY = `sapsong_egg_hr_cache_${SHOP_ID}`;
+            const DEVICE_KEY = 'sapsong_egg_device_id';
+
+            // Persistent Device ID for buddy-punch audit
+            let DEVICE_ID = '';
+            try {
+                DEVICE_ID = localStorage.getItem(DEVICE_KEY) || '';
+                if (!DEVICE_ID) {
+                    DEVICE_ID = 'DEV-' + Math.random().toString(36).slice(2, 8).toUpperCase() + '-' + Date.now().toString(36).toUpperCase();
+                    localStorage.setItem(DEVICE_KEY, DEVICE_ID);
+                }
+            } catch (e) {
+                DEVICE_ID = 'DEV-TEMP';
+            }
+
+            const baseUrl = `egg-staff.html?shop=${encodeURIComponent(SHOP_ID)}`;
+            document.getElementById('link-to-kiosk').href = `${baseUrl}&mode=kiosk`;
+            document.getElementById('link-back-personal').href = baseUrl;
+            document.getElementById('req-date').value = C.formatLocalYMD();
+
+            // Load offline cache first so rural farms with flaky signal can still verify PINs!
+            function loadCache() {
+                try { return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); }
+                catch (e) { return {}; }
+            }
+            function saveCache() {
+                try {
+                    localStorage.setItem(CACHE_KEY, JSON.stringify({
+                        config,
+                        employees: employeesMap,
+                        locations: locationsMap
+                    }));
+                } catch (e) {}
+            }
+
+            const cached = loadCache();
+            let config = Object.assign({}, C.DEFAULT_CONFIG, cached.config || {});
+            let employeesMap = cached.employees || {};
+            let locationsMap = cached.locations || {};
+            let monthAttendanceMap = {}; // Current month YYYY-MM
+            let requestsMap = {};
+            let advancesMap = {};
+            let pieceworkMap = {};
+
+            let currentEmpId = loadPersonalSession();
+            let personalTab = 'clock';
+            let isBusy = false;
+            let forcePinChangeMode = false;
+
+            // Kiosk modal state
+            let kioskSelectedEmpId = '';
+            let kioskPinBuffer = '';
+
+            function loadPersonalSession() {
+                try { return localStorage.getItem(SESS_KEY) || ''; }
+                catch (e) { return ''; }
+            }
+            function savePersonalSession(empId) {
+                currentEmpId = empId || '';
+                try {
+                    if (empId) localStorage.setItem(SESS_KEY, empId);
+                    else localStorage.removeItem(SESS_KEY);
+                } catch (e) {}
+            }
+
+            // ================= Live Clock & Connection Badges =================
+            function updateClocks() {
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString('th-TH', { hour12: false });
+                const dateStr = now.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+                const el1 = document.getElementById('pa-live-clock');
+                const el2 = document.getElementById('pa-date-str');
+                const el3 = document.getElementById('kk-live-clock');
+                const el4 = document.getElementById('kk-date-str');
+                if (el1) el1.textContent = timeStr;
+                if (el2) el2.textContent = dateStr;
+                if (el3) el3.textContent = timeStr;
+                if (el4) el4.textContent = dateStr;
+            }
+            updateClocks();
+            setInterval(updateClocks, 1000);
+
+            function updateSyncBadges() {
+                const cnt = C.getOfflineQueueCount();
+                ['pa', 'kk'].forEach(p => {
+                    const btn = document.getElementById(`${p}-sync-btn`);
+                    const sp = document.getElementById(`${p}-sync-cnt`);
+                    if (sp) sp.textContent = cnt;
+                    if (btn) btn.classList.toggle('hidden', cnt <= 0);
+                });
+                const dot = document.getElementById('pa-conn-dot');
+                if (dot) {
+                    dot.className = C.state.isConnected
+                        ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0'
+                        : 'w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0';
+                }
+            }
+            window.addEventListener('egg:offline-queue-changed', updateSyncBadges);
+            window.addEventListener('egg:connection-changed', updateSyncBadges);
+            updateSyncBadges();
+
+            // ================= Attendance Helpers & GPS Geofencing =================
+            function getTodayAtt(empId) {
+                const key = `${C.formatLocalYMD()}_${empId}`;
+                return monthAttendanceMap[key] || null;
+            }
+
+            function calcLateMinutes(emp) {
+                const now = new Date();
+                const curMin = now.getHours() * 60 + now.getMinutes();
+                const [sh, sm] = String((emp && emp.shiftStart) || '07:00').split(':').map(Number);
+                if (isNaN(sh) || isNaN(sm)) return 0;
+                const startMin = sh * 60 + sm;
+                // 5-minute grace window
+                return curMin > (startMin + 5) ? (curMin - startMin) : 0;
+            }
+
+            function getGPSLocationFix() {
+                return new Promise((resolve, reject) => {
+                    if (!navigator.geolocation) return reject(new Error('อุปกรณ์นี้ไม่รองรับ GPS'));
+                    navigator.geolocation.getCurrentPosition(
+                        pos => resolve({
+                            lat: Number(pos.coords.latitude.toFixed(6)),
+                            lng: Number(pos.coords.longitude.toFixed(6)),
+                            accuracy: Math.round(C.num(pos.coords.accuracy, 0))
+                        }),
+                        err => reject(new Error(err.code === 1 ? 'กรุณาอนุญาตสิทธิ์เข้าถึงตำแหน่ง GPS ก่อนลงเวลาครับ' : 'ดึงพิกัด GPS ไม่สำเร็จ กรุณาเปิด GPS แล้วลองใหม่')),
+                        { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 }
+                    );
+                });
+            }
+
+            async function verifyGeofenceForMobile() {
+                const locs = Object.entries(locationsMap).map(([k, v]) => Object.assign({ id: k }, v)).filter(l => l && l.lat != null && l.lng != null);
+                if (locs.length === 0) {
+                    // No geofence configured -> best-effort GPS capture
+                    try {
+                        const fix = await getGPSLocationFix();
+                        return Object.assign({ locationId: 'open', locationName: 'ไม่จำกัดพิกัด', distanceM: 0 }, fix);
+                    } catch (e) {
+                        return { locationId: 'open', locationName: 'ไม่จำกัดพิกัด', distanceM: 0, lat: null, lng: null, accuracy: 0 };
+                    }
+                }
+
+                const fix = await getGPSLocationFix();
+                let best = null;
+                locs.forEach(loc => {
+                    const distM = Math.round(C.num(C.haversineKm(loc.lat, loc.lng, fix.lat, fix.lng), 9999) * 1000);
+                    if (!best || distM < best.distanceM) {
+                        best = { locationId: loc.id, locationName: loc.name, radiusM: Math.max(30, C.num(loc.radiusM, 200)), distanceM: distM };
+                    }
+                });
+
+                if (best && best.distanceM > best.radiusM) {
+                    throw new Error(`📍 คุณอยู่นอกรัศมี "${best.locationName}" (ห่าง ${best.distanceM.toLocaleString()} ม. / อนุญาต ${best.radiusM} ม.)`);
+                }
+                return Object.assign({}, best, fix);
+            }
+
+            // ================= Unified Punch Engine (Personal GPS & Kiosk) =================
+            async function executePunch(empId, action, mode) {
+                if (isBusy) return false;
+                const emp = employeesMap[empId];
+                if (!emp || emp.status === 'INACTIVE') {
+                    C.toast('บัญชีพนักงานนี้ถูกปิดใช้งาน', 'error');
+                    return false;
+                }
+
+                isBusy = true;
+                try {
+                    let geo = { locationId: 'kiosk', locationName: 'เครื่อง Kiosk หน้าฟาร์ม', distanceM: 0, lat: null, lng: null, accuracy: 0 };
+                    if (mode === 'gps') {
+                        C.toast('📡 กำลังตรวจสอบพิกัด GPS...', 'info');
+                        geo = await verifyGeofenceForMobile();
+                    }
+
+                    const today = C.formatLocalYMD();
+                    const ym = today.slice(0, 7);
+                    const attKey = `${today}_${empId}`;
+                    const cur = monthAttendanceMap[attKey] || {};
+                    const now = Date.now();
+
+                    let next = Object.assign({
+                        empId,
+                        empName: emp.name,
+                        date: today,
+                        mode,
+                        deviceId: DEVICE_ID,
+                        locationId: geo.locationId,
+                        locationName: geo.locationName,
+                        distanceM: geo.distanceM,
+                        gpsAccuracy: geo.accuracy,
+                        otHours: C.num(cur.otHours, 0),
+                        lateMinutes: C.num(cur.lateMinutes, 0)
+                    }, cur, { updatedAt: now });
+
+                    let toastMsg = '';
+
+                    if (action === 'check_in' || action === 'half_day') {
+                        if (cur.checkInAt) {
+                            C.toast('คุณได้ลงเวลาเข้างานวันนี้ไปแล้วครับ', 'warn');
+                            return false;
+                        }
+                        const lateMin = calcLateMinutes(emp);
+                        next.checkInAt = now;
+                        next.lateMinutes = action === 'half_day' ? 0 : lateMin;
+                        next.status = action === 'half_day' ? 'HALF_DAY' : (lateMin > 0 ? 'LATE' : 'PRESENT');
+                        next.lat = geo.lat;
+                        next.lng = geo.lng;
+                        toastMsg = action === 'half_day'
+                            ? `🌗 ${emp.name} ลงเวลาเข้างาน (ครึ่งวัน) สำเร็จ!`
+                            : (lateMin > 0 ? `⏰ ${emp.name} ลงเวลาเข้างานแล้ว (สาย ${lateMin} นาที)` : `✅ ${emp.name} ลงเวลาเข้างานสำเร็จ!`);
+                    } else if (action === 'split_out1') {
+                        if (!cur.checkInAt) { C.toast('กรุณาลงเวลาเข้างานกะเช้าก่อนครับ', 'warn'); return false; }
+                        next.splitOut1At = now;
+                        toastMsg = `🌅 ${emp.name} ลงเวลาออกกะเช้า (พักเที่ยง) สำเร็จ!`;
+                    } else if (action === 'split_in2') {
+                        if (!cur.splitOut1At) { C.toast('กรุณากดออกกะเช้าก่อนครับ', 'warn'); return false; }
+                        next.splitIn2At = now;
+                        toastMsg = `🌇 ${emp.name} ลงเวลาเข้างานกะบ่ายสำเร็จ!`;
+                    } else if (action === 'check_out') {
+                        if (!cur.checkInAt) { C.toast('ยังไม่ได้ลงเวลาเข้างานวันนี้ครับ', 'warn'); return false; }
+                        next.checkOutAt = now;
+                        toastMsg = `🏁 ${emp.name} ลงเวลาออกงานเรียบร้อย ขอบคุณครับ!`;
+                    } else if (action === 'ot_start') {
+                        next.otStartAt = now;
+                        if (!next.status) next.status = 'PRESENT';
+                        if (!next.checkInAt) next.checkInAt = now;
+                        toastMsg = `⚡ ${emp.name} เริ่มนับเวลา OT แล้ว!`;
+                    } else if (action === 'ot_end') {
+                        const started = C.num(cur.otStartAt, 0);
+                        if (started <= 0) { C.toast('ยังไม่ได้กดเริ่มทำ OT ครับ', 'warn'); return false; }
+                        const elapsedHrs = Math.max(0.25, C.round2((now - started) / 3600000));
+                        next.otHours = C.round2(C.num(cur.otHours, 0) + elapsedHrs);
+                        next.otStartAt = 0;
+                        toastMsg = `✅ ${emp.name} จบทำ OT (+${elapsedHrs} ชม. • รวมวันนี้ ${next.otHours} ชม.)`;
+                    }
+
+                    // Optimistic local update for instant offline feedback
+                    monthAttendanceMap[attKey] = next;
+                    await C.safeSet(`hr/attendance/${ym}/${attKey}`, next);
+                    C.playAlertBeep('cash', 0.65);
+                    C.toast(toastMsg, 'success');
+                    renderActiveMode();
+                    return true;
+                } catch (err) {
+                    C.toast(err.message || 'ลงเวลาไม่สำเร็จ', 'error');
+                    return false;
+                } finally {
+                    isBusy = false;
+                }
+            }
+
+            // ================= MODE A: PERSONAL MOBILE LOGIC =================
+            window.handlePersonalLogin = async function (e) {
+                e.preventDefault();
+                const idRaw = document.getElementById('pl-id').value.trim();
+                const pinRaw = document.getElementById('pl-pin').value.trim();
+                const errEl = document.getElementById('pl-err');
+                errEl.classList.add('hidden');
+
+                const cleanPhone = C.normalizePhone(idRaw);
+                const upperId = idRaw.toUpperCase();
+                const emps = Object.entries(employeesMap).map(([k, v]) => Object.assign({ id: k }, v));
+                const found = emps.find(emp =>
+                    emp && emp.status !== 'INACTIVE' &&
+                    (String(emp.id).toUpperCase() === upperId || (cleanPhone && C.normalizePhone(emp.phone) === cleanPhone))
+                );
+
+                if (!found) {
+                    errEl.textContent = 'ไม่พบรหัสพนักงานหรือเบอร์โทรนี้ครับ';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+
+                const hash = await C.sha256(pinRaw);
+                if (!found.pinHash || found.pinHash !== hash) {
+                    errEl.textContent = 'รหัส PIN ไม่ถูกต้องครับ';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+
+                savePersonalSession(found.id);
+                openPersonalApp();
+            };
+
+            window.logoutPersonal = function () {
+                savePersonalSession('');
+                document.getElementById('personal-app').classList.add('hidden');
+                document.getElementById('personal-login-screen').classList.remove('hidden');
+            };
+
+            function openPersonalApp() {
+                const emp = employeesMap[currentEmpId];
+                if (!emp || emp.status === 'INACTIVE') {
+                    window.logoutPersonal();
+                    return;
+                }
+                document.getElementById('personal-login-screen').classList.add('hidden');
+                document.getElementById('personal-app').classList.remove('hidden');
+                renderPersonalUI();
+
+                // Enforce first-time personal PIN change if admin set mustChangePin
+                if (emp.mustChangePin === true) {
+                    window.openChangePinModal(true);
+                }
+            }
+
+            window.switchPersonalTab = function (tab) {
+                personalTab = tab;
+                ['clock', 'requests', 'summary'].forEach(t => {
+                    document.getElementById('pview-' + t).classList.toggle('hidden', t !== tab);
+                    document.getElementById('ptab-' + t).className = t === tab
+                        ? 'py-2 rounded-xl font-extrabold bg-amber-400 text-slate-950 shadow'
+                        : 'py-2 rounded-xl font-bold bg-white/10 text-sky-100';
+                });
+                renderPersonalUI();
+            };
+
+            window.personalPunch = function (action) {
+                executePunch(currentEmpId, action, 'gps');
+            };
+
+            function renderPersonalUI() {
+                const emp = employeesMap[currentEmpId];
+                if (!emp) return;
+
+                const roleLabel = (C.ROLES[emp.role] && C.ROLES[emp.role].badge) || emp.role;
+                document.getElementById('pa-emp-name').textContent = `👤 ${emp.name} (${emp.id})`;
+                document.getElementById('pa-emp-sub').textContent = `${config.farmName || SHOP_ID} • ${roleLabel} • กะ ${emp.shiftStart || '07:00'}–${emp.shiftEnd || '17:00'}`;
+
+                const annBar = document.getElementById('pa-ann-bar');
+                if (config.announcement) {
+                    document.getElementById('pa-ann-text').textContent = config.announcement;
+                    annBar.classList.remove('hidden');
+                } else annBar.classList.add('hidden');
+
+                const att = getTodayAtt(emp.id);
+                const badgeEl = document.getElementById('pa-today-badge');
+                if (!att || !att.checkInAt) {
+                    badgeEl.innerHTML = `<span class="inline-block px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-extrabold">⏳ วันนี้ยังไม่ได้ลงเวลาเข้างาน</span>`;
+                } else if (att.checkOutAt) {
+                    badgeEl.innerHTML = `<span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">✅ ลงเวลาครบแล้ววันนี้ (${C.esc(att.status)})</span>`;
+                } else {
+                    badgeEl.innerHTML = `<span class="inline-block px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-extrabold">🟢 กำลังปฏิบัติงาน (เข้า ${C.formatThaiDateTime(att.checkInAt).slice(-5)})</span>`;
+                }
+
+                // Render Punch Buttons based on shiftType (normal vs split)
+                const punchBox = document.getElementById('pa-punch-card');
+                const isSplit = emp.shiftType === 'split';
+                const inOT = Boolean(att && C.num(att.otStartAt) > 0);
+                let btns = '';
+
+                if (!att || !att.checkInAt) {
+                    btns = `
+                        <button type="button" onclick="personalPunch('check_in')" class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-110 text-white font-extrabold text-base shadow-lg">
+                            📍 กดลงเวลาเข้างาน (GPS)
+                        </button>
+                        <button type="button" onclick="personalPunch('half_day')" class="w-full py-2.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-900 font-bold text-xs">
+                            🌗 ลงเวลาทำงานครึ่งวัน
+                        </button>
+                    `;
+                } else if (!att.checkOutAt) {
+                    if (isSplit && !att.splitOut1At) {
+                        btns = `
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <button type="button" onclick="personalPunch('split_out1')" class="py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm shadow">🌅 ออกกะเช้า (พัก)</button>
+                                <button type="button" onclick="personalPunch('check_out')" class="py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm shadow">🏁 เลิกงานกลับบ้าน</button>
+                            </div>
+                        `;
+                    } else if (isSplit && att.splitOut1At && !att.splitIn2At) {
+                        btns = `
+                            <button type="button" onclick="personalPunch('split_in2')" class="w-full py-4 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-extrabold text-base shadow-lg">
+                                🌇 กดเข้างานกะบ่าย (GPS)
+                            </button>
+                        `;
+                    } else {
+                        btns = `
+                            <button type="button" onclick="personalPunch('check_out')" class="w-full py-4 rounded-2xl bg-gradient-to-r from-rose-600 to-orange-600 hover:brightness-110 text-white font-extrabold text-base shadow-lg">
+                                🏁 กดลงเวลาออกงาน (GPS)
+                            </button>
+                        `;
+                    }
+                } else {
+                    btns = `<div class="text-center text-xs font-bold text-emerald-700 py-2">🎉 บันทึกเวลาเข้า–ออกกะหลักวันนี้ครบเรียบร้อยแล้ว</div>`;
+                }
+
+                // OT Start / Stop Toggle
+                const otBtn = inOT
+                    ? `<button type="button" onclick="personalPunch('ot_end')" class="w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-extrabold text-xs shadow animate-pulse">⏹️ กดจบ OT (เริ่มตั้งแต่ ${C.formatThaiDateTime(att.otStartAt).slice(-5)})</button>`
+                    : `<button type="button" onclick="personalPunch('ot_start')" class="w-full py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-bold text-xs">⚡ กดเริ่มทำ OT (เช่น ลงรถอาหาร / จับไก่ปลด)</button>`;
+
+                punchBox.innerHTML = btns + `<div class="pt-2 border-t border-slate-100">${otBtn}</div>`;
+
+                // Today Timeline
+                const tlBox = document.getElementById('pa-today-timeline');
+                tlBox.innerHTML = `
+                    <div class="font-extrabold text-slate-700">📌 บันทึกเวลาวันนี้ (${C.formatLocalYMD()})</div>
+                    <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-600">
+                        <div class="bg-slate-50 rounded-xl p-2.5 border">เข้างาน: <strong class="text-slate-900">${att && att.checkInAt ? C.formatThaiDateTime(att.checkInAt).slice(-5) : '-'}</strong></div>
+                        <div class="bg-slate-50 rounded-xl p-2.5 border">ออกงาน: <strong class="text-slate-900">${att && att.checkOutAt ? C.formatThaiDateTime(att.checkOutAt).slice(-5) : '-'}</strong></div>
+                        ${isSplit ? `
+                            <div class="bg-slate-50 rounded-xl p-2.5 border">ออกกะเช้า: <strong class="text-slate-900">${att && att.splitOut1At ? C.formatThaiDateTime(att.splitOut1At).slice(-5) : '-'}</strong></div>
+                            <div class="bg-slate-50 rounded-xl p-2.5 border">เข้ากะบ่าย: <strong class="text-slate-900">${att && att.splitIn2At ? C.formatThaiDateTime(att.splitIn2At).slice(-5) : '-'}</strong></div>
+                        ` : ''}
+                        <div class="bg-slate-50 rounded-xl p-2.5 border">OT วันนี้: <strong class="text-indigo-700">${C.num(att && att.otHours)} ชม.</strong></div>
+                        <div class="bg-slate-50 rounded-xl p-2.5 border">จุดลงเวลา: <strong class="text-sky-700">${C.esc((att && att.locationName) || '-')}</strong></div>
+                    </div>
+                `;
+
+                // Requests List
+                if (personalTab === 'requests') {
+                    const myReqs = Object.entries(requestsMap)
+                        .map(([k, v]) => Object.assign({ key: k }, v))
+                        .filter(r => r && r.empId === emp.id)
+                        .sort((a, b) => C.num(b.createdAt) - C.num(a.createdAt));
+
+                    document.getElementById('pa-req-list').innerHTML = myReqs.slice(0, 20).map(r => {
+                        const typeLbl = { leave: `🏖️ ลา (${r.leaveType || 'ลากิจ'})`, missed_punch: '🕒 ลืมลงเวลา', ot: `⚡ ขอ OT (${r.otHours} ชม.)` }[r.type] || r.type;
+                        const stMap = { pending: ['bg-amber-100 text-amber-900', 'รออนุมัติ'], approved: ['bg-emerald-100 text-emerald-800', 'อนุมัติแล้ว'], rejected: ['bg-rose-100 text-rose-700', 'ไม่อนุมัติ'] };
+                        const [cls, lbl] = stMap[r.status] || stMap.pending;
+                        return `
+                            <div class="bg-slate-50 border rounded-2xl p-3 flex justify-between items-start gap-2">
+                                <div>
+                                    <div class="font-extrabold text-slate-900">${typeLbl} • ${C.esc(r.date)}</div>
+                                    <div class="text-[11px] text-slate-500 mt-0.5">${C.esc(r.detail || '-')}</div>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${cls}">${lbl}</span>
+                            </div>
+                        `;
+                    }).join('') || '<div class="text-center text-slate-400 py-6">ยังไม่มีประวัติการยื่นคำร้อง</div>';
+                }
+
+                // Self-Service Wage & Advance Summary
+                if (personalTab === 'summary') {
+                    renderPersonalSummary(emp);
+                }
+            }
+
+            function renderPersonalSummary(emp) {
+                const box = document.getElementById('pa-wage-summary');
+                const myAtts = Object.values(monthAttendanceMap)
+                    .filter(a => a && a.empId === emp.id)
+                    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+                let daysWorked = 0, lateCnt = 0, leaveCnt = 0, absentCnt = 0, otHours = 0;
+                myAtts.forEach(a => {
+                    if (a.status === 'PRESENT') daysWorked += 1;
+                    else if (a.status === 'LATE') { daysWorked += 1; lateCnt += 1; }
+                    else if (a.status === 'HALF_DAY') daysWorked += 0.5;
+                    else if (a.status === 'LEAVE') leaveCnt += 1;
+                    else if (a.status === 'ABSENT') absentCnt += 1;
+                    otHours = C.round2(otHours + C.num(a.otHours));
+                });
+
+                const pendingAdvs = Object.values(advancesMap)
+                    .filter(a => a && a.empId === emp.id && !a.deductedInPeriod && C.num(a.remainingToDeduct ?? a.amount) > 0)
+                    .sort((a, b) => C.num(b.createdAt) - C.num(a.createdAt));
+                const totalAdvOwed = C.round2(pendingAdvs.reduce((s, a) => s + C.num(a.remainingToDeduct ?? a.amount), 0));
+
+                const pendingPW = Object.values(pieceworkMap)
+                    .filter(p => p && p.empId === emp.id && !p.paidInPeriod)
+                    .sort((a, b) => C.num(b.createdAt) - C.num(a.createdAt));
+                const totalPW = C.round2(pendingPW.reduce((s, p) => s + C.num(p.amount), 0));
+
+                const baseEst = emp.wageType === 'daily'
+                    ? C.round2(daysWorked * C.num(emp.wageRate))
+                    : (emp.wageType === 'monthly' ? C.num(emp.wageRate) : 0);
+                const otEst = C.round2(otHours * C.num(emp.otRatePerHr));
+                const netEst = C.round2(Math.max(0, baseEst + otEst + totalPW - totalAdvOwed));
+
+                box.innerHTML = `
+                    <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-3 text-xs">
+                        <div class="font-extrabold text-sm text-slate-900">💰 สรุปการทำงาน & ประมาณการค่าแรงเดือน ${C.formatLocalYM()}</div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-2.5"><div class="text-emerald-700 font-bold">วันทำงาน</div><div class="text-xl font-extrabold text-emerald-700">${daysWorked}</div></div>
+                            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-2.5"><div class="text-amber-800 font-bold">สาย / ลา</div><div class="text-xl font-extrabold text-amber-700">${lateCnt} / ${leaveCnt}</div></div>
+                            <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-2.5"><div class="text-indigo-700 font-bold">OT สะสม</div><div class="text-xl font-extrabold text-indigo-700">${otHours} ชม.</div></div>
+                            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-2.5"><div class="text-rose-700 font-bold">เบิกล่วงหน้าค้าง</div><div class="text-lg font-extrabold text-rose-700">${C.fmtMoney(totalAdvOwed)} ฿</div></div>
+                        </div>
+                        <div class="bg-slate-900 text-white rounded-2xl p-3.5 space-y-1">
+                            <div class="flex justify-between text-[11px] text-slate-300"><span>ค่าแรงฐาน (${emp.wageType === 'monthly' ? 'รายเดือน' : (emp.wageType === 'piece' ? 'เหมางาน' : 'รายวัน')})</span><strong>${C.fmtMoney(baseEst)} บ.</strong></div>
+                            <div class="flex justify-between text-[11px] text-slate-300"><span>ค่า OT + งานเหมา/คอมมิชชันรอจ่าย</span><strong>+${C.fmtMoney(otEst + totalPW)} บ.</strong></div>
+                            <div class="flex justify-between text-[11px] text-rose-300"><span>หักยอดเบิกล่วงหน้าค้าง</span><strong>-${C.fmtMoney(totalAdvOwed)} บ.</strong></div>
+                            <div class="flex justify-between text-base font-extrabold text-amber-300 pt-1.5 border-t border-slate-700"><span>ประมาณการรับสุทธิ</span><span>${C.fmtMoney(netEst)} บาท</span></div>
+                        </div>
+                    </div>
+
+                    ${pendingAdvs.length > 0 ? `
+                        <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-2 text-xs">
+                            <div class="font-extrabold text-rose-800">💸 รายการเบิกล่วงหน้าที่รอหัก</div>
+                            ${pendingAdvs.map(a => `
+                                <div class="flex justify-between bg-rose-50/60 border border-rose-200 rounded-xl px-3 py-2">
+                                    <span>${C.esc(a.date)} • ${C.esc(a.note || 'เบิกล่วงหน้า')}</span>
+                                    <strong class="text-rose-700">${C.fmtMoney(a.remainingToDeduct ?? a.amount)} ฿</strong>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+
+                    <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-2 text-xs">
+                        <div class="font-extrabold text-slate-900">📅 ประวัติลงเวลาเดือนนี้ (${myAtts.length} วัน)</div>
+                        <div class="space-y-1.5 max-h-60 overflow-y-auto">
+                            ${myAtts.map(a => `
+                                <div class="flex justify-between items-center bg-slate-50 border rounded-xl px-3 py-2">
+                                    <div>
+                                        <strong>${C.esc(a.date)}</strong>
+                                        <span class="ml-1 text-[11px] text-slate-500">เข้า ${a.checkInAt ? C.formatThaiDateTime(a.checkInAt).slice(-5) : '-'} • ออก ${a.checkOutAt ? C.formatThaiDateTime(a.checkOutAt).slice(-5) : '-'}</span>
+                                    </div>
+                                    <span class="font-bold text-[11px] ${a.status === 'ABSENT' ? 'text-rose-600' : (a.status === 'LATE' ? 'text-amber-700' : 'text-emerald-700')}">${C.esc(a.status)}${C.num(a.otHours) > 0 ? ` (+${a.otHours}h)` : ''}</span>
+                                </div>
+                            `).join('') || '<div class="text-center text-slate-400 py-4">ยังไม่มีประวัติลงเวลาในเดือนนี้</div>'}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // ================= Staff Requests =================
+            window.onReqTypeChange = function () {
+                const t = document.getElementById('req-type').value;
+                document.getElementById('req-leave-wrap').classList.toggle('hidden', t !== 'leave');
+                document.getElementById('req-ot-wrap').classList.toggle('hidden', t !== 'ot');
+            };
+
+            window.submitStaffRequest = async function (e) {
+                e.preventDefault();
+                if (isBusy || !currentEmpId) return;
+                const emp = employeesMap[currentEmpId];
+                if (!emp) return;
+
+                const type = document.getElementById('req-type').value;
+                const date = document.getElementById('req-date').value || C.formatLocalYMD();
+                const detail = document.getElementById('req-detail').value.trim();
+                const leaveType = type === 'leave' ? document.getElementById('req-leave-type').value : '';
+                const otHours = type === 'ot' ? Math.max(0.5, C.round2(C.num(document.getElementById('req-ot-hrs').value, 1))) : 0;
+
+                if (!detail) return C.toast('กรุณากรอกรายละเอียดคำร้องครับ', 'warn');
+
+                isBusy = true;
+                try {
+                    await C.safePush('hr/requests', {
+                        empId: emp.id,
+                        empName: emp.name,
+                        type,
+                        date,
+                        leaveType,
+                        otHours,
+                        detail,
+                        status: 'pending',
+                        createdAt: Date.now()
+                    });
+                    document.getElementById('req-detail').value = '';
+                    C.toast('✅ ส่งคำร้องถึงเจ้าของฟาร์มเรียบร้อยแล้ว!', 'success');
+                    renderPersonalUI();
+                } catch (err) {
+                    C.toast('❌ ส่งคำร้องไม่สำเร็จ: ' + err.message, 'error');
+                } finally {
+                    isBusy = false;
+                }
+            };
+
+            // ================= Change Personal PIN (With Driver Sync!) =================
+            window.openChangePinModal = function (forced) {
+                forcePinChangeMode = Boolean(forced);
+                document.getElementById('cp-new1').value = '';
+                document.getElementById('cp-new2').value = '';
+                document.getElementById('cp-title').textContent = forcePinChangeMode ? '🔐 กรุณาตั้งรหัส PIN ส่วนตัวใหม่' : '🔐 เปลี่ยนรหัส PIN ส่วนตัว';
+                document.getElementById('cp-sub').textContent = forcePinChangeMode
+                    ? 'บัญชีของคุณเพิ่งถูกตั้งรหัสเริ่มต้น กรุณาเปลี่ยนเป็น PIN ส่วนตัวก่อนใช้งานครับ'
+                    : 'ตั้งรหัสตัวเลข 4–6 หลักใหม่สำหรับเข้าสู่ระบบลงเวลา';
+                document.getElementById('cp-cancel-btn').classList.toggle('hidden', forcePinChangeMode);
+                document.getElementById('change-pin-modal').classList.remove('hidden');
+            };
+
+            window.submitChangePin = async function (e) {
+                e.preventDefault();
+                const emp = employeesMap[currentEmpId];
+                if (!emp) return;
+                const p1 = document.getElementById('cp-new1').value.trim();
+                const p2 = document.getElementById('cp-new2').value.trim();
+                if (!/^\d{4,6}$/.test(p1)) return C.toast('กรุณาตั้ง PIN เป็นตัวเลข 4–6 หลักเท่านั้นครับ', 'warn');
+                if (p1 !== p2) return C.toast('รหัส PIN ทั้งสองช่องไม่ตรงกันครับ', 'error');
+
+                const newHash = await C.sha256(p1);
+                await C.safeUpdate(`hr/employees/${emp.id}`, { pinHash: newHash, mustChangePin: false, updatedAt: Date.now() });
+                // Keep driver PIN in sync if this employee is a delivery driver!
+                if (emp.role === 'driver') {
+                    await C.safeUpdate(`drivers/${emp.id}`, { pinHash: newHash });
+                }
+                if (employeesMap[emp.id]) {
+                    employeesMap[emp.id].pinHash = newHash;
+                    employeesMap[emp.id].mustChangePin = false;
+                    saveCache();
+                }
+                document.getElementById('change-pin-modal').classList.add('hidden');
+                C.toast('✅ เปลี่ยนรหัส PIN ส่วนตัวเรียบร้อยแล้ว!', 'success');
+            };
+
+            // ================= MODE B: SHARED KIOSK LOGIC =================
+            function isKioskUnlocked() {
+                try {
+                    const saved = localStorage.getItem(KIOSK_UNLOCK_KEY);
+                    if (!saved) return false;
+                    if (config.ownerPinHash) return saved === config.ownerPinHash;
+                    return saved === 'TEMP_UNLOCKED';
+                } catch (e) { return false; }
+            }
+
+            function initKioskGate() {
+                document.getElementById('kiosk-app').classList.remove('hidden');
+                const gate = document.getElementById('kiosk-unlock-gate');
+                if (isKioskUnlocked()) {
+                    gate.classList.add('hidden');
+                    renderKioskGrid();
+                } else {
+                    const msg = document.getElementById('kiosk-gate-msg');
+                    if (!config.ownerPinHash) {
+                        msg.textContent = '⚠️ ร้านยังไม่ได้ตั้ง Owner PIN ในแท็บตั้งค่า (สามารถกดปลดล็อกใช้งานชั่วคราวได้ หรือไปตั้ง Owner PIN เพื่อความปลอดภัย)';
+                    } else {
+                        msg.textContent = 'กรุณากรอกรหัส Owner PIN ของเจ้าของฟาร์มเพื่อยืนยันว่าเครื่องนี้คือเครื่องตอกบัตรประจำฟาร์ม';
+                    }
+                    gate.classList.remove('hidden');
+                }
+            }
+
+            window.unlockKioskDevice = async function () {
+                const pin = (document.getElementById('kiosk-owner-pin').value || '').trim();
+                if (config.ownerPinHash) {
+                    const h = await C.sha256(pin);
+                    if (h !== config.ownerPinHash) return C.toast('❌ รหัส Owner PIN ไม่ถูกต้องครับ', 'error');
+                    localStorage.setItem(KIOSK_UNLOCK_KEY, h);
+                } else {
+                    localStorage.setItem(KIOSK_UNLOCK_KEY, 'TEMP_UNLOCKED');
+                }
+                document.getElementById('kiosk-unlock-gate').classList.add('hidden');
+                C.toast('🔓 ปลดล็อกเครื่อง Kiosk หน้าฟาร์มแล้ว!', 'success');
+                renderKioskGrid();
+            };
+
+            window.lockKioskDevice = function () {
+                if (!confirm('ล็อกหน้าจอ Kiosk เครื่องนี้?')) return;
+                localStorage.removeItem(KIOSK_UNLOCK_KEY);
+                initKioskGate();
+            };
+
+            function renderKioskGrid() {
+                const grid = document.getElementById('kk-emp-grid');
+                if (!grid) return;
+                const activeEmps = Object.entries(employeesMap)
+                    .map(([k, v]) => Object.assign({ id: k }, v))
+                    .filter(e => e && e.name && e.status !== 'INACTIVE')
+                    .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+
+                let presentCnt = 0;
+                grid.innerHTML = activeEmps.map(e => {
+                    const att = getTodayAtt(e.id);
+                    const checkedIn = Boolean(att && att.checkInAt);
+                    const checkedOut = Boolean(att && att.checkOutAt);
+                    if (checkedIn) presentCnt++;
+
+                    const stCls = checkedOut
+                        ? 'border-emerald-500/60 bg-emerald-950/40'
+                        : (checkedIn ? 'border-sky-400 bg-sky-950/50' : 'border-slate-700 bg-slate-900 hover:border-amber-400');
+                    const badge = checkedOut
+                        ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-extrabold">✅ ออกแล้ว ${C.formatThaiDateTime(att.checkOutAt).slice(-5)}</span>`
+                        : (checkedIn
+                            ? `<span class="px-2 py-0.5 rounded-full bg-sky-500 text-white text-[10px] font-extrabold">🟢 เข้าแล้ว ${C.formatThaiDateTime(att.checkInAt).slice(-5)}</span>`
+                            : `<span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[10px] font-bold">แตะลงเวลา</span>`);
+
+                    return `
+                        <button type="button" onclick="openKioskEmpModal('${C.esc(e.id)}')" class="p-4 rounded-3xl border-2 text-left space-y-2 transition active:scale-95 ${stCls}">
+                            <div class="flex justify-between items-center gap-1">
+                                <span class="font-mono text-[11px] font-bold text-slate-400">${C.esc(e.id)}</span>
+                                ${badge}
+                            </div>
+                            <div class="font-extrabold text-base text-white truncate">${C.esc(e.name)}</div>
+                            <div class="text-[11px] text-slate-400">${C.esc((C.ROLES[e.role] && C.ROLES[e.role].badge) || e.role)}</div>
+                        </button>
+                    `;
+                }).join('') || '<div class="col-span-full text-center text-slate-500 py-16">ยังไม่มีรายชื่อพนักงาน เพิ่มได้ที่หลังบ้าน (แท็บลูกจ้าง) ครับ</div>';
+
+                document.getElementById('kk-present-count').textContent = `มาทำงานแล้ว ${presentCnt} / ${activeEmps.length} คน`;
+            }
+
+            window.openKioskEmpModal = function (empId) {
+                const emp = employeesMap[empId];
+                if (!emp) return;
+                kioskSelectedEmpId = empId;
+                kioskPinBuffer = '';
+                document.getElementById('kkm-emp-name').textContent = `${emp.name} (${emp.id})`;
+                const att = getTodayAtt(empId);
+                document.getElementById('kkm-emp-status').textContent = att && att.checkInAt
+                    ? `เข้างานเมื่อ ${C.formatThaiDateTime(att.checkInAt).slice(-5)}${att.checkOutAt ? ' • ออกเมื่อ ' + C.formatThaiDateTime(att.checkOutAt).slice(-5) : ''}`
+                    : 'ยังไม่ได้ลงเวลาเข้างานวันนี้';
+                document.getElementById('kkm-pin-dots').textContent = '';
+                document.getElementById('kkm-pin-err').classList.add('hidden');
+                document.getElementById('kkm-step-pin').classList.remove('hidden');
+                document.getElementById('kkm-step-action').classList.add('hidden');
+                document.getElementById('kiosk-pin-modal').classList.remove('hidden');
+            };
+
+            window.closeKioskModal = function () {
+                document.getElementById('kiosk-pin-modal').classList.add('hidden');
+                kioskSelectedEmpId = '';
+                kioskPinBuffer = '';
+            };
+
+            window.kioskPadPress = function (digit) {
+                if (kioskPinBuffer.length >= 6) return;
+                kioskPinBuffer += String(digit);
+                document.getElementById('kkm-pin-dots').textContent = '•'.repeat(kioskPinBuffer.length);
+                document.getElementById('kkm-pin-err').classList.add('hidden');
+            };
+
+            window.kioskPadClear = function () {
+                kioskPinBuffer = '';
+                document.getElementById('kkm-pin-dots').textContent = '';
+                document.getElementById('kkm-pin-err').classList.add('hidden');
+            };
+
+            window.kioskPadVerify = async function () {
+                const emp = employeesMap[kioskSelectedEmpId];
+                if (!emp) return;
+                const hash = await C.sha256(kioskPinBuffer);
+                if (!emp.pinHash || emp.pinHash !== hash) {
+                    document.getElementById('kkm-pin-err').classList.remove('hidden');
+                    kioskPinBuffer = '';
+                    document.getElementById('kkm-pin-dots').textContent = '';
+                    C.playAlertBeep('alert', 0.4);
+                    return;
+                }
+
+                // PIN verified -> show punch action buttons for this employee
+                const att = getTodayAtt(emp.id);
+                const isSplit = emp.shiftType === 'split';
+                const inOT = Boolean(att && C.num(att.otStartAt) > 0);
+                const actBox = document.getElementById('kkm-step-action');
+                let html = '';
+
+                if (!att || !att.checkInAt) {
+                    html += `<button type="button" onclick="kioskDoPunch('check_in')" class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-base shadow">🟢 ตอกบัตรเข้างาน</button>`;
+                    html += `<button type="button" onclick="kioskDoPunch('half_day')" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm">🌗 เข้างานครึ่งวัน</button>`;
+                } else if (!att.checkOutAt) {
+                    if (isSplit && !att.splitOut1At) {
+                        html += `<button type="button" onclick="kioskDoPunch('split_out1')" class="w-full py-4 rounded-2xl bg-amber-500 text-slate-950 font-extrabold text-base shadow">🌅 ออกกะเช้า (พัก)</button>`;
+                    } else if (isSplit && att.splitOut1At && !att.splitIn2At) {
+                        html += `<button type="button" onclick="kioskDoPunch('split_in2')" class="w-full py-4 rounded-2xl bg-sky-600 text-white font-extrabold text-base shadow">🌇 เข้างานกะบ่าย</button>`;
+                    }
+                    html += `<button type="button" onclick="kioskDoPunch('check_out')" class="w-full py-4 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-base shadow">🏁 ตอกบัตรเลิกงานกลับบ้าน</button>`;
+                } else {
+                    html += `<div class="text-center text-emerald-400 font-bold text-sm py-2">✅ ตอกบัตรกะหลักวันนี้ครบแล้ว</div>`;
+                }
+
+                html += inOT
+                    ? `<button type="button" onclick="kioskDoPunch('ot_end')" class="w-full py-3 rounded-2xl bg-amber-400 text-slate-950 font-extrabold text-sm">⏹️ กดจบ OT</button>`
+                    : `<button type="button" onclick="kioskDoPunch('ot_start')" class="w-full py-3 rounded-2xl bg-slate-800 border border-amber-400/50 text-amber-300 font-bold text-sm">⚡ เริ่มทำ OT</button>`;
+
+                actBox.innerHTML = html;
+                document.getElementById('kkm-step-pin').classList.add('hidden');
+                actBox.classList.remove('hidden');
+            };
+
+            window.kioskDoPunch = async function (action) {
+                const ok = await executePunch(kioskSelectedEmpId, action, 'kiosk');
+                if (ok) closeKioskModal();
+            };
+
+            // ================= Mode Router & Firebase Listeners =================
+            function renderActiveMode() {
+                if (IS_KIOSK) {
+                    initKioskGate();
+                } else if (currentEmpId && employeesMap[currentEmpId]) {
+                    openPersonalApp();
+                } else {
+                    document.getElementById('personal-app').classList.add('hidden');
+                    document.getElementById('personal-login-screen').classList.remove('hidden');
+                }
+            }
+
+            C.bindHubGate({
+                onLocked: (title, msg) => {
+                    document.getElementById('sapsong-lock-title').textContent = title;
+                    document.getElementById('sapsong-lock-msg').textContent = msg;
+                    document.getElementById('sapsong-lock-overlay').classList.remove('hidden');
+                },
+                onReady: () => document.getElementById('sapsong-lock-overlay').classList.add('hidden')
+            });
+
+            C.eggRef.child('config').on('value', snap => {
+                config = Object.assign({}, C.DEFAULT_CONFIG, snap.val() || {});
+                C.state.config = config;
+                const nm = config.farmName || SHOP_ID;
+                document.getElementById('pl-farm-name').textContent = nm;
+                document.getElementById('kk-farm-name').textContent = `🖥️ ${nm} (Kiosk)`;
+                saveCache();
+                renderActiveMode();
+            });
+
+            C.eggRef.child('hr/locations').on('value', snap => {
+                locationsMap = snap.val() || {};
+                saveCache();
+            });
+
+            C.eggRef.child('hr/employees').on('value', snap => {
+                employeesMap = snap.val() || {};
+                saveCache();
+                renderActiveMode();
+            });
+
+            C.eggRef.child(`hr/attendance/${C.formatLocalYM()}`).on('value', snap => {
+                monthAttendanceMap = snap.val() || {};
+                renderActiveMode();
+            });
+
+            if (!IS_KIOSK) {
+                C.eggRef.child('hr/requests').on('value', snap => {
+                    requestsMap = snap.val() || {};
+                    if (currentEmpId && personalTab === 'requests') renderPersonalUI();
+                });
+                C.eggRef.child('hr/advances').on('value', snap => {
+                    advancesMap = snap.val() || {};
+                    if (currentEmpId && personalTab === 'summary') renderPersonalUI();
+                });
+                C.eggRef.child('hr/piecework').on('value', snap => {
+                    pieceworkMap = snap.val() || {};
+                    if (currentEmpId && personalTab === 'summary') renderPersonalUI();
+                });
+            }
+
+            renderActiveMode();
+        })();
+    </script>
+</body>
+</html>

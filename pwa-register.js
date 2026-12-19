@@ -175,6 +175,11 @@
     'pharmacy.html':       { name: 'SAPSONG HUB — ร้านขายยาออนไลน์', short: 'ร้านขายยา', isShopPage: true },
     'pharmacy-admin.html': { name: 'SAPSONG HUB — POS ร้านขายยา', short: 'POS ร้านขายยา', isShopPage: true, suffix: 'แอดมิน' },
     'pharmacy-rider.html': { name: 'SAPSONG HUB — ไรเดอร์ส่งยา', short: 'ไรเดอร์ส่งยา', isShopPage: true, suffix: 'ไรเดอร์' },
+    'egg.html':            { name: 'SAPSONG HUB — สั่งไข่ไก่สดหน้าฟาร์ม', short: 'ร้านไข่ไก่', isShopPage: true },
+    'egg-admin.html':      { name: 'SAPSONG HUB — หลังบ้านฟาร์มไข่ไก่', short: 'หลังบ้านไข่ไก่', isShopPage: true, suffix: 'แอดมิน' },
+    'egg-rider.html':      { name: 'SAPSONG HUB — สายส่ง/ไรเดอร์ไข่ไก่', short: 'สายส่งไข่', isShopPage: true, suffix: 'สายส่ง' },
+    'egg-staff.html':      { name: 'SAPSONG HUB — ลงเวลาลูกจ้างฟาร์มไข่', short: 'ลูกจ้างฟาร์ม', isShopPage: true, suffix: 'ลูกจ้าง' },
+    'egg-receipt.html':    { name: 'SAPSONG HUB — ใบเสร็จ/ใบวางบิลไข่ไก่', short: 'ใบเสร็จไข่', isShopPage: true },
     'receipt.html':        { name: 'SAPSONG HUB — ใบเสร็จรับเงิน', short: 'ใบเสร็จ', isShopPage: true }
   };
 
@@ -373,7 +378,12 @@
         'retail-rider.html':   { root: 'retails_data',   node: 'config' },
         'pharmacy.html':       { root: 'pharmacys_data', node: 'config' },
         'pharmacy-admin.html': { root: 'pharmacys_data', node: 'config' },
-        'pharmacy-rider.html': { root: 'pharmacys_data', node: 'config' }
+        'pharmacy-rider.html': { root: 'pharmacys_data', node: 'config' },
+        'egg.html':            { root: 'eggs_data',      node: 'config' },
+        'egg-admin.html':      { root: 'eggs_data',      node: 'config' },
+        'egg-rider.html':      { root: 'eggs_data',      node: 'config' },
+        'egg-staff.html':      { root: 'eggs_data',      node: 'config' },
+        'egg-receipt.html':    { root: 'eggs_data',      node: 'config' }
       };
       const target = rootMap[file];
       if (!target) return;
@@ -792,7 +802,8 @@
     'lotto-admin.html':  'lottos_data',
     'dimsum-admin.html': 'dimsums_data',
     'retail-admin.html': 'retails_data',
-    'pharmacy-admin.html': 'pharmacys_data'
+    'pharmacy-admin.html': 'pharmacys_data',
+    'egg-admin.html': 'eggs_data'
   };
 
   function mountShopBackupCard() {
@@ -1577,7 +1588,7 @@
   // Load Universal Bluetooth Thermal Printer & Auto-Reconnect on dimsum/retail/pharmacy admin pages
   if (!window.__sapsongBtPrinterLoaded && !document.querySelector('script[src*="bt-printer.js"]')) {
     const btScript = document.createElement('script');
-    btScript.src = './bt-printer.js?v=72';
+    btScript.src = './bt-printer.js?v=73';
     document.head.appendChild(btScript);
   }
 

@@ -288,6 +288,7 @@
         <button class="filter-pill" id="pill-dimsum" onclick="setBizFilter('dimsum')">🥟 ร้านติ่มซำ/5 ครัว</button>
         <button class="filter-pill" id="pill-retail" onclick="setBizFilter('retail')">🏪 ค้าปลีก/มินิมาร์ท</button>
         <button class="filter-pill" id="pill-pharmacy" onclick="setBizFilter('pharmacy')">💊 ร้านขายยา</button>
+        <button class="filter-pill" id="pill-egg" onclick="setBizFilter('egg')">🥚 ฟาร์มไข่ไก่</button>
       </div>
       <input type="text" class="search-box" id="searchInput" placeholder="ค้นหาชื่อ หรือ ID..." onkeyup="renderTable()">
     </div>
@@ -472,6 +473,7 @@
         <option value="dimsum">🥟 ระบบร้านติ่มซำ + ขนมจีน + ก๋วยเตี๋ยว + ข้าว 5 สถานีครัว (dimsum.html / dimsum-admin.html)</option>
         <option value="retail">🏪 ระบบร้านค้าปลีก / มินิมาร์ท POS ยิงบาร์โค้ด (retail-admin.html)</option>
         <option value="pharmacy">💊 ระบบร้านขายยา & เภสัชกรรม POS + ไรเดอร์ + ภาษี (pharmacy.html / pharmacy-admin.html)</option>
+        <option value="egg">🥚 ระบบฟาร์ม & ร้านขายไข่ไก่ POS + ฟาร์ม + สายส่ง + ลูกจ้าง + บัญชีภาษี (egg.html / egg-admin.html)</option>
       </select>
     </div>
     <div class="form-group">
@@ -541,6 +543,7 @@
         <option value="dimsum">🥟 ระบบร้านติ่มซำ + ขนมจีน + ก๋วยเตี๋ยว + ข้าว (5 สถานีครัว)</option>
         <option value="retail">🏪 ระบบร้านค้าปลีก / มินิมาร์ท POS ยิงบาร์โค้ด</option>
         <option value="pharmacy">💊 ระบบร้านขายยา & เภสัชกรรม POS + ไรเดอร์</option>
+        <option value="egg">🥚 ระบบฟาร์ม & ร้านขายไข่ไก่ (Egg Suite)</option>
       </select>
     </div>
     <div class="form-group">
@@ -827,6 +830,7 @@
     if (bizType === 'dimsum') return 'dimsums_data';
     if (bizType === 'retail') return 'retails_data';
     if (bizType === 'pharmacy') return 'pharmacys_data';
+    if (bizType === 'egg') return 'eggs_data';
     return 'shops_data';
   }
 
@@ -930,7 +934,7 @@
 
   function setBizFilter(type) {
     currentBizFilter = type;
-    ['ALL', 'food', 'course', 'dorm', 'stock', 'court', 'tailor', 'lotto', 'dimsum', 'retail', 'pharmacy'].forEach(k => {
+    ['ALL', 'food', 'course', 'dorm', 'stock', 'court', 'tailor', 'lotto', 'dimsum', 'retail', 'pharmacy', 'egg'].forEach(k => {
       document.getElementById('pill-' + k).classList.toggle('active', k === type);
     });
     renderTable();
@@ -1031,6 +1035,19 @@
         bizText: 'ระบบร้านขายยา & เภสัชกรรม (คัดกรองแพ้ยา + ล็อต/วันหมดอายุ + ยิงบาร์โค้ด + ไรเดอร์ + บัญชีภาษี)'
       };
     }
+    if (bizType === 'egg') {
+      return {
+        frontUrl: `${baseDir}/egg.html?shop=${id}`,
+        backUrl: `${baseDir}/egg-admin.html?shop=${id}`,
+        riderUrl: `${baseDir}/egg-rider.html?shop=${id}`,
+        staffUrl: `${baseDir}/egg-staff.html?shop=${id}`,
+        receiptUrl: '',
+        frontLabel: '🥚 หน้าร้านไข่ไก่',
+        backLabel: '⚙️ หลังบ้านฟาร์มไข่',
+        bizBadge: `<span class="biz-stock" style="background:#fef3c7;color:#b45309;">🥚 ฟาร์มไข่ไก่</span>`,
+        bizText: 'ระบบฟาร์ม & ร้านขายไข่ไก่ครบวงจร (POS + คลัง FIFO + ฟาร์มไก่ไข่ + สายส่งไรเดอร์ + HR ลูกจ้าง + บัญชีภาษี)'
+      };
+    }
     if (bizType === 'retail') {
       return {
         frontUrl: `${baseDir}/retail.html?shop=${id}`,
@@ -1083,6 +1100,7 @@
       `• ลิงก์หลังบ้าน: ${info.backUrl}`
     ];
     if (info.riderUrl) lines.push(`• ลิงก์สำหรับไรเดอร์: ${info.riderUrl}`);
+    if (info.staffUrl) lines.push(`• ลิงก์ลงเวลาลูกจ้าง: ${info.staffUrl}`);
     lines.push(
       `• อีเมลล็อกอินหลังบ้าน: ${shop.id}@ss.com`,
       `• แพ็กเกจ: ${pkgText} | วันหมดอายุ: ${expText}`
@@ -1242,6 +1260,7 @@
               <button type="button" class="btn btn-sm btn-outline" onclick="copyLink('${a.info.frontUrl}', '${a.info.frontLabel}')">${a.info.frontLabel}</button>
               <button type="button" class="btn btn-sm btn-outline" onclick="copyLink('${a.info.backUrl}', '${a.info.backLabel}')">${a.info.backLabel}</button>
               ${a.info.riderUrl ? `<button type="button" class="btn btn-sm btn-outline" onclick="copyLink('${a.info.riderUrl}', '🛵 ลิงก์ไรเดอร์')">🛵 ไรเดอร์</button>` : ''}
+              ${a.info.staffUrl ? `<button type="button" class="btn btn-sm btn-outline" onclick="copyLink('${a.info.staffUrl}', '🕒 ลิงก์ลงเวลาลูกจ้าง')">🕒 ลูกจ้าง</button>` : ''}
               <button type="button" class="btn btn-sm btn-purple" onclick="copyHandoverText(${a.index})">📋 ส่งงาน</button>
             </div>
           </div>

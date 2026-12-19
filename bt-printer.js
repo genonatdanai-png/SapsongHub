@@ -3,8 +3,11 @@
 (function () {
   'use strict';
 
+  if (window.__sapsongBtPrinterLoaded) return;
+  window.__sapsongBtPrinterLoaded = true;
+
   const file = (location.pathname.split('/').pop() || '').toLowerCase();
-  const SUPPORTED_PAGES = ['dimsum-admin.html', 'retail-admin.html', 'pharmacy-admin.html'];
+  const SUPPORTED_PAGES = ['dimsum-admin.html', 'retail-admin.html', 'pharmacy-admin.html', 'egg-admin.html'];
   if (!SUPPORTED_PAGES.includes(file)) return;
 
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||

@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <link rel="manifest" href="./manifest.json">
+    <script src="./pwa-register.js" defer></script>
+    <link rel="icon" type="image/png" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+    <meta name="theme-color" content="#78350f">
+    <title>ใบเสร็จรับเงิน / ใบวางบิลออนไลน์ - Sapsong HUB</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Firebase SDK (Database only) -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <!-- Core Module -->
+    <script src="./egg-modules/egg-core.js"></script>
+    <style>
+        body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; }
+        #doc-qr-box img, #doc-qr-box canvas, #doc-bn-qr-box img, #doc-bn-qr-box canvas { margin: 0 auto; border-radius: 0.75rem; display: block; }
+        @media print {
+            @page { margin: 8mm; }
+            body { background: #fff !important; padding: 0 !important; }
+            .no-print { display: none !important; }
+            #receipt-sheet { box-shadow: none !important; border: none !important; border-radius: 0 !important; max-width: 100% !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen py-5 px-3 text-slate-800 antialiased">
+
+    <div class="max-w-md mx-auto space-y-3">
+        <!-- Top Action Bar -->
+        <div class="no-print flex flex-wrap items-center justify-between gap-2">
+            <a id="back-store-link" href="egg.html" class="px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50">← กลับหน้าร้าน</a>
+            <div class="flex gap-1.5">
+                <button type="button" onclick="saveReceiptAsImage()" class="px-3.5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">📥 บันทึกรูปภาพ</button>
+                <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-amber-300 text-xs font-extrabold shadow-sm">🖨️ พิมพ์ / PDF</button>
+            </div>
+        </div>
+
+        <!-- Document Sheet -->
+        <div id="receipt-sheet" class="bg-white rounded-[2rem] border border-slate-200 shadow-xl p-5 sm:p-6 space-y-4">
+            <div id="doc-loading" class="py-16 text-center space-y-2">
+                <div class="text-4xl animate-bounce">🥚</div>
+                <div class="text-xs font-bold text-slate-500">กำลังโหลดข้อมูลเอกสาร...</div>
+            </div>
+            <div id="doc-error" class="hidden py-14 text-center space-y-2">
+                <div class="text-4xl">🔍</div>
+                <h2 class="font-extrabold text-base text-slate-900">ไม่พบเอกสารที่ระบุ</h2>
+                <p id="doc-error-msg" class="text-xs text-slate-500">กรุณาตรวจสอบลิงก์บิลอีกครั้งหรือติดต่อทางร้านครับ</p>
+            </div>
+            <div id="doc-content" class="hidden space-y-4"></div>
+        </div>
+
+        <!-- Contact Bar (Bottom) -->
+        <div id="contact-bar" class="no-print hidden bg-white rounded-2xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm">
+            <span class="font-bold text-slate-600">มีข้อสงสัยหรือโอนแล้วแจ้งสลิป:</span>
+            <div id="contact-links" class="flex flex-wrap gap-1.5"></div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const C = window.EggCore;
+            const SHOP_ID = C.SHOP_ID;
+            const params = new URLSearchParams(window.location.search);
+            const billParam = (params.get('bill') || '').trim();
+            const bnParam = (params.get('bn') || '').trim();
+
+            document.getElementById('back-store-link').href = `egg.html?shop=${encodeURIComponent(SHOP_ID)}`;
+
+            const unitLabel = { stack: 'ตั้ง', tray: 'แผง', pack: 'แพ็ก', egg: 'ฟอง', kg: 'กก.' };
+            let docFileName = `egg-doc-${SHOP_ID}`;
+
+            function showError(msg) {
+                document.getElementById('doc-loading').classList.add('hidden');
+                document.getElementById('doc-content').classList.add('hidden');
+                document.getElementById('doc-error-msg').textContent = msg || 'ไม่พบเอกสารในระบบ';
+                document.getElementById('doc-error').classList.remove('hidden');
+            }
+
+            function renderContacts(cfg) {
+                const list = Array.isArray(cfg.contacts) ? cfg.contacts.filter(x => x && x.value) : [];
+                if (list.length === 0) return;
+                document.getElementById('contact-bar').classList.remove('hidden');
+                document.getElementById('contact-links').innerHTML = list.map(ct => {
+                    const href = ct.channel === 'phone' ? `tel:${C.normalizePhone(ct.value)}` : ct.value;
+                    return `<a href="${C.esc(href)}" class="px-3 py-1.5 rounded-full bg-amber-100 text-amber-950 font-bold">📞 ${C.esc(ct.label || ct.value)}</a>`;
+                }).join('');
+            }
+
+            async function loadDocument() {
+                if (!billParam && !bnParam) {
+                    return showError('ลิงก์ไม่สมบูรณ์ (ไม่พบรหัสบิลหรือรหัสใบวางบิล)');
+                }
+
+                try {
+                    const cfgSnap = await C.eggRef.child('config').once('value');
+                    const cfg = Object.assign({}, C.DEFAULT_CONFIG, cfgSnap.val() || {});
+                    C.state.config = cfg;
+                    renderContacts(cfg);
+
+                    if (bnParam) {
+                        await loadBillingNote(cfg, bnParam);
+                    } else {
+                        await loadOrderReceipt(cfg, billParam);
+                    }
+                } catch (err) {
+                    showError('เกิดข้อผิดพลาดในการโหลดข้อมูล: ' + (err.message || err));
+                }
+            }
+
+            async function fetchLiveCustomer(phone) {
+                const clean = C.normalizePhone(phone);
+                if (!clean || clean.length < 9) return null;
+                try {
+                    const snap = await C.eggRef.child(`customers/${clean}`).once('value');
+                    return snap.val() ? Object.assign({ phone: clean }, snap.val()) : null;
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            // ================= 1. Render Order Receipt / Invoice =================
+            async function loadOrderReceipt(cfg, billId) {
+                let order = null;
+                let orderKey = '';
+
+                // Try direct key lookup first
+                const directSnap = await C.eggRef.child(`orders/${C.safeKey(billId)}`).once('value');
+                if (directSnap.val()) {
+                    order = directSnap.val();
+                    orderKey = billId;
+                } else {
+                    // Fallback: query by human-readable orderId
+                    const qSnap = await C.eggRef.child('orders').orderByChild('orderId').equalTo(billId).limitToFirst(1).once('value');
+                    const val = qSnap.val();
+                    if (val) {
+                        const [k, v] = Object.entries(val)[0];
+                        orderKey = k;
+                        order = v;
+                    }
+                }
+
+                if (!order) return showError(`ไม่พบบิลเลขที่ "${billId}" ในระบบ`);
+
+                const liveCust = await fetchLiveCustomer(order.customerPhone);
+                const code = order.orderId || orderKey.slice(-6);
+                docFileName = `receipt-${code}`;
+                document.title = `ใบเสร็จ #${code} - ${cfg.farmName || SHOP_ID}`;
+
+                const grand = C.num(order.grandPayable || order.total);
+                const paidAmt = C.num(order.paidAmount, order.paymentStatus === 'paid' ? grand : 0);
+                const owedAmt = Math.max(0, C.round2(grand - paidAmt));
+                const isPaid = order.paymentStatus === 'paid' || owedAmt <= 0.01;
+                const isCancelled = order.status === 'cancelled';
+
+                const docTitle = order.payMethod === 'credit'
+                    ? 'ใบส่งของ / ใบแจ้งหนี้ (บิลเชื่อ)'
+                    : 'ใบเสร็จรับเงิน / ใบส่งของ';
+
+                const statusBanner = isCancelled
+                    ? `<div class="bg-rose-100 border border-rose-300 text-rose-800 rounded-2xl py-2 px-3 text-center text-xs font-extrabold">❌ บิลนี้ถูกยกเลิกแล้ว</div>`
+                    : (isPaid
+                        ? `<div class="bg-emerald-100 border border-emerald-300 text-emerald-800 rounded-2xl py-2 px-3 text-center text-xs font-extrabold">✅ ชำระเงินเรียบร้อยแล้ว</div>`
+                        : `<div class="bg-amber-100 border border-amber-300 text-amber-950 rounded-2xl py-2 px-3 text-center text-xs font-extrabold">⏳ รอชำระเงิน (ยอดค้าง ${C.fmtMoney(owedAmt)} บาท)</div>`);
+
+                const itemsHtml = (order.items || []).map(it => `
+                    <tr class="border-b border-dashed border-slate-200">
+                        <td class="py-2 pr-2">
+                            <div class="font-bold text-slate-800">${C.esc(it.name)}</div>
+                            <div class="text-[11px] text-slate-400">${C.fmtMoney(it.unitPrice)} บ./${unitLabel[it.unit] || ''} × ${C.fmtMoney(it.qty)}</div>
+                        </td>
+                        <td class="py-2 text-right font-extrabold text-slate-900 whitespace-nowrap">${C.fmtMoney(it.total)} ฿</td>
+                    </tr>
+                `).join('');
+
+                const content = document.getElementById('doc-content');
+                content.innerHTML = `
+                    <!-- Header -->
+                    <div class="text-center border-b-2 border-dashed border-slate-200 pb-4 space-y-1.5">
+                        ${cfg.shopLogo ? `<img src="${cfg.shopLogo}" alt="Logo" class="w-16 h-16 rounded-2xl object-cover mx-auto border shadow-sm">` : '<div class="text-4xl">🥚</div>'}
+                        <h1 class="font-extrabold text-lg text-slate-900">${C.esc(cfg.farmName || SHOP_ID)}</h1>
+                        <div class="text-xs font-bold text-amber-700">${docTitle}</div>
+                        <div class="text-[11px] font-mono text-slate-500">#${C.esc(code)} • ${C.formatThaiDateTime(order.createdAt)}</div>
+                    </div>
+
+                    ${statusBanner}
+
+                    <!-- Customer Info -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-xs space-y-1">
+                        <div><strong>ลูกค้า:</strong> ${C.esc(order.customerName || '-')} ${order.customerPhone ? `<span class="font-mono text-slate-500">(${C.esc(order.customerPhone)})</span>` : ''}</div>
+                        <div><strong>รับสินค้า:</strong> ${order.orderType === 'delivery' ? `🚚 จัดส่ง (${C.esc(order.deliveryAddress || 'ตามหมุดพิกัด')})` : '🏪 รับเองหน้าฟาร์ม/หน้าร้าน'}</div>
+                        ${order.driverName ? `<div><strong>ผู้จัดส่ง:</strong> ${C.esc(order.driverName)}</div>` : ''}
+                        ${order.note ? `<div class="text-amber-800"><strong>หมายเหตุ:</strong> ${C.esc(order.note)}</div>` : ''}
+                    </div>
+
+                    <!-- Items Table -->
+                    <table class="w-full text-xs">
+                        <thead>
+                            <tr class="border-b-2 border-slate-200 text-slate-500">
+                                <th class="pb-1.5 text-left">รายการ</th>
+                                <th class="pb-1.5 text-right">รวมเงิน</th>
+                            </tr>
+                        </thead>
+                        <tbody>${itemsHtml}</tbody>
+                    </table>
+
+                    <!-- Summary Lines -->
+                    <div class="space-y-1 text-xs pt-1">
+                        <div class="flex justify-between text-slate-600"><span>ค่าสินค้า</span><strong>${C.fmtMoney(order.goodsTotal || order.total)} บ.</strong></div>
+                        ${C.num(order.deliveryFee) > 0 ? `<div class="flex justify-between text-orange-700"><span>ค่าจัดส่ง</span><strong>+${C.fmtMoney(order.deliveryFee)} บ.</strong></div>` : ''}
+                        ${C.num(order.discount) > 0 ? `<div class="flex justify-between text-emerald-700"><span>ส่วนลด</span><strong>-${C.fmtMoney(order.discount)} บ.</strong></div>` : ''}
+                        ${C.num(order.trayDepositCharged) > 0 ? `<div class="flex justify-between text-teal-700"><span>มัดจำแผงพลาสติก (หนี้สินคืนได้)</span><strong>+${C.fmtMoney(order.trayDepositCharged)} บ.</strong></div>` : ''}
+                        ${C.num(order.trayDepositRefunded) > 0 ? `<div class="flex justify-between text-rose-700"><span>คืนมัดจำแผงพลาสติก</span><strong>-${C.fmtMoney(order.trayDepositRefunded)} บ.</strong></div>` : ''}
+                        <div class="flex justify-between text-lg font-extrabold text-slate-900 pt-2 border-t-2 border-slate-200">
+                            <span>ยอดรวมสุทธิ</span>
+                            <span class="text-amber-600">${C.fmtMoney(grand)} บาท</span>
+                        </div>
+                        ${!isPaid && paidAmt > 0 ? `
+                            <div class="flex justify-between text-emerald-700 font-bold"><span>ชำระแล้วบางส่วน</span><span>-${C.fmtMoney(paidAmt)} บ.</span></div>
+                            <div class="flex justify-between text-rose-700 font-extrabold text-sm"><span>คงค้างชำระ</span><span>${C.fmtMoney(owedAmt)} บาท</span></div>
+                        ` : ''}
+                    </div>
+
+                    <!-- Plastic Tray & Live Credit Account Summary -->
+                    ${(C.num(order.traysOut) > 0 || C.num(order.traysReturned) > 0 || liveCust) ? `
+                        <div class="bg-teal-50/70 border border-teal-200 rounded-2xl p-3 text-xs space-y-1 text-teal-950">
+                            <div class="font-extrabold">♻️ สรุปแผงพลาสติก & บัญชีลูกค้า</div>
+                            ${(C.num(order.traysOut) > 0 || C.num(order.traysReturned) > 0) ? `<div>• บิลนี้: ส่งแผงออก <strong>${C.num(order.traysOut)}</strong> แผง • เก็บแผงเก่าคืน <strong>${C.num(order.traysReturned)}</strong> แผง</div>` : ''}
+                            ${liveCust ? `
+                                <div>• ยอดแผงพลาสติกยืมค้างทั้งหมดตอนนี้: <strong>${C.fmtInt(liveCust.borrowedTrays)} แผง</strong></div>
+                                ${C.num(liveCust.creditLimit) > 0 ? `<div>• ยอดบิลเชื่อคงค้างรวมทั้งหมด: <strong class="text-rose-700">${C.fmtMoney(liveCust.creditBalance)} บาท</strong></div>` : ''}
+                            ` : ''}
+                        </div>
+                    ` : ''}
+
+                    <!-- PromptPay QR (Show when unpaid & not cancelled) -->
+                    ${!isPaid && !isCancelled && cfg.promptpayId && owedAmt > 0 ? `
+                        <div class="bg-blue-50/80 border-2 border-dashed border-blue-300 rounded-2xl p-4 text-center space-y-2">
+                            <div class="text-xs font-extrabold text-blue-900">📱 สแกนจ่ายพร้อมเพย์ (${C.fmtMoney(owedAmt)} บาท)</div>
+                            <div id="doc-bn-qr-box" class="bg-white p-2 rounded-xl inline-block border"></div>
+                            <div class="text-[11px] font-mono font-bold text-slate-700">${C.esc(cfg.accountName || cfg.farmName)} • ${C.esc(cfg.promptpayId)}</div>
+                            <div class="text-[10px] text-slate-500">โอนแล้วสามารถส่งสลิปแจ้งทางร้านผ่านปุ่มติดต่อด้านล่างได้เลยครับ</div>
+                        </div>
+                    ` : ''}
+
+                    <!-- Delivery Proof & Signature (if any) -->
+                    ${(order.deliveryProofImage || order.customerSignature) ? `
+                        <div class="border-t border-dashed border-slate-200 pt-3 space-y-2 text-xs">
+                            <div class="font-extrabold text-slate-700">📸 หลักฐานการจัดส่ง (POD)</div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                ${order.deliveryProofImage ? `<img src="${order.deliveryProofImage}" alt="POD" class="w-full max-h-44 object-contain rounded-xl border bg-slate-50">` : ''}
+                                ${order.customerSignature ? `<div class="border rounded-xl p-2 bg-white text-center"><img src="${order.customerSignature}" alt="Signature" class="max-h-32 mx-auto object-contain"><div class="text-[10px] text-slate-400 mt-1">ลายเซ็นผู้รับสินค้า</div></div>` : ''}
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <div class="text-center text-[11px] text-slate-400 border-t border-dashed pt-3">
+                        ${C.esc(cfg.receiptFooter || 'ขอบคุณที่อุดหนุนไข่สดคุณภาพครับ')}
+                    </div>
+                `;
+
+                document.getElementById('doc-loading').classList.add('hidden');
+                content.classList.remove('hidden');
+
+                if (!isPaid && !isCancelled && cfg.promptpayId && owedAmt > 0) {
+                    C.renderQRToElement(document.getElementById('doc-bn-qr-box'), C.buildPromptPayQR(cfg.promptpayId, owedAmt), 165, true);
+                }
+            }
+
+            // ================= 2. Render Consolidated Billing Note (ใบวางบิลรวมยอด) =================
+            async function loadBillingNote(cfg, bnKey) {
+                const snap = await C.eggRef.child(`_accounting/billingNotes/${C.safeKey(bnKey)}`).once('value');
+                const bn = snap.val();
+                if (!bn) return showError('ไม่พบใบวางบิลนี้ในระบบครับ');
+
+                const liveCust = await fetchLiveCustomer(bn.customerPhone);
+                const bnNo = bn.bnNo || bnKey.slice(-6);
+                docFileName = `billing-note-${bnNo}`;
+                document.title = `ใบวางบิล #${bnNo} - ${cfg.farmName || SHOP_ID}`;
+
+                const bnTotal = C.num(bn.totalAmount, 0);
+                // If live credit balance is 0, customer has already settled all debt!
+                const liveOwed = liveCust ? Math.min(bnTotal, Math.max(0, C.num(liveCust.creditBalance))) : bnTotal;
+                const isSettled = bn.status === 'paid' || (liveCust && C.num(liveCust.creditBalance) <= 0.01);
+                const qrAmt = isSettled ? 0 : (liveOwed > 0 ? liveOwed : bnTotal);
+
+                const rowsHtml = (bn.itemsSummary || []).map((it, idx) => `
+                    <tr class="border-b border-dashed border-slate-200">
+                        <td class="py-2 pr-2 font-mono text-slate-500">${idx + 1}. #${C.esc(it.orderId)}</td>
+                        <td class="py-2 text-slate-600">${C.esc(it.date)}</td>
+                        <td class="py-2 text-right font-extrabold text-slate-900">${C.fmtMoney(it.owed)} ฿</td>
+                    </tr>
+                `).join('');
+
+                const content = document.getElementById('doc-content');
+                content.innerHTML = `
+                    <div class="text-center border-b-2 border-dashed border-slate-200 pb-4 space-y-1.5">
+                        ${cfg.shopLogo ? `<img src="${cfg.shopLogo}" alt="Logo" class="w-16 h-16 rounded-2xl object-cover mx-auto border shadow-sm">` : '<div class="text-4xl">📑</div>'}
+                        <h1 class="font-extrabold text-lg text-slate-900">${C.esc(cfg.farmName || SHOP_ID)}</h1>
+                        <div class="text-xs font-extrabold text-indigo-700">ใบวางบิลรวมยอด (Billing Statement)</div>
+                        <div class="text-[11px] font-mono text-slate-500">#${C.esc(bnNo)} • ออกเมื่อ ${C.formatThaiDateTime(bn.createdAt)}</div>
+                    </div>
+
+                    ${isSettled
+                        ? `<div class="bg-emerald-100 border border-emerald-300 text-emerald-800 rounded-2xl py-2 px-3 text-center text-xs font-extrabold">✅ ชำระยอดครบเรียบร้อยแล้ว ขอบคุณครับ</div>`
+                        : `<div class="bg-amber-100 border border-amber-300 text-amber-950 rounded-2xl py-2 px-3 text-center text-xs font-extrabold">📅 ครบกำหนดชำระ: ${C.esc(bn.dueDate || '-')}</div>`}
+
+                    <div class="bg-slate-50 border rounded-2xl p-3.5 text-xs space-y-1">
+                        <div><strong>เรียนลูกค้า:</strong> ${C.esc(bn.customerName || '-')} <span class="font-mono text-slate-500">(${C.esc(bn.customerPhone || '-')})</span></div>
+                        ${liveCust ? `<div><strong>ยอดแผงพลาสติกที่ยืมค้างปัจจุบัน:</strong> <strong class="text-teal-700">${C.fmtInt(liveCust.borrowedTrays)} แผง</strong></div>` : ''}
+                    </div>
+
+                    <table class="w-full text-xs">
+                        <thead>
+                            <tr class="border-b-2 border-slate-200 text-slate-500">
+                                <th class="pb-1.5 text-left">เลขที่บิล</th>
+                                <th class="pb-1.5 text-left">วันที่</th>
+                                <th class="pb-1.5 text-right">ยอดค้าง</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+
+                    <div class="space-y-1 text-xs pt-1">
+                        <div class="flex justify-between text-base font-extrabold text-slate-900 pt-2 border-t-2 border-slate-200">
+                            <span>ยอดรวมตามใบวางบิล</span>
+                            <span class="text-indigo-700">${C.fmtMoney(bnTotal)} บาท</span>
+                        </div>
+                        ${liveCust && !isSettled && liveOwed < bnTotal ? `
+                            <div class="flex justify-between text-rose-700 font-extrabold text-sm">
+                                <span>ยอดคงค้างล่าสุดหลังหักชำระบางส่วน</span>
+                                <span>${C.fmtMoney(liveOwed)} บาท</span>
+                            </div>
+                        ` : ''}
+                    </div>
+
+                    ${!isSettled && cfg.promptpayId && qrAmt > 0 ? `
+                        <div class="bg-blue-50/80 border-2 border-dashed border-blue-300 rounded-2xl p-4 text-center space-y-2">
+                            <div class="text-xs font-extrabold text-blue-900">📱 สแกนจ่ายพร้อมเพย์ยอดค้าง (${C.fmtMoney(qrAmt)} บาท)</div>
+                            <div id="doc-qr-box" class="bg-white p-2 rounded-xl inline-block border"></div>
+                            <div class="text-[11px] font-mono font-bold text-slate-700">${C.esc(cfg.accountName || cfg.farmName)} • ${C.esc(cfg.promptpayId)}</div>
+                            <div class="text-[10px] text-slate-500">ชำระแล้วกรุณาส่งสลิปให้ทางร้านเพื่อตัดยอดบิลเชื่อครับ</div>
+                        </div>
+                    ` : ''}
+
+                    <div class="text-center text-[11px] text-slate-400 border-t border-dashed pt-3">
+                        ${C.esc(cfg.receiptFooter || 'ขอบคุณที่ไว้วางใจและอุดหนุนฟาร์มของเราครับ')}
+                    </div>
+                `;
+
+                document.getElementById('doc-loading').classList.add('hidden');
+                content.classList.remove('hidden');
+
+                if (!isSettled && cfg.promptpayId && qrAmt > 0) {
+                    C.renderQRToElement(document.getElementById('doc-qr-box'), C.buildPromptPayQR(cfg.promptpayId, qrAmt), 165, true);
+                }
+            }
+
+            // ================= Save Document as PNG Image =================
+            window.saveReceiptAsImage = async function () {
+                const sheet = document.getElementById('receipt-sheet');
+                if (!sheet || typeof window.html2canvas !== 'function') {
+                    return C.toast('กำลังโหลดตัวสร้างรูปภาพ กรุณาลองอีกครั้งครับ', 'warn');
+                }
+                C.toast('📸 กำลังสร้างรูปภาพใบเสร็จ...', 'info');
+                try {
+                    const canvas = await window.html2canvas(sheet, { scale: 2, backgroundColor: '#ffffff', useCORS: true, allowTaint: true });
+                    const link = document.createElement('a');
+                    link.download = `${docFileName}.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                    C.toast('✅ บันทึกรูปภาพเอกสารเรียบร้อย!', 'success');
+                } catch (err) {
+                    C.toast('❌ บันทึกรูปไม่สำเร็จ: ' + err.message, 'error');
+                }
+            };
+
+            loadDocument();
+        })();
+    </script>
+</body>
+</html>

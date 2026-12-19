@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="สายส่งไข่">
+    <script src="./pwa-register.js" defer></script>
+    <meta name="theme-color" content="#0f172a">
+    <title>ระบบไรเดอร์ & รถสายส่งไข่ - Sapsong HUB</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Firebase SDK (Database only) -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <!-- Core Module -->
+    <script src="./egg-modules/egg-core.js"></script>
+    <style>
+        body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; touch-action: manipulation; overflow-x: hidden; }
+        @media screen and (max-width: 768px) { input, select, textarea { font-size: 16px !important; } }
+        #drop-qr-box img, #drop-qr-box canvas { margin: 0 auto; border-radius: 0.75rem; display: block; }
+        #sig-canvas { touch-action: none; cursor: crosshair; }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen pb-24 text-slate-800 antialiased">
+
+    <!-- Lock Gate (Sapsong HUB) -->
+    <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
+        <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-8 rounded-[2rem] shadow-2xl space-y-3">
+            <div class="text-5xl">🔒</div>
+            <h2 id="sapsong-lock-title" class="text-xl font-bold">ระบบปิดให้บริการชั่วคราว</h2>
+            <p id="sapsong-lock-msg" class="text-sm text-slate-400">บัญชีร้านถูกระงับหรือหมดอายุการใช้งาน</p>
+        </div>
+    </div>
+
+    <!-- Driver Login Screen -->
+    <div id="login-screen" class="fixed inset-0 bg-gradient-to-br from-slate-950 via-slate-900 to-amber-950 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-[2rem] max-w-sm w-full p-7 shadow-2xl space-y-5 text-center border border-slate-200">
+            <div class="w-16 h-16 bg-gradient-to-br from-amber-100 to-orange-100 text-amber-600 rounded-2xl flex items-center justify-center text-3xl mx-auto shadow-inner">🚚</div>
+            <div>
+                <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full mb-1">Sapsong Egg Delivery</span>
+                <h1 id="login-farm-name" class="text-xl font-extrabold text-slate-900">ระบบไรเดอร์ & รถสายส่งไข่</h1>
+                <p class="text-xs text-slate-500 mt-1">เข้าสู่ระบบด้วยเบอร์โทร/รหัสคนขับ และรหัส PIN</p>
+            </div>
+            <form onsubmit="handleDriverLogin(event)" class="space-y-3 text-left">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">เบอร์โทร หรือ รหัสคนขับ</label>
+                    <input type="text" id="drv-login-id" required placeholder="เช่น 0891112222 หรือ drv1" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-mono font-bold outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">รหัส PIN (4–6 หลัก)</label>
+                    <input type="password" inputmode="numeric" id="drv-login-pin" required placeholder="••••••" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-mono font-bold outline-none focus:border-amber-500">
+                </div>
+                <p id="drv-login-err" class="hidden text-xs text-rose-600 font-bold text-center"></p>
+                <button type="submit" class="w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 text-white font-extrabold py-3.5 rounded-full text-sm shadow-lg transition">เข้าสู่ระบบสายส่ง</button>
+            </form>
+            <p class="text-[11px] text-slate-400">หากไม่มีรหัส กรุณาให้เจ้าของฟาร์มเพิ่มชื่อคนขับในหน้าหลังบ้านครับ</p>
+        </div>
+    </div>
+
+    <!-- Main Driver App -->
+    <div id="main-app" class="hidden">
+        <!-- Sticky Top Bar -->
+        <header class="bg-slate-950 text-white sticky top-0 z-30 shadow-lg border-b border-slate-800">
+            <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <h1 id="hdr-driver-name" class="font-extrabold text-sm sm:text-base text-amber-300 truncate">🚚 คนขับรถ</h1>
+                        <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0" title="ออนไลน์"></span>
+                    </div>
+                    <p id="hdr-farm-sub" class="text-[11px] text-slate-400 truncate">-</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="btn-sync-q" onclick="EggCore.flushOfflineQueue()" class="hidden px-2.5 py-1.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-extrabold animate-pulse">☁️ ซิงก์ (<span id="sync-q-cnt">0</span>)</button>
+                    <a id="hdr-staff-clock" href="egg-staff.html" class="px-3 py-1.5 rounded-full bg-sky-600 text-white text-xs font-bold">🕒 ลงเวลา</a>
+                    <button type="button" onclick="logoutDriver()" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold">ออก</button>
+                </div>
+            </div>
+            <!-- 2-Mode Switcher -->
+            <div class="max-w-3xl mx-auto px-4 pb-2.5 grid grid-cols-2 gap-2 text-xs">
+                <button type="button" id="rtab-routes" onclick="switchRiderTab('routes')" class="py-2 rounded-xl font-extrabold bg-amber-400 text-slate-950 shadow">🚚 รอบรถสายส่งของฉัน (<span id="cnt-my-routes">0</span>)</button>
+                <button type="button" id="rtab-ondemand" onclick="switchRiderTab('ondemand')" class="py-2 rounded-xl font-bold bg-white/10 text-slate-200">🛵 งานส่งปลีกอิสระ (<span id="cnt-ondemand">0</span>)</button>
+            </div>
+        </header>
+
+        <main class="max-w-3xl mx-auto p-3.5 space-y-4">
+            <!-- Tab 1: Assigned Routes -->
+            <section id="view-routes" class="space-y-4"></section>
+
+            <!-- Tab 2: On-Demand Delivery Pool -->
+            <section id="view-ondemand" class="hidden space-y-3"></section>
+        </main>
+    </div>
+
+    <!-- Drop-off Delivery & Collection Modal -->
+    <div id="dropoff-modal" onclick="closeDropoffModal()" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-2.5">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-[2rem] max-w-lg w-full p-5 space-y-4 shadow-2xl max-h-[93vh] overflow-y-auto">
+            <div class="flex justify-between items-start gap-2 border-b pb-2.5">
+                <div class="min-w-0">
+                    <span id="dm-order-code" class="font-mono text-xs font-bold text-slate-500">#EGG</span>
+                    <h3 id="dm-cust-name" class="font-extrabold text-base text-slate-900 truncate">ลูกค้า</h3>
+                    <p id="dm-cust-addr" class="text-[11px] text-slate-500"></p>
+                </div>
+                <button type="button" onclick="closeDropoffModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-500 shrink-0">✕</button>
+            </div>
+
+            <!-- Order Items Summary -->
+            <div id="dm-items-box" class="bg-slate-50 border rounded-2xl p-3 text-xs space-y-1"></div>
+
+            <!-- On-Site Adjustment: Sell Extra from Spare Stock -->
+            <div id="dm-spare-section" class="bg-amber-50/70 border border-amber-200 rounded-2xl p-3 space-y-2 text-xs">
+                <div class="font-extrabold text-amber-950">➕ ลูกค้าขอซื้อเพิ่มหน้างาน (ตัดจากไข่สำรองติดรถ)</div>
+                <div class="grid grid-cols-12 gap-1.5">
+                    <select id="dm-spare-grade" class="col-span-6 px-2.5 py-1.5 border rounded-xl bg-white font-bold"></select>
+                    <input id="dm-spare-trays" type="number" min="1" value="1" placeholder="แผง" class="col-span-3 px-2 py-1.5 border rounded-xl bg-white text-center font-bold">
+                    <button type="button" onclick="addSpareToCurrentOrder()" class="col-span-3 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-extrabold">+ เพิ่ม</button>
+                </div>
+                <div id="dm-spare-added-list" class="space-y-1"></div>
+            </div>
+
+            <!-- On-Site Broken Egg Claim -->
+            <div class="bg-rose-50/60 border border-rose-200 rounded-2xl p-3 space-y-2 text-xs">
+                <div class="font-extrabold text-rose-900">💔 ไข่แตก/บุบระหว่างส่ง (ถ้ามี)</div>
+                <div class="grid grid-cols-12 gap-1.5">
+                    <select id="dm-brk-grade" class="col-span-5 px-2 py-1.5 border rounded-xl bg-white font-bold"></select>
+                    <input id="dm-brk-eggs" type="number" min="0" value="0" oninput="recalcDropoffTotals()" placeholder="ฟอง" class="col-span-2 px-2 py-1.5 border rounded-xl bg-white text-center font-bold">
+                    <select id="dm-brk-mode" onchange="recalcDropoffTotals()" class="col-span-5 px-2 py-1.5 border rounded-xl bg-white font-bold">
+                        <option value="replace">เปลี่ยนจากไข่สำรอง</option>
+                        <option value="discount">หักส่วนลดบิลนี้</option>
+                    </select>
+                </div>
+                <div id="dm-brk-hint" class="text-[11px] font-bold text-rose-700"></div>
+            </div>
+
+            <!-- Plastic Tray Return -->
+            <div class="bg-teal-50/70 border border-teal-200 rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
+                <div>
+                    <div class="font-extrabold text-teal-950">📦 เก็บแผงพลาสติกเปล่าคืน (แผง)</div>
+                    <div id="dm-tray-hint" class="text-[11px] text-teal-800">ส่งรอบนี้ 0 แผง</div>
+                </div>
+                <input id="dm-trays-ret" type="number" min="0" value="0" class="w-20 px-2.5 py-2 border-2 border-teal-400 rounded-xl bg-white text-center text-base font-extrabold text-teal-900">
+            </div>
+
+            <!-- Payment Collection -->
+            <div class="bg-slate-50 border rounded-2xl p-3.5 space-y-2.5 text-xs">
+                <div class="flex justify-between items-baseline">
+                    <span class="font-extrabold text-slate-700">💰 ยอดต้องเก็บสุทธิรอบนี้</span>
+                    <span id="dm-final-total" class="text-2xl font-extrabold text-amber-600">0 ฿</span>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button type="button" id="dm-pay-prepaid"   onclick="setDropPayMode('prepaid')"   class="hidden py-2 rounded-xl border-2 font-extrabold">✅ จ่ายล่วงหน้าแล้ว</button>
+                    <button type="button" id="dm-pay-cash"      onclick="setDropPayMode('cash')"      class="py-2 rounded-xl border-2 font-extrabold">💵 เงินสดหน้างาน</button>
+                    <button type="button" id="dm-pay-promptpay" onclick="setDropPayMode('promptpay')" class="py-2 rounded-xl border-2 font-extrabold">📱 สแกนพร้อมเพย์</button>
+                    <button type="button" id="dm-pay-credit"    onclick="setDropPayMode('credit')"    class="hidden py-2 rounded-xl border-2 font-extrabold">📑 ลงบิลเชื่อ</button>
+                </div>
+
+                <!-- On-Site PromptPay QR -->
+                <div id="dm-qr-wrap" class="hidden bg-white border-2 border-blue-200 rounded-2xl p-3 text-center space-y-2">
+                    <div class="text-xs font-extrabold text-blue-900">ให้ลูกค้าสแกนพร้อมเพย์ตรงยอดนี้</div>
+                    <div id="drop-qr-box" class="inline-block bg-white p-1"></div>
+                    <div id="dm-qr-acc" class="text-[11px] font-mono text-slate-600"></div>
+                    <div class="text-left pt-1">
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">📎 ถ่ายรูปสลิปโอน (ไม่บังคับ)</label>
+                        <input id="dm-slip-inp" type="file" accept="image/*" onchange="handleDropPhoto(event, 'slip')" class="block w-full text-xs">
+                        <img id="dm-slip-prev" src="" alt="Slip" class="hidden mt-1.5 max-h-28 rounded-lg border mx-auto">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Proof of Delivery Photo & Customer Signature -->
+            <div class="space-y-3 text-xs">
+                <div class="bg-slate-50 border rounded-2xl p-3 space-y-1.5">
+                    <label class="block font-extrabold text-slate-700">📸 ถ่ายรูปหลักฐานส่งของ (POD)</label>
+                    <input id="dm-pod-inp" type="file" accept="image/*" capture="environment" onchange="handleDropPhoto(event, 'pod')" class="block w-full text-xs">
+                    <img id="dm-pod-prev" src="" alt="POD" class="hidden mt-1.5 max-h-36 rounded-xl border mx-auto object-contain">
+                </div>
+
+                <div class="bg-slate-50 border rounded-2xl p-3 space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <span class="font-extrabold text-slate-700">✍️ ลายเซ็นผู้รับของ (เหมาะสำหรับบิลเชื่อ/ส่งใหญ่)</span>
+                        <button type="button" onclick="clearSignaturePad()" class="text-rose-600 font-bold text-[11px] underline">ล้างลายเซ็น</button>
+                    </div>
+                    <canvas id="sig-canvas" width="420" height="130" class="w-full h-28 bg-white border border-dashed border-slate-300 rounded-xl"></canvas>
+                </div>
+            </div>
+
+            <button type="button" id="btn-confirm-dropoff" onclick="confirmDropoffSubmit()" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 disabled:opacity-50 text-white py-3.5 rounded-2xl font-extrabold text-sm shadow-lg">
+                ✅ ยืนยันส่งของสำเร็จ
+            </button>
+        </div>
+    </div>
+
+    <!-- End-of-Trip Settlement Modal -->
+    <div id="settle-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-[2rem] max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-2.5">
+                <h3 class="font-extrabold text-base text-slate-900">🏁 สรุปส่งยอดปิดรอบรถกลับฟาร์ม</h3>
+                <button type="button" onclick="document.getElementById('settle-modal').classList.add('hidden')" class="text-2xl font-bold text-slate-400 px-2">&times;</button>
+            </div>
+
+            <div id="sm-summary-box" class="bg-slate-50 border rounded-2xl p-3.5 text-xs space-y-1.5"></div>
+
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-2 text-xs">
+                <div class="font-extrabold text-amber-950">⛽ ค่าใช้จ่ายระหว่างทาง (หักจากเงินสดที่เก็บได้)</div>
+                <div class="grid grid-cols-2 gap-2">
+                    <input id="sm-expense" type="number" min="0" value="0" oninput="refreshSettlePreview()" placeholder="ค่าน้ำมัน/ทางด่วน (บ.)" class="px-3 py-2 border rounded-xl bg-white font-extrabold text-rose-700">
+                    <input id="sm-exp-note" type="text" placeholder="รายละเอียด เช่น น้ำมันดีเซล" class="px-3 py-2 border rounded-xl bg-white">
+                </div>
+            </div>
+
+            <div id="sm-leftover-box" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs space-y-1"></div>
+
+            <button type="button" id="btn-submit-settle" onclick="confirmCloseTrip()" class="w-full bg-slate-950 hover:bg-slate-900 text-amber-300 py-3.5 rounded-2xl font-extrabold text-sm shadow-lg">
+                📤 ส่งยอดให้เจ้าของฟาร์มตรวจรับปิดรอบ
+            </button>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const C = window.EggCore;
+            const SHOP_ID = C.SHOP_ID;
+            const SESS_KEY = `sapsong_egg_rider_sess_${SHOP_ID}`;
+
+            document.getElementById('hdr-staff-clock').href = `egg-staff.html?shop=${encodeURIComponent(SHOP_ID)}`;
+
+            let config = Object.assign({}, C.DEFAULT_CONFIG);
+            let gradesMap = {};
+            let driversMap = {};
+            let routesMap = {};
+            let ordersMap = {};
+            let customersMap = {};
+
+            let currentDriver = loadDriverSession();
+            let activeTab = 'routes';
+            let isBusy = false;
+
+            // Drop-off modal active state
+            let dropRouteId = '';
+            let dropOrderKey = '';
+            let dropPayMode = 'cash';
+            let dropSpareAdditions = []; // [{ gradeId, name, trays, eggsCount, unitPrice, total }]
+            let dropPodBase64 = '';
+            let dropSlipBase64 = '';
+            let hasSigned = false;
+
+            // Settle modal state
+            let settleRouteId = '';
+
+            function loadDriverSession() {
+                try { return JSON.parse(localStorage.getItem(SESS_KEY) || 'null'); }
+                catch (e) { return null; }
+            }
+            function saveDriverSession(drv) {
+                currentDriver = drv;
+                try {
+                    if (drv) localStorage.setItem(SESS_KEY, JSON.stringify(drv));
+                    else localStorage.removeItem(SESS_KEY);
+                } catch (e) {}
+            }
+
+            // ================= Connection & Offline Queue UI =================
+            function updateConnUI() {
+                const cnt = C.getOfflineQueueCount();
+                const btn = document.getElementById('btn-sync-q');
+                document.getElementById('sync-q-cnt').textContent = cnt;
+                btn.classList.toggle('hidden', cnt <= 0);
+                const dot = document.getElementById('conn-dot');
+                dot.className = C.state.isConnected
+                    ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0'
+                    : 'w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0';
+            }
+            window.addEventListener('egg:offline-queue-changed', updateConnUI);
+            window.addEventListener('egg:connection-changed', updateConnUI);
+            updateConnUI();
+
+            // ================= Driver Login / Logout =================
+            window.handleDriverLogin = async function (e) {
+                e.preventDefault();
+                const idInp = document.getElementById('drv-login-id').value.trim();
+                const pinInp = document.getElementById('drv-login-pin').value.trim();
+                const errEl = document.getElementById('drv-login-err');
+                errEl.classList.add('hidden');
+
+                const cleanPhone = C.normalizePhone(idInp);
+                const lowerId = idInp.toLowerCase();
+                const drivers = Object.entries(driversMap).map(([k, v]) => Object.assign({ id: k }, v));
+
+                const found = drivers.find(d =>
+                    d && d.active !== false &&
+                    (String(d.id).toLowerCase() === lowerId || (cleanPhone && C.normalizePhone(d.phone) === cleanPhone))
+                );
+
+                if (!found) {
+                    errEl.textContent = 'ไม่พบเบอร์โทรหรือรหัสคนขับนี้ในระบบครับ';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+
+                const hash = await C.sha256(pinInp);
+                const pinOk = (found.pinHash && found.pinHash === hash) || (found.pin && String(found.pin) === pinInp);
+                if (!pinOk) {
+                    errEl.textContent = 'รหัส PIN ไม่ถูกต้องครับ';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+
+                saveDriverSession({ id: found.id, name: found.name, phone: found.phone || '', vehicle: found.vehicle || 'truck', commPerTray: C.num(found.commPerTray) });
+                showDriverApp();
+            };
+
+            window.logoutDriver = function () {
+                saveDriverSession(null);
+                document.getElementById('main-app').classList.add('hidden');
+                document.getElementById('login-screen').classList.remove('hidden');
+            };
+
+            function showDriverApp() {
+                if (!currentDriver) return;
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                document.getElementById('hdr-driver-name').textContent = `${currentDriver.vehicle === 'bike' ? '🛵' : '🚚'} ${currentDriver.name}`;
+                document.getElementById('hdr-farm-sub').textContent = config.farmName || SHOP_ID;
+                renderAll();
+            }
+
+            window.switchRiderTab = function (t) {
+                activeTab = t;
+                document.getElementById('view-routes').classList.toggle('hidden', t !== 'routes');
+                document.getElementById('view-ondemand').classList.toggle('hidden', t !== 'ondemand');
+                document.getElementById('rtab-routes').className = t === 'routes'
+                    ? 'py-2 rounded-xl font-extrabold bg-amber-400 text-slate-950 shadow'
+                    : 'py-2 rounded-xl font-bold bg-white/10 text-slate-200';
+                document.getElementById('rtab-ondemand').className = t === 'ondemand'
+                    ? 'py-2 rounded-xl font-extrabold bg-amber-400 text-slate-950 shadow'
+                    : 'py-2 rounded-xl font-bold bg-white/10 text-slate-200';
+            };
+
+            // ================= Deterministic Route Totals Calculator (No Double Counting!) =================
+            function computeRouteTotals(rt) {
+                const keys = Array.isArray(rt.orderKeys) ? rt.orderKeys : [];
+                let cashCollected = 0;
+                let transferCollected = 0;
+                let creditTotal = 0;
+                let traysReturnedTotal = 0;
+                let deliveredCount = 0;
+                const spareSold = {};
+                const brokenEggs = {};
+
+                keys.forEach(k => {
+                    const o = ordersMap[k];
+                    if (!o || o.status === 'cancelled') return;
+                    if (o.deliveryStatus === 'delivered' || o.status === 'completed') {
+                        deliveredCount++;
+                        cashCollected = C.round2(cashCollected + C.num(o.deliveryCashCollected));
+                        transferCollected = C.round2(transferCollected + C.num(o.deliveryTransferCollected));
+                        creditTotal = C.round2(creditTotal + C.num(o.deliveryCreditAmount));
+                        traysReturnedTotal += Math.max(0, Math.round(C.num(o.traysReturned)));
+
+                        if (Array.isArray(o.spareAdded)) {
+                            o.spareAdded.forEach(sp => {
+                                if (sp && sp.gradeId && C.num(sp.eggsCount) > 0) {
+                                    spareSold[sp.gradeId] = (spareSold[sp.gradeId] || 0) + Math.round(C.num(sp.eggsCount));
+                                }
+                            });
+                        }
+                        if (o.brokenClaimed && o.brokenClaimed.gradeId && C.num(o.brokenClaimed.eggsCount) > 0) {
+                            const gid = o.brokenClaimed.gradeId;
+                            brokenEggs[gid] = (brokenEggs[gid] || 0) + Math.round(C.num(o.brokenClaimed.eggsCount));
+                        }
+                    }
+                });
+
+                const spareRemaining = {};
+                const loaded = rt.spareLoaded || {};
+                Object.entries(loaded).forEach(([gid, eggs]) => {
+                    spareRemaining[gid] = Math.max(0, Math.round(C.num(eggs) - C.num(spareSold[gid]) - C.num(brokenEggs[gid])));
+                });
+
+                return {
+                    totalStops: keys.length,
+                    deliveredCount,
+                    cashCollected,
+                    transferCollected,
+                    creditTotal,
+                    traysReturnedTotal,
+                    spareSold,
+                    brokenEggs,
+                    spareRemaining
+                };
+            }
+
+            function getMapLink(o) {
+                if (o.deliveryLat != null && o.deliveryLng != null && o.deliveryLat !== '' && o.deliveryLng !== '') {
+                    return `https://www.google.com/maps/dir/?api=1&destination=${o.deliveryLat},${o.deliveryLng}`;
+                }
+                if (o.deliveryAddress) {
+                    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.deliveryAddress)}`;
+                }
+                return '';
+            }
+
+            // ================= Route Lifecycle Actions =================
+            window.startRouteDelivery = async function (routeId) {
+                if (isBusy) return;
+                const rt = routesMap[routeId];
+                if (!rt) return;
+                isBusy = true;
+                try {
+                    await C.safeUpdate(`routes/${routeId}`, { status: 'delivering', startedAt: Date.now() });
+                    const keys = Array.isArray(rt.orderKeys) ? rt.orderKeys : [];
+                    for (const k of keys) {
+                        await C.safeUpdate(`orders/${k}`, { deliveryStatus: 'delivering', driverId: currentDriver.id, driverName: currentDriver.name });
+                    }
+                    C.toast('🚚 เริ่มออกรถจัดส่งแล้ว เดินทางปลอดภัยครับ!', 'success');
+                } catch (err) {
+                    C.toast('❌ อัปเดตสถานะไม่สำเร็จ: ' + err.message, 'error');
+                } finally {
+                    isBusy = false;
+                }
+            };
+
+            window.claimOnDemandOrder = async function (orderKey) {
+                if (isBusy || !currentDriver) return;
+                const o = ordersMap[orderKey];
+                if (!o || o.routeId) return C.toast('งานนี้มีคนขับรับไปแล้วครับ', 'warn');
+                if (!confirm(`รับงานจัดส่ง #${o.orderId || orderKey.slice(-6)} (${o.customerName})?`)) return;
+
+                isBusy = true;
+                try {
+                    const routeCode = C.genCode('OND');
+                    const pushed = await C.safePush('routes', {
+                        routeCode,
+                        date: C.formatLocalYMD(),
+                        driverId: currentDriver.id,
+                        driverName: currentDriver.name,
+                        vehicle: currentDriver.vehicle || 'bike',
+                        commPerTray: C.num(currentDriver.commPerTray, 0),
+                        status: 'delivering',
+                        orderKeys: [orderKey],
+                        spareLoaded: {},
+                        spareSold: {},
+                        brokenEggs: {},
+                        cashCollected: 0,
+                        transferCollected: 0,
+                        creditTotal: 0,
+                        traysOutTotal: C.num(o.traysOut, 0),
+                        traysReturnedTotal: 0,
+                        tripExpense: 0,
+                        createdAt: Date.now(),
+                        startedAt: Date.now(),
+                        settledAt: 0
+                    });
+
+                    // Best-effort FIFO deduction if online order wasn't deducted yet
+                    let deductedFlag = Boolean(o.stockDeducted);
+                    if (!deductedFlag) {
+                        try {
+                            for (const it of (o.items || [])) {
+                                if (it.gradeId && C.num(it.eggsCount) > 0) await C.deductFIFO(it.gradeId, it.eggsCount);
+                            }
+                            deductedFlag = true;
+                        } catch (e) {}
+                    }
+
+                    await C.safeUpdate(`orders/${orderKey}`, {
+                        routeId: pushed.key,
+                        driverId: currentDriver.id,
+                        driverName: currentDriver.name,
+                        deliveryStatus: 'delivering',
+                        stockDeducted: deductedFlag
+                    });
+
+                    C.toast(`🛵 รับงาน #${o.orderId || orderKey.slice(-6)} เข้าสายส่งของคุณแล้ว!`, 'success');
+                    window.switchRiderTab('routes');
+                } catch (err) {
+                    C.toast('❌ รับงานไม่สำเร็จ: ' + err.message, 'error');
+                } finally {
+                    isBusy = false;
+                }
+            };
+
+            // ================= Drop-off Modal =================
+            window.openDropoffModal = function (routeId, orderKey) {
+                const rt = routesMap[routeId];
+                const o = ordersMap[orderKey];
+                if (!rt || !o) return;
+
+                dropRouteId = routeId;
+                dropOrderKey = orderKey;
+                dropSpareAdditions = Array.isArray(o.spareAdded) ? o.spareAdded.map(x => Object.assign({}, x)) : [];
+                dropPodBase64 = o.deliveryProofImage || '';
+                dropSlipBase64 = o.deliverySlipImage || '';
+                hasSigned = false;
+
+                document.getElementById('dm-order-code').textContent = `#${o.orderId || orderKey.slice(-6)}`;
+                document.getElementById('dm-cust-name').textContent = `👤 ${o.customerName || 'ลูกค้า'} ${o.customerPhone ? '(' + o.customerPhone + ')' : ''}`;
+                document.getElementById('dm-cust-addr').textContent = o.deliveryAddress || 'ตามหมุดพิกัด';
+
+                // Populate spare stock dropdown (only grades remaining on truck)
+                const totals = computeRouteTotals(rt);
+                const ept = Math.max(1, C.num(config.eggsPerTray, 30));
+                const spareOpts = Object.entries(totals.spareRemaining)
+                    .filter(([, eggs]) => eggs >= ept)
+                    .map(([gid, eggs]) => {
+                        const g = gradesMap[gid] || C.DEFAULT_GRADES[gid] || { name: gid };
+                        return `<option value="${C.esc(gid)}">${C.esc(g.name)} (เหลือ ${Math.floor(eggs / ept)} แผง)</option>`;
+                    });
+
+                const spareSec = document.getElementById('dm-spare-section');
+                if (spareOpts.length > 0) {
+                    spareSec.classList.remove('hidden');
+                    document.getElementById('dm-spare-grade').innerHTML = spareOpts.join('');
+                } else {
+                    spareSec.classList.add('hidden');
+                }
+
+                // Populate broken grade dropdown from order items
+                const orderGrades = (o.items || []).filter(it => it.gradeId).map(it => it.gradeId);
+                const uniqueGrades = Array.from(new Set(orderGrades.length ? orderGrades : Object.keys(gradesMap)));
+                document.getElementById('dm-brk-grade').innerHTML = uniqueGrades.map(gid => {
+                    const g = gradesMap[gid] || C.DEFAULT_GRADES[gid] || { name: gid };
+                    return `<option value="${C.esc(gid)}">${C.esc(g.name)}</option>`;
+                }).join('');
+                document.getElementById('dm-brk-eggs').value = o.brokenClaimed ? C.num(o.brokenClaimed.eggsCount, 0) : 0;
+                document.getElementById('dm-brk-mode').value = (o.brokenClaimed && o.brokenClaimed.mode) || 'replace';
+
+                // Tray hint
+                const cust = o.customerPhone ? customersMap[C.normalizePhone(o.customerPhone)] : null;
+                document.getElementById('dm-tray-hint').textContent = `ส่งรอบนี้ ${C.num(o.traysOut)} แผง${cust ? ` • ค้างเก่า ${C.fmtInt(cust.borrowedTrays)} แผง` : ''}`;
+                document.getElementById('dm-trays-ret').value = C.num(o.traysReturned, 0);
+
+                // Payment buttons visibility
+                const isPrepaid = o.paymentStatus === 'paid' && !o.deliveryCashCollected && !o.deliveryTransferCollected;
+                const canCredit = o.payMethod === 'credit' || Boolean(cust && C.num(cust.creditLimit) > 0);
+                document.getElementById('dm-pay-prepaid').classList.toggle('hidden', !isPrepaid);
+                document.getElementById('dm-pay-credit').classList.toggle('hidden', !canCredit);
+
+                if (isPrepaid) dropPayMode = 'prepaid';
+                else if (o.payMethod === 'credit') dropPayMode = 'credit';
+                else if (o.payMethod === 'promptpay') dropPayMode = 'promptpay';
+                else dropPayMode = 'cash';
+
+                // Reset photo inputs
+                document.getElementById('dm-pod-inp').value = '';
+                document.getElementById('dm-slip-inp').value = '';
+                const podPrev = document.getElementById('dm-pod-prev');
+                if (dropPodBase64) { podPrev.src = dropPodBase64; podPrev.classList.remove('hidden'); }
+                else podPrev.classList.add('hidden');
+                const slipPrev = document.getElementById('dm-slip-prev');
+                if (dropSlipBase64) { slipPrev.src = dropSlipBase64; slipPrev.classList.remove('hidden'); }
+                else slipPrev.classList.add('hidden');
+
+                clearSignaturePad();
+                setDropPayMode(dropPayMode);
+                document.getElementById('dropoff-modal').classList.remove('hidden');
+            };
+
+            window.closeDropoffModal = function () {
+                document.getElementById('dropoff-modal').classList.add('hidden');
+            };
+
+            window.addSpareToCurrentOrder = function () {
+                const rt = routesMap[dropRouteId];
+                if (!rt) return;
+                const gid = document.getElementById('dm-spare-grade').value;
+                const trays = Math.max(1, Math.round(C.num(document.getElementById('dm-spare-trays').value, 1)));
+                const ept = Math.max(1, C.num(config.eggsPerTray, 30));
+                const eggsNeeded = trays * ept;
+
+                const totals = computeRouteTotals(rt);
+                const alreadyDraft = dropSpareAdditions.filter(x => x.gradeId === gid).reduce((s, x) => s + C.num(x.eggsCount), 0);
+                const avail = C.num(totals.spareRemaining[gid], 0);
+                if (alreadyDraft + eggsNeeded > avail) {
+                    return C.toast(`ไข่สำรองบนรถเหลือไม่พอครับ (เหลือ ${Math.floor((avail - alreadyDraft) / ept)} แผง)`, 'error');
+                }
+
+                const g = gradesMap[gid] || C.DEFAULT_GRADES[gid] || { id: gid, name: gid, retailTray: 120, wholesaleTray: 112 };
+                const unitPrice = C.num(g.wholesaleTray) > 0 ? C.num(g.wholesaleTray) : C.num(g.retailTray);
+                dropSpareAdditions.push({
+                    gradeId: gid,
+                    name: `${g.name} (ซื้อเพิ่มหน้างาน)`,
+                    unit: 'tray',
+                    qty: trays,
+                    eggsCount: eggsNeeded,
+                    unitPrice,
+                    total: C.round2(trays * unitPrice),
+                    vatCategory: g.vatCategory || 'exempt',
+                    isSpareAdded: true
+                });
+                recalcDropoffTotals();
+            };
+
+            window.removeSpareDraft = function (idx) {
+                dropSpareAdditions.splice(idx, 1);
+                recalcDropoffTotals();
+            };
+
+            window.setDropPayMode = function (mode) {
+                dropPayMode = mode;
+                ['prepaid', 'cash', 'promptpay', 'credit'].forEach(k => {
+                    const b = document.getElementById('dm-pay-' + k);
+                    if (!b) return;
+                    b.className = b.classList.contains('hidden')
+                        ? 'hidden py-2 rounded-xl border-2 font-extrabold'
+                        : (k === mode
+                            ? 'py-2 rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-950 font-extrabold'
+                            : 'py-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold');
+                });
+                document.getElementById('dm-qr-wrap').classList.toggle('hidden', mode !== 'promptpay');
+                recalcDropoffTotals();
+            };
+
+            function computeDropoffNumbers() {
+                const o = ordersMap[dropOrderKey];
+                if (!o) return { baseTotal: 0, spareTotal: 0, brkDiscount: 0, finalPayable: 0, brkEggs: 0, brkMode: 'replace', brkGrade: '' };
+
+                const baseItems = (o.items || []).filter(x => !x.isSpareAdded);
+                const baseGoods = C.round2(baseItems.reduce((s, x) => s + C.num(x.total), 0));
+                const spareTotal = C.round2(dropSpareAdditions.reduce((s, x) => s + C.num(x.total), 0));
+                const deliveryFee = C.num(o.deliveryFee, 0);
+
+                const brkGrade = document.getElementById('dm-brk-grade')?.value || '';
+                const brkEggs = Math.max(0, Math.round(C.num(document.getElementById('dm-brk-eggs')?.value, 0)));
+                const brkMode = document.getElementById('dm-brk-mode')?.value || 'replace';
+
+                let brkDiscount = 0;
+                if (brkEggs > 0 && brkMode === 'discount') {
+                    const g = gradesMap[brkGrade] || C.DEFAULT_GRADES[brkGrade];
+                    const ept = Math.max(1, C.num(config.eggsPerTray, 30));
+                    const perEgg = g ? (C.num(g.retailTray, 120) / ept) : C.num(config.marketBenchmarkEgg, 3.5);
+                    brkDiscount = C.round2(brkEggs * perEgg);
+                }
+
+                const origPayable = C.round2(baseGoods + deliveryFee - C.num(o.discount));
+                const wasPrepaid = o.paymentStatus === 'paid' && !o.deliveryCashCollected && !o.deliveryTransferCollected;
+                const finalPayable = wasPrepaid
+                    ? C.round2(Math.max(0, spareTotal - brkDiscount))
+                    : C.round2(Math.max(0, origPayable + spareTotal - brkDiscount));
+
+                return { baseItems, baseGoods, spareTotal, brkDiscount, finalPayable, brkEggs, brkMode, brkGrade, wasPrepaid };
+            }
+
+            window.recalcDropoffTotals = function () {
+                const o = ordersMap[dropOrderKey];
+                if (!o) return;
+                const n = computeDropoffNumbers();
+
+                document.getElementById('dm-items-box').innerHTML =
+                    n.baseItems.map(it => `<div class="flex justify-between"><span>• ${C.esc(it.name)} ×${it.qty}</span><strong>${C.fmtMoney(it.total)} บ.</strong></div>`).join('') +
+                    (C.num(o.deliveryFee) > 0 ? `<div class="flex justify-between text-orange-700"><span>• ค่าจัดส่ง</span><strong>${C.fmtMoney(o.deliveryFee)} บ.</strong></div>` : '') +
+                    (n.wasPrepaid ? `<div class="text-emerald-700 font-extrabold pt-1 border-t">✅ ยอดบิลหลักชำระล่วงหน้าแล้ว</div>` : '');
+
+                document.getElementById('dm-spare-added-list').innerHTML = dropSpareAdditions.map((sp, i) => `
+                    <div class="flex justify-between items-center bg-white border border-amber-200 rounded-xl px-2.5 py-1.5">
+                        <span>+${C.esc(sp.name)} ×${sp.qty} แผง (${C.fmtMoney(sp.total)} บ.)</span>
+                        <button type="button" onclick="removeSpareDraft(${i})" class="text-rose-600 font-bold">✕</button>
+                    </div>
+                `).join('');
+
+                const brkHint = document.getElementById('dm-brk-hint');
+                if (n.brkEggs > 0) {
+                    brkHint.textContent = n.brkMode === 'discount'
+                        ? `หักส่วนลดไข่แตก ${n.brkEggs} ฟอง = -${C.fmtMoney(n.brkDiscount)} บ.`
+                        : `หยิบไข่สำรองบนรถเปลี่ยนให้ลูกค้า ${n.brkEggs} ฟอง (ยอดเงินเท่าเดิม)`;
+                } else brkHint.textContent = '';
+
+                document.getElementById('dm-final-total').textContent = `${C.fmtMoney(n.finalPayable)} ฿`;
+
+                if (dropPayMode === 'promptpay' && config.promptpayId && n.finalPayable > 0) {
+                    C.renderQRToElement(document.getElementById('drop-qr-box'), C.buildPromptPayQR(config.promptpayId, n.finalPayable), 155, true);
+                    document.getElementById('dm-qr-acc').textContent = `${config.accountName || config.farmName} • ${config.promptpayId}`;
+                }
+            };
+
+            window.handleDropPhoto = async function (e, kind) {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                try {
+                    const { base64 } = await C.compressImageFile(file, 520, 0.72);
+                    if (kind === 'pod') {
+                        dropPodBase64 = base64;
+                        const p = document.getElementById('dm-pod-prev');
+                        p.src = base64;
+                        p.classList.remove('hidden');
+                    } else {
+                        dropSlipBase64 = base64;
+                        const p = document.getElementById('dm-slip-prev');
+                        p.src = base64;
+                        p.classList.remove('hidden');
+                    }
+                } catch (err) {
+                    C.toast('อ่านรูปภาพไม่สำเร็จครับ', 'error');
+                }
+            };
+
+            // ================= Touch-Safe Signature Pad =================
+            const sigCanvas = document.getElementById('sig-canvas');
+            const sigCtx = sigCanvas.getContext('2d');
+            let isDrawingSig = false;
+
+            function getCanvasPos(ev) {
+                const rect = sigCanvas.getBoundingClientRect();
+                const pt = ev.touches && ev.touches[0] ? ev.touches[0] : ev;
+                return {
+                    x: (pt.clientX - rect.left) * (sigCanvas.width / rect.width),
+                    y: (pt.clientY - rect.top) * (sigCanvas.height / rect.height)
+                };
+            }
+            function startSig(ev) {
+                if (ev.cancelable) ev.preventDefault();
+                isDrawingSig = true;
+                hasSigned = true;
+                const p = getCanvasPos(ev);
+                sigCtx.beginPath();
+                sigCtx.moveTo(p.x, p.y);
+                sigCtx.lineWidth = 2.6;
+                sigCtx.lineCap = 'round';
+                sigCtx.strokeStyle = '#0f172a';
+            }
+            function moveSig(ev) {
+                if (!isDrawingSig) return;
+                if (ev.cancelable) ev.preventDefault();
+                const p = getCanvasPos(ev);
+                sigCtx.lineTo(p.x, p.y);
+                sigCtx.stroke();
+            }
+            function endSig() { isDrawingSig = false; }
+
+            sigCanvas.addEventListener('mousedown', startSig);
+            sigCanvas.addEventListener('mousemove', moveSig);
+            window.addEventListener('mouseup', endSig);
+            sigCanvas.addEventListener('touchstart', startSig, { passive: false });
+            sigCanvas.addEventListener('touchmove', moveSig, { passive: false });
+            window.addEventListener('touchend', endSig);
+
+            window.clearSignaturePad = function () {
+                sigCtx.fillStyle = '#ffffff';
+                sigCtx.fillRect(0, 0, sigCanvas.width, sigCanvas.height);
+                hasSigned = false;
+            };
+
+            window.confirmDropoffSubmit = async function () {
+                if (isBusy) return;
+                const rt = routesMap[dropRouteId];
+                const o = ordersMap[dropOrderKey];
+                if (!rt || !o) return;
+
+                const n = computeDropoffNumbers();
+                const traysReturned = Math.max(0, Math.round(C.num(document.getElementById('dm-trays-ret').value, 0)));
+
+                // Validate broken replacement spare stock
+                if (n.brkEggs > 0 && n.brkMode === 'replace') {
+                    const totals = computeRouteTotals(rt);
+                    const avail = C.num(totals.spareRemaining[n.brkGrade], 0);
+                    if (n.brkEggs > avail) {
+                        return C.toast(`ไข่สำรองบนรถเหลือไม่พอเปลี่ยนเคลม (${avail} ฟอง) เปลี่ยนเป็น "หักส่วนลดบิลนี้" แทนครับ`, 'warn');
+                    }
+                }
+
+                isBusy = true;
+                const btn = document.getElementById('btn-confirm-dropoff');
+                btn.disabled = true;
+                btn.textContent = '⏳ กำลังบันทึกการส่งมอบ...';
+
+                try {
+                    const combinedItems = n.baseItems.concat(dropSpareAdditions);
+                    const extraTrays = dropSpareAdditions.reduce((s, sp) => s + C.num(sp.qty), 0);
+                    const updatedTraysOut = Math.round(C.num(o.traysOut) + extraTrays);
+                    const newGoodsTotal = C.round2(n.baseGoods + n.spareTotal);
+                    const newGrandTotal = C.round2(Math.max(0, newGoodsTotal + C.num(o.deliveryFee) - C.num(o.discount) - n.brkDiscount));
+
+                    const cashCol = dropPayMode === 'cash' ? n.finalPayable : 0;
+                    const transCol = dropPayMode === 'promptpay' ? n.finalPayable : 0;
+                    const credCol = dropPayMode === 'credit' ? n.finalPayable : 0;
+
+                    const orderPatch = {
+                        items: combinedItems,
+                        goodsTotal: newGoodsTotal,
+                        total: newGrandTotal,
+                        grandPayable: newGrandTotal,
+                        traysOut: updatedTraysOut,
+                        traysReturned,
+                        spareAdded: dropSpareAdditions,
+                        brokenClaimed: n.brkEggs > 0 ? { gradeId: n.brkGrade, eggsCount: n.brkEggs, mode: n.brkMode, discount: n.brkDiscount } : null,
+                        payMethod: dropPayMode === 'prepaid' ? (o.payMethod || 'promptpay') : dropPayMode,
+                        paymentStatus: (dropPayMode === 'credit') ? 'unpaid' : 'paid',
+                        paidAmount: (dropPayMode === 'credit') ? 0 : newGrandTotal,
+                        deliveryCashCollected: cashCol,
+                        deliveryTransferCollected: transCol,
+                        deliveryCreditAmount: credCol,
+                        deliveryProofImage: dropPodBase64,
+                        deliverySlipImage: dropSlipBase64,
+                        customerSignature: hasSigned ? sigCanvas.toDataURL('image/jpeg', 0.65) : (o.customerSignature || ''),
+                        deliveryStatus: 'delivered',
+                        deliveredAt: Date.now()
+                    };
+
+                    // Update local snapshot first so deterministic route totals include this order immediately
+                    ordersMap[dropOrderKey] = Object.assign({}, o, orderPatch);
+                    await C.safeUpdate(`orders/${dropOrderKey}`, orderPatch);
+
+                    const totals = computeRouteTotals(rt);
+                    await C.safeUpdate(`routes/${dropRouteId}`, {
+                        cashCollected: totals.cashCollected,
+                        transferCollected: totals.transferCollected,
+                        creditTotal: totals.creditTotal,
+                        traysReturnedTotal: totals.traysReturnedTotal,
+                        spareSold: totals.spareSold,
+                        brokenEggs: totals.brokenEggs
+                    });
+
+                    closeDropoffModal();
+                    C.toast(`✅ ส่งมอบร้าน "${o.customerName}" สำเร็จ!`, 'success');
+                    renderAll();
+                } catch (err) {
+                    C.toast('❌ บันทึกการส่งไม่สำเร็จ: ' + err.message, 'error');
+                } finally {
+                    isBusy = false;
+                    btn.disabled = false;
+                    btn.textContent = '✅ ยืนยันส่งของสำเร็จ';
+                }
+            };
+
+            // ================= End-of-Trip Settlement Modal =================
+            window.openSettleModal = function (routeId) {
+                const rt = routesMap[routeId];
+                if (!rt) return;
+                settleRouteId = routeId;
+                document.getElementById('sm-expense').value = C.num(rt.tripExpense, 0);
+                document.getElementById('sm-exp-note').value = rt.tripExpenseNote || '';
+                refreshSettlePreview();
+                document.getElementById('settle-modal').classList.remove('hidden');
+            };
+
+            window.refreshSettlePreview = function () {
+                const rt = routesMap[settleRouteId];
+                if (!rt) return;
+                const totals = computeRouteTotals(rt);
+                const exp = Math.max(0, C.round2(C.num(document.getElementById('sm-expense').value, 0)));
+                const netCash = C.round2(totals.cashCollected - exp);
+
+                document.getElementById('sm-summary-box').innerHTML = `
+                    <div class="flex justify-between"><span>จัดส่งสำเร็จ:</span><strong>${totals.deliveredCount} / ${totals.totalStops} จุด</strong></div>
+                    <div class="flex justify-between"><span>💵 เก็บเงินสดรวม:</span><strong>${C.fmtMoney(totals.cashCollected)} บ.</strong></div>
+                    <div class="flex justify-between text-rose-600"><span>⛽ หักค่าน้ำมัน/ทางด่วน:</span><strong>-${C.fmtMoney(exp)} บ.</strong></div>
+                    <div class="flex justify-between text-base font-extrabold text-emerald-700 pt-1 border-t"><span>💵 เงินสดต้องส่งฟาร์มสุทธิ:</span><span>${C.fmtMoney(netCash)} บาท</span></div>
+                    <div class="flex justify-between pt-1"><span>📱 ยอดโอนหน้างาน:</span><strong>${C.fmtMoney(totals.transferCollected)} บ.</strong></div>
+                    <div class="flex justify-between"><span>📑 ยอดบิลเชื่อ:</span><strong>${C.fmtMoney(totals.creditTotal)} บ.</strong></div>
+                    <div class="flex justify-between text-teal-800 font-bold"><span>📦 แผงพลาสติกเปล่าที่เก็บคืนมา:</span><strong>${C.fmtInt(totals.traysReturnedTotal)} แผง</strong></div>
+                `;
+
+                const leftoverEntries = Object.entries(totals.spareRemaining).filter(([, eggs]) => eggs > 0);
+                const brkEntries = Object.entries(totals.brokenEggs).filter(([, eggs]) => eggs > 0);
+                document.getElementById('sm-leftover-box').innerHTML = `
+                    <div class="font-extrabold text-emerald-950">🥚 สรุปไข่สำรองคืนคลัง & ไข่แตก</div>
+                    ${leftoverEntries.length > 0
+                        ? leftoverEntries.map(([gid, eggs]) => {
+                            const g = gradesMap[gid] || C.DEFAULT_GRADES[gid] || { name: gid };
+                            return `<div>• คืนคลัง ${C.esc(g.name)}: <strong>${C.esc(C.eggsToDisplay(eggs, config.eggsPerTray).text)}</strong></div>`;
+                        }).join('')
+                        : '<div class="text-slate-500">ไม่มีไข่สำรองเหลือคืนคลัง</div>'}
+                    ${brkEntries.length > 0
+                        ? `<div class="text-rose-700 font-bold pt-1">💔 ไข่แตกระหว่างทาง: ${brkEntries.map(([gid, e]) => `${(gradesMap[gid]?.name || gid)} ${e} ฟอง`).join(', ')}</div>`
+                        : ''}
+                `;
+            };
+
+            window.confirmCloseTrip = async function () {
+                if (isBusy) return;
+                const rt = routesMap[settleRouteId];
+                if (!rt) return;
+                const totals = computeRouteTotals(rt);
+                if (totals.deliveredCount < totals.totalStops) {
+                    if (!confirm(`⚠️ ยังมีจุดส่งที่ยังไม่ปิดงานอีก ${totals.totalStops - totals.deliveredCount} จุด\nยืนยันส่งยอดปิดรอบรถเลยหรือไม่?`)) return;
+                }
+
+                isBusy = true;
+                try {
+                    const tripExpense = Math.max(0, C.round2(C.num(document.getElementById('sm-expense').value, 0)));
+                    const tripExpenseNote = document.getElementById('sm-exp-note').value.trim();
+
+                    await C.safeUpdate(`routes/${settleRouteId}`, {
+                        status: 'pending_settle',
+                        cashCollected: totals.cashCollected,
+                        transferCollected: totals.transferCollected,
+                        creditTotal: totals.creditTotal,
+                        traysReturnedTotal: totals.traysReturnedTotal,
+                        spareSold: totals.spareSold,
+                        brokenEggs: totals.brokenEggs,
+                        tripExpense,
+                        tripExpenseNote,
+                        endedAt: Date.now()
+                    });
+
+                    document.getElementById('settle-modal').classList.add('hidden');
+                    C.toast('📤 ส่งใบสรุปยอดกลับฟาร์มแล้ว! รอเจ้าของฟาร์มตรวจรับเงินและปิดรอบครับ', 'success');
+                } catch (err) {
+                    C.toast('❌ ส่งยอดไม่สำเร็จ: ' + err.message, 'error');
+                } finally {
+                    isBusy = false;
+                }
+            };
+
+            // ================= Main UI Renderers =================
+            function renderAll() {
+                if (!currentDriver) return;
+                renderMyRoutes();
+                renderOnDemandPool();
+            }
+
+            function renderMyRoutes() {
+                const container = document.getElementById('view-routes');
+                const myRoutes = Object.entries(routesMap)
+                    .map(([k, v]) => Object.assign({ id: k }, v))
+                    .filter(r => r && r.driverId === currentDriver.id)
+                    .sort((a, b) => C.num(b.createdAt) - C.num(a.createdAt));
+
+                const activeCnt = myRoutes.filter(r => r.status !== 'settled').length;
+                document.getElementById('cnt-my-routes').textContent = activeCnt;
+
+                if (myRoutes.length === 0) {
+                    container.innerHTML = `
+                        <div class="bg-white rounded-3xl border p-10 text-center space-y-2 shadow-sm">
+                            <div class="text-4xl">🚚</div>
+                            <div class="font-extrabold text-slate-700 text-sm">ยังไม่มีรอบรถที่ได้รับมอบหมาย</div>
+                            <p class="text-xs text-slate-400">รอแอดมินจัดสายส่ง หรือสลับไปแท็บ "🛵 งานส่งปลีกอิสระ" เพื่อรับงานเองได้ครับ</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = myRoutes.slice(0, 12).map(rt => {
+                    const totals = computeRouteTotals(rt);
+                    const keys = Array.isArray(rt.orderKeys) ? rt.orderKeys : [];
+                    const stMap = {
+                        loading:        ['bg-amber-100 text-amber-950', '📦 รอโหลดไข่ขึ้นรถ'],
+                        delivering:     ['bg-sky-600 text-white', '🚚 กำลังวิ่งจัดส่ง'],
+                        pending_settle: ['bg-purple-100 text-purple-900', '⏳ ส่งยอดแล้ว รอฟาร์มตรวจรับ'],
+                        settled:        ['bg-emerald-100 text-emerald-800', '✅ ปิดรอบสมบูรณ์แล้ว']
+                    };
+                    const [stCls, stLbl] = stMap[rt.status] || stMap.loading;
+
+                    // Compute Loading Sheet Summary (Orders + Spare)
+                    const loadByGrade = {};
+                    keys.forEach(k => {
+                        const o = ordersMap[k];
+                        if (!o) return;
+                        (o.items || []).filter(x => !x.isSpareAdded).forEach(it => {
+                            if (it.gradeId) loadByGrade[it.gradeId] = (loadByGrade[it.gradeId] || 0) + C.num(it.eggsCount);
+                        });
+                    });
+                    const spareEntries = Object.entries(rt.spareLoaded || {}).filter(([, e]) => C.num(e) > 0);
+
+                    const stopsHtml = keys.map((k, idx) => {
+                        const o = ordersMap[k];
+                        if (!o) return '';
+                        const done = o.deliveryStatus === 'delivered' || o.status === 'completed';
+                        const mapUrl = getMapLink(o);
+                        return `
+                            <div class="rounded-2xl border p-3.5 text-xs space-y-2 ${done ? 'bg-emerald-50/50 border-emerald-200' : 'bg-white border-slate-200 shadow-sm'}">
+                                <div class="flex justify-between items-start gap-2">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <span class="bg-slate-900 text-amber-300 px-2 py-0.5 rounded-full text-[10px] font-extrabold">จุดที่ ${idx + 1}</span>
+                                            <span class="font-mono text-slate-400">#${C.esc(o.orderId || k.slice(-6))}</span>
+                                            ${done ? `<span class="bg-emerald-600 text-white px-2 py-0.5 rounded-full text-[10px] font-bold">✅ ส่งแล้ว</span>` : ''}
+                                        </div>
+                                        <div class="font-extrabold text-sm text-slate-900 mt-1">${C.esc(o.customerName || 'ลูกค้า')}</div>
+                                        <div class="text-[11px] text-slate-500">${C.esc(o.deliveryAddress || 'ตามหมุดพิกัด')}</div>
+                                    </div>
+                                    <div class="text-right shrink-0">
+                                        <div class="font-extrabold text-base text-amber-700">${C.fmtMoney(o.grandPayable || o.total)} ฿</div>
+                                        <div class="text-[10px] font-bold ${o.paymentStatus === 'paid' ? 'text-emerald-700' : 'text-amber-700'}">${o.paymentStatus === 'paid' ? 'จ่ายแล้ว' : (o.payMethod === 'credit' ? 'บิลเชื่อ' : 'เก็บเงินปลายทาง')}</div>
+                                    </div>
+                                </div>
+
+                                <div class="bg-slate-50 rounded-xl p-2 text-[11px] text-slate-700">
+                                    ${(o.items || []).map(it => `• ${C.esc(it.name)} ×${it.qty}`).join(' | ')}
+                                    ${o.note ? `<div class="text-amber-800 font-bold mt-1">📝 ${C.esc(o.note)}</div>` : ''}
+                                </div>
+
+                                <div class="flex flex-wrap gap-1.5 pt-0.5">
+                                    ${o.customerPhone ? `<a href="tel:${C.esc(C.normalizePhone(o.customerPhone))}" class="px-3 py-2 rounded-xl bg-emerald-100 text-emerald-800 font-bold">📞 โทร</a>` : ''}
+                                    ${mapUrl ? `<a href="${C.esc(mapUrl)}" target="_blank" class="px-3 py-2 rounded-xl bg-sky-100 text-sky-800 font-bold">🗺️ นำทาง</a>` : ''}
+                                    ${rt.status === 'delivering' ? `
+                                        <button type="button" onclick="openDropoffModal('${C.esc(rt.id)}','${C.esc(k)}')" class="flex-1 py-2 rounded-xl ${done ? 'bg-slate-200 text-slate-700' : 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow'} font-extrabold">
+                                            ${done ? '✏️ แก้ไขข้อมูลส่งมอบ' : '📦 ส่งมอบ / เก็บเงิน / รับคืนแผง'}
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+
+                    return `
+                        <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-3">
+                            <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2.5">
+                                <div>
+                                    <div class="font-mono font-extrabold text-sm text-slate-900">#${C.esc(rt.routeCode || rt.id.slice(-6))} • ${C.esc(rt.date)}</div>
+                                    <div class="text-[11px] text-slate-500">ส่งแล้ว ${totals.deliveredCount}/${totals.totalStops} จุด • เงินสดในมือ ${C.fmtMoney(totals.cashCollected)} บ. • คืนแผง ${C.fmtInt(totals.traysReturnedTotal)} แผง</div>
+                                </div>
+                                <span class="px-3 py-1 rounded-full text-[11px] font-extrabold ${stCls}">${stLbl}</span>
+                            </div>
+
+                            <!-- Loading Sheet & Spare Stock Bar -->
+                            <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-3 text-xs space-y-1.5">
+                                <div class="font-extrabold text-amber-950">📋 ใบโหลดไข่ขึ้นรถ (รวมทั้งสายส่ง)</div>
+                                <div class="flex flex-wrap gap-1.5">
+                                    ${Object.entries(loadByGrade).map(([gid, eggs]) => `
+                                        <span class="bg-white border border-amber-200 px-2.5 py-1 rounded-xl font-bold text-slate-800">${C.esc((gradesMap[gid] || C.DEFAULT_GRADES[gid] || {}).name || gid)}: ${C.esc(C.eggsToDisplay(eggs, config.eggsPerTray).text)}</span>
+                                    `).join('') || '<span class="text-slate-400">-</span>'}
+                                </div>
+                                ${spareEntries.length > 0 ? `
+                                    <div class="text-[11px] text-teal-800 font-bold pt-1 border-t border-amber-200/70">
+                                        🥚 ไข่สำรองคงเหลือบนรถ: ${spareEntries.map(([gid]) => `${(gradesMap[gid]?.name || gid)} ${C.eggsToDisplay(totals.spareRemaining[gid], config.eggsPerTray).text}`).join(' | ')}
+                                    </div>
+                                ` : ''}
+                            </div>
+
+                            ${rt.status === 'loading' ? `
+                                <button type="button" onclick="startRouteDelivery('${C.esc(rt.id)}')" class="w-full bg-gradient-to-r from-sky-600 to-indigo-600 text-white py-3.5 rounded-2xl font-extrabold text-sm shadow-lg">
+                                    🚚 ยืนยันขึ้นของครบ & ออกรถจัดส่งเลย!
+                                </button>
+                            ` : ''}
+
+                            ${rt.status !== 'settled' ? `<div class="space-y-2.5">${stopsHtml}</div>` : ''}
+
+                            ${rt.status === 'delivering' ? `
+                                <button type="button" onclick="openSettleModal('${C.esc(rt.id)}')" class="w-full bg-slate-950 hover:bg-slate-900 text-amber-300 py-3.5 rounded-2xl font-extrabold text-sm shadow-lg">
+                                    🏁 กลับฟาร์ม — สรุปส่งยอดปิดรอบรถ
+                                </button>
+                            ` : ''}
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            function renderOnDemandPool() {
+                const box = document.getElementById('view-ondemand');
+                const waiting = Object.entries(ordersMap)
+                    .map(([k, v]) => Object.assign({ key: k }, v))
+                    .filter(o => o && o.orderType === 'delivery' && o.status !== 'cancelled' && o.status !== 'completed' && !o.routeId)
+                    .sort((a, b) => C.num(b.createdAt) - C.num(a.createdAt));
+
+                document.getElementById('cnt-ondemand').textContent = waiting.length;
+
+                if (waiting.length === 0) {
+                    box.innerHTML = `<div class="bg-white rounded-3xl border p-10 text-center text-xs text-slate-400">ยังไม่มีงานจัดส่งอิสระรอรับในขณะนี้</div>`;
+                    return;
+                }
+
+                box.innerHTML = waiting.map(o => `
+                    <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm text-xs space-y-2.5">
+                        <div class="flex justify-between items-start gap-2">
+                            <div>
+                                <span class="font-mono font-bold text-slate-500">#${C.esc(o.orderId || o.key.slice(-6))}</span>
+                                <div class="font-extrabold text-sm text-slate-900">👤 ${C.esc(o.customerName)}</div>
+                                <div class="text-[11px] text-slate-500">📍 ${C.esc(o.deliveryAddress || 'ตามหมุดพิกัด')}</div>
+                            </div>
+                            <strong class="text-base text-amber-600 shrink-0">${C.fmtMoney(o.grandPayable || o.total)} ฿</strong>
+                        </div>
+                        <div class="bg-slate-50 rounded-xl p-2.5 text-[11px] text-slate-700">
+                            ${(o.items || []).map(it => `• ${C.esc(it.name)} ×${it.qty}`).join(' | ')}
+                        </div>
+                        <button type="button" onclick="claimOnDemandOrder('${C.esc(o.key)}')" class="w-full bg-gradient-to-r from-amber-500 to-orange-600 text-white py-2.5 rounded-2xl font-extrabold text-xs shadow">
+                            🛵 รับงานจัดส่งนี้ทันที
+                        </button>
+                    </div>
+                `).join('');
+            }
+
+            // ================= Firebase Listeners =================
+            C.bindHubGate({
+                onLocked: (title, msg) => {
+                    document.getElementById('sapsong-lock-title').textContent = title;
+                    document.getElementById('sapsong-lock-msg').textContent = msg;
+                    document.getElementById('sapsong-lock-overlay').classList.remove('hidden');
+                },
+                onReady: () => document.getElementById('sapsong-lock-overlay').classList.add('hidden')
+            });
+
+            C.eggRef.child('config').on('value', snap => {
+                config = Object.assign({}, C.DEFAULT_CONFIG, snap.val() || {});
+                C.state.config = config;
+                const nm = config.farmName || SHOP_ID;
+                document.getElementById('login-farm-name').textContent = `🚚 ${nm}`;
+                document.getElementById('hdr-farm-sub').textContent = nm;
+            });
+
+            C.eggRef.child('grades').on('value', snap => {
+                gradesMap = snap.val() || {};
+                C.state.grades = gradesMap;
+                renderAll();
+            });
+
+            C.eggRef.child('drivers').on('value', snap => {
+                driversMap = snap.val() || {};
+                if (currentDriver && driversMap[currentDriver.id] && driversMap[currentDriver.id].active === false) {
+                    C.toast('บัญชีคนขับนี้ถูกปิดใช้งาน', 'error');
+                    window.logoutDriver();
+                }
+            });
+
+            C.eggRef.child('routes').on('value', snap => {
+                routesMap = snap.val() || {};
+                renderAll();
+            });
+
+            C.eggRef.child('orders').on('value', snap => {
+                ordersMap = snap.val() || {};
+                renderAll();
+            });
+
+            C.eggRef.child('customers').on('value', snap => {
+                customersMap = snap.val() || {};
+            });
+
+            if (currentDriver) showDriverApp();
+        })();
+    </script>
+</body>
+</html>
