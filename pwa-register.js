@@ -1592,6 +1592,13 @@
     document.head.appendChild(costScript);
   }
 
+  // Load Universal Starter vs Pro Renewal Modal on all 11 business admin pages
+  if (!window.__sapsongRenewalTiersLoaded && !document.querySelector('script[src*="renewal-tiers.js"]')) {
+    const rnScript = document.createElement('script');
+    rnScript.src = './renewal-tiers.js?v=86';
+    document.head.appendChild(rnScript);
+  }
+
   // Load Universal Bluetooth Thermal Printer & Auto-Reconnect on dimsum/retail/pharmacy/egg admin pages
   if (!window.__sapsongBtPrinterLoaded && !document.querySelector('script[src*="bt-printer.js"]')) {
     const btScript = document.createElement('script');
