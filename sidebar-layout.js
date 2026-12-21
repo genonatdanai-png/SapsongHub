@@ -1,13 +1,14 @@
-/* SAPSONG HUB — Aura Bistro Back-Office UI Shell (v77)
- * Sidebar-less App-like Web UI across ALL 13 back-office & rider pages:
- *  - Top Glass Navigation Bar + Segmented Pill Tabs (Desktop / iPad)
- *  - Command Palette (Ctrl+K / Cmd+K) for instant tab & tool switching
- *  - Floating Capsule Bottom Dock (Smartphone / Tablet < 1024px)
- *  - Aura Bistro Light Stone (#F7F7F5) & Obsidian Dark (#09090B) Hairline Design System
- *  - Preserves 100% of original DOM nodes, IDs, onclick handlers, Accounting/Tax, Bluetooth & @media print
+/* SAPSONG HUB — Aura Bistro Floating Sidebar Layout (v81)
+ * Transforms ALL 13 back-office & rider pages (#main-app / #mainDashboard) into a
+ * clean Aura Bistro Floating Rounded Left Sidebar + Sticky Header + Command Palette (Ctrl+K / Cmd+K)
+ * without removing, cloning, or breaking any existing IDs, onclick handlers, Accounting/Tax,
+ * Cost Calculator, Bluetooth Printer, modals, or @media print sheets.
  */
 (function () {
   'use strict';
+
+  if (window.__sapsongSidebarLoaded) return;
+  window.__sapsongSidebarLoaded = true;
 
   const pageName = (location.pathname.split('/').pop() || '').toLowerCase();
   const ADMIN_PAGES = new Set([
@@ -35,7 +36,7 @@
     document.head.appendChild(fl);
   }
 
-  function injectAuraAdminStyles() {
+  function injectSidebarStyles() {
     if (document.getElementById('sapsong-sidebar-css')) return;
     const style = document.createElement('style');
     style.id = 'sapsong-sidebar-css';
@@ -45,7 +46,6 @@
         --aura-card: #FFFFFF;
         --aura-ink: #111111;
         --aura-muted: #6B7280;
-        --aura-accent: #B45309;
         --aura-border: rgba(0, 0, 0, 0.08);
       }
 
@@ -62,7 +62,7 @@
         color: #F8FAFC;
       }
 
-      /* Tabular numerals across all KPIs, prices, totals, badges */
+      /* Tabular numerals across KPIs, prices, totals, badges */
       body.ss-sidebar-on .tabular-nums,
       body.ss-sidebar-on .font-mono,
       body.ss-sidebar-on [id*="total"],
@@ -74,7 +74,7 @@
         font-feature-settings: "tnum";
       }
 
-      /* Aura Bistro Hairline Cards (removes heavy drop shadows) */
+      /* Aura Bistro Hairline Cards */
       body.ss-sidebar-on #ss-main-col .adm-card,
       body.ss-sidebar-on #ss-main-col .rtl-card,
       body.ss-sidebar-on #ss-main-col .phr-card,
@@ -92,149 +92,232 @@
       }
 
       #mainDashboard.container {
-        max-width: 100% !important;
+        max-width: 1560px !important;
         padding: 0 !important;
       }
 
+      /* Main 2-Column Sidebar Shell */
       #ss-shell {
-        width: 100%;
-        min-height: 100vh;
         display: flex;
-        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+        padding: 12px 16px 28px 16px;
+        max-width: 1560px;
+        margin: 0 auto;
+        min-height: 100vh;
+        box-sizing: border-box;
       }
 
-      /* Top Glass Navigation Bar */
-      #aura-topbar {
+      #ss-mobile-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(17, 17, 17, 0.48);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        z-index: 9990;
+      }
+      #ss-mobile-backdrop.open {
+        display: block;
+      }
+
+      /* Left Floating Rounded Sidebar (Aura Bistro) */
+      #ss-sidebar {
+        width: 268px;
+        flex-shrink: 0;
         position: sticky;
-        top: 0;
-        z-index: 45;
-        background: rgba(247, 247, 245, 0.88);
+        top: calc(var(--ss-safe-top, 12px) + 4px);
+        max-height: calc(100vh - var(--ss-safe-top, 12px) - 20px);
+        background: rgba(255, 255, 255, 0.96);
         backdrop-filter: blur(18px);
         -webkit-backdrop-filter: blur(18px);
-        border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-        padding-top: env(safe-area-inset-top, 0px);
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 24px;
+        box-shadow: 0 10px 30px rgba(17, 17, 17, 0.05);
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        z-index: 9995;
+        box-sizing: border-box;
       }
-      html.ss-ios-pwa #aura-topbar {
-        padding-top: max(10px, env(safe-area-inset-top, 0px));
-      }
-      body.dark-mode #aura-topbar,
-      body.admin-dark #aura-topbar,
-      html.dark #aura-topbar {
-        background: rgba(9, 9, 11, 0.88);
-        border-bottom-color: rgba(255, 255, 255, 0.10);
+      body.dark-mode #ss-sidebar,
+      body.admin-dark #ss-sidebar,
+      html.dark #ss-sidebar {
+        background: rgba(24, 24, 27, 0.96);
+        border-color: rgba(255, 255, 255, 0.10);
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
         color: #F8FAFC;
       }
 
-      #aura-topbar-inner {
-        max-width: 1520px;
-        margin: 0 auto;
-        padding: 8px 14px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        flex-wrap: wrap;
-      }
-
+      /* Brand Header inside Sidebar */
       #ss-brand-pill {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 16px;
+        background: #F7F7F5;
+        border: 1px solid rgba(0, 0, 0, 0.06);
         min-width: 0;
-        flex: 1 1 140px;
-        max-width: 240px;
+      }
+      body.dark-mode #ss-brand-pill,
+      body.admin-dark #ss-brand-pill,
+      html.dark #ss-brand-pill {
+        background: rgba(39, 39, 42, 0.85);
+        border-color: rgba(255, 255, 255, 0.08);
       }
       #ss-brand-pill img {
-        width: 34px !important;
-        height: 34px !important;
-        border-radius: 10px !important;
+        width: 38px !important;
+        height: 38px !important;
+        border-radius: 11px !important;
         object-fit: cover;
         flex-shrink: 0;
         border: 1px solid rgba(0, 0, 0, 0.08);
-        background: #fff;
+        background: #FFFFFF;
       }
-      #ss-brand-pill h1,
       #ss-brand-pill #nav-title,
-      #ss-brand-pill #hdr-driver-name {
+      #ss-brand-pill #hdr-driver-name,
+      #ss-brand-pill h1 {
+        color: #111111 !important;
         font-size: 14px !important;
         font-weight: 700 !important;
-        color: #111111 !important;
         margin: 0 !important;
-        line-height: 1.2 !important;
+        line-height: 1.25 !important;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      body.dark-mode #ss-brand-pill h1,
-      body.admin-dark #ss-brand-pill h1,
-      html.dark #ss-brand-pill h1,
       body.dark-mode #ss-brand-pill #nav-title,
       body.admin-dark #ss-brand-pill #nav-title,
-      html.dark #ss-brand-pill #nav-title {
+      html.dark #ss-brand-pill #nav-title,
+      body.dark-mode #ss-brand-pill h1,
+      body.admin-dark #ss-brand-pill h1,
+      html.dark #ss-brand-pill h1 {
         color: #F8FAFC !important;
       }
-      #ss-brand-pill p,
       #ss-brand-pill #nav-expire,
       #ss-brand-pill #hdr-farm-sub,
-      #ss-brand-pill #loggedAdminEmail {
-        font-size: 11px !important;
+      #ss-brand-pill #nav-sub,
+      #ss-brand-pill #loggedAdminEmail,
+      #ss-brand-pill p {
         color: #6B7280 !important;
-        margin: 0 !important;
+        font-size: 11px !important;
+        margin: 2px 0 0 0 !important;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
+      body.dark-mode #ss-brand-pill #nav-expire,
+      body.admin-dark #ss-brand-pill #nav-expire,
+      body.dark-mode #ss-brand-pill #nav-sub,
+      body.admin-dark #ss-brand-pill #nav-sub {
+        color: #A1A1AA !important;
+      }
 
-      /* Center Segmented Navigation Tabs (Desktop) */
-      #ss-nav-main {
+      /* Quick Search Bar inside Sidebar */
+      #ss-sidebar-search {
         display: flex;
         align-items: center;
-        gap: 4px;
-        background: #FFFFFF;
+        justify-content: space-between;
+        width: 100%;
+        padding: 8px 12px;
+        border-radius: 12px;
+        background: #F7F7F5;
         border: 1px solid rgba(0, 0, 0, 0.08);
-        border-radius: 9999px;
-        padding: 4px;
-        overflow-x: auto;
-        scrollbar-width: none;
-        max-width: 100%;
-      }
-      #ss-nav-main::-webkit-scrollbar { display: none; }
-      body.dark-mode #ss-nav-main,
-      body.admin-dark #ss-nav-main,
-      html.dark #ss-nav-main {
-        background: #18181B;
-        border-color: rgba(255, 255, 255, 0.10);
-      }
-
-      #ss-nav-main .ss-nav-btn {
-        display: inline-flex !important;
-        align-items: center;
-        gap: 6px;
-        padding: 7px 14px !important;
-        border-radius: 9999px !important;
-        font-size: 12px !important;
-        font-weight: 600 !important;
-        white-space: nowrap !important;
-        border: none !important;
-        background: transparent !important;
-        background-image: none !important;
-        color: #6B7280 !important;
-        box-shadow: none !important;
+        color: #6B7280;
+        font-size: 12px;
+        font-weight: 500;
         cursor: pointer;
         transition: all 0.15s ease;
-        flex-shrink: 0;
       }
-      #ss-nav-main .ss-nav-btn.hidden { display: none !important; }
-      #ss-nav-main .ss-nav-btn:hover {
+      #ss-sidebar-search:hover {
+        border-color: rgba(0, 0, 0, 0.22);
+        color: #111111;
+        background: #FFFFFF;
+      }
+      body.dark-mode #ss-sidebar-search,
+      body.admin-dark #ss-sidebar-search,
+      html.dark #ss-sidebar-search {
+        background: #27272A;
+        border-color: rgba(255, 255, 255, 0.10);
+        color: #A1A1AA;
+      }
+
+      /* Scrollable Nav Sections */
+      #ss-nav-scroll {
+        flex: 1;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding-right: 2px;
+        scrollbar-width: thin;
+      }
+      .ss-nav-group-label {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #9CA3AF;
+        padding: 0 8px 5px;
+      }
+      .ss-nav-group-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      /* Sidebar Navigation Buttons */
+      #ss-sidebar .ss-nav-btn {
+        display: flex !important;
+        width: 100% !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 8px !important;
+        padding: 9px 12px !important;
+        border-radius: 13px !important;
+        font-size: 12.5px !important;
+        font-weight: 600 !important;
+        text-align: left !important;
+        border: 1px solid transparent !important;
+        box-shadow: none !important;
+        transition: all 0.15s ease !important;
+        cursor: pointer;
+        box-sizing: border-box;
+        text-decoration: none !important;
+        line-height: 1.3 !important;
+      }
+      #ss-sidebar .ss-nav-btn.hidden {
+        display: none !important;
+      }
+      #ss-sidebar .ss-nav-btn span.hidden {
+        display: inline !important;
+      }
+
+      /* Inactive Main Tabs */
+      #ss-nav-main .ss-nav-btn:not(.adm-tab-active):not(.crs-tab-active):not(.crt-tab-active):not(.drm-tab-active):not(.stk-tab-active):not(.tlr-tab-active):not(.rtl-tab-active):not(.phr-tab-active):not(.active):not(.bg-amber-400) {
+        background: transparent !important;
+        background-image: none !important;
+        color: #4B5563 !important;
+      }
+      body.dark-mode #ss-nav-main .ss-nav-btn:not(.adm-tab-active):not(.crs-tab-active):not(.crt-tab-active):not(.drm-tab-active):not(.stk-tab-active):not(.tlr-tab-active):not(.rtl-tab-active):not(.phr-tab-active):not(.active):not(.bg-amber-400),
+      body.admin-dark #ss-nav-main .ss-nav-btn:not(.adm-tab-active):not(.crs-tab-active):not(.crt-tab-active):not(.drm-tab-active):not(.stk-tab-active):not(.tlr-tab-active):not(.rtl-tab-active):not(.phr-tab-active):not(.active):not(.bg-amber-400),
+      html.dark #ss-nav-main .ss-nav-btn:not(.adm-tab-active):not(.crs-tab-active):not(.crt-tab-active):not(.drm-tab-active):not(.stk-tab-active):not(.tlr-tab-active):not(.rtl-tab-active):not(.phr-tab-active):not(.active):not(.bg-amber-400) {
+        color: #D4D4D8 !important;
+      }
+      #ss-nav-main .ss-nav-btn:not(.adm-tab-active):not(.crs-tab-active):not(.crt-tab-active):not(.drm-tab-active):not(.stk-tab-active):not(.tlr-tab-active):not(.rtl-tab-active):not(.phr-tab-active):not(.active):not(.bg-amber-400):hover {
+        background: #F3F4F6 !important;
         color: #111111 !important;
-        background: rgba(0, 0, 0, 0.04) !important;
       }
       body.dark-mode #ss-nav-main .ss-nav-btn:hover,
       body.admin-dark #ss-nav-main .ss-nav-btn:hover,
       html.dark #ss-nav-main .ss-nav-btn:hover {
-        color: #FFFFFF !important;
         background: rgba(255, 255, 255, 0.08) !important;
+        color: #FFFFFF !important;
       }
+
+      /* Active Main Tab (Aura Obsidian Black) */
       #ss-nav-main .ss-nav-btn.adm-tab-active,
       #ss-nav-main .ss-nav-btn.crs-tab-active,
       #ss-nav-main .ss-nav-btn.crt-tab-active,
@@ -246,23 +329,149 @@
       #ss-nav-main .ss-nav-btn.active,
       #ss-nav-main .ss-nav-btn.bg-amber-400 {
         background: #111111 !important;
+        background-image: none !important;
         color: #FFFFFF !important;
+        border-color: #111111 !important;
       }
       body.dark-mode #ss-nav-main .ss-nav-btn.adm-tab-active,
       body.admin-dark #ss-nav-main .ss-nav-btn.adm-tab-active,
       html.dark #ss-nav-main .ss-nav-btn.bg-amber-400 {
         background: #FFFFFF !important;
         color: #111111 !important;
+        border-color: #FFFFFF !important;
       }
 
-      /* Right Topbar Actions */
+      /* Tools inside Sidebar */
+      #ss-nav-tools .ss-nav-btn {
+        background: #F7F7F5 !important;
+        background-image: none !important;
+        color: #1F2937 !important;
+        border-color: rgba(0, 0, 0, 0.07) !important;
+      }
+      #ss-nav-tools .ss-nav-btn:hover {
+        background: #FFFFFF !important;
+        border-color: rgba(0, 0, 0, 0.22) !important;
+        color: #111111 !important;
+      }
+      body.dark-mode #ss-nav-tools .ss-nav-btn,
+      body.admin-dark #ss-nav-tools .ss-nav-btn,
+      html.dark #ss-nav-tools .ss-nav-btn {
+        background: #27272A !important;
+        color: #E4E4E7 !important;
+        border-color: rgba(255, 255, 255, 0.09) !important;
+      }
+
+      /* Highlighted Universal Modules (Accounting & Cost Calc) */
+      #ss-nav-tools #sapsong-btn-accounting {
+        background: linear-gradient(135deg, #0f766e, #059669) !important;
+        color: #FFFFFF !important;
+        border-color: transparent !important;
+      }
+      #ss-nav-tools #btn-sapsong-cost-calc {
+        background: #111111 !important;
+        color: #FFFFFF !important;
+        border-color: #111111 !important;
+      }
+      body.dark-mode #ss-nav-tools #btn-sapsong-cost-calc,
+      body.admin-dark #ss-nav-tools #btn-sapsong-cost-calc,
+      html.dark #ss-nav-tools #btn-sapsong-cost-calc {
+        background: #F59E0B !important;
+        color: #111111 !important;
+        border-color: #F59E0B !important;
+      }
+
+      /* Sidebar Footer (Logout) */
+      #ss-sidebar-footer {
+        padding-top: 10px;
+        border-top: 1px solid rgba(0, 0, 0, 0.08);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      body.dark-mode #ss-sidebar-footer,
+      body.admin-dark #ss-sidebar-footer,
+      html.dark #ss-sidebar-footer {
+        border-top-color: rgba(255, 255, 255, 0.10);
+      }
+      #ss-sidebar-footer .ss-nav-btn {
+        background: #FFF1F2 !important;
+        color: #BE123C !important;
+        border-color: #FECDD3 !important;
+      }
+      #ss-sidebar-footer .ss-nav-btn:hover {
+        background: #FFE4E6 !important;
+      }
+
+      /* Right Main Content Column */
+      #ss-main-col {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      /* Sticky Topbar inside Main Column */
+      #ss-topbar {
+        position: sticky;
+        top: calc(var(--ss-safe-top, 12px) + 4px);
+        z-index: 40;
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 20px;
+        padding: 10px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      body.dark-mode #ss-topbar,
+      body.admin-dark #ss-topbar,
+      html.dark #ss-topbar {
+        background: rgba(24, 24, 27, 0.92);
+        border-color: rgba(255, 255, 255, 0.10);
+        color: #F8FAFC;
+      }
+
+      #ss-menu-toggle {
+        display: none;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 13px;
+        border-radius: 9999px;
+        background: #111111;
+        color: #FFFFFF;
+        font-size: 12px;
+        font-weight: 700;
+        border: none;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      body.dark-mode #ss-menu-toggle,
+      body.admin-dark #ss-menu-toggle,
+      html.dark #ss-menu-toggle {
+        background: #FFFFFF;
+        color: #111111;
+      }
+
+      #ss-page-title {
+        font-size: 15px;
+        font-weight: 700;
+        margin: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: inherit;
+      }
+
       #ss-topbar-actions {
         display: flex;
         align-items: center;
-        justify-content: flex-end;
         gap: 6px;
         flex-wrap: wrap;
-        flex-shrink: 0;
       }
       #ss-topbar-actions > button,
       #ss-topbar-actions > a {
@@ -270,14 +479,15 @@
         white-space: nowrap;
         font-size: 11.5px !important;
       }
+
       .aura-pill-btn {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        height: 36px;
+        gap: 5px;
+        height: 34px;
         padding: 0 12px;
         border-radius: 9999px;
-        background: #FFFFFF;
+        background: #F7F7F5;
         border: 1px solid rgba(0, 0, 0, 0.09);
         color: #111111;
         font-size: 12px;
@@ -287,139 +497,27 @@
         white-space: nowrap;
       }
       .aura-pill-btn:hover {
-        border-color: rgba(0, 0, 0, 0.25);
-        background: rgba(0, 0, 0, 0.03);
+        border-color: #111111;
+        background: #FFFFFF;
       }
       body.dark-mode .aura-pill-btn,
       body.admin-dark .aura-pill-btn,
       html.dark .aura-pill-btn {
-        background: #18181B;
+        background: #27272A;
         border-color: rgba(255, 255, 255, 0.14);
         color: #F8FAFC;
       }
 
-      /* Tools & Accounting Slide-down Panel / Mobile Drawer */
-      #aura-tools-sheet {
-        display: none;
-        border-top: 1px solid rgba(0, 0, 0, 0.08);
-        background: rgba(255, 255, 255, 0.98);
-        backdrop-filter: blur(18px);
-        max-height: 62vh;
-        overflow-y: auto;
-      }
-      #aura-tools-sheet.open { display: block; }
-      body.dark-mode #aura-tools-sheet,
-      body.admin-dark #aura-tools-sheet,
-      html.dark #aura-tools-sheet {
-        background: rgba(24, 24, 27, 0.96);
-        border-top-color: rgba(255, 255, 255, 0.10);
-      }
-      #aura-tools-inner {
-        max-width: 1520px;
-        margin: 0 auto;
-        padding: 12px 16px;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-      }
-      #ss-nav-tools {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-        flex: 1;
-      }
-      #ss-nav-tools .ss-nav-btn,
-      #ss-sidebar-footer .ss-nav-btn {
-        display: inline-flex !important;
-        align-items: center;
-        gap: 6px;
-        padding: 7px 14px !important;
-        border-radius: 9999px !important;
-        font-size: 12px !important;
-        font-weight: 600 !important;
-        border: 1px solid rgba(0, 0, 0, 0.10) !important;
-        background: #F7F7F5 !important;
-        background-image: none !important;
-        color: #111111 !important;
-        box-shadow: none !important;
-        cursor: pointer;
-        text-decoration: none !important;
-        transition: all 0.15s ease;
-      }
-      #ss-nav-tools .ss-nav-btn:hover {
-        border-color: #111111 !important;
-        background: #FFFFFF !important;
-      }
-      #ss-nav-tools #btn-sapsong-accounting {
-        background: #111111 !important;
-        color: #FFFFFF !important;
-        border-color: #111111 !important;
-      }
-      #ss-sidebar-footer .ss-nav-btn {
-        background: #FFF1F2 !important;
-        color: #BE123C !important;
-        border-color: #FECDD3 !important;
-      }
-
-      /* Main Content Area (Full Width Aura Canvas) */
-      #ss-main-col {
-        flex: 1;
-        width: 100%;
-        max-width: 1520px;
-        margin: 0 auto;
-        padding: 16px 16px 90px 16px;
-        min-width: 0;
-      }
       #ss-main-col > main,
       #ss-main-col > div.max-w-6xl,
-      #ss-main-col > div.max-w-7xl {
+      #ss-main-col > div.max-w-7xl,
+      #ss-main-col > .card {
         max-width: 100% !important;
         width: 100% !important;
         margin-left: 0 !important;
         margin-right: 0 !important;
         padding-left: 0 !important;
         padding-right: 0 !important;
-      }
-
-      /* Mobile Floating Capsule Dock (< 1024px) */
-      #aura-mobile-dock {
-        display: none;
-        position: fixed;
-        bottom: max(14px, env(safe-area-inset-bottom, 0px));
-        left: 50%;
-        transform: translateX(-50%);
-        z-index: 46;
-        background: rgba(17, 17, 17, 0.94);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 9999px;
-        padding: 5px;
-        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
-        gap: 4px;
-        max-width: calc(100vw - 20px);
-        overflow-x: auto;
-        scrollbar-width: none;
-      }
-      #aura-mobile-dock::-webkit-scrollbar { display: none; }
-      .aura-dock-item {
-        padding: 8px 13px;
-        border-radius: 9999px;
-        font-size: 11px;
-        font-weight: 600;
-        color: rgba(255, 255, 255, 0.78);
-        background: transparent;
-        border: none;
-        white-space: nowrap;
-        cursor: pointer;
-        transition: all 0.15s ease;
-      }
-      .aura-dock-item.active {
-        background: #FFFFFF;
-        color: #111111;
       }
 
       /* Command Palette Modal (Ctrl+K / Cmd+K) */
@@ -440,14 +538,14 @@
         max-width: 480px;
         background: #FFFFFF;
         border: 1px solid rgba(0, 0, 0, 0.10);
-        border-radius: 24px;
+        border-radius: 22px;
         box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
         overflow: hidden;
         color: #111111;
       }
       #aura-cmd-input {
         width: 100%;
-        padding: 15px 18px;
+        padding: 14px 18px;
         border: none;
         border-bottom: 1px solid rgba(0, 0, 0, 0.08);
         font-size: 14px;
@@ -455,6 +553,7 @@
         outline: none;
         background: #FFFFFF;
         color: #111111;
+        box-sizing: border-box;
       }
       #aura-cmd-list {
         max-height: 320px;
@@ -468,7 +567,7 @@
         width: 100%;
         text-align: left;
         padding: 10px 14px;
-        border-radius: 14px;
+        border-radius: 13px;
         border: none;
         background: transparent;
         font-size: 13px;
@@ -478,31 +577,52 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 8px;
       }
       .aura-cmd-row:hover { background: #F7F7F5; }
 
+      /* Mobile & Tablet Responsive Drawer (< 1024px) */
       @media (max-width: 1023px) {
-        #aura-nav-center-wrap { display: none !important; }
-        #aura-mobile-dock { display: flex; }
-        #aura-cmd-trigger-label { display: none; }
-        #ss-brand-pill { max-width: calc(100% - 125px); }
-        #ss-topbar-actions > *:not(#aura-cmd-trigger):not(#aura-tools-toggle) {
-          display: none !important;
+        #ss-shell {
+          padding: 8px 10px 28px 10px;
         }
-        #ss-main-col { padding: 12px 12px 116px 12px; }
-        /* Lift BT reconnect bars & toasts above mobile dock so they NEVER overlap */
-        #bt-reconnect-bar,
-        #bt-connected-toast,
-        #sapsong-bt-reconnect-bar,
-        #sapsong-bt-toast {
-          bottom: max(76px, calc(66px + env(safe-area-inset-bottom, 0px))) !important;
+        #ss-menu-toggle {
+          display: inline-flex;
+        }
+        #ss-sidebar {
+          position: fixed;
+          top: max(12px, calc(env(safe-area-inset-top, 0px) + 8px));
+          left: 10px;
+          bottom: max(12px, env(safe-area-inset-bottom, 0px));
+          max-height: none;
+          width: min(292px, calc(100vw - 36px));
+          transform: translateX(-120%);
+          transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        html.sapsong-ios-pwa #ss-sidebar,
+        html.ss-ios-pwa #ss-sidebar {
+          top: max(56px, calc(env(safe-area-inset-top, 0px) + 12px));
+        }
+        html.sapsong-android-pwa #ss-sidebar,
+        html.ss-android-pwa #ss-sidebar {
+          top: max(28px, calc(env(safe-area-inset-top, 0px) + 10px));
+        }
+        #ss-sidebar.open {
+          transform: translateX(0);
+        }
+        #ss-topbar {
+          padding: 8px 10px;
+          border-radius: 16px;
+        }
+        #ss-page-title {
+          font-size: 13.5px;
         }
       }
 
       @media print {
-        #aura-topbar,
-        #aura-tools-sheet,
-        #aura-mobile-dock,
+        #ss-sidebar,
+        #ss-topbar,
+        #ss-mobile-backdrop,
         #aura-cmd-overlay {
           display: none !important;
         }
@@ -548,15 +668,17 @@
     );
   }
 
-  function initAuraAdminShell() {
+  function initSidebarLayout() {
     const appRoot = document.getElementById('main-app') || document.getElementById('mainDashboard');
     if (!appRoot || appRoot.dataset.ssSidebarReady === '1') return;
     appRoot.dataset.ssSidebarReady = '1';
 
-    injectAuraAdminStyles();
+    injectSidebarStyles();
     document.body.classList.add('ss-sidebar-on');
 
     const isSuperAdmin = pageName === 'superadmin.html';
+
+    // 1. Collect source containers BEFORE modifying DOM
     const oldHeader = isSuperAdmin
       ? appRoot.querySelector('.header')
       : appRoot.querySelector('nav, header');
@@ -575,50 +697,85 @@
       });
     });
 
+    // 2. Build Aura Floating Sidebar Shell
     const shell = document.createElement('div');
     shell.id = 'ss-shell';
 
-    // 1. Top Glass Navigation Bar
-    const topbar = document.createElement('header');
-    topbar.id = 'aura-topbar';
-    topbar.innerHTML = `
-      <div id="aura-topbar-inner">
-        <div id="ss-brand-pill"></div>
-        <div id="aura-nav-center-wrap" style="flex:1;display:flex;justify-content:center;min-width:0;">
-          <div id="ss-nav-main"></div>
-        </div>
-        <div id="ss-topbar-actions">
-          <button type="button" id="aura-cmd-trigger" class="aura-pill-btn" title="สั่งงานด่วน (Ctrl+K / ⌘K)">
-            <span>⌘</span><span id="aura-cmd-trigger-label">ค้นหาด่วน</span>
-          </button>
-          <button type="button" id="aura-tools-toggle" class="aura-pill-btn" title="เครื่องมือ & บัญชีภาษี">
-            <span>⚙️</span><span>เครื่องมือ</span>
-          </button>
-        </div>
-      </div>
-      <div id="aura-tools-sheet">
-        <div id="aura-tools-inner">
-          <div id="ss-nav-tools"></div>
-          <div id="ss-sidebar-footer"></div>
-        </div>
-      </div>
-    `;
+    const backdrop = document.createElement('div');
+    backdrop.id = 'ss-mobile-backdrop';
 
-    // 2. Main Content Container
+    const sidebar = document.createElement('aside');
+    sidebar.id = 'ss-sidebar';
+
+    // Brand Pill
+    const brandPill = document.createElement('div');
+    brandPill.id = 'ss-brand-pill';
+    const navLogo = document.getElementById('nav-logo') || (oldHeader ? oldHeader.querySelector('img') : null);
+    const navTitle = document.getElementById('nav-title') || document.getElementById('hdr-driver-name') || (oldHeader ? oldHeader.querySelector('h1') : null);
+    const navSub = document.getElementById('nav-expire') || document.getElementById('hdr-farm-sub') || document.getElementById('nav-sub') || document.getElementById('loggedAdminEmail');
+
+    if (navLogo) {
+      navLogo.classList.remove('ring-white/20');
+      brandPill.appendChild(navLogo);
+    } else {
+      const badge = document.createElement('div');
+      badge.style.cssText = 'width:36px;height:36px;border-radius:11px;background:#111111;color:#FFFFFF;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;';
+      badge.textContent = 'SH';
+      brandPill.appendChild(badge);
+    }
+    const brandTextWrap = document.createElement('div');
+    brandTextWrap.style.cssText = 'min-width:0;flex:1;';
+    if (navTitle) brandTextWrap.appendChild(navTitle);
+    if (navSub) brandTextWrap.appendChild(navSub);
+    brandPill.appendChild(brandTextWrap);
+
+    // Quick Search Trigger in Sidebar
+    const searchBtn = document.createElement('button');
+    searchBtn.type = 'button';
+    searchBtn.id = 'ss-sidebar-search';
+    searchBtn.innerHTML = '<span>🔍 ค้นหาเมนู / เครื่องมือ...</span><span style="font-size:10px;opacity:0.75;font-weight:700;">⌘K</span>';
+
+    const navScroll = document.createElement('div');
+    navScroll.id = 'ss-nav-scroll';
+
+    const mainGroup = document.createElement('div');
+    mainGroup.innerHTML = '<div class="ss-nav-group-label">เมนูหลัก</div><div id="ss-nav-main" class="ss-nav-group-list"></div>';
+    const toolsGroup = document.createElement('div');
+    toolsGroup.id = 'ss-tools-group';
+    toolsGroup.innerHTML = '<div class="ss-nav-group-label">ควบคุมด่วน &amp; เครื่องมือ</div><div id="ss-nav-tools" class="ss-nav-group-list"></div>';
+
+    navScroll.appendChild(mainGroup);
+    navScroll.appendChild(toolsGroup);
+
+    const sidebarFooter = document.createElement('div');
+    sidebarFooter.id = 'ss-sidebar-footer';
+
+    sidebar.appendChild(brandPill);
+    sidebar.appendChild(searchBtn);
+    sidebar.appendChild(navScroll);
+    sidebar.appendChild(sidebarFooter);
+
+    // 3. Build Main Column + Sticky Topbar
     const mainCol = document.createElement('div');
     mainCol.id = 'ss-main-col';
+
+    const topbar = document.createElement('header');
+    topbar.id = 'ss-topbar';
+    topbar.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+        <button type="button" id="ss-menu-toggle" aria-label="เปิดแถบเมนู">☰ เมนู</button>
+        <h2 id="ss-page-title">ระบบหลังบ้าน</h2>
+      </div>
+      <div id="ss-topbar-actions"></div>
+    `;
 
     const hiddenLegacy = document.createElement('div');
     hiddenLegacy.id = 'ss-legacy-shell-hidden';
     hiddenLegacy.style.display = 'none';
     hiddenLegacy.setAttribute('aria-hidden', 'true');
 
-    // Capture brand nodes before moving oldHeader
-    const navLogo = document.getElementById('nav-logo') || (oldHeader ? oldHeader.querySelector('img') : null);
-    const navTitle = document.getElementById('nav-title') || document.getElementById('hdr-driver-name') || (oldHeader ? oldHeader.querySelector('h1') : null);
-    const navSub = document.getElementById('nav-expire') || document.getElementById('hdr-farm-sub') || document.getElementById('nav-sub') || document.getElementById('loggedAdminEmail');
-
     const existingChildren = Array.from(appRoot.childNodes);
+    mainCol.appendChild(topbar);
     existingChildren.forEach(node => {
       if (node === oldHeader || node === oldHubTabs || node === oldMorePanel) {
         hiddenLegacy.appendChild(node);
@@ -627,112 +784,85 @@
       mainCol.appendChild(node);
     });
 
-    shell.appendChild(topbar);
+    shell.appendChild(backdrop);
+    shell.appendChild(sidebar);
     shell.appendChild(mainCol);
     appRoot.appendChild(hiddenLegacy);
     appRoot.appendChild(shell);
 
-    // Populate Brand Pill
-    const brandPill = document.getElementById('ss-brand-pill');
-    if (navLogo) {
-      navLogo.classList.remove('ring-white/20');
-      brandPill.appendChild(navLogo);
-    } else {
-      const badge = document.createElement('div');
-      badge.style.cssText = 'width:34px;height:34px;border-radius:10px;background:#111111;color:#FFFFFF;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;';
-      badge.textContent = 'SH';
-      brandPill.appendChild(badge);
-    }
-    const brandText = document.createElement('div');
-    brandText.style.cssText = 'min-width:0;flex:1;';
-    if (navTitle) brandText.appendChild(navTitle);
-    if (navSub) brandText.appendChild(navSub);
-    brandPill.appendChild(brandText);
-
-    // Place controls into Segmented Tabs, Top Quick Actions, Tools Drawer, and Logout Footer
+    // 4. Distribute real controls into Sidebar / Topbar / Footer
     const navMainList = document.getElementById('ss-nav-main');
     const navToolsList = document.getElementById('ss-nav-tools');
     const topbarActions = document.getElementById('ss-topbar-actions');
-    const footerBox = document.getElementById('ss-sidebar-footer');
-    const toolsToggleBtn = document.getElementById('aura-tools-toggle');
 
     const seen = new Set();
-    const tabButtons = [];
     rawControls.forEach(el => {
       if (seen.has(el)) return;
       seen.add(el);
 
       if (isTopQuickEl(el)) {
-        // On desktop show in topbar; also mirror in Command Palette automatically
-        topbarActions.insertBefore(el, toolsToggleBtn);
+        topbarActions.appendChild(el);
         return;
       }
       el.classList.add('ss-nav-btn');
       if (isLogoutEl(el)) {
         el.style.marginLeft = '0';
-        footerBox.appendChild(el);
+        sidebarFooter.appendChild(el);
       } else if (isTabSwitchEl(el)) {
         navMainList.appendChild(el);
-        tabButtons.push(el);
       } else {
         navToolsList.appendChild(el);
       }
     });
 
-    // Tools drawer toggle
-    const toolsSheet = document.getElementById('aura-tools-sheet');
-    toolsToggleBtn.addEventListener('click', () => {
-      toolsSheet.classList.toggle('open');
+    if (!navToolsList.children.length) {
+      toolsGroup.style.display = 'none';
+    }
+
+    // Auto-reveal toolsGroup whenever accounting-tax.js or cost-calculator.js mounts buttons
+    const toolsObserver = new MutationObserver(() => {
+      if (navToolsList.children.length > 0) {
+        toolsGroup.style.display = '';
+      }
+    });
+    toolsObserver.observe(navToolsList, { childList: true });
+
+    // 5. Drawer toggle & active title sync
+    function toggleDrawer(open) {
+      const next = typeof open === 'boolean' ? open : !sidebar.classList.contains('open');
+      sidebar.classList.toggle('open', next);
+      backdrop.classList.toggle('open', next);
+    }
+
+    document.getElementById('ss-menu-toggle').addEventListener('click', () => toggleDrawer(true));
+    backdrop.addEventListener('click', () => toggleDrawer(false));
+
+    function syncActivePageTitle() {
+      const titleEl = document.getElementById('ss-page-title');
+      if (!titleEl) return;
+      const activeBtn = navMainList.querySelector(
+        '.adm-tab-active, .crs-tab-active, .crt-tab-active, .drm-tab-active, .stk-tab-active, .tlr-tab-active, .rtl-tab-active, .phr-tab-active, .active, .bg-amber-400'
+      );
+      if (activeBtn) {
+        titleEl.textContent = (activeBtn.textContent || '').replace(/\s+/g, ' ').trim();
+      }
+    }
+
+    sidebar.addEventListener('click', e => {
+      const btn = e.target.closest('button, a');
+      if (!btn || btn.id === 'ss-sidebar-search') return;
+      setTimeout(() => {
+        syncActivePageTitle();
+        if (window.innerWidth < 1024) toggleDrawer(false);
+      }, 25);
     });
 
-    // 3. Mobile Floating Capsule Dock (<1024px) — placed inside shell so it stays hidden on Login screen!
-    const dock = document.createElement('nav');
-    dock.id = 'aura-mobile-dock';
-    shell.appendChild(dock);
-
-    function isBtnActive(btn) {
-      return btn.classList.contains('adm-tab-active') ||
-        btn.classList.contains('crs-tab-active') ||
-        btn.classList.contains('crt-tab-active') ||
-        btn.classList.contains('drm-tab-active') ||
-        btn.classList.contains('stk-tab-active') ||
-        btn.classList.contains('tlr-tab-active') ||
-        btn.classList.contains('rtl-tab-active') ||
-        btn.classList.contains('phr-tab-active') ||
-        btn.classList.contains('active') ||
-        btn.classList.contains('bg-amber-400');
-    }
-
-    function renderMobileDock() {
-      const visibleTabs = tabButtons.filter(b => !b.classList.contains('hidden'));
-      const primary = visibleTabs.slice(0, 4);
-      dock.innerHTML = '';
-      primary.forEach(origBtn => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'aura-dock-item' + (isBtnActive(origBtn) ? ' active' : '');
-        const label = (origBtn.textContent || '').replace(/\s+/g, ' ').trim();
-        b.textContent = label.length > 14 ? label.slice(0, 14) + '…' : label;
-        b.onclick = () => {
-          origBtn.click();
-          setTimeout(renderMobileDock, 40);
-        };
-        dock.appendChild(b);
-      });
-      const moreBtn = document.createElement('button');
-      moreBtn.type = 'button';
-      moreBtn.className = 'aura-dock-item';
-      moreBtn.textContent = '☰ เมนู';
-      moreBtn.onclick = () => openCommandPalette();
-      dock.appendChild(moreBtn);
-    }
-
-    // 4. Command Palette (Ctrl+K / Cmd+K)
+    // 6. Command Palette (Ctrl+K / Cmd+K) — XSS-safe DOM construction
     const cmdOverlay = document.createElement('div');
     cmdOverlay.id = 'aura-cmd-overlay';
     cmdOverlay.innerHTML = `
       <div id="aura-cmd-box">
-        <input type="text" id="aura-cmd-input" placeholder="🔍 พิมพ์ค้นหาเมนู หรือคำสั่งด่วน (เช่น ออเดอร์, POS, บัญชี, ตั้งค่า)..." />
+        <input type="text" id="aura-cmd-input" placeholder="🔍 พิมพ์ค้นหาเมนู หรือคำสั่งด่วน (เช่น ออเดอร์, POS, บัญชี, ต้นทุน)..." />
         <div id="aura-cmd-list"></div>
       </div>
     `;
@@ -747,14 +877,14 @@
         items.push({ el, group: 'เมนูหลัก', label: (el.textContent || '').replace(/\s+/g, ' ').trim() });
       });
       topbarActions.querySelectorAll('button, a').forEach(el => {
-        if (el.id === 'aura-cmd-trigger' || el.id === 'aura-tools-toggle' || el.classList.contains('hidden')) return;
+        if (el.classList.contains('hidden')) return;
         items.push({ el, group: 'ควบคุมด่วน', label: (el.textContent || '').replace(/\s+/g, ' ').trim() });
       });
       navToolsList.querySelectorAll('button, a').forEach(el => {
         if (el.classList.contains('hidden')) return;
         items.push({ el, group: 'เครื่องมือ', label: (el.textContent || '').replace(/\s+/g, ' ').trim() });
       });
-      footerBox.querySelectorAll('button, a').forEach(el => {
+      sidebarFooter.querySelectorAll('button, a').forEach(el => {
         items.push({ el, group: 'ระบบ', label: (el.textContent || '').replace(/\s+/g, ' ').trim() });
       });
 
@@ -764,11 +894,21 @@
         const row = document.createElement('button');
         row.type = 'button';
         row.className = 'aura-cmd-row';
-        row.innerHTML = `<span>${it.label}</span><span style="font-size:10px;color:#6B7280;background:#F7F7F5;padding:2px 8px;border-radius:99px;">${it.group}</span>`;
+
+        const labelSpan = document.createElement('span');
+        labelSpan.textContent = it.label;
+
+        const groupSpan = document.createElement('span');
+        groupSpan.style.cssText = 'font-size:10px;color:#6B7280;background:#F7F7F5;padding:2px 8px;border-radius:99px;flex-shrink:0;';
+        groupSpan.textContent = it.group;
+
+        row.appendChild(labelSpan);
+        row.appendChild(groupSpan);
         row.onclick = () => {
           closeCommandPalette();
+          if (window.innerWidth < 1024) toggleDrawer(false);
           it.el.click();
-          setTimeout(renderMobileDock, 50);
+          setTimeout(syncActivePageTitle, 40);
         };
         list.appendChild(row);
       });
@@ -785,7 +925,7 @@
       cmdOverlay.classList.remove('open');
     }
 
-    document.getElementById('aura-cmd-trigger').addEventListener('click', openCommandPalette);
+    searchBtn.addEventListener('click', openCommandPalette);
     cmdOverlay.addEventListener('click', e => { if (e.target === cmdOverlay) closeCommandPalette(); });
     document.getElementById('aura-cmd-input').addEventListener('input', e => renderCmdList(e.target.value));
 
@@ -794,33 +934,32 @@
         e.preventDefault();
         if (cmdOverlay.classList.contains('open')) closeCommandPalette();
         else openCommandPalette();
-      } else if (e.key === 'Escape' && cmdOverlay.classList.contains('open')) {
-        closeCommandPalette();
+      } else if (e.key === 'Escape') {
+        if (cmdOverlay.classList.contains('open')) closeCommandPalette();
+        else if (sidebar.classList.contains('open')) toggleDrawer(false);
       }
     });
 
-    navMainList.addEventListener('click', () => setTimeout(renderMobileDock, 40));
-
-    // Keep #sapsong-backup-bar inside #ss-main-col cleanly
+    // Keep #sapsong-backup-bar inside #ss-main-col if injected after sidebar init
     const mo = new MutationObserver(() => {
       const bar = document.getElementById('sapsong-backup-bar');
       if (bar && bar.parentNode === appRoot) {
-        mainCol.insertBefore(bar, mainCol.firstChild);
+        mainCol.insertBefore(bar, topbar.nextSibling);
       }
     });
     mo.observe(appRoot, { childList: true });
 
     const existingBar = document.getElementById('sapsong-backup-bar');
     if (existingBar && existingBar.parentNode !== mainCol) {
-      mainCol.insertBefore(existingBar, mainCol.firstChild);
+      mainCol.insertBefore(existingBar, topbar.nextSibling);
     }
 
-    renderMobileDock();
+    syncActivePageTitle();
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initAuraAdminShell);
+    document.addEventListener('DOMContentLoaded', initSidebarLayout);
   } else {
-    initAuraAdminShell();
+    initSidebarLayout();
   }
 })();

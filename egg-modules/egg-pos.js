@@ -1456,7 +1456,11 @@
       global.openEggImageModal(`สลิปโอนเงิน #${o.orderId || orderKey.slice(-6)}`, o.slipImage);
     } else {
       const w = global.open('', '_blank', 'width=420,height=640');
-      if (w) w.document.write(`<img src="${o.slipImage}" style="max-width:100%;display:block;margin:auto;">`);
+      const safeSlip = /^(data:image\/|https?:\/\/)/i.test(String(o.slipImage || '')) ? C.esc(o.slipImage) : '';
+      if (w && safeSlip) {
+        w.document.write(`<!DOCTYPE html><html><body style="margin:0;background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh;"><img src="${safeSlip}" style="max-width:100%;display:block;margin:auto;"></body></html>`);
+        w.document.close();
+      }
     }
   }
 
