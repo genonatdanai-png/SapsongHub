@@ -139,21 +139,41 @@
     if (window.__sapAuditHooked) return;
     window.__sapAuditHooked = true;
     const hooks = [
-      ['saveShopItem', (args) => ['บันทึก/แก้ไขร้าน', args[0] && args[0].id, (args[0] && args[0].name) || '']],
-      ['confirmCustomRenew', () => ['ต่ออายุร้าน (กำหนดเอง)', (document.getElementById('renew-shop-id') || {}).value || '', (document.getElementById('renew-days') || {}).value + ' วัน']],
-      ['toggleSuspend', (args) => ['สลับสถานะระงับร้าน', String(args[0]), '']],
-      ['deleteShop', (args) => ['ลบร้านค้า', String(args[0]), '']],
-      ['approveRenewalRequest', (args) => ['อนุมัติสลิปต่ออายุ', String(args[0]), '']],
-      ['savePromoCode', () => ['สร้าง/แก้โค้ดส่วนลด', (document.getElementById('promo-code-inp') || {}).value || '', '']]
+      ['saveShopItem', (args) => ['บันทึก/แก้ไขร้าน', (args[0] && args[0].id) || '', (args[0] && args[0].name) || '']],
+      ['confirmCustomRenew', () => [
+        'ต่ออายุร้าน (กำหนดเอง)',
+        ((document.getElementById('renewShopTitle') || {}).textContent || '').trim().slice(0, 60),
+        `+${(document.getElementById('renew-days') || {}).value || 0} วัน / ฿${(document.getElementById('renew-price') || {}).value || 0}`
+      ]],
+      ['toggleSuspend', (args) => {
+        const idx = args[0];
+        const s = (Array.isArray(window.shops) && window.shops[idx]) || state.shops[idx];
+        return ['สลับสถานะระงับร้าน', s ? s.id : String(idx), s ? (s.isSuspended ? 'เปิดใช้งาน' : 'ระงับร้าน') : ''];
+      }],
+      ['deleteShop', (args) => {
+        const idx = args[0];
+        const s = (Array.isArray(window.shops) && window.shops[idx]) || state.shops[idx];
+        return ['ลบร้านค้า', s ? s.id : String(idx), s ? (s.name || '') : ''];
+      }],
+      ['approveRenewalRequest', (args) => {
+        const r = state.renewals.find(x => x.key === args[0]);
+        return ['อนุมัติสลิปต่ออายุ', r ? r.shopId : String(args[0]), r ? `+${r.days || 0} วัน / ฿${r.amount || r.price || 0}` : ''];
+      }],
+      ['savePromoCode', () => [
+        'สร้าง/แก้โค้ดส่วนลด',
+        ((document.getElementById('promo-code') || {}).value || '').trim().toUpperCase(),
+        `มูลค่า ${(document.getElementById('promo-value') || {}).value || ''}`
+      ]]
     ];
     hooks.forEach(([fnName, buildMeta]) => {
       const orig = window[fnName];
       if (typeof orig !== 'function') return;
       window[fnName] = function () {
+        let meta = null;
+        try { meta = buildMeta(arguments); } catch (_) {}
         const res = orig.apply(this, arguments);
         try {
-          const [act, tgt, det] = buildMeta(arguments);
-          logAudit(act, tgt, det);
+          if (meta && meta[0]) logAudit(meta[0], meta[1], meta[2]);
         } catch (_) {}
         return res;
       };

@@ -1554,7 +1554,7 @@
     const shopIdx = shops.findIndex(s => s.id === req.shopId);
     if (shopIdx === -1) return alert(`ไม่พบรหัสธุรกิจ "${req.shopId}" ในระบบ HUB กรุณาตรวจสอบก่อนอนุมัติ`);
     applyRenewalToShop(shopIdx, req.days, req.amount, true);
-    db.ref(`sapsong_hub_renewals/${reqKey}/status`).set('approved');
+    db.ref(`sapsong_hub_renewals/${reqKey}`).update({ status: 'approved', approvedAt: Date.now() });
     if (req.promoCode && promoCodesMap[req.promoCode]) {
       db.ref(`sapsong_hub_config/promoCodes/${req.promoCode}/usedCount`).transaction(n => (Number(n) || 0) + 1);
     }
@@ -1785,6 +1785,6 @@
     }).join('');
   }
 </script>
-<script src="./superadmin-pro.js?v=84" defer></script>
+<script src="./superadmin-pro.js?v=85" defer></script>
 </body>
 </html>
