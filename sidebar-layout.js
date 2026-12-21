@@ -138,8 +138,12 @@
         display: flex;
         flex-direction: column;
         gap: 12px;
-        z-index: 9995;
+        z-index: 30;
         box-sizing: border-box;
+      }
+      /* Fullscreen KDS overlay must always sit above sidebar & topbar */
+      #kds-overlay {
+        z-index: 10050 !important;
       }
       body.dark-mode #ss-sidebar,
       body.admin-dark #ss-sidebar,
@@ -619,6 +623,7 @@
         }
         #ss-sidebar {
           position: fixed;
+          z-index: 9995;
           top: max(12px, calc(env(safe-area-inset-top, 0px) + 8px));
           left: 10px;
           bottom: max(12px, env(safe-area-inset-bottom, 0px));
@@ -879,6 +884,14 @@
     sidebar.addEventListener('click', e => {
       const btn = e.target.closest('button, a');
       if (!btn || btn.id === 'ss-sidebar-search') return;
+      const oc = (btn.getAttribute('onclick') || '').toLowerCase();
+      // If user switches tab or clicks another tool while KDS is open, close KDS cleanly
+      if (!oc.includes('openkdsmode') && typeof window.closeKDSMode === 'function') {
+        const kds = document.getElementById('kds-overlay');
+        if (kds && !kds.classList.contains('hidden')) {
+          try { window.closeKDSMode(); } catch (_) {}
+        }
+      }
       setTimeout(() => {
         syncActivePageTitle();
         if (window.innerWidth < 1024) toggleDrawer(false);
@@ -965,6 +978,12 @@
       } else if (e.key === 'Escape') {
         if (cmdOverlay.classList.contains('open')) closeCommandPalette();
         else if (sidebar.classList.contains('open')) toggleDrawer(false);
+        else {
+          const kds = document.getElementById('kds-overlay');
+          if (kds && !kds.classList.contains('hidden') && typeof window.closeKDSMode === 'function') {
+            window.closeKDSMode();
+          }
+        }
       }
     });
 
