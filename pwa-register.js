@@ -1588,7 +1588,7 @@
   // Load Universal Cost & Recipe Calculator on all business admin pages
   if (!window.__sapsongCostCalcLoaded && !document.querySelector('script[src*="cost-calculator.js"]')) {
     const costScript = document.createElement('script');
-    costScript.src = './cost-calculator.js?v=78';
+    costScript.src = './cost-calculator.js?v=80';
     document.head.appendChild(costScript);
   }
 

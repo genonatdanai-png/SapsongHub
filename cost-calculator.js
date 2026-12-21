@@ -31,8 +31,7 @@
   if (!cfg) return;
 
   const params = new URLSearchParams(location.search);
-  const SHOP_ID = (params.get('shop') || params.get('id') || (page === 'admin.html' ? 'pangnawat' : '')).trim().toLowerCase();
-  if (!SHOP_ID) return;
+  const SHOP_ID = (params.get('shop') || params.get('id') || (page === 'admin.html' ? 'pangnawat' : 'demo')).trim().toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'demo';
 
   let ingredientsMap = {};
   let recipesMap = {};
@@ -594,23 +593,19 @@
     btn.type = 'button';
     btn.id = 'btn-sapsong-cost-calc';
     btn.className = 'ss-nav-btn';
+    btn.style.cssText = 'background:#111111!important;color:#FFFFFF!important;border-color:#111111!important;';
     btn.textContent = '🧮 คำนวณต้นทุน';
     btn.onclick = openModal;
     host.appendChild(btn);
+    if (host.parentNode) host.parentNode.style.display = '';
     return true;
   }
 
-  function boot() {
-    if (!mountTriggerButton()) {
-      let tries = 0;
-      const iv = setInterval(() => {
-        if (mountTriggerButton() || ++tries > 30) clearInterval(iv);
-      }, 300);
-    }
-  }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  const mountIv = setInterval(() => {
+    if (mountTriggerButton()) clearInterval(mountIv);
+  }, 800);
+  if (document.readyState !== 'loading') mountTriggerButton();
+  else document.addEventListener('DOMContentLoaded', mountTriggerButton);
 
   window.SapsongCostCalc = { open: openModal };
 })();
