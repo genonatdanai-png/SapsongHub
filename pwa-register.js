@@ -1585,11 +1585,18 @@
     document.head.appendChild(accScript);
   }
 
-  // Load Universal Bluetooth Thermal Printer & Auto-Reconnect on dimsum/retail/pharmacy admin pages
+  // Load Universal Bluetooth Thermal Printer & Auto-Reconnect on dimsum/retail/pharmacy/egg admin pages
   if (!window.__sapsongBtPrinterLoaded && !document.querySelector('script[src*="bt-printer.js"]')) {
     const btScript = document.createElement('script');
     btScript.src = './bt-printer.js?v=73';
     document.head.appendChild(btScript);
+  }
+
+  // Load Universal Aura Bistro Storefront Theme on all customer storefronts
+  if (!window.__sapsongAuraStorefrontLoaded && !document.querySelector('script[src*="aura-storefront.js"]')) {
+    const auraScript = document.createElement('script');
+    auraScript.src = './aura-storefront.js?v=76';
+    document.head.appendChild(auraScript);
   }
 
   // ================= ระบบตรวจสอบสลิปเบื้องต้น (เช็ก QR ธนาคารไทย + เช็กสลิปซ้ำ → ส่งร้านตรวจยอด) =================
