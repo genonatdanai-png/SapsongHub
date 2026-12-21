@@ -1002,6 +1002,167 @@
     }
 
     syncActivePageTitle();
+
+    // 7. Shop Back-Office: Support Ticket Button + Live Feature Flags (Starter vs Pro)
+    if (!isSuperAdmin && pageName !== 'egg-rider.html') {
+      initShopHubConnect(navToolsList, navMainList);
+    }
+  }
+
+  function initShopHubConnect(navToolsList, navMainList) {
+    const params = new URLSearchParams(location.search);
+    const shopId = (params.get('shop') || params.get('id') || (pageName === 'admin.html' ? 'pangnawat' : 'demo'))
+      .trim().toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'demo';
+
+    // Support Ticket Button in Sidebar Tools
+    if (!document.getElementById('btn-sapsong-support')) {
+      const supBtn = document.createElement('button');
+      supBtn.type = 'button';
+      supBtn.id = 'btn-sapsong-support';
+      supBtn.className = 'ss-nav-btn';
+      supBtn.textContent = '💬 แจ้งปัญหา HUB';
+      supBtn.onclick = openSupportModal;
+      navToolsList.appendChild(supBtn);
+    }
+
+    let currentFeatures = {};
+    function applyFeatureFlags() {
+      const accBtn = document.getElementById('sapsong-btn-accounting');
+      if (accBtn) accBtn.style.display = currentFeatures.accounting === false ? 'none' : '';
+      const costBtn = document.getElementById('btn-sapsong-cost-calc');
+      if (costBtn) costBtn.style.display = currentFeatures.costCalc === false ? 'none' : '';
+      if (navMainList) {
+        navMainList.querySelectorAll('button, a').forEach(el => {
+          const oc = (el.getAttribute('onclick') || '').toLowerCase();
+          if (el.id === 'tab-crm' || oc.includes("switchtab('crm')")) {
+            el.style.display = currentFeatures.crm === false ? 'none' : '';
+          }
+        });
+      }
+      navToolsList.querySelectorAll('button, a').forEach(el => {
+        const href = (el.getAttribute('href') || '').toLowerCase();
+        const txt = (el.textContent || '').trim();
+        if (href.includes('rider.html') || txt.includes('ไรเดอร์')) {
+          el.style.display = currentFeatures.rider === false ? 'none' : '';
+        }
+      });
+    }
+
+    const flagMo = new MutationObserver(applyFeatureFlags);
+    flagMo.observe(navToolsList, { childList: true });
+
+    let ticketList = [];
+    let hubBound = false;
+    function bindHubRealtime() {
+      if (hubBound) return;
+      if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length || !firebase.database) return;
+      hubBound = true;
+      const db = firebase.database();
+      db.ref(`sapsong_hub_shops/${shopId}/features`).on('value', snap => {
+        currentFeatures = snap.val() || {};
+        applyFeatureFlags();
+      });
+      if (firebase.auth) {
+        firebase.auth().onAuthStateChanged(user => {
+          if (!user) return;
+          db.ref(`sapsong_hub_tickets/${shopId}`).limitToLast(20).on('value', snap => {
+            const val = snap.val() || {};
+            ticketList = Object.entries(val).map(([k, v]) => ({ ...v, key: k })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            renderSupportList();
+          });
+        });
+      }
+    }
+    const hbIv = setInterval(() => {
+      bindHubRealtime();
+      if (hubBound) clearInterval(hbIv);
+    }, 900);
+
+    function ensureSupportModal() {
+      if (document.getElementById('sapsong-support-modal')) return;
+      const ov = document.createElement('div');
+      ov.id = 'sapsong-support-modal';
+      ov.style.cssText = 'display:none;position:fixed;inset:0;z-index:176000;background:rgba(17,17,17,0.52);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:12px;font-family:Prompt,sans-serif;';
+      ov.innerHTML = `
+        <div style="background:#FFFFFF;color:#111111;border-radius:24px;max-width:480px;width:100%;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(0,0,0,0.1);box-shadow:0 24px 60px rgba(0,0,0,0.28);">
+          <div style="padding:14px 18px;background:#111111;color:#FFFFFF;display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-size:15px;font-weight:800;">💬 แจ้งปัญหา / ติดต่อแอดมิน HUB</div>
+              <div style="font-size:11px;color:#A1A1AA;">รหัสร้าน: ${shopId}</div>
+            </div>
+            <button type="button" id="ss-sup-close" style="background:rgba(255,255,255,0.16);color:#fff;border:none;width:32px;height:32px;border-radius:10px;font-size:18px;cursor:pointer;">&times;</button>
+          </div>
+          <div style="padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;">
+            <textarea id="ss-sup-msg" rows="3" maxlength="950" placeholder="พิมพ์ปัญหาที่พบ หรือเรื่องที่ต้องการให้ทีม SAPSONG HUB ช่วยเหลือ..." style="width:100%;padding:10px 12px;border-radius:14px;border:1px solid rgba(0,0,0,0.14);font-size:13px;font-family:inherit;outline:none;box-sizing:border-box;resize:vertical;"></textarea>
+            <button type="button" id="ss-sup-send" style="background:#111111;color:#FFFFFF;border:none;border-radius:9999px;padding:10px 16px;font-size:13px;font-weight:700;cursor:pointer;">📨 ส่งข้อความถึงแอดมิน HUB</button>
+            <div style="border-top:1px solid rgba(0,0,0,0.08);padding-top:10px;">
+              <div style="font-size:11.5px;font-weight:700;color:#6B7280;margin-bottom:8px;">ประวัติการแจ้งปัญหาล่าสุด</div>
+              <div id="ss-sup-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+            </div>
+          </div>
+        </div>
+      `;
+      ov.addEventListener('click', e => { if (e.target === ov) ov.style.display = 'none'; });
+      document.body.appendChild(ov);
+      document.getElementById('ss-sup-close').onclick = () => { ov.style.display = 'none'; };
+      document.getElementById('ss-sup-send').onclick = () => {
+        const ta = document.getElementById('ss-sup-msg');
+        const msg = String((ta && ta.value) || '').trim();
+        if (!msg) return alert('กรุณาพิมพ์รายละเอียดปัญหาก่อนส่งครับ');
+        if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) return alert('ยังไม่เชื่อมต่อฐานข้อมูลครับ');
+        const shopName = (document.getElementById('nav-title') && document.getElementById('nav-title').textContent) || document.title || shopId;
+        firebase.database().ref(`sapsong_hub_tickets/${shopId}`).push({
+          shopId,
+          shopName: String(shopName).trim().slice(0, 80),
+          page: pageName,
+          message: msg.slice(0, 950),
+          status: 'open',
+          createdAt: Date.now()
+        }).then(() => {
+          ta.value = '';
+          alert('✅ ส่งเรื่องถึงแอดมิน SAPSONG HUB เรียบร้อยแล้วครับ!');
+        }).catch(err => alert('ส่งไม่สำเร็จ: ' + (err && err.message ? err.message : err)));
+      };
+    }
+
+    function renderSupportList() {
+      const box = document.getElementById('ss-sup-list');
+      if (!box) return;
+      box.innerHTML = '';
+      if (!ticketList.length) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'font-size:12px;color:#9CA3AF;text-align:center;padding:12px;';
+        empty.textContent = 'ยังไม่มีประวัติการแจ้งปัญหา';
+        box.appendChild(empty);
+        return;
+      }
+      ticketList.forEach(t => {
+        const card = document.createElement('div');
+        card.style.cssText = 'background:#F7F7F5;border:1px solid rgba(0,0,0,0.07);border-radius:14px;padding:10px 12px;font-size:12px;';
+        const head = document.createElement('div');
+        head.style.cssText = 'display:flex;justify-content:space-between;margin-bottom:4px;font-weight:700;';
+        head.textContent = (t.status === 'resolved' ? '✅ แก้ไขแล้ว' : t.reply ? '💬 แอดมินตอบกลับแล้ว' : '⏳ รอตรวจสอบ') + ' • ' + (t.createdAt ? new Date(t.createdAt).toLocaleString('th-TH') : '');
+        const body = document.createElement('div');
+        body.style.cssText = 'color:#111111;white-space:pre-wrap;';
+        body.textContent = t.message || '';
+        card.appendChild(head);
+        card.appendChild(body);
+        if (t.reply) {
+          const rep = document.createElement('div');
+          rep.style.cssText = 'margin-top:6px;padding:7px 10px;border-radius:10px;background:#ECFDF5;color:#047857;font-weight:600;';
+          rep.textContent = 'แอดมิน HUB: ' + t.reply;
+          card.appendChild(rep);
+        }
+        box.appendChild(card);
+      });
+    }
+
+    function openSupportModal() {
+      ensureSupportModal();
+      bindHubRealtime();
+      renderSupportList();
+      document.getElementById('sapsong-support-modal').style.display = 'flex';
+    }
   }
 
   if (document.readyState === 'loading') {

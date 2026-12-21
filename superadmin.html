@@ -264,8 +264,14 @@
 
   <div class="hub-tabs">
     <button class="hub-tab active" id="htab-shops" onclick="switchHubSection('shops')">📋 รายชื่อธุรกิจ & ต่ออายุเอง</button>
+    <button class="hub-tab" id="htab-analytics" onclick="switchHubSection('analytics')">📊 ภาพรวม SaaS</button>
+    <button class="hub-tab" id="htab-followup" onclick="switchHubSection('followup')">🔔 ศูนย์ตามต่ออายุ (<span id="followup-count-badge">0</span>)</button>
     <button class="hub-tab" id="htab-renewals" onclick="switchHubSection('renewals')">🧾 ตรวจสลิปต่ออายุ (<span id="pending-renew-count">0</span>)</button>
     <button class="hub-tab" id="htab-promos" onclick="switchHubSection('promos')">🎟️ โค้ดส่วนลด (<span id="promo-active-count">0</span>)</button>
+    <button class="hub-tab" id="htab-agents" onclick="switchHubSection('agents')">🤝 ตัวแทนขาย</button>
+    <button class="hub-tab" id="htab-tickets" onclick="switchHubSection('tickets')">🎫 ซัพพอร์ต & CRM (<span id="tickets-open-badge">0</span>)</button>
+    <button class="hub-tab" id="htab-flags" onclick="switchHubSection('flags')">🎛️ ฟีเจอร์รายร้าน</button>
+    <button class="hub-tab" id="htab-health" onclick="switchHubSection('health')">📜 ประวัติ & สุขภาพร้าน</button>
   </div>
 
   <!-- แจ้งเตือนร้านที่ใกล้หมดอายุ (7 วัน / 3 วัน) พร้อมปุ่มคัดลอกทักต่ออายุ -->
@@ -454,6 +460,14 @@
       <button class="btn btn-primary" onclick="saveHubBroadcast()">📢 บันทึกประกาศถึงทุกร้าน</button>
     </div>
   </div>
+
+  <!-- 6 SuperAdmin Pro Panels (managed by superadmin-pro.js) -->
+  <div id="sec-analytics" class="card" style="display: none;"></div>
+  <div id="sec-followup" class="card" style="display: none;"></div>
+  <div id="sec-agents" class="card" style="display: none;"></div>
+  <div id="sec-tickets" class="card" style="display: none;"></div>
+  <div id="sec-flags" class="card" style="display: none;"></div>
+  <div id="sec-health" class="card" style="display: none;"></div>
 </div>
 
 <!-- Modal เพิ่มลูกค้า / ธุรกิจใหม่ -->
@@ -733,11 +747,16 @@
   }
 
   function switchHubSection(sec) {
-    ['shops', 'renewals', 'promos', 'ledger', 'settings'].forEach(s => {
-      document.getElementById('sec-' + s).style.display = (s === sec) ? 'block' : 'none';
-      document.getElementById('htab-' + s).classList.toggle('active', s === sec);
+    ['shops', 'analytics', 'followup', 'renewals', 'promos', 'agents', 'tickets', 'flags', 'health', 'ledger', 'settings'].forEach(s => {
+      const secEl = document.getElementById('sec-' + s);
+      const tabEl = document.getElementById('htab-' + s);
+      if (secEl) secEl.style.display = (s === sec) ? 'block' : 'none';
+      if (tabEl) tabEl.classList.toggle('active', s === sec);
     });
     toggleHubMoreTools(false);
+    if (window.SapsongHubPro && typeof window.SapsongHubPro.renderAll === 'function') {
+      window.SapsongHubPro.renderAll();
+    }
   }
 
   let promoCodesMap = {};
@@ -1766,5 +1785,6 @@
     }).join('');
   }
 </script>
+<script src="./superadmin-pro.js?v=84" defer></script>
 </body>
 </html>
