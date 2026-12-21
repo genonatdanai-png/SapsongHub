@@ -1592,6 +1592,13 @@
     document.head.appendChild(costScript);
   }
 
+  // Load SAPSONG Pro Suite (BOM Stock, Loyalty, Anti-Fraud/Shift, Smart Promo/Expiry, Dual Display)
+  if (!window.__sapsongProSuiteLoaded && !document.querySelector('script[src*="pro-suite.js"]')) {
+    const proScript = document.createElement('script');
+    proScript.src = './pro-suite.js?v=87';
+    document.head.appendChild(proScript);
+  }
+
   // Load Universal Starter vs Pro Renewal Modal on all 11 business admin pages
   if (!window.__sapsongRenewalTiersLoaded && !document.querySelector('script[src*="renewal-tiers.js"]')) {
     const rnScript = document.createElement('script');

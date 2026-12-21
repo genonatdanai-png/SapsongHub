@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111111" />
+  <title>SAPSONG HUB — จอแสดงผลลูกค้า (Dual Screen)</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="./pwa-register.js" defer></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Prompt', 'Plus Jakarta Sans', sans-serif;
+      background: #F7F7F5;
+      color: #111111;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+    }
+    .tnum { font-family: 'Plus Jakarta Sans', 'Prompt', sans-serif; font-variant-numeric: tabular-nums; }
+    .shell {
+      max-width: 1100px;
+      width: 100%;
+      margin: auto;
+      background: #FFFFFF;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 32px;
+      padding: 28px;
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr;
+      gap: 28px;
+      align-items: center;
+    }
+    @media (max-width: 800px) { .shell { grid-template-columns: 1fr; padding: 20px; } }
+    .shop-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+    .shop-logo { width: 56px; height: 56px; border-radius: 16px; object-fit: cover; border: 1px solid rgba(0,0,0,0.08); background: #F7F7F5; }
+    .items-box { background: #F7F7F5; border-radius: 20px; padding: 16px; min-height: 220px; display: flex; flex-direction: column; gap: 10px; }
+    .item-row { display: flex; justify-content: space-between; font-size: 16px; font-weight: 600; padding-bottom: 8px; border-bottom: 1px solid rgba(0,0,0,0.06); }
+    .qr-panel { background: #111111; color: #FFFFFF; border-radius: 26px; padding: 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    #dp-qr-box { background: #FFFFFF; padding: 12px; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; min-width: 200px; min-height: 200px; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div>
+      <div class="shop-head">
+        <img id="dp-logo" class="shop-logo" src="./icons/icon-192.png" alt="Logo" />
+        <div>
+          <div style="font-size: 11px; font-weight: 700; color: #6B7280; text-transform: uppercase; letter-spacing: 0.08em;">Customer Display</div>
+          <h1 id="dp-shop-name" style="font-size: 24px; font-weight: 800;">ยินดีต้อนรับ</h1>
+        </div>
+      </div>
+      <div id="dp-items" class="items-box">
+        <div style="margin:auto;text-align:center;color:#6B7280;">
+          <div style="font-size:34px;margin-bottom:6px;">🛍️</div>
+          <div style="font-size:16px;font-weight:700;">พร้อมให้บริการครับ</div>
+          <div style="font-size:13px;">รายการสินค้าและยอดชำระจะแสดงที่นี่อัตโนมัติ</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="qr-panel">
+      <div style="font-size: 13px; color: #A1A1AA; font-weight: 600;">ยอดชำระสุทธิ</div>
+      <div id="dp-total" class="tnum" style="font-size: 46px; font-weight: 800; line-height: 1.1;">฿0</div>
+      <div id="dp-qr-box"><span style="color:#6B7280;font-size:13px;font-weight:600;">รอรายการชำระเงิน</span></div>
+      <div id="dp-pp-info" style="font-size: 12px; color: #D4D4D8;">สแกน QR พร้อมเพย์เพื่อชำระเงิน</div>
+    </div>
+  </div>
+
+  <script>
+    firebase.initializeApp({
+      apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+      databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "sapsonghub",
+      appId: "1:448301529212:web:7366898a663dcbd556f1f9"
+    });
+    const params = new URLSearchParams(location.search);
+    const shopId = (params.get('shop') || 'pangnawat').trim().toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'pangnawat';
+
+    function crc16(str) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < str.length; i++) {
+        crc ^= str.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+      }
+      return (crc & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+    }
+    function buildPP(ppId, amount) {
+      const clean = String(ppId || '').replace(/[^0-9]/g, '');
+      if (!clean) return '';
+      const tlv = (id, v) => id + String(v.length).padStart(2, '0') + v;
+      const target = clean.length === 10 ? tlv('01', '0066' + clean.slice(1)) : clean.length === 13 ? tlv('02', clean) : tlv('03', clean);
+      let p = tlv('00', '01') + tlv('01', amount > 0 ? '12' : '11') + tlv('29', tlv('00', 'A000000677010111') + target) + tlv('53', '764') + tlv('58', 'TH');
+      if (amount > 0) p += tlv('54', Number(amount).toFixed(2));
+      p += '6304';
+      return p + crc16(p);
+    }
+
+    firebase.database().ref(`sapsong_hub_pro_display/${shopId}`).on('value', snap => {
+      const d = snap.val() || {};
+      if (d.shopName) document.getElementById('dp-shop-name').textContent = d.shopName;
+      if (d.shopLogo) document.getElementById('dp-logo').src = d.shopLogo;
+      const total = Number(d.total || 0);
+      document.getElementById('dp-total').textContent = '฿' + Math.round(total).toLocaleString('th-TH');
+
+      const box = document.getElementById('dp-items');
+      const items = Array.isArray(d.items) ? d.items : [];
+      if (total > 0 && items.length) {
+        box.innerHTML = '';
+        items.forEach(it => {
+          const row = document.createElement('div');
+          row.className = 'item-row';
+          const left = document.createElement('span');
+          left.textContent = `${it.name || 'สินค้า'} × ${it.qty || 1}`;
+          const right = document.createElement('span');
+          right.className = 'tnum';
+          right.textContent = '฿' + Math.round(Number(it.price || 0)).toLocaleString('th-TH');
+          row.appendChild(left);
+          row.appendChild(right);
+          box.appendChild(row);
+        });
+      } else {
+        box.innerHTML = '<div style="margin:auto;text-align:center;color:#6B7280;"><div style="font-size:34px;margin-bottom:6px;">🛍️</div><div style="font-size:16px;font-weight:700;">ยินดีต้อนรับครับ</div><div style="font-size:13px;">รายการสินค้าและยอดชำระจะแสดงที่นี่อัตโนมัติ</div></div>';
+      }
+
+      const qrBox = document.getElementById('dp-qr-box');
+      qrBox.innerHTML = '';
+      if (total > 0 && d.promptpayId) {
+        const payload = buildPP(d.promptpayId, total);
+        new QRCode(qrBox, { text: payload, width: 185, height: 185 });
+        document.getElementById('dp-pp-info').textContent = `พร้อมเพย์: ${d.promptpayId}`;
+      } else {
+        const sp = document.createElement('span');
+        sp.style.cssText = 'color:#6B7280;font-size:13px;font-weight:600;';
+        sp.textContent = total > 0 ? 'กรุณาชำระที่เคาน์เตอร์' : 'รอรายการชำระเงิน';
+        qrBox.appendChild(sp);
+      }
+    });
+  </script>
+</body>
+</html>

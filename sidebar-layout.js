@@ -1031,6 +1031,11 @@
       if (accBtn) accBtn.style.display = currentFeatures.accounting === false ? 'none' : '';
       const costBtn = document.getElementById('btn-sapsong-cost-calc');
       if (costBtn) costBtn.style.display = currentFeatures.costCalc === false ? 'none' : '';
+      const proBtn = document.getElementById('btn-sapsong-pro-suite');
+      if (proBtn) {
+        const isStarter = currentFeatures.accounting === false && currentFeatures.costCalc === false && currentFeatures.crm === false;
+        proBtn.style.display = (currentFeatures.proSuite === false || isStarter) ? 'none' : '';
+      }
       if (navMainList) {
         navMainList.querySelectorAll('button, a').forEach(el => {
           const oc = (el.getAttribute('onclick') || '').toLowerCase();
