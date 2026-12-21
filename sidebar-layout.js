@@ -268,16 +268,21 @@
         gap: 4px;
       }
 
-      /* Sidebar Navigation Buttons */
-      #ss-sidebar .ss-nav-btn {
+      /* Sidebar Navigation Buttons — target direct children so switchTab() resetting className NEVER breaks styling */
+      #ss-nav-main > button,
+      #ss-nav-main > a,
+      #ss-nav-tools > button,
+      #ss-nav-tools > a,
+      #ss-sidebar-footer > button,
+      #ss-sidebar-footer > a {
         display: flex !important;
         width: 100% !important;
         align-items: center !important;
         justify-content: flex-start !important;
-        gap: 8px !important;
-        padding: 9px 12px !important;
-        border-radius: 13px !important;
-        font-size: 12.5px !important;
+        gap: 9px !important;
+        padding: 10px 14px !important;
+        border-radius: 14px !important;
+        font-size: 13px !important;
         font-weight: 600 !important;
         text-align: left !important;
         border: 1px solid transparent !important;
@@ -287,94 +292,115 @@
         box-sizing: border-box;
         text-decoration: none !important;
         line-height: 1.3 !important;
+        margin: 0 !important;
       }
-      #ss-sidebar .ss-nav-btn.hidden {
+      #ss-sidebar button.hidden:not(.sm\:inline-flex):not(.md\:inline-flex),
+      #ss-sidebar a.hidden:not(.sm\:inline-flex):not(.md\:inline-flex) {
         display: none !important;
       }
-      #ss-sidebar .ss-nav-btn span.hidden {
+      #ss-sidebar button span.hidden,
+      #ss-sidebar a span.hidden {
         display: inline !important;
       }
 
-      /* Inactive Main Tabs */
-      #ss-nav-main .ss-nav-btn:not(.adm-tab-active):not(.crs-tab-active):not(.crt-tab-active):not(.drm-tab-active):not(.stk-tab-active):not(.tlr-tab-active):not(.rtl-tab-active):not(.phr-tab-active):not(.active):not(.bg-amber-400) {
+      /* Inactive Main Tabs (Clean Aura Bistro Light/Dark) */
+      #ss-nav-main > button,
+      #ss-nav-main > a {
         background: transparent !important;
         background-image: none !important;
         color: #4B5563 !important;
       }
-      body.dark-mode #ss-nav-main .ss-nav-btn:not(.adm-tab-active):not(.crs-tab-active):not(.crt-tab-active):not(.drm-tab-active):not(.stk-tab-active):not(.tlr-tab-active):not(.rtl-tab-active):not(.phr-tab-active):not(.active):not(.bg-amber-400),
-      body.admin-dark #ss-nav-main .ss-nav-btn:not(.adm-tab-active):not(.crs-tab-active):not(.crt-tab-active):not(.drm-tab-active):not(.stk-tab-active):not(.tlr-tab-active):not(.rtl-tab-active):not(.phr-tab-active):not(.active):not(.bg-amber-400),
-      html.dark #ss-nav-main .ss-nav-btn:not(.adm-tab-active):not(.crs-tab-active):not(.crt-tab-active):not(.drm-tab-active):not(.stk-tab-active):not(.tlr-tab-active):not(.rtl-tab-active):not(.phr-tab-active):not(.active):not(.bg-amber-400) {
+      body.dark-mode #ss-nav-main > button,
+      body.admin-dark #ss-nav-main > button,
+      html.dark #ss-nav-main > button,
+      body.dark-mode #ss-nav-main > a,
+      body.admin-dark #ss-nav-main > a,
+      html.dark #ss-nav-main > a {
         color: #D4D4D8 !important;
       }
-      #ss-nav-main .ss-nav-btn:not(.adm-tab-active):not(.crs-tab-active):not(.crt-tab-active):not(.drm-tab-active):not(.stk-tab-active):not(.tlr-tab-active):not(.rtl-tab-active):not(.phr-tab-active):not(.active):not(.bg-amber-400):hover {
+      #ss-nav-main > button:hover,
+      #ss-nav-main > a:hover {
         background: #F3F4F6 !important;
         color: #111111 !important;
       }
-      body.dark-mode #ss-nav-main .ss-nav-btn:hover,
-      body.admin-dark #ss-nav-main .ss-nav-btn:hover,
-      html.dark #ss-nav-main .ss-nav-btn:hover {
+      body.dark-mode #ss-nav-main > button:hover,
+      body.admin-dark #ss-nav-main > button:hover,
+      html.dark #ss-nav-main > button:hover {
         background: rgba(255, 255, 255, 0.08) !important;
         color: #FFFFFF !important;
       }
 
-      /* Active Main Tab (Aura Obsidian Black) */
-      #ss-nav-main .ss-nav-btn.adm-tab-active,
-      #ss-nav-main .ss-nav-btn.crs-tab-active,
-      #ss-nav-main .ss-nav-btn.crt-tab-active,
-      #ss-nav-main .ss-nav-btn.drm-tab-active,
-      #ss-nav-main .ss-nav-btn.stk-tab-active,
-      #ss-nav-main .ss-nav-btn.tlr-tab-active,
-      #ss-nav-main .ss-nav-btn.rtl-tab-active,
-      #ss-nav-main .ss-nav-btn.phr-tab-active,
-      #ss-nav-main .ss-nav-btn.active,
-      #ss-nav-main .ss-nav-btn.bg-amber-400 {
+      /* Active Main Tab (Aura Obsidian Black) — includes both -tab-active and -subtab-active */
+      #ss-nav-main > button.adm-tab-active,
+      #ss-nav-main > button.adm-subtab-active,
+      #ss-nav-main > button.crs-tab-active,
+      #ss-nav-main > button.crs-subtab-active,
+      #ss-nav-main > button.crt-tab-active,
+      #ss-nav-main > button.crt-subtab-active,
+      #ss-nav-main > button.drm-tab-active,
+      #ss-nav-main > button.drm-subtab-active,
+      #ss-nav-main > button.stk-tab-active,
+      #ss-nav-main > button.stk-subtab-active,
+      #ss-nav-main > button.tlr-tab-active,
+      #ss-nav-main > button.tlr-subtab-active,
+      #ss-nav-main > button.rtl-tab-active,
+      #ss-nav-main > button.rtl-subtab-active,
+      #ss-nav-main > button.phr-tab-active,
+      #ss-nav-main > button.phr-subtab-active,
+      #ss-nav-main > button.active,
+      #ss-nav-main > button.bg-amber-400,
+      #ss-nav-main > a.active {
         background: #111111 !important;
         background-image: none !important;
         color: #FFFFFF !important;
         border-color: #111111 !important;
       }
-      body.dark-mode #ss-nav-main .ss-nav-btn.adm-tab-active,
-      body.admin-dark #ss-nav-main .ss-nav-btn.adm-tab-active,
-      html.dark #ss-nav-main .ss-nav-btn.bg-amber-400 {
+      body.dark-mode #ss-nav-main > button.adm-tab-active,
+      body.dark-mode #ss-nav-main > button.adm-subtab-active,
+      body.admin-dark #ss-nav-main > button.adm-tab-active,
+      body.admin-dark #ss-nav-main > button.adm-subtab-active,
+      html.dark #ss-nav-main > button.bg-amber-400 {
         background: #FFFFFF !important;
         color: #111111 !important;
         border-color: #FFFFFF !important;
       }
 
       /* Tools inside Sidebar */
-      #ss-nav-tools .ss-nav-btn {
+      #ss-nav-tools > button,
+      #ss-nav-tools > a {
         background: #F7F7F5 !important;
         background-image: none !important;
         color: #1F2937 !important;
         border-color: rgba(0, 0, 0, 0.07) !important;
       }
-      #ss-nav-tools .ss-nav-btn:hover {
+      #ss-nav-tools > button:hover,
+      #ss-nav-tools > a:hover {
         background: #FFFFFF !important;
         border-color: rgba(0, 0, 0, 0.22) !important;
         color: #111111 !important;
       }
-      body.dark-mode #ss-nav-tools .ss-nav-btn,
-      body.admin-dark #ss-nav-tools .ss-nav-btn,
-      html.dark #ss-nav-tools .ss-nav-btn {
+      body.dark-mode #ss-nav-tools > button,
+      body.admin-dark #ss-nav-tools > button,
+      html.dark #ss-nav-tools > button {
         background: #27272A !important;
         color: #E4E4E7 !important;
         border-color: rgba(255, 255, 255, 0.09) !important;
       }
 
       /* Highlighted Universal Modules (Accounting & Cost Calc) */
-      #ss-nav-tools #sapsong-btn-accounting {
+      #ss-nav-tools > #sapsong-btn-accounting {
         background: linear-gradient(135deg, #0f766e, #059669) !important;
         color: #FFFFFF !important;
         border-color: transparent !important;
       }
-      #ss-nav-tools #btn-sapsong-cost-calc {
+      #ss-nav-tools > #btn-sapsong-cost-calc {
         background: #111111 !important;
         color: #FFFFFF !important;
         border-color: #111111 !important;
       }
-      body.dark-mode #ss-nav-tools #btn-sapsong-cost-calc,
-      body.admin-dark #ss-nav-tools #btn-sapsong-cost-calc,
-      html.dark #ss-nav-tools #btn-sapsong-cost-calc {
+      body.dark-mode #ss-nav-tools > #btn-sapsong-cost-calc,
+      body.admin-dark #ss-nav-tools > #btn-sapsong-cost-calc,
+      html.dark #ss-nav-tools > #btn-sapsong-cost-calc {
         background: #F59E0B !important;
         color: #111111 !important;
         border-color: #F59E0B !important;
@@ -393,12 +419,14 @@
       html.dark #ss-sidebar-footer {
         border-top-color: rgba(255, 255, 255, 0.10);
       }
-      #ss-sidebar-footer .ss-nav-btn {
+      #ss-sidebar-footer > button,
+      #ss-sidebar-footer > a {
         background: #FFF1F2 !important;
         color: #BE123C !important;
         border-color: #FECDD3 !important;
       }
-      #ss-sidebar-footer .ss-nav-btn:hover {
+      #ss-sidebar-footer > button:hover,
+      #ss-sidebar-footer > a:hover {
         background: #FFE4E6 !important;
       }
 
@@ -841,7 +869,7 @@
       const titleEl = document.getElementById('ss-page-title');
       if (!titleEl) return;
       const activeBtn = navMainList.querySelector(
-        '.adm-tab-active, .crs-tab-active, .crt-tab-active, .drm-tab-active, .stk-tab-active, .tlr-tab-active, .rtl-tab-active, .phr-tab-active, .active, .bg-amber-400'
+        '.adm-tab-active, .adm-subtab-active, .crs-tab-active, .crs-subtab-active, .crt-tab-active, .crt-subtab-active, .drm-tab-active, .drm-subtab-active, .stk-tab-active, .stk-subtab-active, .tlr-tab-active, .tlr-subtab-active, .rtl-tab-active, .rtl-subtab-active, .phr-tab-active, .phr-subtab-active, .active, .bg-amber-400'
       );
       if (activeBtn) {
         titleEl.textContent = (activeBtn.textContent || '').replace(/\s+/g, ' ').trim();
