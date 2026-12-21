@@ -19,7 +19,9 @@
     'stock-admin.html',
     'tailor-admin.html',
     'retail-admin.html',
-    'pharmacy-admin.html'
+    'pharmacy-admin.html',
+    'egg-admin.html',
+    'egg-rider.html'
   ]);
   if (!ADMIN_PAGES.has(pageName)) return;
 
@@ -351,13 +353,19 @@
 
   function isTabSwitchEl(el) {
     const oc = (el.getAttribute('onclick') || '').toLowerCase();
-    return oc.includes('switchtab(') || oc.includes('switchhubsection(');
+    return oc.includes('switchtab(') || oc.includes('switchhubsection(') || oc.includes('switchridertab(');
   }
 
   function isTopQuickEl(el) {
     const id = el.id || '';
     return (
       id === 'btn-store-status' ||
+      id === 'btn-store-open' ||
+      id === 'btn-role-badge' ||
+      id === 'btn-sound-toggle' ||
+      id === 'btn-dark-toggle' ||
+      id === 'btn-offline-sync' ||
+      id === 'btn-sync-q' ||
       id === 'btn-open-toggle' ||
       id === 'btn-panel-toggle' ||
       id === 'btn-adm-dark' ||
@@ -411,8 +419,8 @@
     const brandPill = document.createElement('div');
     brandPill.id = 'ss-brand-pill';
     const navLogo = document.getElementById('nav-logo') || (oldHeader ? oldHeader.querySelector('img') : null);
-    const navTitle = document.getElementById('nav-title') || (oldHeader ? oldHeader.querySelector('h1') : null);
-    const navSub = document.getElementById('nav-expire') || document.getElementById('nav-sub') || document.getElementById('loggedAdminEmail');
+    const navTitle = document.getElementById('nav-title') || document.getElementById('hdr-driver-name') || (oldHeader ? oldHeader.querySelector('h1') : null);
+    const navSub = document.getElementById('nav-expire') || document.getElementById('hdr-farm-sub') || document.getElementById('nav-sub') || document.getElementById('loggedAdminEmail');
 
     if (navLogo) {
       navLogo.classList.remove('ring-white/20');

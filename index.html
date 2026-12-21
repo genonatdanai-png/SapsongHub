@@ -16,7 +16,9 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Leaflet Map (ฟรี ไม่ต้องใช้ API Key) -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -25,44 +27,52 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <style type="text/tailwindcss">
         @layer components {
-            .chip { @apply px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 border transition-all duration-200 bg-white text-slate-600 border-slate-200 hover:border-orange-300 hover:text-orange-600; }
-            .chip-active { @apply bg-gradient-to-r from-orange-500 to-rose-500 text-white border-transparent shadow-md shadow-orange-500/30 hover:text-white; }
-            .opt-btn { @apply py-3 px-2 rounded-2xl text-xs font-semibold border-2 border-slate-100 bg-slate-50 text-slate-600 transition-all duration-200 flex flex-col items-center justify-center gap-0.5 hover:border-orange-200; }
-            .opt-btn-active { @apply border-orange-500 bg-orange-50 text-orange-700 shadow-sm shadow-orange-500/10; }
-            .field { @apply w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm outline-none transition focus:bg-white focus:border-orange-400 focus:ring-4 focus:ring-orange-100; }
-            .label { @apply block text-xs font-semibold text-slate-600 mb-1.5; }
-            .sheet { @apply bg-white w-full rounded-t-[2rem] sm:rounded-[2rem] shadow-2xl overflow-y-auto; }
-            .sheet-handle { @apply w-12 h-1.5 bg-slate-200 rounded-full mx-auto sm:hidden; }
-            .icon-btn { @apply w-10 h-10 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition text-xl; }
+            .chip { @apply px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap shrink-0 border transition-all duration-150 bg-white text-[#6B7280] border-black/[0.08] hover:border-black/20 hover:text-[#111111]; }
+            .chip-active { @apply bg-[#111111] text-white border-[#111111] hover:text-white; }
+            .opt-btn { @apply py-3 px-2 rounded-2xl text-xs font-medium border border-black/[0.08] bg-[#FBFBF9] text-[#6B7280] transition-all duration-150 flex flex-col items-center justify-center gap-0.5 hover:border-black/20 hover:text-[#111111]; }
+            .opt-btn-active { @apply border-[#111111] bg-[#111111] text-white; }
+            .field { @apply w-full px-4 py-2.5 bg-[#FBFBF9] border border-black/[0.08] rounded-2xl text-sm outline-none transition focus:bg-white focus:border-[#111111] focus:ring-4 focus:ring-black/5; }
+            .label { @apply block text-xs font-semibold text-[#6B7280] mb-1.5; }
+            .sheet { @apply bg-white w-full rounded-t-3xl sm:rounded-3xl border border-black/[0.08] shadow-2xl overflow-y-auto; }
+            .drawer-sheet { @apply bg-white w-full rounded-t-3xl sm:rounded-none sm:rounded-l-3xl border-t sm:border-t-0 sm:border-l border-black/[0.08] shadow-2xl overflow-y-auto sm:h-full sm:max-h-screen; }
+            .sheet-handle { @apply w-12 h-1.5 bg-black/15 rounded-full mx-auto sm:hidden; }
+            .icon-btn { @apply w-9 h-9 rounded-full bg-[#FBFBF9] border border-black/[0.08] flex items-center justify-center text-[#111111] hover:bg-black/[0.04] transition text-lg; }
         }
     </style>
     <style>
-        body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; touch-action: manipulation; overflow-x: hidden; }
+        body { font-family: 'Prompt', 'Plus Jakarta Sans', sans-serif; background-color: #FBFBF9; color: #111111; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; touch-action: manipulation; overflow-x: hidden; }
+        .tabular-nums { font-family: 'Plus Jakarta Sans', 'Prompt', sans-serif; font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+        .hairline { border-color: rgba(0, 0, 0, 0.08); }
+        .glass-bar { background: rgba(251, 251, 249, 0.84); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
         @media screen and (max-width: 768px) { input, select, textarea { font-size: 16px !important; } }
         #pay-qr-box img, #pay-qr-box canvas { margin: 0 auto; border-radius: 0.75rem; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-        @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
-        .animate-fade-up { animation: fadeUp .4s cubic-bezier(.2,.8,.2,1) both; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-up { animation: fadeUp .22s cubic-bezier(.16,1,.3,1) both; }
         @keyframes sheetUp { from { transform: translateY(36px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-        .modal-backdrop:not(.hidden) > .sheet { animation: sheetUp .28s cubic-bezier(.2,.8,.2,1) both; }
-        @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
-        .animate-pop { animation: pop .35s ease; }
+        @keyframes drawerRight { from { transform: translateX(48px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .modal-backdrop:not(.hidden) > .sheet { animation: sheetUp .22s cubic-bezier(.16,1,.3,1) both; }
+        .modal-backdrop:not(.hidden) > .drawer-sheet { animation: sheetUp .22s cubic-bezier(.16,1,.3,1) both; }
+        @media (min-width: 640px) {
+            .modal-backdrop:not(.hidden) > .drawer-sheet { animation: drawerRight .22s cubic-bezier(.16,1,.3,1) both; }
+        }
+        @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
+        .animate-pop { animation: pop .32s ease; }
         @keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
-        .skeleton { background: linear-gradient(90deg, #f1f5f9 0px, #e2e8f0 80px, #f1f5f9 160px); background-size: 800px 100%; animation: shimmer 1.4s infinite linear; }
-        .hero-pattern { background-image: radial-gradient(rgba(255,255,255,.18) 1px, transparent 1px); background-size: 18px 18px; }
+        .skeleton { background: linear-gradient(90deg, #F3F2EE 0px, #E8E6E1 80px, #F3F2EE 160px); background-size: 800px 100%; animation: shimmer 1.4s infinite linear; }
         .fly-food-dot { position: fixed; z-index: 9999; pointer-events: none; font-size: 24px; transition: all 0.55s cubic-bezier(0.2, 0.85, 0.3, 1); }
         @keyframes idxConfetti { 0% { transform: translateY(-16px) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
         .idx-confetti { position: fixed; top: -12px; width: 9px; height: 9px; z-index: 9998; pointer-events: none; border-radius: 2px; animation: idxConfetti 2s ease-out forwards; }
-        @keyframes barBounce { 0%,100% { transform: scale(1); } 40% { transform: scale(1.05); } 70% { transform: scale(0.98); } }
-        .bar-bounce { animation: barBounce 0.4s cubic-bezier(0.22,1,0.36,1); }
+        @keyframes barBounce { 0%,100% { transform: scale(1); } 40% { transform: scale(1.04); } 70% { transform: scale(0.98); } }
+        .bar-bounce { animation: barBounce 0.36s cubic-bezier(0.22,1,0.36,1); }
         .marquee-wrap { display: block; width: 100%; max-width: 100%; overflow: hidden; white-space: nowrap; position: relative; box-sizing: border-box; contain: layout paint; }
         .marquee-track { display: inline-block; min-width: 100%; animation: slowMarquee 22s linear infinite; will-change: transform; }
         .marquee-wrap:hover .marquee-track { animation-play-state: paused; }
         @keyframes slowMarquee { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
     </style>
 </head>
-<body class="bg-slate-50 min-h-screen pb-32 text-slate-800 antialiased">
+<body class="bg-[#FBFBF9] min-h-screen pb-32 text-[#111111] antialiased selection:bg-[#111111] selection:text-white">
 
     <!-- Lock Gate (Sapsong HUB / IP Ban) -->
     <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
@@ -73,89 +83,98 @@
         </div>
     </div>
 
-    <!-- Hero ร้านค้า -->
-    <header class="relative overflow-hidden text-white">
-        <div id="hero-bg-gradient" class="absolute inset-0 bg-gradient-to-br from-orange-500 via-rose-500 to-pink-600 transition-all duration-500"></div>
-        <div class="absolute inset-0 hero-pattern opacity-60"></div>
-        <div class="absolute -top-24 -right-16 w-72 h-72 bg-white/15 rounded-full blur-3xl"></div>
-        <div class="absolute -bottom-24 -left-16 w-72 h-72 bg-yellow-300/25 rounded-full blur-3xl"></div>
-
-        <div class="relative max-w-5xl mx-auto px-4 pt-4 pb-16 sm:pt-8 sm:pb-20 space-y-3">
-            <!-- แถบบนขวา: สลับภาษา TH/EN + ติดตั้งแอป PWA -->
-            <div class="flex justify-end items-center gap-1.5">
-                <button type="button" id="btn-install-pwa" onclick="installPWA()" class="bg-white/20 hover:bg-white/30 backdrop-blur text-white text-[11px] font-bold px-3 py-1 rounded-full border border-white/20 transition">📲 ติดตั้งแอป</button>
-                <button type="button" id="btn-lang-toggle" onclick="toggleLang()" class="bg-white/20 hover:bg-white/30 backdrop-blur text-white text-[11px] font-bold px-3 py-1 rounded-full border border-white/20 transition">🌐 EN</button>
+    <!-- ==================== 1. STICKY GLASSMORPHISM TOP BAR (Aura Bistro Theme) ==================== -->
+    <nav id="lux-top-nav" class="sticky top-0 z-40 glass-bar border-b hairline">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="relative w-8 h-8 rounded-xl bg-[#111111] text-white flex items-center justify-center font-semibold text-xs tracking-wider overflow-hidden shrink-0">
+                    <span>SH</span>
+                    <img id="nav-mini-logo" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover bg-white">
+                </div>
+                <span id="nav-mini-title" class="font-semibold text-sm sm:text-base tracking-tight text-[#111111] truncate">กำลังโหลดร้านค้า...</span>
             </div>
-            <div class="flex items-center gap-4 sm:gap-5">
-                <div class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-white/95 shadow-xl shadow-black/10 ring-4 ring-white/40 flex items-center justify-center text-4xl overflow-hidden shrink-0">
+
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button type="button" onclick="toggleAuraSearchBar()" class="w-9 h-9 rounded-full bg-white border hairline flex items-center justify-center text-[#111111] hover:bg-black/[0.03] transition-colors duration-150" title="ค้นหาเมนู (⌘K)">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                </button>
+                <button type="button" id="btn-install-pwa" onclick="installPWA()" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white border hairline text-xs font-medium text-[#111111] hover:bg-black/[0.03] transition-colors">
+                    <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                    <span>ติดตั้งแอป</span>
+                </button>
+                <button type="button" id="btn-lang-toggle" onclick="toggleLang()" class="h-9 px-3 rounded-full bg-white border hairline text-xs font-medium text-[#111111] hover:bg-black/[0.03] transition-colors">🌐 EN</button>
+                <button type="button" onclick="openMyOrdersModal()" title="ติดตามออเดอร์" class="relative inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full bg-white border hairline text-xs font-medium text-[#111111] hover:bg-black/[0.03] transition-colors">
+                    <i data-lucide="receipt-text" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">ติดตามออเดอร์</span>
+                    <span id="hdr-myorder-count" class="tabular-nums px-1.5 py-0.5 text-[10px] font-semibold bg-[#B45309] text-white rounded-full leading-none">0</span>
+                </button>
+                <button type="button" onclick="openCartModal()" title="ตะกร้า" class="relative inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full bg-[#111111] text-white text-xs font-medium hover:bg-neutral-800 transition-colors active:scale-95">
+                    <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i>
+                    <span id="hdr-cart-count" class="tabular-nums px-1.5 py-0.5 text-[10px] font-bold bg-white text-[#111111] rounded-full leading-none">0</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Expandable Search Bar -->
+        <div id="aura-search-wrap" class="hidden border-t hairline bg-white/95">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-2.5">
+                <i data-lucide="search" class="w-4 h-4 text-[#6B7280] shrink-0"></i>
+                <input type="text" id="search-menu" oninput="renderMenus()" placeholder="ค้นหาเมนูที่อยากทาน..." class="w-full bg-transparent text-sm text-[#111111] placeholder:text-[#6B7280] focus:outline-none">
+                <button type="button" onclick="document.getElementById('search-menu').value='';renderMenus();" class="text-xs text-[#6B7280] hover:text-[#111111] px-2 py-1 rounded-lg">ล้าง</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="relative max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-5">
+
+        <!-- Marquee & Closed Banners (Aura Bistro Clean Edition) -->
+        <div id="shop-marquee-bar" class="hidden marquee-wrap px-4 py-2 rounded-2xl bg-amber-50/80 border border-amber-200/70 text-[#B45309] text-xs font-medium">
+            <span id="shop-marquee-text" class="marquee-track"></span>
+        </div>
+
+        <div id="store-closed-banner" class="hidden p-4 rounded-2xl bg-rose-50 border border-rose-200/80 text-rose-800 text-xs sm:text-sm font-medium text-center">
+            🔴 ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว ดูเมนูไว้ก่อนได้เลยครับ
+        </div>
+
+        <!-- ==================== 2. COMPACT EDITORIAL HERO & FULFILLMENT SWITCHER ==================== -->
+        <header class="relative overflow-hidden bg-white rounded-3xl border hairline p-6 sm:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div id="hero-bg-gradient" class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-orange-500 via-rose-500 to-pink-600 transition-all duration-500"></div>
+
+            <div class="flex items-start gap-4 sm:gap-5 max-w-2xl min-w-0">
+                <div class="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#FBFBF9] border hairline flex items-center justify-center text-3xl overflow-hidden shrink-0">
                     <span>🍽️</span>
                     <img id="hdr-logo" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover bg-white">
                 </div>
-                <div class="min-w-0 space-y-1.5">
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <span id="hdr-tagline" class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider bg-white/20 backdrop-blur px-2.5 py-0.5 rounded-full">✨ สั่งออนไลน์ง่ายๆ</span>
-                        <span id="hdr-schedule-pill" class="hidden inline-flex items-center text-[10px] font-semibold bg-black/20 backdrop-blur px-2.5 py-0.5 rounded-full">🕐 -</span>
+                <div class="min-w-0 space-y-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <p id="hdr-status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border hairline bg-[#FBFBF9] text-[11px] font-medium text-[#111111]">🟢 เปิดรับออเดอร์</p>
+                        <span id="live-queue-pill" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200/70 text-[#B45309] text-[11px] font-medium tabular-nums">⏱️ คิวปกติ</span>
+                        <span id="hdr-schedule-pill" class="hidden inline-flex items-center px-2.5 py-1 rounded-full bg-[#FBFBF9] border hairline text-[#6B7280] text-[11px] font-medium tabular-nums">🕐 -</span>
                     </div>
-                    <h1 id="hdr-title" class="text-2xl sm:text-4xl font-extrabold leading-tight drop-shadow-sm truncate">กำลังโหลดร้านค้า...</h1>
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <p id="hdr-status" class="inline-flex items-center text-xs font-semibold bg-white/20 backdrop-blur px-3 py-1 rounded-full">🟢 เปิดรับออเดอร์</p>
-                        <span id="live-queue-pill" class="hidden inline-flex items-center text-[11px] font-semibold bg-white/20 backdrop-blur px-3 py-1 rounded-full">⏱️ คิวปกติ</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    <main class="relative max-w-5xl mx-auto px-4 -mt-10 space-y-4">
-
-        <!-- การ์ดแจ้งเตือน + ติดต่อร้าน -->
-        <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 p-4 space-y-3">
-            <div class="grid grid-cols-3 gap-2 text-center">
-                <div class="bg-orange-50 rounded-2xl py-2.5">
-                    <div class="text-xl">🛍️</div>
-                    <p class="text-[11px] font-semibold text-orange-800">รับเองที่ร้าน</p>
-                </div>
-                <div class="bg-rose-50 rounded-2xl py-2.5">
-                    <div class="text-xl">🛵</div>
-                    <p class="text-[11px] font-semibold text-rose-800">ส่งถึงบ้าน</p>
-                </div>
-                <div class="bg-sky-50 rounded-2xl py-2.5">
-                    <div class="text-xl">📱</div>
-                    <p class="text-[11px] font-semibold text-sky-800">จ่ายพร้อมเพย์</p>
+                    <h1 id="hdr-title" class="text-2xl sm:text-3xl font-semibold tracking-tight text-[#111111] leading-snug truncate">กำลังโหลดร้านค้า...</h1>
+                    <span id="hdr-tagline" class="block text-xs sm:text-sm text-[#6B7280] leading-relaxed">✨ สั่งออนไลน์ง่ายๆ สดใหม่ตรงจากร้าน</span>
                 </div>
             </div>
 
-            <div id="shop-marquee-bar" class="hidden marquee-wrap bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm font-bold py-2 px-3 rounded-2xl">
-                <span id="shop-marquee-text" class="marquee-track"></span>
+            <!-- Segmented Fulfillment Mode Switcher -->
+            <div class="shrink-0 space-y-2">
+                <div class="text-[11px] font-medium text-[#6B7280] lg:text-right">รูปแบบการรับอาหาร</div>
+                <div class="inline-grid grid-cols-3 bg-[#FBFBF9] p-1 rounded-2xl border hairline w-full sm:w-auto">
+                    <button type="button" onclick="setOrderType('pickup');syncHeroFulfillment('pickup')" id="hero-ft-pickup" class="px-3.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 bg-[#111111] text-white">🛍️ รับเอง</button>
+                    <button type="button" onclick="setOrderType('delivery');syncHeroFulfillment('delivery')" id="hero-ft-delivery" class="px-3.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 text-[#6B7280] hover:text-[#111111]">🛵 จัดส่ง</button>
+                    <button type="button" onclick="setOrderType('dinein');syncHeroFulfillment('dinein')" id="hero-ft-dinein" class="px-3.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 text-[#6B7280] hover:text-[#111111]">🍽️ สั่งที่โต๊ะ</button>
+                </div>
             </div>
+        </header>
 
-            <div id="store-closed-banner" class="hidden bg-red-50 border border-red-200 text-red-700 text-center text-xs sm:text-sm font-semibold py-2.5 px-4 rounded-2xl">
-                🔴 ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว ดูเมนูไว้ก่อนได้เลยครับ
-            </div>
-
-            <div id="dynamic-contact-bar" class="hidden flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2.5 pt-1">
-                <div class="text-xs font-semibold text-slate-500">📞 ติดต่อร้าน / สอบถามเพิ่มเติม</div>
-                <div id="contact-buttons-wrap" class="flex flex-wrap gap-2 w-full sm:w-auto"></div>
-            </div>
+        <div id="dynamic-contact-bar" class="hidden bg-white border hairline rounded-2xl px-4 py-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2.5">
+            <div class="text-xs font-medium text-[#6B7280]">📞 ติดต่อร้าน / สอบถามเพิ่มเติม</div>
+            <div id="contact-buttons-wrap" class="flex flex-wrap gap-2 w-full sm:w-auto"></div>
         </div>
 
-        <!-- แถบค้นหา + หมวดหมู่ (ติดด้านบนเมื่อเลื่อน) -->
-        <div class="sticky top-0 z-30 -mx-4 px-4 pt-3 pb-2 bg-slate-50/85 backdrop-blur-xl space-y-2.5">
-            <div class="flex items-center gap-2">
-                <div class="relative flex-1">
-                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
-                    <input type="text" id="search-menu" oninput="renderMenus()" placeholder="ค้นหาเมนูที่อยากกิน..." class="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-full text-sm outline-none shadow-sm transition focus:border-orange-400 focus:ring-4 focus:ring-orange-100">
-                </div>
-                <button onclick="openMyOrdersModal()" title="ออเดอร์ของฉัน" class="relative w-12 h-12 shrink-0 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center text-lg hover:border-orange-300 transition">
-                    🧾
-                    <span id="hdr-myorder-count" class="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 bg-slate-800 text-white rounded-full text-[10px] font-bold flex items-center justify-center">0</span>
-                </button>
-                <button onclick="openCartModal()" title="ตะกร้า" class="relative w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-orange-500 to-rose-500 text-white shadow-lg shadow-orange-500/30 flex items-center justify-center text-lg hover:scale-105 transition">
-                    🛒
-                    <span id="hdr-cart-count" class="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 bg-white text-rose-600 border-2 border-rose-500 rounded-full text-[10px] font-bold flex items-center justify-center">0</span>
-                </button>
-            </div>
-            <div id="category-tabs" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+        <!-- ==================== 3. STICKY HORIZONTAL CATEGORY PILLS ==================== -->
+        <div class="sticky top-16 z-30 -mx-4 px-4 sm:mx-0 sm:px-0 py-2.5 glass-bar">
+            <div id="category-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar"></div>
         </div>
 
         <!-- แถบเมนูแนะนำ / ขายดี -->
@@ -167,49 +186,52 @@
             <div id="recommended-scroll" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div>
         </section>
 
-        <!-- แถบหลอดพลังคูปองส่วนลดสด -->
-        <section id="idx-coupon-bar" class="hidden mb-3 bg-gradient-to-r from-orange-600 via-rose-500 to-amber-500 text-white rounded-3xl p-3.5 shadow-md space-y-1.5">
-            <div class="flex items-center justify-between gap-2 text-xs">
-                <span id="idx-coupon-msg" class="font-extrabold">🎯 สั่งเพิ่มเพื่อรับส่วนลด!</span>
-                <span id="idx-coupon-pct" class="font-mono font-extrabold bg-white/20 px-2 py-0.5 rounded-full text-[11px]">0%</span>
+        <!-- แถบหลอดพลังคูปองส่วนลดสด (Aura Bistro Clean Edition) -->
+        <section id="idx-coupon-bar" class="hidden bg-white border hairline rounded-2xl px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 text-xs">
+                <span class="w-7 h-7 rounded-full bg-amber-50 border border-amber-200/70 text-[#B45309] flex items-center justify-center shrink-0">🎯</span>
+                <span id="idx-coupon-msg" class="font-medium text-[#111111]">สั่งเพิ่มเพื่อรับส่วนลด!</span>
             </div>
-            <div class="w-full h-2 bg-black/25 rounded-full overflow-hidden">
-                <div id="idx-coupon-fill" class="h-full bg-amber-200 rounded-full transition-all duration-500" style="width:0%"></div>
+            <div class="flex items-center gap-3 sm:w-56 shrink-0">
+                <div class="flex-1 h-1.5 bg-black/[0.06] rounded-full overflow-hidden">
+                    <div id="idx-coupon-fill" class="h-full bg-[#111111] rounded-full transition-all duration-500" style="width:0%"></div>
+                </div>
+                <span id="idx-coupon-pct" class="tabular-nums font-semibold text-[#6B7280] text-[11px] w-9 text-right">0%</span>
             </div>
         </section>
 
-        <!-- รายการเมนู -->
+        <!-- รายการเมนู (Bento-Inspired Grid) -->
         <section>
-            <div class="flex flex-wrap items-center justify-between mb-3 px-1 gap-2">
-                <h2 id="lbl-menu-title" class="text-base sm:text-lg font-bold text-slate-800">🍜 เมนูของร้าน</h2>
+            <div class="flex flex-wrap items-center justify-between mb-4 px-0.5 gap-2">
+                <h2 id="lbl-menu-title" class="text-base sm:text-lg font-semibold text-[#111111]">🍜 เมนูของร้าน</h2>
                 <div class="flex flex-wrap items-center gap-1.5">
-                    <button type="button" onclick="openIndexScratchCard()" class="bg-amber-100 border border-amber-300 text-amber-950 text-[11px] sm:text-xs font-extrabold px-2.5 py-1.5 rounded-full shadow-sm">🪙 ขูดโค้ด</button>
-                    <button type="button" onclick="toggleIndexGridCols()" id="btn-grid-cols" class="bg-white border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-bold px-2.5 py-1.5 rounded-full shadow-sm">☰ ใหญ่</button>
-                    <button type="button" onclick="openIndexSpinWheel()" id="btn-random-menu" class="bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-105 text-slate-950 text-[11px] sm:text-xs font-extrabold px-3 py-1.5 rounded-full shadow-sm active:scale-95 transition">🎡 กินอะไรดี?</button>
+                    <button type="button" onclick="openIndexScratchCard()" class="bg-white border hairline hover:border-black/20 text-[#111111] text-xs font-medium px-3 py-1.5 rounded-full transition">🪙 ขูดโค้ด</button>
+                    <button type="button" onclick="toggleIndexGridCols()" id="btn-grid-cols" class="bg-white border hairline hover:border-black/20 text-[#6B7280] text-xs font-medium px-3 py-1.5 rounded-full transition">☰ ใหญ่</button>
+                    <button type="button" onclick="openIndexSpinWheel()" id="btn-random-menu" class="bg-[#111111] hover:bg-neutral-800 text-white text-xs font-medium px-3.5 py-1.5 rounded-full active:scale-95 transition">✨ กินอะไรดี?</button>
                 </div>
             </div>
-            <div id="menu-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-                <div class="rounded-3xl overflow-hidden bg-white border border-slate-100"><div class="aspect-[4/3] skeleton"></div><div class="p-3 space-y-2"><div class="h-3 rounded skeleton"></div><div class="h-3 w-1/2 rounded skeleton"></div></div></div>
-                <div class="rounded-3xl overflow-hidden bg-white border border-slate-100"><div class="aspect-[4/3] skeleton"></div><div class="p-3 space-y-2"><div class="h-3 rounded skeleton"></div><div class="h-3 w-1/2 rounded skeleton"></div></div></div>
-                <div class="rounded-3xl overflow-hidden bg-white border border-slate-100"><div class="aspect-[4/3] skeleton"></div><div class="p-3 space-y-2"><div class="h-3 rounded skeleton"></div><div class="h-3 w-1/2 rounded skeleton"></div></div></div>
-                <div class="rounded-3xl overflow-hidden bg-white border border-slate-100"><div class="aspect-[4/3] skeleton"></div><div class="p-3 space-y-2"><div class="h-3 rounded skeleton"></div><div class="h-3 w-1/2 rounded skeleton"></div></div></div>
+            <div id="menu-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div class="rounded-3xl overflow-hidden bg-white border hairline"><div class="aspect-[4/3] skeleton"></div><div class="p-5 space-y-2"><div class="h-3 rounded skeleton"></div><div class="h-3 w-1/2 rounded skeleton"></div></div></div>
+                <div class="rounded-3xl overflow-hidden bg-white border hairline"><div class="aspect-[4/3] skeleton"></div><div class="p-5 space-y-2"><div class="h-3 rounded skeleton"></div><div class="h-3 w-1/2 rounded skeleton"></div></div></div>
+                <div class="rounded-3xl overflow-hidden bg-white border hairline"><div class="aspect-[4/3] skeleton"></div><div class="p-5 space-y-2"><div class="h-3 rounded skeleton"></div><div class="h-3 w-1/2 rounded skeleton"></div></div></div>
+                <div class="rounded-3xl overflow-hidden bg-white border hairline"><div class="aspect-[4/3] skeleton"></div><div class="p-5 space-y-2"><div class="h-3 rounded skeleton"></div><div class="h-3 w-1/2 rounded skeleton"></div></div></div>
             </div>
         </section>
 
-        <p class="text-center text-[11px] text-slate-400 pt-6">Powered by <span class="font-semibold text-slate-500">Sapsong HUB</span></p>
+        <p class="text-center text-[11px] text-[#6B7280] pt-6">Powered by <span class="font-semibold text-[#111111]">Sapsong HUB</span></p>
     </main>
 
-    <!-- แถบตะกร้าลอยด้านล่าง -->
-    <div id="floating-cart-bar" class="hidden fixed bottom-4 left-4 right-4 max-w-lg mx-auto z-40 animate-fade-up">
-        <button onclick="openCartModal()" class="w-full bg-slate-900/95 backdrop-blur-xl hover:bg-slate-900 text-white pl-3 pr-5 py-3 rounded-full shadow-2xl shadow-slate-900/40 flex justify-between items-center transition active:scale-[0.98]">
+    <!-- แถบตะกร้าลอยด้านล่าง (Aura Bistro Floating Cart Pill) -->
+    <div id="floating-cart-bar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-md animate-fade-up" style="padding-bottom: env(safe-area-inset-bottom, 0px);">
+        <button onclick="openCartModal()" class="w-full bg-[#111111] hover:bg-neutral-800 text-white px-5 py-3.5 rounded-full border border-white/10 shadow-xl flex justify-between items-center transition active:scale-[0.99]">
             <div class="flex items-center gap-3">
-                <span class="w-11 h-11 rounded-full bg-gradient-to-br from-orange-500 to-rose-500 flex items-center justify-center text-lg">🛒</span>
+                <span class="w-8 h-8 rounded-full bg-white text-[#111111] flex items-center justify-center text-sm font-bold">🛒</span>
                 <div class="text-left leading-tight">
-                    <span id="bar-cart-qty" class="block text-[11px] text-slate-300">0 รายการ</span>
-                    <span class="text-sm font-bold">ดูตะกร้า & สั่งซื้อ</span>
+                    <span id="bar-cart-qty" class="tabular-nums block text-[11px] text-white/70">0 รายการ</span>
+                    <span id="bar-cart-total" class="tabular-nums text-sm font-semibold text-white">0 บาท</span>
                 </div>
             </div>
-            <span id="bar-cart-total" class="text-lg font-extrabold text-amber-300">0 บาท</span>
+            <span class="text-xs font-medium bg-white/15 px-3.5 py-1.5 rounded-full">ดูตะกร้า →</span>
         </button>
     </div>
 
@@ -264,16 +286,16 @@
                     <span id="im-qty" class="font-bold text-base w-8 text-center">1</span>
                     <button type="button" onclick="changeItemQty(1)" class="w-9 h-9 rounded-full bg-white shadow-sm font-bold text-orange-600 text-lg">+</button>
                 </div>
-                <button onclick="addSelectedItemToCart()" class="flex-1 bg-gradient-to-r from-orange-500 to-rose-500 hover:brightness-110 text-white py-3.5 rounded-full font-bold text-sm shadow-lg shadow-orange-500/30 transition active:scale-[0.98]">
-                    เพิ่มลงตะกร้า • <span id="im-subtotal">0</span> ฿
+                <button onclick="addSelectedItemToCart()" class="flex-1 bg-[#141413] hover:bg-[#272724] text-[#FAF9F7] py-3.5 rounded-full font-bold text-sm transition active:scale-[0.98]">
+                    เพิ่มลงตะกร้า • <span id="im-subtotal" class="tabular-nums text-[#E8C382]">0</span> ฿
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- Modal ตะกร้า & ชำระเงิน -->
-    <div id="cart-modal" onclick="this.classList.add('hidden')" class="modal-backdrop hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div onclick="event.stopPropagation()" class="sheet sm:max-w-lg max-h-[94vh]">
+    <!-- Modal ตะกร้า & ชำระเงิน (Bottom Sheet on Smartphone / Right Slide-over Drawer on iPad & Desktop) -->
+    <div id="cart-modal" onclick="this.classList.add('hidden')" class="modal-backdrop hidden fixed inset-0 bg-[#141413]/55 backdrop-blur-sm z-50 flex items-end sm:items-stretch justify-center sm:justify-end p-0">
+        <div onclick="event.stopPropagation()" class="drawer-sheet sm:max-w-[460px] max-h-[94vh]">
             <div class="sticky top-0 z-10 bg-white/95 backdrop-blur px-5 pt-3 pb-3 border-b border-slate-100 space-y-2">
                 <div class="sheet-handle"></div>
                 <div class="flex justify-between items-center">
@@ -397,9 +419,9 @@
         </div>
     </div>
 
-    <!-- Modal ประวัติออเดอร์ของฉัน -->
-    <div id="my-orders-modal" onclick="this.classList.add('hidden')" class="modal-backdrop hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div onclick="event.stopPropagation()" class="sheet sm:max-w-lg max-h-[88vh]">
+    <!-- Modal ประวัติออเดอร์ของฉัน (Bottom Sheet on Smartphone / Right Slide-over Drawer on iPad & Desktop) -->
+    <div id="my-orders-modal" onclick="this.classList.add('hidden')" class="modal-backdrop hidden fixed inset-0 bg-[#141413]/55 backdrop-blur-sm z-50 flex items-end sm:items-stretch justify-center sm:justify-end p-0">
+        <div onclick="event.stopPropagation()" class="drawer-sheet sm:max-w-[460px] max-h-[92vh]">
             <div class="sticky top-0 z-10 bg-white/95 backdrop-blur px-5 pt-3 pb-3 border-b border-slate-100 space-y-2">
                 <div class="sheet-handle"></div>
                 <div class="flex justify-between items-center">
@@ -620,6 +642,8 @@
             checkBanStatus();
             if (!paymentConfig.shopName || paymentConfig.shopName === SHOP_ID) {
                 document.getElementById('hdr-title').innerText = m.name;
+                const mt = document.getElementById('nav-mini-title');
+                if (mt) mt.innerText = m.name;
                 document.title = `${m.name} - สั่งอาหารออนไลน์`;
             }
         });
@@ -642,14 +666,19 @@
             };
             if (cfg.shopName) {
                 document.getElementById('hdr-title').innerText = cfg.shopName;
+                const mt = document.getElementById('nav-mini-title');
+                if (mt) mt.innerText = cfg.shopName;
                 document.title = `${cfg.shopName} - สั่งอาหารออนไลน์`;
             }
             const logoEl = document.getElementById('hdr-logo');
+            const miniLogoEl = document.getElementById('nav-mini-logo');
             if (cfg.shopLogo) {
                 logoEl.src = cfg.shopLogo;
                 logoEl.classList.remove('hidden');
+                if (miniLogoEl) { miniLogoEl.src = cfg.shopLogo; miniLogoEl.classList.remove('hidden'); }
             } else {
                 logoEl.classList.add('hidden');
+                if (miniLogoEl) miniLogoEl.classList.add('hidden');
             }
             document.getElementById('pay-acc-name').innerText = paymentConfig.accountName || paymentConfig.shopName || SHOP_ID;
             document.getElementById('pay-pp-id').innerText = paymentConfig.promptpayId || '-';
@@ -855,9 +884,9 @@
         function applyShopTheme(themeKey) {
             const theme = SHOP_THEMES[themeKey] || SHOP_THEMES.orange;
             const bg = document.getElementById('hero-bg-gradient');
-            if (bg) bg.className = `absolute inset-0 bg-gradient-to-br ${theme.grad} transition-all duration-500`;
+            if (bg) bg.className = `absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r ${theme.grad} transition-all duration-500`;
             const meta = document.querySelector('meta[name="theme-color"]');
-            if (meta) meta.setAttribute('content', theme.meta);
+            if (meta) meta.setAttribute('content', '#FBFBF9');
         }
 
         function isWithinAutoSchedule() {
@@ -1128,6 +1157,9 @@
                 return;
             }
 
+            const isBentoMode = selectedCategory === 'ALL' && !kw && !idxGridBig;
+            let sigHeroCount = 0;
+
             grid.innerHTML = list.map((m, idx) => {
                 const menuIdx = menus.indexOf(m);
                 const quota = Number(m.dailyQuota || 0);
@@ -1139,41 +1171,56 @@
                 const minP = sizes.length > 0 ? Math.min(...sizes.map(s => Number(s.price || 0))) : Number(m.price || 0);
                 const maxP = sizes.length > 0 ? Math.max(...sizes.map(s => Number(s.price || 0))) : minP;
                 const priceLabel = sizes.length > 0 && minP !== maxP
-                    ? `${minP.toLocaleString()}–${maxP.toLocaleString()} ฿`
-                    : `${minP.toLocaleString()} ฿`;
+                    ? `฿${minP.toLocaleString()}–${maxP.toLocaleString()}`
+                    : `฿${minP.toLocaleString()}`;
+                const isHeroCard = isBentoMode && m.isRecommended && sigHeroCount < 2;
+                if (m.isRecommended) sigHeroCount++;
+                const menuGroupIds = Array.isArray(m.toppingGroups) ? m.toppingGroups : null;
+                const hasReqGroup = toppingGroups.some(g => g && g.required && (!menuGroupIds || menuGroupIds.includes(g.id) || menuGroupIds.includes(g.name)));
+                const simpleCartItem = (sizes.length === 0 && !hasReqGroup)
+                    ? cart.find(c => c.name === m.name && !c.note && !c.size && !c.orderer)
+                    : null;
 
                 return `
-                    <div onclick="openItemModal(${menuIdx})" style="animation-delay:${Math.min(idx * 30, 240)}ms" class="group animate-fade-up bg-white rounded-3xl overflow-hidden shadow-sm border flex flex-col justify-between transition-all duration-300 ${isSoldOut ? 'opacity-70 border-red-100 cursor-not-allowed' : 'hover:shadow-xl hover:shadow-orange-500/10 border-slate-100 hover:border-orange-200 cursor-pointer hover:-translate-y-1 active:scale-[0.98]'}">
-                        <div class="relative aspect-[4/3] bg-gradient-to-br from-orange-50 to-rose-50 overflow-hidden">
-                            ${m.image
-                                ? `<img src="${m.image}" loading="lazy" alt="" class="w-full h-full object-cover ${isSoldOut ? 'grayscale' : 'group-hover:scale-105 transition duration-500'}">`
-                                : `<div class="w-full h-full flex items-center justify-center text-4xl ${isSoldOut ? 'grayscale' : ''}">🍽️</div>`
-                            }
-                            <button type="button" onclick="toggleFavorite(${menuIdx}, event)" title="เมนูโปรด" class="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/90 backdrop-blur shadow flex items-center justify-center text-sm z-10 active:scale-90 transition">${isFav ? '❤️' : '🤍'}</button>
-                            ${isSoldOut
-                                ? `<div class="absolute inset-0 bg-slate-900/45 flex items-center justify-center"><span class="bg-red-600 text-white text-xs font-extrabold px-3.5 py-1.5 rounded-full shadow-lg">🔴 สินค้าหมด</span></div>`
-                                : (m.isRecommended
-                                    ? `<span class="absolute top-2 left-2 bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full shadow-sm">🔥 แนะนำ</span>`
-                                    : (m.category ? `<span class="absolute top-2 left-2 bg-white/90 backdrop-blur text-slate-700 text-[10px] font-semibold px-2.5 py-0.5 rounded-full shadow-sm max-w-[68%] truncate">${m.category}</span>` : ''))
-                            }
-                        </div>
-                        <div class="p-3 sm:p-3.5 flex-1 flex flex-col justify-between gap-2">
-                            <div>
-                                <h3 class="font-bold text-sm leading-snug line-clamp-2 ${isSoldOut ? 'text-slate-400 line-through' : 'text-slate-800'}">${m.name}</h3>
-                                ${m.description ? `<p class="text-[11px] text-slate-400 line-clamp-1 mt-0.5">${m.description}</p>` : ''}
-                                ${!isSoldOut && remainQuota !== null ? `<p class="text-[10px] font-bold text-amber-700 mt-0.5">📦 เหลือวันนี้ ${remainQuota} ชิ้น</p>` : ''}
-                            </div>
-                            <div class="flex justify-between items-center pt-1">
-                                <span class="font-extrabold text-sm sm:text-base ${isSoldOut ? 'text-slate-400' : 'text-orange-600'}">${priceLabel}</span>
+                    <article onclick="openItemModal(${menuIdx})" style="animation-delay:${Math.min(idx * 25, 200)}ms" class="group animate-fade-up bg-white rounded-3xl overflow-hidden border flex flex-col justify-between transition-all duration-200 ${isHeroCard ? 'sm:col-span-2' : ''} ${isSoldOut ? 'opacity-65 border-rose-200 cursor-not-allowed' : 'hairline hover:border-black/20 cursor-pointer'}">
+                        <div>
+                            <div class="relative w-full ${isHeroCard ? 'aspect-[16/10] sm:aspect-[16/9]' : 'aspect-[4/3]'} bg-neutral-100 overflow-hidden">
+                                ${m.image
+                                    ? `<img src="${m.image}" loading="lazy" alt="" class="w-full h-full object-cover ${isSoldOut ? 'grayscale opacity-45' : 'group-hover:scale-[1.03] transition-transform duration-500'}">`
+                                    : `<div class="w-full h-full flex items-center justify-center text-4xl ${isSoldOut ? 'grayscale' : ''}">🍽️</div>`
+                                }
+                                <button type="button" onclick="toggleFavorite(${menuIdx}, event)" title="เมนูโปรด" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/92 backdrop-blur-sm border hairline flex items-center justify-center text-sm z-10 active:scale-90 transition">${isFav ? '❤️' : '🤍'}</button>
                                 ${isSoldOut
-                                    ? `<span class="bg-red-100 text-red-700 text-[10px] font-bold px-2.5 py-1 rounded-full">หมดแล้ว</span>`
-                                    : `<span class="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-rose-500 text-white flex items-center justify-center font-bold text-base shadow-md shadow-orange-500/25 group-hover:scale-110 transition">+</span>`
+                                    ? `<div class="absolute inset-0 bg-[#111111]/45 backdrop-blur-[1px] flex items-center justify-center"><span class="bg-white text-[#111111] text-xs font-semibold px-3.5 py-1.5 rounded-full">สินค้าหมด</span></div>`
+                                    : (m.isRecommended
+                                        ? `<span class="absolute top-3 left-3 bg-white/92 backdrop-blur-sm border hairline text-[#B45309] text-[11px] font-medium px-2.5 py-1 rounded-full">✨ แนะนำ</span>`
+                                        : (m.category ? `<span class="absolute top-3 left-3 bg-white/92 backdrop-blur-sm border hairline text-[#6B7280] text-[11px] font-medium px-2.5 py-1 rounded-full max-w-[68%] truncate">${m.category}</span>` : ''))
                                 }
                             </div>
+                            <div class="p-4 sm:p-5">
+                                ${m.category ? `<div class="text-[11px] text-[#6B7280] mb-1 truncate">${m.category}</div>` : ''}
+                                <h3 class="font-semibold text-sm sm:text-base leading-snug line-clamp-2 ${isSoldOut ? 'text-[#6B7280] line-through' : 'text-[#111111]'}">${m.name}</h3>
+                                ${m.description ? `<p class="text-xs text-[#6B7280] line-clamp-2 mt-1.5 leading-relaxed">${m.description}</p>` : ''}
+                                ${!isSoldOut && remainQuota !== null ? `<p class="tabular-nums text-[11px] font-medium text-[#B45309] mt-1">เหลือวันนี้ ${remainQuota} ชิ้น</p>` : ''}
+                            </div>
                         </div>
-                    </div>
+                        <div class="px-4 sm:px-5 pb-4 sm:pb-5 pt-1 flex justify-between items-center gap-2">
+                            <span class="tabular-nums font-semibold text-base ${isSoldOut ? 'text-[#6B7280]' : 'text-[#111111]'}">${priceLabel}</span>
+                            ${isSoldOut
+                                ? `<span class="text-xs font-medium text-rose-600">หมดชั่วคราว</span>`
+                                : (simpleCartItem
+                                    ? `<div onclick="event.stopPropagation()" class="inline-flex items-center gap-1 bg-[#111111] text-white rounded-full p-1">
+                                           <button type="button" onclick="adjustQuickMenuQty(${menuIdx}, -1, event)" class="w-7 h-7 rounded-full hover:bg-white/15 flex items-center justify-center font-bold text-sm">−</button>
+                                           <span class="w-6 text-center text-xs font-semibold tabular-nums">${simpleCartItem.qty}</span>
+                                           <button type="button" onclick="adjustQuickMenuQty(${menuIdx}, 1, event)" class="w-7 h-7 rounded-full hover:bg-white/15 flex items-center justify-center font-bold text-sm">+</button>
+                                       </div>`
+                                    : `<button type="button" onclick="quickAddMenu(${menuIdx}, event)" title="เพิ่มลงตะกร้า" class="w-9 h-9 rounded-full bg-[#111111] hover:bg-neutral-800 text-white flex items-center justify-center font-semibold text-base active:scale-95 transition">+</button>`)
+                            }
+                        </div>
+                    </article>
                 `;
             }).join('');
+            if (window.lucide) lucide.createIcons();
         }
 
         // ================= ขนาด (คิดราคาตามขนาดตรงๆ) & กลุ่มท็อปปิ้ง =================
@@ -1217,6 +1264,102 @@
 
             return baseOrSizePrice + toppingExtra;
         }
+
+        function adjustQuickMenuQty(menuIdx, delta, ev) {
+            if (ev) ev.stopPropagation();
+            const m = menus[menuIdx];
+            if (!m) return;
+            const idx = cart.findIndex(c => c.name === m.name && !c.note && !c.size && !c.orderer);
+            if (idx === -1 && delta > 0) {
+                const unitPrice = Number(m.price || 0) || 0;
+                cart.push({ name: m.name, size: '', orderer: '', qty: 1, price: unitPrice, total: unitPrice, note: '' });
+            } else if (idx !== -1) {
+                cart[idx].qty += delta;
+                if (cart[idx].qty <= 0) cart.splice(idx, 1);
+                else cart[idx].total = cart[idx].qty * cart[idx].price;
+            }
+            updateCartUI();
+            renderMenus();
+        }
+
+        function syncHeroFulfillment(type) {
+            ['pickup', 'delivery', 'dinein'].forEach(k => {
+                const b = document.getElementById('hero-ft-' + k);
+                if (!b) return;
+                b.className = k === type
+                    ? 'px-3.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 bg-[#111111] text-white'
+                    : 'px-3.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 text-[#6B7280] hover:text-[#111111]';
+            });
+        }
+
+        function toggleAuraSearchBar() {
+            const w = document.getElementById('aura-search-wrap');
+            if (!w) return;
+            w.classList.toggle('hidden');
+            if (!w.classList.contains('hidden')) {
+                setTimeout(() => document.getElementById('search-menu')?.focus(), 50);
+            }
+        }
+
+        // Quick-Add (+) directly to cart when item has no sizes or required toppings; otherwise opens #item-modal
+        function quickAddMenu(menuIdx, ev) {
+            if (ev) ev.stopPropagation();
+            if (!isStoreEffectivelyOpen()) return alert('ขณะนี้ร้านปิดรับออเดอร์ชั่วคราวหรืออยู่นอกเวลาทำการครับ');
+            const m = menus[menuIdx];
+            if (!m) return;
+            const quota = Number(m.dailyQuota || 0);
+            const soldToday = todaySoldByMenu[String(m.name || '').trim()] || 0;
+            if (m.available === false || m.isAvailable === false || (quota > 0 && soldToday >= quota)) {
+                return showToast(`🔴 "${m.name}" หมดชั่วคราวครับ`);
+            }
+            const sizes = getMenuSizes(m);
+            const menuGroupIds = Array.isArray(m.toppingGroups) ? m.toppingGroups : null;
+            const hasRequiredGroup = toppingGroups.some(g =>
+                g && g.required && (!menuGroupIds || menuGroupIds.includes(g.id) || menuGroupIds.includes(g.name))
+            );
+            if (sizes.length > 0 || hasRequiredGroup) {
+                return openItemModal(menuIdx);
+            }
+            const unitPrice = Number(m.price || 0) || 0;
+            const existing = cart.find(c => c.name === m.name && !c.note && !c.size && !c.orderer);
+            if (existing) {
+                existing.qty += 1;
+                existing.total = existing.qty * existing.price;
+            } else {
+                cart.push({ name: m.name, size: '', orderer: '', qty: 1, price: unitPrice, total: unitPrice, note: '' });
+            }
+            updateCartUI();
+            renderMenus();
+            triggerIdxFlyToCart();
+            showToast(`✅ เพิ่ม "${m.name}" ลงตะกร้าแล้ว`);
+        }
+
+        function focusMenuSearch() {
+            const w = document.getElementById('aura-search-wrap');
+            if (w && w.classList.contains('hidden')) w.classList.remove('hidden');
+            const inp = document.getElementById('search-menu');
+            if (!inp) return;
+            setTimeout(() => inp.focus(), 60);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => { if (window.lucide) lucide.createIcons(); });
+        } else if (window.lucide) {
+            lucide.createIcons();
+        }
+
+        // Desktop Keyboard Shortcuts (Windows Ctrl+K / Mac Cmd+K + Escape to close modals/drawers)
+        document.addEventListener('keydown', e => {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                focusMenuSearch();
+            } else if (e.key === 'Escape') {
+                ['item-modal', 'cart-modal', 'my-orders-modal', 'online-bill-modal', 'food-lightbox-modal'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el && !el.classList.contains('hidden')) el.classList.add('hidden');
+                });
+            }
+        });
 
         function openItemModal(menuIdx) {
             if (!isStoreEffectivelyOpen()) return alert('ขณะนี้ร้านปิดรับออเดอร์ชั่วคราวหรืออยู่นอกเวลาทำการครับ');

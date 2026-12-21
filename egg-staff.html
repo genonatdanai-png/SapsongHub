@@ -15,8 +15,9 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Firebase SDK (Database only) -->
+    <!-- Firebase SDK (Database + Auth for SuperAdmin Inspection) -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <!-- Core Module -->
     <script src="./egg-modules/egg-core.js"></script>
@@ -63,8 +64,17 @@
                 <p id="pl-err" class="hidden text-xs text-rose-600 font-bold text-center"></p>
                 <button type="submit" class="w-full bg-gradient-to-r from-sky-600 to-indigo-600 hover:brightness-110 text-white font-extrabold py-3.5 rounded-full text-sm shadow-lg transition">เข้าสู่ระบบลงเวลา</button>
             </form>
-            <div class="pt-2 border-t border-slate-100">
-                <a id="link-to-kiosk" href="#" class="text-xs font-bold text-slate-400 hover:text-sky-600">🖥️ สลับไปโหมดเครื่องลงเวลากลาง (Kiosk หน้าฟาร์ม)</a>
+            <div class="pt-2 border-t border-slate-100 space-y-2">
+                <button type="button" id="btn-sa-quick-staff" onclick="enterSuperAdminStaffMode()" class="hidden w-full py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow">👑 เข้าตรวจสอบในนาม SuperAdmin</button>
+                <button type="button" onclick="document.getElementById('sa-staff-box').classList.toggle('hidden')" class="block w-full text-xs font-bold text-indigo-600 hover:text-indigo-800">👑 เข้าสู่ระบบตรวจสอบด้วย ID SuperAdmin</button>
+                <form id="sa-staff-box" onsubmit="handleSuperAdminStaffLogin(event)" class="hidden space-y-2 text-left bg-indigo-50/70 border border-indigo-200 p-3 rounded-2xl">
+                    <div class="text-[11px] font-extrabold text-indigo-900">👑 ล็อกอิน SuperAdmin / เจ้าของร้าน</div>
+                    <input type="email" id="sa-staff-email" required placeholder="admingeno@ss.com" class="w-full px-3 py-2 bg-white border border-indigo-200 rounded-xl text-xs font-mono font-bold outline-none focus:border-indigo-500">
+                    <input type="password" id="sa-staff-pass" required placeholder="รหัสผ่าน" class="w-full px-3 py-2 bg-white border border-indigo-200 rounded-xl text-xs font-mono font-bold outline-none focus:border-indigo-500">
+                    <p id="sa-staff-err" class="hidden text-[11px] text-rose-600 font-bold text-center"></p>
+                    <button type="submit" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs">👑 เข้าตรวจสอบลงเวลาลูกจ้าง</button>
+                </form>
+                <a id="link-to-kiosk" href="#" class="inline-block text-xs font-bold text-slate-400 hover:text-sky-600">🖥️ สลับไปโหมดเครื่องลงเวลากลาง (Kiosk หน้าฟาร์ม)</a>
             </div>
         </div>
     </div>
@@ -96,6 +106,16 @@
         </header>
 
         <main class="max-w-2xl mx-auto p-3.5 space-y-4">
+            <!-- SuperAdmin Inspector Bar -->
+            <div id="pa-sa-bar" class="hidden bg-indigo-50 border-2 border-indigo-200 text-indigo-950 p-3.5 rounded-2xl text-xs space-y-2 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-extrabold">👑 โหมดตรวจสอบ SuperAdmin — เลือกพนักงานเพื่อดูเวลาเข้า-ออก / คำร้อง / ค่าแรง</span>
+                    <span id="pa-sa-count" class="px-2 py-0.5 rounded-full bg-indigo-600 text-white font-bold text-[10px]">0 คน</span>
+                </div>
+                <select id="pa-sa-emp-select" onchange="selectInspectedEmployee(this.value)" class="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-white font-bold text-xs text-slate-800"></select>
+                <div id="pa-sa-overview" class="space-y-1 max-h-40 overflow-y-auto"></div>
+            </div>
+
             <!-- Farm Announcement -->
             <div id="pa-ann-bar" class="hidden bg-amber-50 border border-amber-200 text-amber-950 px-4 py-2.5 rounded-2xl text-xs font-bold shadow-sm">
                 📢 <span id="pa-ann-text"></span>
@@ -561,13 +581,81 @@
                 openPersonalApp();
             };
 
+            let isSuperAdminInspector = false;
+            function isAllowedSuperAdminEmail(email) {
+                const em = String(email || '').trim().toLowerCase();
+                return em === C.SUPER_ADMIN_EMAIL || em === 'admin@ss.com' || em === C.EXPECTED_EMAIL;
+            }
+
+            window.selectInspectedEmployee = function (empId) {
+                currentEmpId = empId || '';
+                renderPersonalUI();
+            };
+
+            window.enterSuperAdminStaffMode = function () {
+                const u = C.auth && C.auth.currentUser;
+                if (!u || !isAllowedSuperAdminEmail(u.email)) return;
+                isSuperAdminInspector = true;
+                const activeEmps = Object.entries(employeesMap)
+                    .map(([k, v]) => Object.assign({ id: k }, v))
+                    .filter(emp => emp && emp.status !== 'INACTIVE');
+                currentEmpId = activeEmps[0] ? activeEmps[0].id : '';
+                document.getElementById('personal-login-screen').classList.add('hidden');
+                document.getElementById('personal-app').classList.remove('hidden');
+                renderPersonalUI();
+            };
+
+            window.handleSuperAdminStaffLogin = async function (e) {
+                e.preventDefault();
+                const email = document.getElementById('sa-staff-email').value.trim().toLowerCase();
+                const pass = document.getElementById('sa-staff-pass').value;
+                const errEl = document.getElementById('sa-staff-err');
+                errEl.classList.add('hidden');
+                if (!C.auth) {
+                    errEl.textContent = 'ไม่พบโมดูลยืนยันตัวตนครับ';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                if (!isAllowedSuperAdminEmail(email)) {
+                    errEl.textContent = 'อีเมลนี้ไม่มีสิทธิ์ SuperAdmin / เจ้าของร้านครับ';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                try {
+                    await C.auth.signInWithEmailAndPassword(email, pass);
+                    window.enterSuperAdminStaffMode();
+                } catch (err) {
+                    errEl.textContent = 'อีเมลหรือรหัสผ่านไม่ถูกต้องครับ';
+                    errEl.classList.remove('hidden');
+                }
+            };
+
+            if (C.auth) {
+                C.auth.onAuthStateChanged(user => {
+                    const qBtn = document.getElementById('btn-sa-quick-staff');
+                    const ok = Boolean(user && isAllowedSuperAdminEmail(user.email));
+                    if (qBtn) qBtn.classList.toggle('hidden', !ok);
+                });
+            }
+
             window.logoutPersonal = function () {
+                const wasSa = isSuperAdminInspector;
+                isSuperAdminInspector = false;
                 savePersonalSession('');
+                if (wasSa && C.auth && C.auth.currentUser) {
+                    C.auth.signOut().catch(() => {});
+                }
                 document.getElementById('personal-app').classList.add('hidden');
                 document.getElementById('personal-login-screen').classList.remove('hidden');
             };
 
             function openPersonalApp() {
+                if (isSuperAdminInspector) {
+                    document.getElementById('personal-login-screen').classList.add('hidden');
+                    document.getElementById('personal-app').classList.remove('hidden');
+                    renderPersonalUI();
+                    return;
+                }
                 const emp = employeesMap[currentEmpId];
                 if (!emp || emp.status === 'INACTIVE') {
                     window.logoutPersonal();
@@ -599,8 +687,43 @@
             };
 
             function renderPersonalUI() {
+                const saBar = document.getElementById('pa-sa-bar');
+                if (saBar) {
+                    saBar.classList.toggle('hidden', !isSuperAdminInspector);
+                    if (isSuperAdminInspector) {
+                        const activeEmps = Object.entries(employeesMap)
+                            .map(([k, v]) => Object.assign({ id: k }, v))
+                            .filter(e => e && e.status !== 'INACTIVE');
+                        const cntEl = document.getElementById('pa-sa-count');
+                        if (cntEl) cntEl.textContent = `${activeEmps.length} คน`;
+                        const sel = document.getElementById('pa-sa-emp-select');
+                        if (sel) {
+                            if (!currentEmpId && activeEmps[0]) currentEmpId = activeEmps[0].id;
+                            sel.innerHTML = activeEmps.length
+                                ? activeEmps.map(e => `<option value="${C.esc(e.id)}" ${e.id === currentEmpId ? 'selected' : ''}>👤 ${C.esc(e.name)} (${C.esc(e.id)})</option>`).join('')
+                                : '<option value="">ยังไม่มีรายชื่อพนักงานในฟาร์มนี้</option>';
+                        }
+                        const ov = document.getElementById('pa-sa-overview');
+                        if (ov) {
+                            ov.innerHTML = activeEmps.length
+                                ? activeEmps.map(e => {
+                                    const a = getTodayAtt(e.id);
+                                    const st = !a || !a.checkInAt ? '⏳ ยังไม่เข้างาน' : (a.checkOutAt ? `✅ ออกแล้ว (${C.esc(a.status)})` : `🟢 เข้างานแล้ว ${new Date(a.checkInAt).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}`);
+                                    return `<div class="flex justify-between items-center bg-white/80 px-2.5 py-1 rounded-lg border border-indigo-100"><span><strong>${C.esc(e.name)}</strong> (${C.esc(e.id)})</span><span class="font-bold">${st}</span></div>`;
+                                }).join('')
+                                : '<div class="text-center text-slate-500 py-1">ยังไม่มีข้อมูลพนักงาน — เพิ่มพนักงานได้ในหน้าหลังบ้านแท็บ 🕒 ลูกจ้าง</div>';
+                        }
+                    }
+                }
+
                 const emp = employeesMap[currentEmpId];
-                if (!emp) return;
+                if (!emp) {
+                    if (isSuperAdminInspector) {
+                        document.getElementById('pa-emp-name').textContent = '👑 SuperAdmin (โหมดตรวจสอบ)';
+                        document.getElementById('pa-emp-sub').textContent = `${config.farmName || SHOP_ID} • ยังไม่มีพนักงานในระบบ`;
+                    }
+                    return;
+                }
 
                 const roleLabel = (C.ROLES[emp.role] && C.ROLES[emp.role].badge) || emp.role;
                 document.getElementById('pa-emp-name').textContent = `👤 ${emp.name} (${emp.id})`;
