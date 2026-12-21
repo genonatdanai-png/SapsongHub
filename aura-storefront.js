@@ -195,9 +195,35 @@
       color: #FFFFFF !important;
     }
     body.aura-storefront > main[class*="-mt-"] {
-      margin-top: 16px !important;
+      margin-top: 14px !important;
     }
     `}
+
+    /* Mobile Overlap Guards across all 9 storefronts */
+    body.aura-storefront > main {
+      position: relative;
+      z-index: 10;
+      padding-bottom: max(104px, calc(84px + env(safe-area-inset-bottom, 0px))) !important;
+    }
+    body.aura-storefront > header:first-of-type {
+      z-index: 35 !important;
+    }
+    body.aura-storefront > header:first-of-type > div {
+      flex-wrap: wrap;
+      row-gap: 6px;
+    }
+    body.aura-storefront #floating-cart-bar,
+    body.aura-storefront #cart-bar,
+    body.aura-storefront #floating-book-bar {
+      z-index: 42 !important;
+      left: 12px !important;
+      right: 12px !important;
+      transform: none !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
+      max-width: 28rem !important;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
 
     /* Unified Obsidian Floating Cart / Book Pill */
     body.aura-storefront #floating-cart-bar > button,
@@ -209,11 +235,6 @@
       border: 1px solid rgba(255, 255, 255, 0.12) !important;
       border-radius: 9999px !important;
       box-shadow: 0 18px 36px rgba(17, 17, 17, 0.25) !important;
-    }
-    body.aura-storefront #floating-cart-bar,
-    body.aura-storefront #cart-bar,
-    body.aura-storefront #floating-book-bar {
-      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     /* Right Slide-over Drawers on iPad / Windows / Mac for Cart, Checkout & Tracking Modals */

@@ -85,8 +85,8 @@
 
     <!-- ==================== 1. STICKY GLASSMORPHISM TOP BAR (Aura Bistro Theme) ==================== -->
     <nav id="lux-top-nav" class="sticky top-0 z-40 glass-bar border-b hairline">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
+        <div class="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
                 <div class="relative w-8 h-8 rounded-xl bg-[#111111] text-white flex items-center justify-center font-semibold text-xs tracking-wider overflow-hidden shrink-0">
                     <span>SH</span>
                     <img id="nav-mini-logo" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover bg-white">
@@ -94,21 +94,21 @@
                 <span id="nav-mini-title" class="font-semibold text-sm sm:text-base tracking-tight text-[#111111] truncate">กำลังโหลดร้านค้า...</span>
             </div>
 
-            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <button type="button" onclick="toggleAuraSearchBar()" class="w-9 h-9 rounded-full bg-white border hairline flex items-center justify-center text-[#111111] hover:bg-black/[0.03] transition-colors duration-150" title="ค้นหาเมนู (⌘K)">
+            <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+                <button type="button" onclick="toggleAuraSearchBar()" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white border hairline flex items-center justify-center text-[#111111] hover:bg-black/[0.03] transition-colors duration-150" title="ค้นหาเมนู (⌘K)">
                     <i data-lucide="search" class="w-4 h-4"></i>
                 </button>
                 <button type="button" id="btn-install-pwa" onclick="installPWA()" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white border hairline text-xs font-medium text-[#111111] hover:bg-black/[0.03] transition-colors">
                     <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
                     <span>ติดตั้งแอป</span>
                 </button>
-                <button type="button" id="btn-lang-toggle" onclick="toggleLang()" class="h-9 px-3 rounded-full bg-white border hairline text-xs font-medium text-[#111111] hover:bg-black/[0.03] transition-colors">🌐 EN</button>
-                <button type="button" onclick="openMyOrdersModal()" title="ติดตามออเดอร์" class="relative inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full bg-white border hairline text-xs font-medium text-[#111111] hover:bg-black/[0.03] transition-colors">
+                <button type="button" id="btn-lang-toggle" onclick="toggleLang()" class="h-8 sm:h-9 px-2 sm:px-3 rounded-full bg-white border hairline text-[11px] sm:text-xs font-medium text-[#111111] hover:bg-black/[0.03] transition-colors">EN</button>
+                <button type="button" onclick="openMyOrdersModal()" title="ติดตามออเดอร์" class="relative inline-flex items-center gap-1 px-2.5 sm:px-3.5 h-8 sm:h-9 rounded-full bg-white border hairline text-[11px] sm:text-xs font-medium text-[#111111] hover:bg-black/[0.03] transition-colors">
                     <i data-lucide="receipt-text" class="w-3.5 h-3.5"></i>
                     <span class="hidden sm:inline">ติดตามออเดอร์</span>
                     <span id="hdr-myorder-count" class="tabular-nums px-1.5 py-0.5 text-[10px] font-semibold bg-[#B45309] text-white rounded-full leading-none">0</span>
                 </button>
-                <button type="button" onclick="openCartModal()" title="ตะกร้า" class="relative inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full bg-[#111111] text-white text-xs font-medium hover:bg-neutral-800 transition-colors active:scale-95">
+                <button type="button" onclick="openCartModal()" title="ตะกร้า" class="relative inline-flex items-center gap-1 px-2.5 sm:px-3.5 h-8 sm:h-9 rounded-full bg-[#111111] text-white text-[11px] sm:text-xs font-medium hover:bg-neutral-800 transition-colors active:scale-95">
                     <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i>
                     <span id="hdr-cart-count" class="tabular-nums px-1.5 py-0.5 text-[10px] font-bold bg-white text-[#111111] rounded-full leading-none">0</span>
                 </button>
@@ -157,12 +157,12 @@
             </div>
 
             <!-- Segmented Fulfillment Mode Switcher -->
-            <div class="shrink-0 space-y-2">
+            <div class="shrink-0 space-y-2 w-full sm:w-auto">
                 <div class="text-[11px] font-medium text-[#6B7280] lg:text-right">รูปแบบการรับอาหาร</div>
-                <div class="inline-grid grid-cols-3 bg-[#FBFBF9] p-1 rounded-2xl border hairline w-full sm:w-auto">
-                    <button type="button" onclick="setOrderType('pickup');syncHeroFulfillment('pickup')" id="hero-ft-pickup" class="px-3.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 bg-[#111111] text-white">🛍️ รับเอง</button>
-                    <button type="button" onclick="setOrderType('delivery');syncHeroFulfillment('delivery')" id="hero-ft-delivery" class="px-3.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 text-[#6B7280] hover:text-[#111111]">🛵 จัดส่ง</button>
-                    <button type="button" onclick="setOrderType('dinein');syncHeroFulfillment('dinein')" id="hero-ft-dinein" class="px-3.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 text-[#6B7280] hover:text-[#111111]">🍽️ สั่งที่โต๊ะ</button>
+                <div class="grid grid-cols-3 bg-[#FBFBF9] p-1 rounded-2xl border hairline w-full sm:w-auto gap-1">
+                    <button type="button" onclick="setOrderType('pickup');syncHeroFulfillment('pickup')" id="hero-ft-pickup" class="px-2 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-medium whitespace-nowrap transition-all duration-150 bg-[#111111] text-white">🛍️ รับเอง</button>
+                    <button type="button" onclick="setOrderType('delivery');syncHeroFulfillment('delivery')" id="hero-ft-delivery" class="px-2 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-medium whitespace-nowrap transition-all duration-150 text-[#6B7280] hover:text-[#111111]">🛵 จัดส่ง</button>
+                    <button type="button" onclick="setOrderType('dinein');syncHeroFulfillment('dinein')" id="hero-ft-dinein" class="px-2 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-medium whitespace-nowrap transition-all duration-150 text-[#6B7280] hover:text-[#111111]">🍽️ ที่โต๊ะ</button>
                 </div>
             </div>
         </header>
@@ -173,7 +173,7 @@
         </div>
 
         <!-- ==================== 3. STICKY HORIZONTAL CATEGORY PILLS ==================== -->
-        <div class="sticky top-16 z-30 -mx-4 px-4 sm:mx-0 sm:px-0 py-2.5 glass-bar">
+        <div class="sticky top-14 sm:top-16 z-30 -mx-4 px-4 sm:mx-0 sm:px-0 py-2 glass-bar">
             <div id="category-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar"></div>
         </div>
 
@@ -221,8 +221,8 @@
         <p class="text-center text-[11px] text-[#6B7280] pt-6">Powered by <span class="font-semibold text-[#111111]">Sapsong HUB</span></p>
     </main>
 
-    <!-- แถบตะกร้าลอยด้านล่าง (Aura Bistro Floating Cart Pill) -->
-    <div id="floating-cart-bar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-md animate-fade-up" style="padding-bottom: env(safe-area-inset-bottom, 0px);">
+    <!-- แถบตะกร้าลอยด้านล่าง (Aura Bistro Floating Cart Pill — centered cleanly without transform conflict) -->
+    <div id="floating-cart-bar" class="hidden fixed bottom-4 left-4 right-4 max-w-md mx-auto z-40 animate-fade-up" style="padding-bottom: env(safe-area-inset-bottom, 0px);">
         <button onclick="openCartModal()" class="w-full bg-[#111111] hover:bg-neutral-800 text-white px-5 py-3.5 rounded-full border border-white/10 shadow-xl flex justify-between items-center transition active:scale-[0.99]">
             <div class="flex items-center gap-3">
                 <span class="w-8 h-8 rounded-full bg-white text-[#111111] flex items-center justify-center text-sm font-bold">🛒</span>
@@ -236,7 +236,7 @@
     </div>
 
     <!-- Toast แจ้งเตือน -->
-    <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white text-xs sm:text-sm font-semibold px-5 py-3 rounded-full shadow-2xl animate-fade-up"></div>
+    <div id="toast" class="hidden fixed top-16 sm:top-20 left-4 right-4 max-w-sm mx-auto text-center z-[60] bg-[#111111] text-white text-xs sm:text-sm font-semibold px-5 py-3 rounded-full shadow-2xl animate-fade-up"></div>
 
     <!-- Modal เลือกขนาด / ท็อปปิ้ง / หมายเหตุ -->
     <div id="item-modal" onclick="this.classList.add('hidden')" class="modal-backdrop hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">

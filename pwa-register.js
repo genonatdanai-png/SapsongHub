@@ -1574,7 +1574,7 @@
   // Load Style #4 Floating Rounded Sidebar on all admin pages
   if (!window.__sapsongSidebarLoaded && !document.querySelector('script[src*="sidebar-layout.js"]')) {
     const sbScript = document.createElement('script');
-    sbScript.src = './sidebar-layout.js?v=77';
+    sbScript.src = './sidebar-layout.js?v=79';
     document.head.appendChild(sbScript);
   }
 
@@ -1602,7 +1602,7 @@
   // Load Universal Aura Bistro Storefront Theme on all customer storefronts
   if (!window.__sapsongAuraStorefrontLoaded && !document.querySelector('script[src*="aura-storefront.js"]')) {
     const auraScript = document.createElement('script');
-    auraScript.src = './aura-storefront.js?v=76';
+    auraScript.src = './aura-storefront.js?v=79';
     document.head.appendChild(auraScript);
   }
 

@@ -128,19 +128,20 @@
       #aura-topbar-inner {
         max-width: 1520px;
         margin: 0 auto;
-        padding: 10px 16px;
+        padding: 8px 14px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
+        gap: 10px;
+        flex-wrap: wrap;
       }
 
       #ss-brand-pill {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
         min-width: 0;
-        flex-shrink: 1;
+        flex: 1 1 140px;
         max-width: 240px;
       }
       #ss-brand-pill img {
@@ -258,8 +259,16 @@
       #ss-topbar-actions {
         display: flex;
         align-items: center;
+        justify-content: flex-end;
         gap: 6px;
+        flex-wrap: wrap;
         flex-shrink: 0;
+      }
+      #ss-topbar-actions > button,
+      #ss-topbar-actions > a {
+        height: 34px;
+        white-space: nowrap;
+        font-size: 11.5px !important;
       }
       .aura-pill-btn {
         display: inline-flex;
@@ -293,8 +302,10 @@
       #aura-tools-sheet {
         display: none;
         border-top: 1px solid rgba(0, 0, 0, 0.08);
-        background: rgba(255, 255, 255, 0.96);
+        background: rgba(255, 255, 255, 0.98);
         backdrop-filter: blur(18px);
+        max-height: 62vh;
+        overflow-y: auto;
       }
       #aura-tools-sheet.open { display: block; }
       body.dark-mode #aura-tools-sheet,
@@ -471,10 +482,21 @@
       .aura-cmd-row:hover { background: #F7F7F5; }
 
       @media (max-width: 1023px) {
-        #aura-nav-center-wrap { display: none; }
+        #aura-nav-center-wrap { display: none !important; }
         #aura-mobile-dock { display: flex; }
         #aura-cmd-trigger-label { display: none; }
-        #ss-main-col { padding: 12px 12px 96px 12px; }
+        #ss-brand-pill { max-width: calc(100% - 125px); }
+        #ss-topbar-actions > *:not(#aura-cmd-trigger):not(#aura-tools-toggle) {
+          display: none !important;
+        }
+        #ss-main-col { padding: 12px 12px 116px 12px; }
+        /* Lift BT reconnect bars & toasts above mobile dock so they NEVER overlap */
+        #bt-reconnect-bar,
+        #bt-connected-toast,
+        #sapsong-bt-reconnect-bar,
+        #sapsong-bt-toast {
+          bottom: max(76px, calc(66px + env(safe-area-inset-bottom, 0px))) !important;
+        }
       }
 
       @media print {
@@ -641,6 +663,7 @@
       seen.add(el);
 
       if (isTopQuickEl(el)) {
+        // On desktop show in topbar; also mirror in Command Palette automatically
         topbarActions.insertBefore(el, toolsToggleBtn);
         return;
       }
@@ -722,6 +745,10 @@
       navMainList.querySelectorAll('button, a').forEach(el => {
         if (el.classList.contains('hidden')) return;
         items.push({ el, group: 'เมนูหลัก', label: (el.textContent || '').replace(/\s+/g, ' ').trim() });
+      });
+      topbarActions.querySelectorAll('button, a').forEach(el => {
+        if (el.id === 'aura-cmd-trigger' || el.id === 'aura-tools-toggle' || el.classList.contains('hidden')) return;
+        items.push({ el, group: 'ควบคุมด่วน', label: (el.textContent || '').replace(/\s+/g, ' ').trim() });
       });
       navToolsList.querySelectorAll('button, a').forEach(el => {
         if (el.classList.contains('hidden')) return;
