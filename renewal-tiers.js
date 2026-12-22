@@ -47,7 +47,41 @@
     }
   };
 
-  let hubConfig = { promptpayId: '0855750995', accountName: 'Sapsong HUB', promoCodes: {} };
+  let hubConfig = {
+    promptpayId: '0855750995',
+    accountName: 'Sapsong HUB',
+    promoCodes: {},
+    pricing: {
+      trialDays: 14,
+      starter: { 30: 199, 180: 1090, 365: 1990 },
+      pro:     { 30: 299, 180: 1649, 365: 2990 }
+    }
+  };
+
+  function getActiveTiers() {
+    const p = (hubConfig && hubConfig.pricing) || {};
+    const st = p.starter || {};
+    const pr = p.pro || {};
+    return {
+      trialDays: Math.max(1, Number(p.trialDays || 14)),
+      starter: {
+        ...TIERS.starter,
+        prices: {
+          30:  Number(st[30]  ?? TIERS.starter.prices[30]),
+          180: Number(st[180] ?? TIERS.starter.prices[180]),
+          365: Number(st[365] ?? TIERS.starter.prices[365])
+        }
+      },
+      pro: {
+        ...TIERS.pro,
+        prices: {
+          30:  Number(pr[30]  ?? TIERS.pro.prices[30]),
+          180: Number(pr[180] ?? TIERS.pro.prices[180]),
+          365: Number(pr[365] ?? TIERS.pro.prices[365])
+        }
+      }
+    };
+  }
   let shopMeta = {};
   let selectedTier = 'pro';
   let selectedDays = 30;
@@ -99,8 +133,9 @@
   }
 
   function getCalcAmounts() {
-    if (isFreeTrial) return { days: 14, original: 0, discount: 0, final: 0 };
-    const original = Number(TIERS[selectedTier].prices[selectedDays] || 299);
+    const activeTiers = getActiveTiers();
+    if (isFreeTrial) return { days: activeTiers.trialDays, original: 0, discount: 0, final: 0 };
+    const original = Number(activeTiers[selectedTier].prices[selectedDays] || 299);
     let discount = 0;
     if (appliedPromo && original > 0) {
       if (appliedPromo.type === 'percent') discount = Math.round(original * (Number(appliedPromo.value || 0) / 100));
@@ -141,19 +176,20 @@
 
     const canFree = Boolean(shopMeta && (shopMeta.allowFree30d === true || shopMeta.allowFree90d === true));
     const amt = getCalcAmounts();
-    const tierInfo = TIERS[selectedTier];
+    const activeTiers = getActiveTiers();
+    const tierInfo = activeTiers[selectedTier];
 
     body.innerHTML = `
       ${canFree ? `
         <button type="button" id="ss-rt-trial-btn" style="width:100%;padding:10px 14px;border-radius:14px;border:2px solid ${isFreeTrial ? '#059669' : '#A7F3D0'};background:${isFreeTrial ? '#059669' : '#ECFDF5'};color:${isFreeTrial ? '#FFFFFF' : '#047857'};font-size:12.5px;font-weight:800;cursor:pointer;">
-          🎁 ใช้สิทธิ์ทดลองฟรี 14 วัน (เปิดครบแบบ Pro • 0 บาท) ${isFreeTrial ? '✓ เลือกอยู่' : ''}
+          🎁 ใช้สิทธิ์ทดลองฟรี ${activeTiers.trialDays} วัน (เปิดครบแบบ Pro • 0 บาท) ${isFreeTrial ? '✓ เลือกอยู่' : ''}
         </button>
       ` : ''}
 
       <div style="font-size:12px;font-weight:700;color:#6B7280;">1. เลือกระดับแพ็กเกจ</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         ${['starter', 'pro'].map(tk => {
-          const t = TIERS[tk];
+          const t = activeTiers[tk];
           const isAct = !isFreeTrial && selectedTier === tk;
           return `
             <button type="button" class="ss-rt-tier ${isAct ? 'active' : ''}" data-tier="${tk}">
@@ -166,8 +202,8 @@
       </div>
 
       <div style="background:#FFFFFF;border:1px solid rgba(0,0,0,0.08);border-radius:16px;padding:11px 13px;font-size:11.5px;display:flex;flex-direction:column;gap:4px;">
-        <div style="font-weight:700;color:#111111;margin-bottom:2px;">สิ่งที่ได้รับใน ${isFreeTrial ? '🎁 ทดลองฟรี 14 วัน (Pro ครบ)' : tierInfo.name}:</div>
-        ${(isFreeTrial ? TIERS.pro.perks : tierInfo.perks).map(p => `<div style="color:#374151;">${p}</div>`).join('')}
+        <div style="font-weight:700;color:#111111;margin-bottom:2px;">สิ่งที่ได้รับใน ${isFreeTrial ? `🎁 ทดลองฟรี ${activeTiers.trialDays} วัน (Pro ครบ)` : tierInfo.name}:</div>
+        ${(isFreeTrial ? activeTiers.pro.perks : tierInfo.perks).map(p => `<div style="color:#374151;">${p}</div>`).join('')}
       </div>
 
       ${!isFreeTrial ? `
@@ -204,7 +240,7 @@
       </div>
 
       <button type="button" id="ss-rt-submit" style="width:100%;padding:12px;border-radius:9999px;border:none;background:#111111;color:#FFFFFF;font-size:14px;font-weight:800;cursor:pointer;">
-        ${amt.final > 0 ? '✅ ส่งสลิปยืนยันการต่ออายุ' : '🎁 ยืนยันรับสิทธิ์ทดลองฟรี 14 วัน'}
+        ${amt.final > 0 ? '✅ ส่งสลิปยืนยันการต่ออายุ' : `🎁 ยืนยันรับสิทธิ์ทดลองฟรี ${activeTiers.trialDays} วัน`}
       </button>
     `;
 
@@ -227,7 +263,7 @@
         if (!p || p.active === false) return alert('❌ ไม่พบโค้ดส่วนลดนี้ หรือโค้ดถูกปิดใช้งานแล้ว');
         if (p.expireDate && new Date(p.expireDate + 'T23:59:59') < new Date()) return alert('❌ โค้ดส่วนลดนี้หมดอายุแล้วครับ');
         if (Number(p.maxUses || 0) > 0 && Number(p.usedCount || 0) >= Number(p.maxUses)) return alert('❌ โค้ดส่วนลดนี้ถูกใช้ครบสิทธิ์แล้วครับ');
-        const orig = Number(TIERS[selectedTier].prices[selectedDays] || 0);
+        const orig = Number(activeTiers[selectedTier].prices[selectedDays] || 0);
         if (Number(p.minAmount || 0) > orig) return alert(`❌ โค้ดนี้ใช้ได้เมื่อยอดตั้งแต่ ฿${fmt(p.minAmount)} ขึ้นไปครับ`);
         appliedPromo = { ...p, code };
         renderModal();

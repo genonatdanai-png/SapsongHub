@@ -45,6 +45,9 @@
     tickets: [],
     audit: [],
     healthMap: {},
+    hubConfig: {},
+    selectedShopIds: new Set(),
+    opsSubTab: 'pricing',
     followupFilter: 'all',
     ticketSubTab: 'tickets',
     flagSearch: '',
@@ -796,6 +799,325 @@
     a.click();
   }
 
+  // ==================== 7. OPS CENTER: PRICING, BULK, BACKUP, ANTI-TRIAL ABUSE & BILLING RECEIPT ====================
+  function getTrialAbuseGroups() {
+    const byPhone = {};
+    state.shops.forEach(s => {
+      const digits = String(s.contact || '').replace(/[^0-9]/g, '');
+      if (digits.length < 9) return;
+      if (!byPhone[digits]) byPhone[digits] = [];
+      byPhone[digits].push(s);
+    });
+    return Object.entries(byPhone)
+      .filter(([, arr]) => arr.length > 1)
+      .map(([phone, shops]) => ({ phone, shops }));
+  }
+
+  function renderOps() {
+    const el = document.getElementById('sec-ops');
+    if (!el) return;
+    const tab = state.opsSubTab || 'pricing';
+    const pr = (state.hubConfig && state.hubConfig.pricing) || {};
+    const stP = pr.starter || {};
+    const proP = pr.pro || {};
+    const trialDays = Number(pr.trialDays || 14);
+    const abuseGroups = getTrialAbuseGroups();
+    const abuseBadge = document.getElementById('ops-abuse-badge');
+    if (abuseBadge) abuseBadge.textContent = String(abuseGroups.length);
+
+    el.innerHTML = `
+      <div class="sap-title">
+        <span>⚡ ตั้งราคาแพ็กเกจ • จัดการกลุ่มร้าน • สำรองระบบ • ดักจับใช้ฟรีซ้ำ</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="sap-pill ${tab === 'pricing' ? 'active' : ''}" onclick="window.SapsongHubPro.setOpsTab('pricing')">💲 ตั้งราคาแพ็กเกจ</button>
+          <button type="button" class="sap-pill ${tab === 'bulk' ? 'active' : ''}" onclick="window.SapsongHubPro.setOpsTab('bulk')">⚡ จัดการหลายร้าน (${state.selectedShopIds.size})</button>
+          <button type="button" class="sap-pill ${tab === 'abuse' ? 'active' : ''}" onclick="window.SapsongHubPro.setOpsTab('abuse')">🚨 ดักจับเบอร์ซ้ำ (${abuseGroups.length})</button>
+          <button type="button" class="sap-pill ${tab === 'backup' ? 'active' : ''}" onclick="window.SapsongHubPro.setOpsTab('backup')">💾 สำรอง &amp; กู้คืน HUB</button>
+        </div>
+      </div>
+
+      ${tab === 'pricing' ? `
+        <div class="sap-panel">
+          <div style="font-size:13px;font-weight:700;margin-bottom:10px;">💲 กำหนดราคาต่ออายุกลาง &amp; วันทดลองฟรี (มีผลกับหน้าต่ออายุทุกร้านทันที)</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:14px;">
+            <div style="background:#F7F7F5;padding:12px;border-radius:16px;">
+              <div style="font-weight:800;margin-bottom:8px;">🟢 แพ็กเกจ Starter</div>
+              <label style="font-size:11px;color:#6B7280;">1 เดือน (฿)</label>
+              <input id="pr-st-30" type="number" class="sap-inp sp-tnum" style="width:100%;margin-bottom:6px;" value="${Number(stP[30] ?? 199)}" />
+              <label style="font-size:11px;color:#6B7280;">6 เดือน (฿)</label>
+              <input id="pr-st-180" type="number" class="sap-inp sp-tnum" style="width:100%;margin-bottom:6px;" value="${Number(stP[180] ?? 1090)}" />
+              <label style="font-size:11px;color:#6B7280;">1 ปี (฿)</label>
+              <input id="pr-st-365" type="number" class="sap-inp sp-tnum" style="width:100%;" value="${Number(stP[365] ?? 1990)}" />
+            </div>
+            <div style="background:#F7F7F5;padding:12px;border-radius:16px;">
+              <div style="font-weight:800;margin-bottom:8px;">👑 แพ็กเกจ Pro (ครบ)</div>
+              <label style="font-size:11px;color:#6B7280;">1 เดือน (฿)</label>
+              <input id="pr-pro-30" type="number" class="sap-inp sp-tnum" style="width:100%;margin-bottom:6px;" value="${Number(proP[30] ?? 299)}" />
+              <label style="font-size:11px;color:#6B7280;">6 เดือน (฿)</label>
+              <input id="pr-pro-180" type="number" class="sap-inp sp-tnum" style="width:100%;margin-bottom:6px;" value="${Number(proP[180] ?? 1649)}" />
+              <label style="font-size:11px;color:#6B7280;">1 ปี (฿)</label>
+              <input id="pr-pro-365" type="number" class="sap-inp sp-tnum" style="width:100%;" value="${Number(proP[365] ?? 2990)}" />
+            </div>
+            <div style="background:#ECFDF5;padding:12px;border-radius:16px;">
+              <div style="font-weight:800;color:#047857;margin-bottom:8px;">🎁 สิทธิ์ทดลองใช้ฟรี</div>
+              <label style="font-size:11px;color:#047857;">จำนวนวันทดลองฟรี (วัน)</label>
+              <input id="pr-trial-days" type="number" min="1" max="90" class="sap-inp sp-tnum" style="width:100%;margin-bottom:8px;" value="${trialDays}" />
+              <div style="font-size:11.5px;color:#065F46;line-height:1.4;">แก้แล้วกดบันทึก หน้าต่างต่ออายุของลูกค้าทั้ง 11 ธุรกิจจะเปลี่ยนราคาทันทีครับ</div>
+            </div>
+          </div>
+          <button type="button" class="sap-btn sap-btn-ink" onclick="window.SapsongHubPro.saveDynamicPricing()">💾 บันทึกราคาแพ็กเกจกลาง</button>
+        </div>
+      ` : tab === 'bulk' ? `
+        <div class="sap-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="sap-btn" onclick="window.SapsongHubPro.selectBulk('all')">เลือกทั้งหมด</button>
+              <button type="button" class="sap-btn" onclick="window.SapsongHubPro.selectBulk('active')">เลือกเฉพาะร้านปกติ</button>
+              <button type="button" class="sap-btn" onclick="window.SapsongHubPro.selectBulk('none')">ล้างที่เลือก</button>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <input id="bulk-add-days" type="number" class="sap-inp sp-tnum" style="width:90px;" value="3" min="1" />
+              <button type="button" class="sap-btn sap-btn-ok" onclick="window.SapsongHubPro.bulkAddDays()">+บวกวันให้ร้านที่เลือก</button>
+              <button type="button" class="sap-btn" onclick="window.SapsongHubPro.bulkSetTier('starter')">ตั้งเป็น Starter</button>
+              <button type="button" class="sap-btn sap-btn-ink" onclick="window.SapsongHubPro.bulkSetTier('pro')">ตั้งเป็น Pro</button>
+              <button type="button" class="sap-btn" onclick="window.SapsongHubPro.exportAllShopsCSV()">📥 Export ร้านทั้งหมด (CSV)</button>
+            </div>
+          </div>
+          <div class="sap-table-wrap">
+            <table class="sap-table">
+              <thead><tr><th style="width:36px;">เลือก</th><th>ร้านค้า</th><th>ประเภท</th><th>แพ็กเกจ</th><th>หมดอายุ</th><th>สถานะ</th></tr></thead>
+              <tbody>
+                ${state.shops.map(s => {
+                  const checked = state.selectedShopIds.has(s.id);
+                  const meta = BIZ_META[s.bizType || 'food'] || BIZ_META.food;
+                  return `
+                    <tr>
+                      <td><input type="checkbox" ${checked ? 'checked' : ''} onchange="window.SapsongHubPro.toggleBulkShop('${esc(s.id)}', this.checked)" /></td>
+                      <td><strong>${esc(s.name || s.id)}</strong> <span style="font-size:11px;color:#6B7280;">(${esc(s.id)})</span></td>
+                      <td>${esc(meta.label)}</td>
+                      <td>${s.planTier === 'starter' ? '🟢 Starter' : '👑 Pro'}</td>
+                      <td class="sp-tnum">${esc(s.expireDate || '-')}</td>
+                      <td>${s.isSuspended ? '<span class="sap-badge sap-b-err">ระงับ</span>' : '<span class="sap-badge sap-b-ok">ปกติ</span>'}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ` : tab === 'abuse' ? `
+        <div class="sap-panel">
+          <div style="font-size:13px;font-weight:700;margin-bottom:8px;">🚨 ตรวจพบร้านค้าที่ใช้เบอร์ติดต่อซ้ำกัน (${abuseGroups.length} กลุ่ม) — ป้องกันการสมัครวนรับสิทธิ์ฟรีซ้ำ</div>
+          ${abuseGroups.length === 0 ? `<div style="text-align:center;padding:28px;color:#059669;font-weight:700;">✅ ไม่พบเบอร์โทรศัพท์ซ้ำซ้อนในระบบครับ</div>` : `
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              ${abuseGroups.map(g => `
+                <div style="background:#FFF1F2;border:1px solid #FECDD3;border-radius:16px;padding:12px;">
+                  <div style="font-weight:800;color:#BE123C;margin-bottom:6px;">📞 เบอร์โทร: ${esc(g.phone)} (ซ้ำ ${g.shops.length} ร้าน)</div>
+                  <div style="display:flex;flex-direction:column;gap:6px;">
+                    ${g.shops.map(s => `
+                      <div style="display:flex;justify-content:space-between;align-items:center;background:#FFFFFF;padding:8px 12px;border-radius:10px;gap:8px;flex-wrap:wrap;">
+                        <div><strong>${esc(s.name || s.id)}</strong> (${esc(s.id)}) • หมดอายุ: ${esc(s.expireDate || '-')} ${s.isSuspended ? '<span class="sap-badge sap-b-err">ระงับแล้ว</span>' : ''}</div>
+                        <div style="display:flex;gap:6px;">
+                          ${s.allowFree30d ? `<button type="button" class="sap-btn" onclick="window.SapsongHubPro.revokeTrial('${esc(s.id)}')">ตัดสิทธิ์ฟรี 14 วัน</button>` : ''}
+                          ${!s.isSuspended ? `<button type="button" class="sap-btn sap-btn-danger" onclick="window.SapsongHubPro.suspendAbuseShop('${esc(s.id)}')">⛔ ระงับร้านนี้</button>` : ''}
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      ` : `
+        <div class="sap-panel">
+          <div style="font-size:13.5px;font-weight:800;margin-bottom:6px;">💾 สำรองข้อมูล &amp; กู้คืนทั้งระบบ SAPSONG HUB</div>
+          <div style="font-size:12px;color:#6B7280;margin-bottom:14px;">ดาวน์โหลดข้อมูลหลักทั้งหมด (รายชื่อร้านค้า, ตั้งค่า HUB &amp; โค้ดส่วนลด, ตัวแทนขาย, บัญชี HUB, ประวัติต่ออายุ) เก็บไว้ในเครื่องเป็นไฟล์ .json</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="sap-btn sap-btn-ink" onclick="window.SapsongHubPro.downloadFullBackup()">📥 ดาวน์โหลด Backup ทั้งระบบ (.json)</button>
+            <label class="sap-btn" style="cursor:pointer;">
+              📤 กู้คืนจากไฟล์ Backup (.json)
+              <input type="file" accept=".json,application/json" style="display:none;" onchange="window.SapsongHubPro.restoreFullBackup(event)" />
+            </label>
+          </div>
+        </div>
+      `}
+    `;
+  }
+
+  function saveDynamicPricing() {
+    const pricing = {
+      trialDays: Math.min(90, Math.max(1, Number((document.getElementById('pr-trial-days') || {}).value || 14))),
+      starter: {
+        30:  Math.max(0, Number((document.getElementById('pr-st-30') || {}).value || 199)),
+        180: Math.max(0, Number((document.getElementById('pr-st-180') || {}).value || 1090)),
+        365: Math.max(0, Number((document.getElementById('pr-st-365') || {}).value || 1990))
+      },
+      pro: {
+        30:  Math.max(0, Number((document.getElementById('pr-pro-30') || {}).value || 299)),
+        180: Math.max(0, Number((document.getElementById('pr-pro-180') || {}).value || 1649)),
+        365: Math.max(0, Number((document.getElementById('pr-pro-365') || {}).value || 2990))
+      },
+      updatedAt: Date.now()
+    };
+    getDb().ref('sapsong_hub_config/pricing').set(pricing).then(() => {
+      logAudit('อัปเดตราคาแพ็กเกจกลาง', 'pricing', `Starter ฿${pricing.starter[30]} / Pro ฿${pricing.pro[30]} / ฟรี ${pricing.trialDays} วัน`);
+      toast('✅ บันทึกราคาแพ็กเกจกลางเรียบร้อย (มีผลกับทุกร้านทันที!)');
+    });
+  }
+
+  function selectBulk(mode) {
+    state.selectedShopIds.clear();
+    if (mode === 'all') state.shops.forEach(s => state.selectedShopIds.add(s.id));
+    else if (mode === 'active') state.shops.filter(s => !s.isSuspended && daysLeft(s.expireDate) >= 0).forEach(s => state.selectedShopIds.add(s.id));
+    renderOps();
+  }
+
+  async function bulkAddDays() {
+    const days = Math.max(1, Number((document.getElementById('bulk-add-days') || {}).value || 0));
+    if (!state.selectedShopIds.size) return alert('กรุณาติ๊กเลือกร้านค้าอย่างน้อย 1 ร้านครับ');
+    if (!confirm(`ยืนยันบวกวันเพิ่ม +${days} วัน ให้ ${state.selectedShopIds.size} ร้านที่เลือก?`)) return;
+    const updates = {};
+    state.shops.forEach(s => {
+      if (!state.selectedShopIds.has(s.id) || s.expireDate === '9999-12-31') return;
+      const base = daysLeft(s.expireDate) > 0 ? new Date(s.expireDate + 'T00:00:00') : new Date();
+      base.setDate(base.getDate() + days);
+      updates[`sapsong_hub_shops/${s.id}/expireDate`] = base.toISOString().slice(0, 10);
+    });
+    if (!Object.keys(updates).length) return alert('ไม่มีร้านที่สามารถบวกวันได้ (ร้าน VIP ตลอดชีพถูกข้าม)');
+    await getDb().ref().update(updates);
+    logAudit('บวกวันแบบกลุ่ม (Bulk)', `${Object.keys(updates).length} ร้าน`, `+${days} วัน`);
+    toast(`✅ บวกวันเพิ่ม +${days} วัน ให้ ${Object.keys(updates).length} ร้านเรียบร้อย`);
+  }
+
+  async function bulkSetTier(tier) {
+    if (!state.selectedShopIds.size) return alert('กรุณาติ๊กเลือกร้านค้าอย่างน้อย 1 ร้านครับ');
+    if (!confirm(`ยืนยันเปลี่ยน ${state.selectedShopIds.size} ร้านที่เลือกเป็นแพ็กเกจ ${tier.toUpperCase()}?`)) return;
+    const feats = tier === 'starter'
+      ? { accounting: false, costCalc: false, rider: false, crm: false }
+      : { accounting: true, costCalc: true, rider: true, crm: true };
+    const updates = {};
+    state.selectedShopIds.forEach(id => {
+      updates[`sapsong_hub_shops/${id}/planTier`] = tier;
+      updates[`sapsong_hub_shops/${id}/features`] = feats;
+    });
+    await getDb().ref().update(updates);
+    logAudit('ปรับแพ็กเกจแบบกลุ่ม (Bulk)', `${state.selectedShopIds.size} ร้าน`, tier.toUpperCase());
+    toast(`✅ อัปเดต ${state.selectedShopIds.size} ร้านเป็น ${tier.toUpperCase()} เรียบร้อย`);
+  }
+
+  function exportAllShopsCSV() {
+    const header = ['รหัสร้าน', 'ชื่อร้าน', 'ประเภท', 'เบอร์ติดต่อ', 'แพ็กเกจ', 'วันหมดอายุ', 'สถานะ', 'ตัวแทน'];
+    const lines = [header.join(',')].concat(state.shops.map(s => [
+      `"${String(s.id || '').replace(/"/g, '""')}"`,
+      `"${String(s.name || '').replace(/"/g, '""')}"`,
+      `"${String((BIZ_META[s.bizType || 'food'] || BIZ_META.food).label).replace(/"/g, '""')}"`,
+      `"${String(s.contact || '').replace(/"/g, '""')}"`,
+      `"${s.planTier === 'starter' ? 'Starter' : 'Pro'}"`,
+      `"${s.expireDate || ''}"`,
+      `"${s.isSuspended ? 'ระงับ' : 'ปกติ'}"`,
+      `"${s.agentCode || ''}"`
+    ].join(',')));
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `sapsong-shops-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+  }
+
+  async function downloadFullBackup() {
+    const db = getDb();
+    const [shopsS, cfgS, agS, ledS, renS] = await Promise.all([
+      db.ref('sapsong_hub_shops').once('value'),
+      db.ref('sapsong_hub_config').once('value'),
+      db.ref('sapsong_hub_agents').once('value'),
+      db.ref('sapsong_hub_ledger').once('value'),
+      db.ref('sapsong_hub_renewals').once('value')
+    ]);
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      version: 'sapsong-hub-backup-v1',
+      sapsong_hub_shops: shopsS.val() || {},
+      sapsong_hub_config: cfgS.val() || {},
+      sapsong_hub_agents: agS.val() || {},
+      sapsong_hub_ledger: ledS.val() || {},
+      sapsong_hub_renewals: renS.val() || {}
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `sapsong-hub-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    logAudit('ดาวน์โหลด Backup ทั้งระบบ', 'HUB', a.download);
+    toast('💾 ดาวน์โหลดไฟล์สำรองข้อมูล HUB เรียบร้อยแล้ว!');
+  }
+
+  function restoreFullBackup(ev) {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = async e => {
+      try {
+        const data = JSON.parse(String(e.target.result || '{}'));
+        if (!data.sapsong_hub_shops || !data.sapsong_hub_config) {
+          return alert('❌ ไฟล์ Backup ไม่ถูกต้องครับ');
+        }
+        const cnt = Object.keys(data.sapsong_hub_shops).length;
+        if (!confirm(`⚠️ ยืนยันกู้คืนข้อมูลจากไฟล์นี้?\n(พบข้อมูลร้านค้า ${cnt} ร้าน — ข้อมูลปัจจุบันจะถูกอัปเดตทับด้วยไฟล์สำรอง)`)) return;
+        const db = getDb();
+        await Promise.all([
+          db.ref('sapsong_hub_shops').set(data.sapsong_hub_shops),
+          db.ref('sapsong_hub_config').set(data.sapsong_hub_config),
+          data.sapsong_hub_agents ? db.ref('sapsong_hub_agents').set(data.sapsong_hub_agents) : Promise.resolve(),
+          data.sapsong_hub_ledger ? db.ref('sapsong_hub_ledger').set(data.sapsong_hub_ledger) : Promise.resolve()
+        ]);
+        logAudit('กู้คืน Backup ทั้งระบบ', 'HUB', `${cnt} ร้าน`);
+        toast('✅ กู้คืนข้อมูล HUB ทั้งระบบเรียบร้อยแล้ว!');
+      } catch (err) {
+        alert('❌ อ่านไฟล์ไม่สำเร็จ: ' + err.message);
+      }
+    };
+    r.readAsText(file);
+  }
+
+  function openBillingReceipt(reqKey) {
+    const r = state.renewals.find(x => x.key === reqKey);
+    if (!r) return;
+    let ov = document.getElementById('sap-receipt-modal');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'sap-receipt-modal';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:185000;background:rgba(17,17,17,0.58);display:none;align-items:center;justify-content:center;padding:14px;font-family:Prompt,sans-serif;';
+      ov.addEventListener('click', e => { if (e.target === ov) ov.style.display = 'none'; });
+      document.body.appendChild(ov);
+    }
+    const tierTxt = r.planTier === 'starter' ? 'แพ็กเกจ Starter' : 'แพ็กเกจ Pro (ครบทุกฟังก์ชัน)';
+    const accName = (state.hubConfig && state.hubConfig.accountName) || 'Sapsong HUB';
+    const dt = new Date(r.approvedAt || r.createdAt || Date.now()).toLocaleString('th-TH');
+    const rcNo = 'SSH-' + String(reqKey || '').slice(-6).toUpperCase();
+    ov.innerHTML = `
+      <div id="sap-receipt-sheet" style="background:#FFFFFF;color:#111111;border-radius:24px;max-width:440px;width:100%;padding:24px;border:1px solid rgba(0,0,0,0.12);box-shadow:0 24px 60px rgba(0,0,0,0.28);">
+        <div style="text-align:center;border-bottom:1px dashed rgba(0,0,0,0.18);padding-bottom:14px;margin-bottom:14px;">
+          <div style="font-size:18px;font-weight:800;">SAPSONG HUB</div>
+          <div style="font-size:12px;color:#6B7280;">ใบเสร็จรับเงินค่าบริการระบบซอฟต์แวร์ (SaaS)</div>
+          <div style="font-size:11px;color:#6B7280;margin-top:4px;">เลขที่: <strong>${esc(rcNo)}</strong> • วันที่: ${esc(dt)}</div>
+        </div>
+        <div style="font-size:13px;display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;"><span style="color:#6B7280;">ลูกค้า / ร้านค้า:</span><strong>${esc(r.shopName)} (${esc(r.shopId)})</strong></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:#6B7280;">รายการ:</span><strong>${esc(tierTxt)} (+${Number(r.days || 0)} วัน)</strong></div>
+          ${r.promoCode ? `<div style="display:flex;justify-content:space-between;"><span style="color:#6B7280;">ส่วนลด (${esc(r.promoCode)}):</span><span style="color:#059669;">-฿${fmt(r.discountAmount || 0)}</span></div>` : ''}
+          <div style="display:flex;justify-content:space-between;border-top:1px solid rgba(0,0,0,0.08);padding-top:8px;font-size:16px;"><strong>ยอดชำระสุทธิ:</strong><strong class="sp-tnum">฿${fmt(r.amount || 0)}</strong></div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:#6B7280;"><span>ผู้รับชำระ:</span><span>${esc(accName)}</span></div>
+        </div>
+        <div class="no-print" style="display:flex;gap:8px;">
+          <button type="button" class="sap-btn sap-btn-ink" style="flex:1;" onclick="window.print()">🖨️ พิมพ์ / บันทึก PDF</button>
+          <button type="button" class="sap-btn" onclick="document.getElementById('sap-receipt-modal').style.display='none'">ปิด</button>
+        </div>
+      </div>
+    `;
+    ov.style.display = 'flex';
+  }
+
   // ==================== REALTIME BINDING ====================
   function renderAll() {
     renderAnalytics();
@@ -804,6 +1126,7 @@
     renderTicketsAndCrm();
     renderFeatureFlags();
     renderHealthAndAudit();
+    renderOps();
   }
 
   function bindRealtime() {
@@ -814,6 +1137,10 @@
     injectStyles();
     installAuditHooks();
 
+    db.ref('sapsong_hub_config').on('value', snap => {
+      state.hubConfig = snap.val() || {};
+      renderOps();
+    });
     db.ref('sapsong_hub_shops').on('value', snap => {
       const val = snap.val() || {};
       state.shops = Object.values(val).filter(Boolean);
@@ -886,6 +1213,18 @@
     toggleFeature,
     applyPlanPreset,
     scanShopHealth,
-    exportAuditCSV
+    exportAuditCSV,
+    setOpsTab: (t) => { state.opsSubTab = t; renderOps(); },
+    saveDynamicPricing,
+    selectBulk,
+    toggleBulkShop: (id, checked) => { if (checked) state.selectedShopIds.add(id); else state.selectedShopIds.delete(id); renderOps(); },
+    bulkAddDays,
+    bulkSetTier,
+    exportAllShopsCSV,
+    downloadFullBackup,
+    restoreFullBackup,
+    revokeTrial: (id) => getDb().ref(`sapsong_hub_shops/${id}`).update({ allowFree30d: false }).then(() => { logAudit('ตัดสิทธิ์ฟรี 14 วัน', id, 'เบอร์ซ้ำ'); toast('ตัดสิทธิ์ฟรีแล้ว'); }),
+    suspendAbuseShop: (id) => getDb().ref(`sapsong_hub_shops/${id}`).update({ isSuspended: true }).then(() => { logAudit('ระงับร้านซ้ำ', id, 'เบอร์ติดต่อซ้ำ'); toast('⛔ ระงับร้านแล้ว'); }),
+    openBillingReceipt
   };
 })();

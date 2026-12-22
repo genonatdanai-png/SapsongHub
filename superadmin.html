@@ -271,6 +271,7 @@
     <button class="hub-tab" id="htab-agents" onclick="switchHubSection('agents')">🤝 ตัวแทนขาย</button>
     <button class="hub-tab" id="htab-tickets" onclick="switchHubSection('tickets')">🎫 ซัพพอร์ต & CRM (<span id="tickets-open-badge">0</span>)</button>
     <button class="hub-tab" id="htab-flags" onclick="switchHubSection('flags')">🎛️ ฟีเจอร์รายร้าน</button>
+    <button class="hub-tab" id="htab-ops" onclick="switchHubSection('ops')">⚡ ตั้งราคา &amp; กลุ่มร้าน</button>
     <button class="hub-tab" id="htab-health" onclick="switchHubSection('health')">📜 ประวัติ & สุขภาพร้าน</button>
   </div>
 
@@ -467,6 +468,7 @@
   <div id="sec-agents" class="card" style="display: none;"></div>
   <div id="sec-tickets" class="card" style="display: none;"></div>
   <div id="sec-flags" class="card" style="display: none;"></div>
+  <div id="sec-ops" class="card" style="display: none;"></div>
   <div id="sec-health" class="card" style="display: none;"></div>
 </div>
 
@@ -747,7 +749,7 @@
   }
 
   function switchHubSection(sec) {
-    ['shops', 'analytics', 'followup', 'renewals', 'promos', 'agents', 'tickets', 'flags', 'health', 'ledger', 'settings'].forEach(s => {
+    ['shops', 'analytics', 'followup', 'renewals', 'promos', 'agents', 'tickets', 'flags', 'ops', 'health', 'ledger', 'settings'].forEach(s => {
       const secEl = document.getElementById('sec-' + s);
       const tabEl = document.getElementById('htab-' + s);
       if (secEl) secEl.style.display = (s === sec) ? 'block' : 'none';
@@ -1728,7 +1730,8 @@
               <button class="btn btn-sm btn-danger" onclick="rejectRenewalRequest('${r.key}')">❌ ปฏิเสธ</button>
             </div>
           ` : `
-            <div style="display:flex; justify-content:flex-end; margin-top:auto;">
+            <div style="display:flex; justify-content:space-between; gap:8px; margin-top:auto;">
+              ${r.status === 'approved' ? `<button class="btn btn-sm" style="background:#111111;color:#FFFFFF;" onclick="window.SapsongHubPro && window.SapsongHubPro.openBillingReceipt('${r.key}')">🧾 ใบเสร็จ</button>` : '<span></span>'}
               <button class="btn btn-sm btn-outline" onclick="deleteRenewalRequest('${r.key}')">🗑️ ลบรายการ</button>
             </div>
           `}
@@ -1792,6 +1795,6 @@
     }).join('');
   }
 </script>
-<script src="./superadmin-pro.js?v=85" defer></script>
+<script src="./superadmin-pro.js?v=88" defer></script>
 </body>
 </html>

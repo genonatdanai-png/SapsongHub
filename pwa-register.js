@@ -1602,7 +1602,7 @@
   // Load Universal Starter vs Pro Renewal Modal on all 11 business admin pages
   if (!window.__sapsongRenewalTiersLoaded && !document.querySelector('script[src*="renewal-tiers.js"]')) {
     const rnScript = document.createElement('script');
-    rnScript.src = './renewal-tiers.js?v=86';
+    rnScript.src = './renewal-tiers.js?v=88';
     document.head.appendChild(rnScript);
   }
 
