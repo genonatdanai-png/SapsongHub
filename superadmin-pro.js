@@ -119,6 +119,12 @@
       .sap-toggle.on { background:#ECFDF5; color:#047857; border-color:#A7F3D0; }
       .sap-toggle.off { background:#F3F4F6; color:#9CA3AF; border-color:#E5E7EB; text-decoration:line-through; }
       @media (max-width:768px) { .sap-table-wrap { overflow-x:auto; } }
+      @media print {
+        body.sap-printing-receipt > *:not(#sap-receipt-modal) { display:none !important; }
+        body.sap-printing-receipt #sap-receipt-modal { position:static !important; background:#fff !important; padding:0 !important; display:block !important; }
+        body.sap-printing-receipt #sap-receipt-sheet { box-shadow:none !important; border:none !important; margin:0 auto !important; }
+        body.sap-printing-receipt .no-print { display:none !important; }
+      }
     `;
     document.head.appendChild(st);
   }
@@ -982,10 +988,10 @@
       if (!state.selectedShopIds.has(s.id) || s.expireDate === '9999-12-31') return;
       const base = daysLeft(s.expireDate) > 0 ? new Date(s.expireDate + 'T00:00:00') : new Date();
       base.setDate(base.getDate() + days);
-      updates[`sapsong_hub_shops/${s.id}/expireDate`] = base.toISOString().slice(0, 10);
+      updates[`${s.id}/expireDate`] = base.toISOString().slice(0, 10);
     });
     if (!Object.keys(updates).length) return alert('ไม่มีร้านที่สามารถบวกวันได้ (ร้าน VIP ตลอดชีพถูกข้าม)');
-    await getDb().ref().update(updates);
+    await getDb().ref('sapsong_hub_shops').update(updates);
     logAudit('บวกวันแบบกลุ่ม (Bulk)', `${Object.keys(updates).length} ร้าน`, `+${days} วัน`);
     toast(`✅ บวกวันเพิ่ม +${days} วัน ให้ ${Object.keys(updates).length} ร้านเรียบร้อย`);
   }
@@ -998,10 +1004,10 @@
       : { accounting: true, costCalc: true, rider: true, crm: true };
     const updates = {};
     state.selectedShopIds.forEach(id => {
-      updates[`sapsong_hub_shops/${id}/planTier`] = tier;
-      updates[`sapsong_hub_shops/${id}/features`] = feats;
+      updates[`${id}/planTier`] = tier;
+      updates[`${id}/features`] = feats;
     });
-    await getDb().ref().update(updates);
+    await getDb().ref('sapsong_hub_shops').update(updates);
     logAudit('ปรับแพ็กเกจแบบกลุ่ม (Bulk)', `${state.selectedShopIds.size} ร้าน`, tier.toUpperCase());
     toast(`✅ อัปเดต ${state.selectedShopIds.size} ร้านเป็น ${tier.toUpperCase()} เรียบร้อย`);
   }
@@ -1110,7 +1116,7 @@
           <div style="display:flex;justify-content:space-between;font-size:12px;color:#6B7280;"><span>ผู้รับชำระ:</span><span>${esc(accName)}</span></div>
         </div>
         <div class="no-print" style="display:flex;gap:8px;">
-          <button type="button" class="sap-btn sap-btn-ink" style="flex:1;" onclick="window.print()">🖨️ พิมพ์ / บันทึก PDF</button>
+          <button type="button" class="sap-btn sap-btn-ink" style="flex:1;" onclick="window.SapsongHubPro.printReceipt()">🖨️ พิมพ์ / บันทึก PDF</button>
           <button type="button" class="sap-btn" onclick="document.getElementById('sap-receipt-modal').style.display='none'">ปิด</button>
         </div>
       </div>
@@ -1225,6 +1231,11 @@
     restoreFullBackup,
     revokeTrial: (id) => getDb().ref(`sapsong_hub_shops/${id}`).update({ allowFree30d: false }).then(() => { logAudit('ตัดสิทธิ์ฟรี 14 วัน', id, 'เบอร์ซ้ำ'); toast('ตัดสิทธิ์ฟรีแล้ว'); }),
     suspendAbuseShop: (id) => getDb().ref(`sapsong_hub_shops/${id}`).update({ isSuspended: true }).then(() => { logAudit('ระงับร้านซ้ำ', id, 'เบอร์ติดต่อซ้ำ'); toast('⛔ ระงับร้านแล้ว'); }),
-    openBillingReceipt
+    openBillingReceipt,
+    printReceipt: () => {
+      document.body.classList.add('sap-printing-receipt');
+      window.print();
+      setTimeout(() => document.body.classList.remove('sap-printing-receipt'), 500);
+    }
   };
 })();

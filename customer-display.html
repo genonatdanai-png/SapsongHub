@@ -132,7 +132,9 @@
       qrBox.innerHTML = '';
       if (total > 0 && d.promptpayId) {
         const payload = buildPP(d.promptpayId, total);
-        new QRCode(qrBox, { text: payload, width: 185, height: 185 });
+        if (typeof QRCode === 'function') {
+          try { new QRCode(qrBox, { text: payload, width: 185, height: 185 }); } catch (_) {}
+        }
         document.getElementById('dp-pp-info').textContent = `พร้อมเพย์: ${d.promptpayId}`;
       } else {
         const sp = document.createElement('span');
