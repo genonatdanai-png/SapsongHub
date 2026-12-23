@@ -938,7 +938,7 @@
         </div>
       ` : `
         <div class="sap-panel">
-          <div style="font-size:13.5px;font-weight:800;margin-bottom:6px;">💾 สำรองข้อมูล &amp; กู้คืนทั้งระบบ SAPSONG HUB</div>
+          <div style="font-size:13.5px;font-weight:800;margin-bottom:6px;">💾 สำรองข้อมูล &amp; กู้คืนทั้งระบบ SAPSONG HUB (ลงเครื่อง)</div>
           <div style="font-size:12px;color:#6B7280;margin-bottom:14px;">ดาวน์โหลดข้อมูลหลักทั้งหมด (รายชื่อร้านค้า, ตั้งค่า HUB &amp; โค้ดส่วนลด, ตัวแทนขาย, บัญชี HUB, ประวัติต่ออายุ) เก็บไว้ในเครื่องเป็นไฟล์ .json</div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
             <button type="button" class="sap-btn sap-btn-ink" onclick="window.SapsongHubPro.downloadFullBackup()">📥 ดาวน์โหลด Backup ทั้งระบบ (.json)</button>
@@ -948,8 +948,12 @@
             </label>
           </div>
         </div>
+        <div id="sapsong-gdrive-backup-mount" style="margin-top:14px;"></div>
       `}
     `;
+    if (tab === 'backup' && window.SapsongGDriveBackup) {
+      window.SapsongGDriveBackup.render('sapsong-gdrive-backup-mount');
+    }
   }
 
   function saveDynamicPricing() {
