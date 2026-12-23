@@ -454,15 +454,17 @@
         }
         function translateAuthError(err) {
             const code = (err && err.code) || '';
+            const tag = code ? ` (${code})` : '';
             if (code === 'auth/email-already-in-use') return 'ID หรืออีเมลนี้มีผู้ใช้งานแล้ว กรุณาเข้าสู่ระบบหรือใช้ชื่ออื่นครับ';
             if (code === 'auth/weak-password') return 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษรครับ';
             if (code === 'auth/invalid-email') return 'รูปแบบ ID หรืออีเมลไม่ถูกต้อง (ใช้ตัวอักษรภาษาอังกฤษ/ตัวเลข)';
             if (code === 'auth/wrong-password' || code === 'auth/user-not-found' || code === 'auth/invalid-credential') return 'ID/อีเมล หรือรหัสผ่านไม่ถูกต้องครับ';
             if (code === 'auth/too-many-requests') return 'ลองเข้าสู่ระบบผิดหลายครั้ง กรุณารอสักครู่แล้วลองใหม่ครับ';
-            if (code === 'auth/popup-closed-by-user') return 'ปิดหน้าต่าง Google ก่อนเข้าสู่ระบบสำเร็จ';
-            if (code === 'auth/operation-not-allowed') return 'ยังไม่ได้เปิดใช้งาน Google Sign-In ใน Firebase Console (Authentication → Sign-in method → Google)';
-            if (code === 'auth/unauthorized-domain') return 'โดเมนนี้ยังไม่ได้รับอนุญาตใน Firebase Auth (Authorized domains)';
-            return (err && err.message) || 'ดำเนินการไม่สำเร็จ';
+            if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return 'ปิดหน้าต่าง Google ก่อนเข้าสู่ระบบสำเร็จ — กรุณากดลองใหม่อีกครั้งครับ';
+            if (code === 'auth/popup-blocked') return 'เบราว์เซอร์บล็อกหน้าต่างป๊อปอัป Google กรุณาอนุญาต Pop-up สำหรับเว็บนี้ หรือใช้สมัครด้วย ID ด้านล่างครับ';
+            if (code === 'auth/operation-not-allowed') return 'ยังไม่ได้เปิดใช้งาน Google ใน Firebase Console (เข้า Authentication → Sign-in method → เปิด Google)' + tag;
+            if (code === 'auth/unauthorized-domain') return 'ยังไม่ได้เพิ่มโดเมน genonatdanai-png.github.io ใน Firebase Auth → Settings → Authorized domains' + tag;
+            return ((err && err.message) || 'ดำเนินการไม่สำเร็จ') + tag;
         }
         function showMemberAuthErr(msg) {
             const el = document.getElementById('ma-err');
@@ -583,26 +585,22 @@
             if (!auth || typeof firebase.auth.GoogleAuthProvider !== 'function') {
                 return showMemberAuthErr('ระบบ Google Sign-In ยังไม่พร้อมใช้งาน');
             }
+            if (/\bLine\/|FBAN|FBAV|Instagram|MicroMessenger|TikTok/i.test(navigator.userAgent || '')) {
+                return showMemberAuthErr('Google บล็อกการล็อกอินในแอป LINE/Facebook กรุณากด "เปิดใน Chrome / Safari" หรือสมัครด้วย ID ด้านล่างแทนครับ');
+            }
             showMemberAuthErr('');
             const btn = document.getElementById('ma-google-btn');
             btn.disabled = true;
             try {
-                await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+                // MUST call signInWithPopup synchronously inside click gesture (no await before it!)
+                // Avoids popup-blocked & Chrome third-party storage partitioning on cross-origin redirect
                 const provider = new firebase.auth.GoogleAuthProvider();
                 provider.setCustomParameters({ prompt: 'select_account' });
-                try {
-                    const res = await auth.signInWithPopup(provider);
-                    if (res && res.user) {
-                        await hydrateSignedInMember(res.user);
-                        closeMemberAuthModal();
-                        C.toast(`✅ ยินดีต้อนรับ ${currentMember.displayName}`, 'ok');
-                    }
-                } catch (popErr) {
-                    if (popErr && (popErr.code === 'auth/popup-blocked' || popErr.code === 'auth/operation-not-supported-in-this-environment')) {
-                        await auth.signInWithRedirect(provider);
-                        return;
-                    }
-                    throw popErr;
+                const res = await auth.signInWithPopup(provider);
+                if (res && res.user) {
+                    await hydrateSignedInMember(res.user);
+                    closeMemberAuthModal();
+                    C.toast(`✅ ยินดีต้อนรับ ${currentMember.displayName}`, 'ok');
                 }
             } catch (err) {
                 showMemberAuthErr(translateAuthError(err));
@@ -797,6 +795,7 @@
             loadCart();
             loadGuestInfo();
             if (auth) {
+                auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
                 auth.getRedirectResult().then(res => {
                     if (res && res.user) C.toast('✅ เข้าสู่ระบบด้วย Google สำเร็จ', 'ok');
                 }).catch(err => {
