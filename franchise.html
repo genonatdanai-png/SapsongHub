@@ -19,7 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
-    <script src="./franchise-core.js?v=90"></script>
+    <script src="./franchise-core.js?v=91"></script>
     <style>
         body {
             font-family: 'Prompt', 'Plus Jakarta Sans', sans-serif;
@@ -36,11 +36,11 @@
         .glass-bar { background: rgba(251, 251, 249, 0.88); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-bottom: 1px solid rgba(0, 0, 0, 0.08); }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-        .tab-pill { padding: 8px 14px; border-radius: 9999px; font-size: 12.5px; font-weight: 600; color: #6B7280; background: transparent; border: none; cursor: pointer; white-space: nowrap; transition: all .15s; }
+        .tab-pill { padding: 8px 15px; border-radius: 9999px; font-size: 12.5px; font-weight: 600; color: #6B7280; background: transparent; border: none; cursor: pointer; white-space: nowrap; transition: all .15s; }
         .tab-pill.active { background: #111111; color: #FFFFFF; }
         .cat-pill { padding: 7px 14px; border-radius: 9999px; font-size: 12px; font-weight: 600; color: #374151; background: #FFFFFF; border: 1px solid rgba(0, 0, 0, 0.09); cursor: pointer; white-space: nowrap; transition: all .15s; }
         .cat-pill.active { background: #111111; color: #FFFFFF; border-color: #111111; }
-        #pay-qr-box img, #pay-qr-box canvas, #stmt-qr-box img, #stmt-qr-box canvas { margin: 0 auto; border-radius: 12px; display: block; }
+        #pay-qr-box img, #pay-qr-box canvas, #reslip-qr-box img, #reslip-qr-box canvas { margin: 0 auto; border-radius: 12px; display: block; }
         @media print {
             body.frn-printing > *:not(#receipt-modal) { display: none !important; }
             body.frn-printing #receipt-modal { position: static !important; background: #FFFFFF !important; padding: 0 !important; display: block !important; }
@@ -87,7 +87,6 @@
 
     <!-- Main Portal -->
     <div id="portal-app" class="hidden">
-        <!-- Sticky Top Glass Header -->
         <header class="glass-bar sticky top-0 z-40">
             <div class="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 min-w-0">
@@ -104,7 +103,6 @@
                     <div class="hidden sm:flex items-center gap-1 bg-white hairline rounded-full p-1">
                         <button type="button" id="desk-tab-shop" class="tab-pill active" onclick="switchPortalTab('shop')">🛍️ สั่งสินค้า</button>
                         <button type="button" id="desk-tab-history" class="tab-pill" onclick="switchPortalTab('history')">📋 ประวัติ &amp; สั่งซ้ำ</button>
-                        <button type="button" id="desk-tab-billing" class="tab-pill" onclick="switchPortalTab('billing')">💳 วางบิลสิ้นเดือน <span id="desk-bill-dot" class="hidden ml-0.5 text-rose-600">●</span></button>
                     </div>
                     <button type="button" onclick="openCartDrawer()" class="relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#111111] text-white text-xs font-bold">
                         <span>🧺</span><span class="hidden sm:inline">ตะกร้า</span>
@@ -113,16 +111,15 @@
                     <button type="button" onclick="logoutBranch()" title="เปลี่ยนสาขา / ออกจากระบบ" class="px-3 py-2 rounded-full bg-white hairline text-xs font-semibold text-rose-600 hover:bg-rose-50">ออก</button>
                 </div>
             </div>
-            <!-- Mobile Segmented Tabs -->
+            <!-- Mobile Tabs -->
             <div class="sm:hidden px-4 pb-2.5 flex gap-1.5 overflow-x-auto no-scrollbar">
                 <button type="button" id="mob-tab-shop" class="tab-pill active" style="border:1px solid rgba(0,0,0,0.08);" onclick="switchPortalTab('shop')">🛍️ สั่งสินค้า</button>
                 <button type="button" id="mob-tab-history" class="tab-pill" style="border:1px solid rgba(0,0,0,0.08);" onclick="switchPortalTab('history')">📋 ประวัติ &amp; สั่งซ้ำ</button>
-                <button type="button" id="mob-tab-billing" class="tab-pill" style="border:1px solid rgba(0,0,0,0.08);" onclick="switchPortalTab('billing')">💳 วางบิลสิ้นเดือน <span id="mob-bill-dot" class="hidden text-rose-600">●</span></button>
             </div>
         </header>
 
         <main class="max-w-7xl mx-auto px-4 pt-4 space-y-4">
-            <!-- Branch Credit & Store Status Strip -->
+            <!-- Branch Summary Strip -->
             <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
                 <div class="bg-white hairline rounded-2xl p-3.5">
                     <div class="text-[11px] font-semibold text-[#6B7280]">สาขาของคุณ</div>
@@ -130,14 +127,14 @@
                     <div id="kpi-branch-code" class="text-[11px] font-mono text-amber-800 mt-0.5">-</div>
                 </div>
                 <div class="bg-white hairline rounded-2xl p-3.5">
-                    <div class="text-[11px] font-semibold text-[#6B7280]">วงเงินเครดิตคงเหลือ</div>
-                    <div id="kpi-credit-avail" class="tnum text-base font-extrabold text-emerald-700 mt-0.5">฿0</div>
-                    <div id="kpi-credit-sub" class="text-[10.5px] text-[#6B7280] mt-0.5">ไม่เปิดใช้เครดิต</div>
+                    <div class="text-[11px] font-semibold text-[#6B7280]">ออเดอร์กำลังดำเนินการ</div>
+                    <div id="kpi-active-orders" class="tnum text-base font-extrabold text-[#111111] mt-0.5">0 รายการ</div>
+                    <div class="text-[10.5px] text-[#6B7280] mt-0.5"><button type="button" onclick="switchPortalTab('history')" class="underline font-semibold text-amber-800">ติดตามสถานะ →</button></div>
                 </div>
                 <div class="bg-white hairline rounded-2xl p-3.5">
-                    <div class="text-[11px] font-semibold text-[#6B7280]">ยอดค้างวางบิลสิ้นเดือน</div>
-                    <div id="kpi-credit-used" class="tnum text-base font-extrabold text-[#111111] mt-0.5">฿0</div>
-                    <div class="text-[10.5px] text-[#6B7280] mt-0.5"><button type="button" onclick="switchPortalTab('billing')" class="underline font-semibold text-amber-800">ดูใบวางบิล →</button></div>
+                    <div class="text-[11px] font-semibold text-[#6B7280]">ยอดสั่งซื้อรวมของสาขา</div>
+                    <div id="kpi-total-orders-amt" class="tnum text-base font-extrabold text-emerald-700 mt-0.5">฿0</div>
+                    <div id="kpi-total-orders-cnt" class="text-[10.5px] text-[#6B7280] mt-0.5">ทั้งหมด 0 บิล</div>
                 </div>
                 <div class="bg-white hairline rounded-2xl p-3.5">
                     <div class="text-[11px] font-semibold text-[#6B7280]">สถานะคลังกลาง</div>
@@ -146,7 +143,6 @@
                 </div>
             </section>
 
-            <!-- Store Closed Banner -->
             <div id="hq-closed-banner" class="hidden bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl px-4 py-3 text-xs font-bold">
                 ⚠️ ขณะนี้คลังกลางปิดรับออเดอร์ชั่วคราว สามารถดูสินค้าและประวัติสั่งย้อนหลังได้ตามปกติครับ
             </div>
@@ -172,19 +168,6 @@
                 </div>
                 <div id="history-list" class="space-y-3"></div>
             </section>
-
-            <!-- TAB 3: End-of-Month Credit Billing -->
-            <section id="tab-billing" class="hidden space-y-4">
-                <div class="bg-white hairline rounded-3xl p-5 space-y-2">
-                    <h2 class="text-base font-extrabold">💳 ใบวางบิลรวมสิ้นเดือน &amp; ยอดเครดิตค้างชำระ</h2>
-                    <p class="text-xs text-[#6B7280]">ออเดอร์ที่สั่งแบบเครดิตจะถูกคลังกลางรวมออกเป็นใบวางบิลสิ้นเดือน สามารถสแกน QR พร้อมเพย์และแนบสลิปชำระได้ที่นี่เลยครับ</p>
-                </div>
-                <div id="statements-list" class="space-y-3"></div>
-                <div class="space-y-2">
-                    <h3 class="text-sm font-extrabold text-[#111111]">🧾 ออเดอร์เครดิตที่ยังไม่ออกใบวางบิล</h3>
-                    <div id="unbilled-credit-list" class="space-y-2.5"></div>
-                </div>
-            </section>
         </main>
 
         <!-- Mobile Floating Cart Capsule -->
@@ -192,19 +175,19 @@
             <button type="button" onclick="openCartDrawer()" class="w-full bg-[#111111] text-white rounded-full px-5 py-3.5 shadow-2xl flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5">
                     <span id="mob-cart-cnt" class="tnum bg-amber-500 text-[#111111] px-2.5 py-0.5 rounded-full text-xs font-extrabold">0</span>
-                    <span class="text-sm font-bold">ดูตะกร้า &amp; ส่งออเดอร์</span>
+                    <span class="text-sm font-bold">ดูตะกร้า &amp; โอนชำระ</span>
                 </div>
                 <span id="mob-cart-total" class="tnum text-sm font-extrabold">฿0</span>
             </button>
         </div>
     </div>
 
-    <!-- Cart & Checkout Slide-over Drawer -->
+    <!-- Cart & PromptPay Checkout Drawer (Transfer Only — identical to Restaurant index.html) -->
     <div id="cart-drawer" class="hidden fixed inset-0 z-[100] bg-black/45 backdrop-blur-sm flex justify-end" onclick="closeCartDrawer()">
         <div class="bg-[#FBFBF9] w-full max-w-lg h-full flex flex-col shadow-2xl" onclick="event.stopPropagation()">
             <div class="px-5 py-4 bg-white border-b border-black/10 flex items-center justify-between">
                 <div>
-                    <h2 class="text-base font-extrabold">🧺 ตะกร้าสินค้า &amp; ส่งออเดอร์คลังกลาง</h2>
+                    <h2 class="text-base font-extrabold">🧺 ตะกร้าสินค้า &amp; โอนชำระเงิน</h2>
                     <p id="cart-branch-sub" class="text-[11px] text-[#6B7280]"></p>
                 </div>
                 <button type="button" onclick="closeCartDrawer()" class="w-8 h-8 rounded-full bg-[#F7F7F5] text-lg font-bold flex items-center justify-center">&times;</button>
@@ -214,7 +197,7 @@
                 <div id="cart-items-box" class="space-y-2.5"></div>
 
                 <div id="cart-checkout-form" class="hidden space-y-4">
-                    <!-- Shipping Method -->
+                    <!-- 1. Shipping Method -->
                     <div class="bg-white hairline rounded-2xl p-4 space-y-2.5">
                         <div class="text-xs font-extrabold text-[#111111]">1. วิธีจัดส่งสินค้า</div>
                         <div id="ship-method-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
@@ -228,35 +211,22 @@
                         </div>
                     </div>
 
-                    <!-- Payment Method -->
-                    <div class="bg-white hairline rounded-2xl p-4 space-y-3">
-                        <div class="text-xs font-extrabold text-[#111111]">2. วิธีชำระเงิน</div>
-                        <div class="grid grid-cols-2 gap-2">
-                            <button type="button" id="pay-btn-transfer" onclick="selectPayMethod('transfer')" class="px-3 py-2.5 rounded-xl border-2 border-[#111111] bg-[#111111] text-white text-xs font-bold">💸 โอนเงิน / แนบสลิป</button>
-                            <button type="button" id="pay-btn-credit" onclick="selectPayMethod('credit')" class="px-3 py-2.5 rounded-xl border-2 border-black/10 bg-white text-[#111111] text-xs font-bold">💳 เครดิตวางบิลสิ้นเดือน</button>
+                    <!-- 2. PromptPay Transfer ONLY (exact same flow as restaurant index.html) -->
+                    <div id="promptpay-box" class="bg-gradient-to-br from-sky-50 to-indigo-50 border border-sky-100 rounded-3xl p-4 space-y-3 text-center">
+                        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-sky-200 text-sky-900 text-[11px] font-extrabold">
+                            📱 ชำระเงินด้วยการโอนพร้อมเพย์เท่านั้น
                         </div>
-
-                        <!-- Transfer Box -->
-                        <div id="pay-transfer-box" class="space-y-3 pt-1">
-                            <div class="bg-[#F7F7F5] rounded-2xl p-3.5 text-center space-y-1.5">
-                                <div class="text-[11px] font-semibold text-[#6B7280]">สแกน QR พร้อมเพย์ชำระยอดสุทธิ</div>
-                                <div id="pay-qr-box" class="bg-white p-2 rounded-xl inline-block hairline"></div>
-                                <div id="pay-pp-text" class="text-xs font-bold text-[#111111]"></div>
-                                <div id="pay-bank-text" class="text-[11px] text-[#6B7280]"></div>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold text-[#111111] mb-1">📎 แนบสลิปการโอนเงิน (จำเป็น)</label>
-                                <input type="file" id="chk-slip-input" accept="image/*" onchange="handleOrderSlipUpload(event)" class="w-full text-xs">
-                                <div id="chk-slip-status" class="hidden mt-2 p-2.5 rounded-xl text-xs font-bold"></div>
-                                <img id="chk-slip-preview" src="" alt="Slip" class="hidden mt-2 max-h-48 mx-auto rounded-xl hairline">
-                            </div>
+                        <div id="pay-qr-box" class="bg-white p-2.5 rounded-2xl inline-block border border-sky-100 shadow-sm"></div>
+                        <div class="space-y-0.5">
+                            <div id="pay-pp-text" class="text-xs font-extrabold text-[#111111]"></div>
+                            <div id="pay-bank-text" class="text-[11px] text-[#6B7280]"></div>
+                            <button type="button" id="btn-copy-pp" onclick="copyPromptPay()" class="hidden mt-1 px-3 py-1 rounded-full bg-white border border-sky-200 text-sky-800 text-[11px] font-bold">📋 คัดลอกเบอร์พร้อมเพย์</button>
                         </div>
-
-                        <!-- Credit Box -->
-                        <div id="pay-credit-box" class="hidden bg-sky-50 border border-sky-200 rounded-2xl p-3.5 text-xs space-y-1.5">
-                            <div class="font-extrabold text-sky-900">💳 ลงเครดิตวางบิลรวมสิ้นเดือน</div>
-                            <div id="chk-credit-info" class="text-sky-800"></div>
-                            <div id="chk-credit-warn" class="hidden text-rose-700 font-bold bg-rose-50 border border-rose-200 rounded-lg p-2"></div>
+                        <div class="text-left pt-2 border-t border-sky-200/70 space-y-2">
+                            <label class="block text-xs font-bold text-slate-800">📎 แนบรูปสลิปโอนเงิน (ส่งให้คลังกลางตรวจสอบ) *</label>
+                            <input type="file" id="chk-slip-input" accept="image/*" onchange="handleOrderSlipUpload(event)" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-emerald-100 file:text-emerald-800 file:font-semibold cursor-pointer">
+                            <div id="chk-slip-status" class="hidden p-2.5 rounded-xl text-xs font-bold"></div>
+                            <img id="chk-slip-preview" src="" alt="Slip" class="hidden w-full max-h-48 object-contain rounded-xl border bg-white">
                         </div>
                     </div>
                 </div>
@@ -266,37 +236,34 @@
                 <div class="text-xs space-y-1">
                     <div class="flex justify-between"><span class="text-[#6B7280]">ค่าสินค้า</span><span id="chk-subtotal" class="tnum font-bold">฿0</span></div>
                     <div class="flex justify-between"><span class="text-[#6B7280]">ค่าจัดส่ง</span><span id="chk-ship-fee" class="tnum font-bold">฿0</span></div>
-                    <div class="flex justify-between text-base font-extrabold pt-1 border-t border-black/10"><span>ยอดรวมสุทธิ</span><span id="chk-grand-total" class="tnum">฿0</span></div>
+                    <div class="flex justify-between text-base font-extrabold pt-1 border-t border-black/10"><span>ยอดโอนสุทธิ</span><span id="chk-grand-total" class="tnum">฿0</span></div>
                 </div>
                 <p id="chk-min-warn" class="hidden text-[11px] font-bold text-rose-600 text-center"></p>
-                <button type="button" id="chk-submit-btn" onclick="submitFranchiseOrder()" class="w-full py-3.5 rounded-full bg-[#111111] hover:bg-zinc-800 text-white text-sm font-extrabold transition">✅ ยืนยันส่งออเดอร์เข้าคลังกลาง</button>
+                <button type="button" id="chk-submit-btn" onclick="submitFranchiseOrder()" class="w-full py-3.5 rounded-full bg-[#111111] hover:bg-zinc-800 text-white text-sm font-extrabold transition">✅ ส่งออเดอร์ &amp; สลิปโอนเงิน</button>
             </div>
         </div>
     </div>
 
-    <!-- Statement Payment Modal (Pay Monthly Credit Invoice) -->
-    <div id="stmt-pay-modal" class="hidden fixed inset-0 z-[110] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto" onclick="event.stopPropagation()">
-            <div class="flex justify-between items-center border-b border-black/10 pb-2.5">
+    <!-- Re-upload Slip Modal (when slip was rejected by HQ) -->
+    <div id="reslip-modal" class="hidden fixed inset-0 z-[110] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-5 space-y-3 shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center border-b border-black/10 pb-2">
                 <div>
-                    <h3 class="font-extrabold text-sm">💸 ชำระใบวางบิลสิ้นเดือน</h3>
-                    <p id="stmt-pay-title" class="text-[11px] text-[#6B7280]"></p>
+                    <h3 class="font-extrabold text-sm">📎 แนบสลิปโอนเงินใหม่</h3>
+                    <p id="reslip-title" class="text-[11px] text-[#6B7280]"></p>
                 </div>
-                <button type="button" onclick="document.getElementById('stmt-pay-modal').classList.add('hidden')" class="text-xl font-bold text-[#6B7280]">&times;</button>
+                <button type="button" onclick="document.getElementById('reslip-modal').classList.add('hidden')" class="text-xl font-bold text-[#6B7280]">&times;</button>
             </div>
-            <div class="text-center bg-[#F7F7F5] rounded-2xl p-3 space-y-1.5">
-                <div class="text-[11px] text-[#6B7280]">ยอดรวมตามใบวางบิล</div>
-                <div id="stmt-pay-amount" class="tnum text-2xl font-extrabold text-[#111111]">฿0</div>
-                <div id="stmt-qr-box" class="bg-white p-2 rounded-xl inline-block hairline"></div>
-                <div id="stmt-pp-text" class="text-[11px] font-bold"></div>
+            <div class="text-center bg-sky-50 border border-sky-100 rounded-2xl p-3 space-y-1.5">
+                <div class="text-[11px] text-[#6B7280]">ยอดโอนสุทธิ</div>
+                <div id="reslip-amount" class="tnum text-2xl font-extrabold text-[#111111]">฿0</div>
+                <div id="reslip-qr-box" class="bg-white p-2 rounded-xl inline-block hairline"></div>
+                <div id="reslip-pp-text" class="text-[11px] font-bold"></div>
             </div>
-            <div>
-                <label class="block text-xs font-bold mb-1">📎 แนบสลิปโอนเงินชำระใบวางบิล</label>
-                <input type="file" id="stmt-slip-input" accept="image/*" onchange="handleStmtSlipUpload(event)" class="w-full text-xs">
-                <div id="stmt-slip-status" class="hidden mt-2 p-2 rounded-xl text-xs font-bold"></div>
-                <img id="stmt-slip-prev" src="" alt="Slip" class="hidden mt-2 max-h-44 mx-auto rounded-xl hairline">
-            </div>
-            <button type="button" id="stmt-pay-submit" onclick="submitStatementSlip()" class="w-full py-3 rounded-full bg-[#111111] text-white text-xs font-extrabold">📤 ส่งสลิปยืนยันการชำระบิล</button>
+            <input type="file" id="reslip-input" accept="image/*" onchange="handleReslipUpload(event)" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-emerald-100 file:text-emerald-800 file:font-semibold cursor-pointer">
+            <div id="reslip-status" class="hidden p-2 rounded-xl text-xs font-bold"></div>
+            <img id="reslip-prev" src="" alt="Slip" class="hidden w-full max-h-44 object-contain rounded-xl border bg-slate-50">
+            <button type="button" id="reslip-submit-btn" onclick="submitReslip()" class="w-full py-3 rounded-full bg-[#111111] text-white text-xs font-extrabold">📤 ส่งสลิปใหม่ให้คลังกลางตรวจสอบ</button>
         </div>
     </div>
 
@@ -328,16 +295,14 @@
         let products = {};
         let branches = {};
         let allOrders = {};
-        let statements = {};
         let currentBranchId = '';
         let currentCategory = 'ALL';
         let activeTab = 'shop';
         let histFilter = 'all';
-        let cart = {}; // { prodId: qty }
+        let cart = {};
         let selectedShip = 'courier';
-        let selectedPay = 'transfer';
-        let orderSlip = { dataUrl: '', ref: '', bank: '', status: '', badge: '' };
-        let stmtSlip = { stmtId: '', dataUrl: '', ref: '', bank: '', status: '', badge: '' };
+        let orderSlip = { dataUrl: '', ref: '', bank: '', status: '', note: '' };
+        let reslipState = { orderKey: '', dataUrl: '', ref: '', bank: '', status: '', note: '' };
 
         function getCartStorageKey() { return `sapsong_frn_cart_${C.SHOP_ID}_${currentBranchId}`; }
         function saveCart() {
@@ -348,15 +313,14 @@
             if (!currentBranchId) { cart = {}; return; }
             try { cart = JSON.parse(localStorage.getItem(getCartStorageKey()) || '{}') || {}; } catch (_) { cart = {}; }
         }
-
-        function getBranch() {
-            return (currentBranchId && branches[currentBranchId]) ? branches[currentBranchId] : null;
-        }
-
+        function getBranch() { return (currentBranchId && branches[currentBranchId]) ? branches[currentBranchId] : null; }
         function getPriceInfo(prodKey) {
             const p = products[prodKey];
             if (!p) return { price: 0, basePrice: 0, source: 'base', badge: '' };
             return C.resolveBranchPrice({ ...p, id: prodKey }, getBranch(), tiers);
+        }
+        function getOrdersArray() {
+            return Object.entries(allOrders || {}).map(([key, o]) => o ? { ...o, key } : null).filter(Boolean);
         }
 
         function startListeners() {
@@ -380,7 +344,6 @@
                 document.getElementById('kpi-ship-info').textContent = freeMin > 0
                     ? `ส่ง ฿${C.fmt(fee)} • ส่งฟรีเมื่อครบ ฿${C.fmt(freeMin)}`
                     : (fee > 0 ? `ค่าส่งมาตรฐาน ฿${C.fmt(fee)}` : 'ฟรีค่าจัดส่ง');
-                if (config.allowCourier === false && selectedShip === 'courier') selectedShip = config.allowRider !== false ? 'rider' : 'pickup';
                 renderCheckoutSummary();
             });
             rootRef.child('categories').on('value', s => { categories = s.val() || {}; renderCatalog(); });
@@ -388,7 +351,6 @@
             rootRef.child('products').on('value', s => { products = s.val() || {}; renderCatalog(); renderCart(); });
             rootRef.child('branches').on('value', s => {
                 branches = s.val() || {};
-                // Auto-restore saved branch session
                 if (!currentBranchId) {
                     try {
                         const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
@@ -410,15 +372,6 @@
                 if (currentBranchId) {
                     renderBranchHeader();
                     renderHistory();
-                    renderBilling();
-                    renderCheckoutSummary();
-                }
-            });
-            rootRef.child('billingStatements').on('value', s => {
-                statements = s.val() || {};
-                if (currentBranchId) {
-                    renderBranchHeader();
-                    renderBilling();
                 }
             });
         }
@@ -434,7 +387,6 @@
             const btn = document.getElementById('lg-submit-btn');
             btn.disabled = true; btn.textContent = '⏳ กำลังตรวจสอบ...';
             try {
-                // Ensure latest branches loaded
                 if (!Object.keys(branches).length) {
                     const snap = await rootRef.child('branches').once('value');
                     branches = snap.val() || {};
@@ -443,11 +395,9 @@
                 if (!foundEntry) throw new Error('ไม่พบรหัสสาขานี้ในระบบครับ');
                 const [branchId, branch] = foundEntry;
                 if (branch.active === false) throw new Error('สาขานี้ถูกระงับการใช้งาน กรุณาติดต่อคลังกลาง');
-                const hashed = await C.hashPin('branch', branch.code || branchId, pin);
-                const legacyHashed = await C.hashPin('branch', branchId, pin);
-                if (branch.pinHash !== hashed && branch.pinHash !== legacyHashed) {
-                    throw new Error('รหัส PIN สาขาไม่ถูกต้องครับ');
-                }
+                const h1 = await C.hashPin('branch', branch.code || branchId, pin);
+                const h2 = await C.hashPin('branch', branchId, pin);
+                if (branch.pinHash !== h1 && branch.pinHash !== h2) throw new Error('รหัส PIN สาขาไม่ถูกต้องครับ');
                 try { localStorage.setItem(SESSION_KEY, JSON.stringify({ branchId, pinHash: branch.pinHash })); } catch (_) {}
                 enterBranchPortal(branchId, true);
             } catch (err) {
@@ -465,14 +415,12 @@
             document.getElementById('portal-app').classList.remove('hidden');
             const b = getBranch();
             if (b) {
-                const addr = [b.address, b.phone ? `โทร ${b.phone}` : ''].filter(Boolean).join(' • ');
-                document.getElementById('chk-address').value = addr;
+                document.getElementById('chk-address').value = [b.address, b.phone ? `โทร ${b.phone}` : ''].filter(Boolean).join(' • ');
             }
             renderBranchHeader();
             renderCatalog();
             renderCart();
             renderHistory();
-            renderBilling();
             if (showMsg && b) C.toast(`ยินดีต้อนรับ ${b.name} (${b.code || branchId})`, 'ok');
         }
 
@@ -499,23 +447,17 @@
             document.getElementById('kpi-branch-code').textContent = `รหัส: ${code} • ${String(tInfo.name || '').split(' ')[0]}`;
             document.getElementById('cart-branch-sub').textContent = `${b.name} (${code}) • ${tInfo.name || ''}`;
 
-            const used = C.calcBranchCreditUsed(currentBranchId, allOrders, statements);
-            const limit = Number(b.creditLimit || 0);
-            const allowCredit = b.allowCredit === true && limit > 0;
-            const avail = Math.max(0, limit - used);
-            document.getElementById('kpi-credit-used').textContent = '฿' + C.fmt(used);
-            document.getElementById('kpi-credit-avail').textContent = allowCredit ? ('฿' + C.fmt(avail)) : 'ไม่เปิดใช้';
-            document.getElementById('kpi-credit-avail').className = 'tnum text-base font-extrabold mt-0.5 ' + (allowCredit && avail > 0 ? 'text-emerald-700' : 'text-[#6B7280]');
-            document.getElementById('kpi-credit-sub').textContent = allowCredit ? `จากวงเงินทั้งหมด ฿${C.fmt(limit)}` : 'ชำระแบบโอนเงินแนบสลิป';
-
-            const hasUnpaidStmt = Object.values(statements).some(st => st && st.branchId === currentBranchId && st.status !== 'paid');
-            document.getElementById('desk-bill-dot').classList.toggle('hidden', !hasUnpaidStmt);
-            document.getElementById('mob-bill-dot').classList.toggle('hidden', !hasUnpaidStmt);
+            const myOrders = Object.values(allOrders || {}).filter(o => o && o.branchId === currentBranchId && o.status !== 'cancelled');
+            const activeCnt = myOrders.filter(o => o.status !== 'delivered').length;
+            const totalAmt = myOrders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+            document.getElementById('kpi-active-orders').textContent = `${activeCnt} รายการ`;
+            document.getElementById('kpi-total-orders-amt').textContent = '฿' + C.fmt(totalAmt);
+            document.getElementById('kpi-total-orders-cnt').textContent = `ทั้งหมด ${myOrders.length} บิล`;
         }
 
         function switchPortalTab(tab) {
             activeTab = tab;
-            ['shop', 'history', 'billing'].forEach(t => {
+            ['shop', 'history'].forEach(t => {
                 document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
                 const dBtn = document.getElementById('desk-tab-' + t);
                 const mBtn = document.getElementById('mob-tab-' + t);
@@ -523,7 +465,7 @@
                 if (mBtn) mBtn.classList.toggle('active', t === tab);
             });
             if (tab === 'history') renderHistory();
-            if (tab === 'billing') renderBilling();
+            renderCart();
         }
 
         function renderCatalog() {
@@ -612,8 +554,7 @@
         }
 
         function addProdToCart(prodKey) {
-            const p = products[prodKey];
-            if (!p) return;
+            const p = products[prodKey]; if (!p) return;
             const moq = Math.max(1, Number(p.moq || 1));
             const cur = Number(cart[prodKey] || 0);
             const next = cur === 0 ? moq : cur + 1;
@@ -621,34 +562,27 @@
                 return C.toast(`สต็อกคงเหลือเพียง ${Number(p.stock || 0)} ${p.unit || 'ชิ้น'}`, 'warn');
             }
             cart[prodKey] = next;
-            saveCart();
-            renderCatalog();
-            renderCart();
+            saveCart(); renderCatalog(); renderCart();
         }
 
         function changeCartQty(prodKey, delta) {
-            const p = products[prodKey];
-            if (!p) return;
+            const p = products[prodKey]; if (!p) return;
             const moq = Math.max(1, Number(p.moq || 1));
-            const cur = Number(cart[prodKey] || 0);
-            let next = cur + delta;
+            let next = Number(cart[prodKey] || 0) + delta;
             if (delta < 0 && next < moq) next = 0;
             if (delta > 0 && p.trackStock !== false && next > Number(p.stock || 0)) {
                 return C.toast(`สต็อกคงเหลือเพียง ${Number(p.stock || 0)} ${p.unit || 'ชิ้น'}`, 'warn');
             }
             if (next <= 0) delete cart[prodKey];
             else cart[prodKey] = next;
-            saveCart();
-            renderCatalog();
-            renderCart();
+            saveCart(); renderCatalog(); renderCart();
         }
 
         function setCartQtyDirect(prodKey, rawVal) {
-            const p = products[prodKey];
-            if (!p) return;
+            const p = products[prodKey]; if (!p) return;
             const moq = Math.max(1, Number(p.moq || 1));
             let val = Math.floor(Number(rawVal || 0));
-            if (val <= 0) { delete cart[prodKey]; }
+            if (val <= 0) delete cart[prodKey];
             else {
                 if (val < moq) { C.toast(`สั่งขั้นต่ำ ${moq} ${p.unit || 'ชิ้น'}`, 'warn'); val = moq; }
                 if (p.trackStock !== false && val > Number(p.stock || 0)) {
@@ -657,9 +591,7 @@
                 }
                 if (val > 0) cart[prodKey] = val; else delete cart[prodKey];
             }
-            saveCart();
-            renderCatalog();
-            renderCart();
+            saveCart(); renderCatalog(); renderCart();
         }
 
         function getCartTotals() {
@@ -674,15 +606,8 @@
                 subtotal += lineTotal;
                 itemCount += q;
                 items.push({
-                    productId: pk,
-                    sku: p.sku || '',
-                    name: p.name,
-                    unit: p.unit || 'ชิ้น',
-                    qty: q,
-                    unitPrice: pi.price,
-                    basePrice: pi.basePrice,
-                    costPrice: Number(p.costPrice || 0),
-                    lineTotal
+                    productId: pk, sku: p.sku || '', name: p.name, unit: p.unit || 'ชิ้น',
+                    qty: q, unitPrice: pi.price, basePrice: pi.basePrice, costPrice: Number(p.costPrice || 0), lineTotal
                 });
             });
             let shipFee = 0;
@@ -690,8 +615,7 @@
                 const freeMin = Number(config.freeShipMin || 0);
                 shipFee = (freeMin > 0 && subtotal >= freeMin) ? 0 : Math.max(0, Number(config.defaultShipFee || 0));
             }
-            const total = Math.round((subtotal + shipFee) * 100) / 100;
-            return { items, itemCount, subtotal: Math.round(subtotal * 100) / 100, shipFee, total };
+            return { items, itemCount, subtotal: Math.round(subtotal * 100) / 100, shipFee, total: Math.round((subtotal + shipFee) * 100) / 100 };
         }
 
         function renderCart() {
@@ -744,21 +668,6 @@
             `).join('');
         }
 
-        function selectPayMethod(mode) {
-            selectedPay = mode;
-            const trBtn = document.getElementById('pay-btn-transfer');
-            const crBtn = document.getElementById('pay-btn-credit');
-            trBtn.className = mode === 'transfer'
-                ? 'px-3 py-2.5 rounded-xl border-2 border-[#111111] bg-[#111111] text-white text-xs font-bold'
-                : 'px-3 py-2.5 rounded-xl border-2 border-black/10 bg-white text-[#111111] text-xs font-bold';
-            crBtn.className = mode === 'credit'
-                ? 'px-3 py-2.5 rounded-xl border-2 border-[#111111] bg-[#111111] text-white text-xs font-bold'
-                : 'px-3 py-2.5 rounded-xl border-2 border-black/10 bg-white text-[#111111] text-xs font-bold';
-            document.getElementById('pay-transfer-box').classList.toggle('hidden', mode !== 'transfer');
-            document.getElementById('pay-credit-box').classList.toggle('hidden', mode !== 'credit');
-            renderCheckoutSummary();
-        }
-
         function renderCheckoutSummary() {
             renderShipOptions();
             const t = getCartTotals();
@@ -766,41 +675,19 @@
             document.getElementById('chk-ship-fee').textContent = t.shipFee > 0 ? ('฿' + C.fmt(t.shipFee)) : 'ฟรี';
             document.getElementById('chk-grand-total').textContent = '฿' + C.fmt(t.total);
 
-            // PromptPay QR
             const ppId = config.promptpayId || '';
             const qrBox = document.getElementById('pay-qr-box');
+            const copyBtn = document.getElementById('btn-copy-pp');
             if (ppId && t.total > 0) {
                 C.renderQrInto(qrBox, C.buildPromptPayQR(ppId, t.total), 160);
                 document.getElementById('pay-pp-text').textContent = `พร้อมเพย์: ${ppId} (${config.promptpayName || config.shopName})`;
+                copyBtn.classList.remove('hidden');
             } else {
                 qrBox.innerHTML = `<div class="p-4 text-[11px] text-[#6B7280]">${ppId ? 'รอรายการสินค้า' : 'คลังกลางยังไม่ได้ตั้งค่าเบอร์พร้อมเพย์'}</div>`;
                 document.getElementById('pay-pp-text').textContent = '';
+                copyBtn.classList.add('hidden');
             }
             document.getElementById('pay-bank-text').textContent = config.bankInfo || '';
-
-            // Credit eligibility
-            const b = getBranch();
-            const used = b ? C.calcBranchCreditUsed(currentBranchId, allOrders, statements) : 0;
-            const limit = Number((b && b.creditLimit) || 0);
-            const allowCredit = Boolean(b && b.allowCredit === true && limit > 0);
-            const avail = Math.max(0, limit - used);
-            const infoEl = document.getElementById('chk-credit-info');
-            const warnEl = document.getElementById('chk-credit-warn');
-            const submitBtn = document.getElementById('chk-submit-btn');
-
-            if (!allowCredit) {
-                infoEl.textContent = 'สาขานี้ยังไม่ได้เปิดใช้งานวงเงินเครดิตวางบิลสิ้นเดือนครับ';
-                warnEl.textContent = 'กรุณาเลือกชำระแบบ "โอนเงิน / แนบสลิป" หรือติดต่อคลังกลางเพื่อขอเปิดวงเงินครับ';
-                warnEl.classList.remove('hidden');
-            } else {
-                infoEl.textContent = `วงเงินทั้งหมด ฿${C.fmt(limit)} • ค้างชำระปัจจุบัน ฿${C.fmt(used)} • คงเหลือใช้ได้ ฿${C.fmt(avail)}`;
-                if (t.total > avail) {
-                    warnEl.textContent = `⚠️ ยอดสั่งซื้อ ฿${C.fmt(t.total)} เกินวงเงินเครดิตคงเหลือ (฿${C.fmt(avail)}) กรุณาโอนชำระหรือจ่ายใบวางบิลก่อนครับ`;
-                    warnEl.classList.remove('hidden');
-                } else {
-                    warnEl.classList.add('hidden');
-                }
-            }
 
             const minAmt = Number(config.minOrderAmount || 0);
             const minWarn = document.getElementById('chk-min-warn');
@@ -808,50 +695,45 @@
             minWarn.classList.toggle('hidden', !belowMin);
             if (belowMin) minWarn.textContent = `ยอดสั่งซื้อขั้นต่ำต่อบิลคือ ฿${C.fmt(minAmt)} (ขาดอีก ฿${C.fmt(minAmt - t.subtotal)})`;
 
-            const blockedCredit = selectedPay === 'credit' && (!allowCredit || t.total > avail);
-            submitBtn.disabled = config.isStoreOpen === false || belowMin || blockedCredit;
+            const submitBtn = document.getElementById('chk-submit-btn');
+            submitBtn.disabled = config.isStoreOpen === false || belowMin;
             submitBtn.classList.toggle('opacity-50', submitBtn.disabled);
         }
 
-        function openCartDrawer() {
-            renderCart();
-            document.getElementById('cart-drawer').classList.remove('hidden');
-        }
-        function closeCartDrawer() {
-            document.getElementById('cart-drawer').classList.add('hidden');
+        function copyPromptPay() {
+            if (!config.promptpayId) return;
+            navigator.clipboard.writeText(config.promptpayId).then(() => C.toast('คัดลอกเบอร์พร้อมเพย์แล้ว', 'ok'));
         }
 
+        function openCartDrawer() { renderCart(); document.getElementById('cart-drawer').classList.remove('hidden'); }
+        function closeCartDrawer() { document.getElementById('cart-drawer').classList.add('hidden'); }
+
+        // Exact same slip check flow as restaurant index.html (uses window.SapsongSlipCheck)
         async function handleOrderSlipUpload(ev) {
             const file = ev.target.files && ev.target.files[0];
             if (!file) return;
-            const stEl = document.getElementById('chk-slip-status');
-            stEl.className = 'mt-2 p-2.5 rounded-xl text-xs font-bold bg-stone-100 text-stone-700';
-            stEl.textContent = '🔍 กำลังตรวจสอบ QR สลิปธนาคาร...';
-            stEl.classList.remove('hidden');
+            const stBox = document.getElementById('chk-slip-status');
+            stBox.className = 'p-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700';
+            stBox.textContent = '🔍 กำลังสแกน QR บนสลิป...';
+            stBox.classList.remove('hidden');
             try {
-                const { dataUrl, img } = await C.compressImageToDataUrl(file, 720, 0.74);
+                const { dataUrl, img } = await C.compressImageToDataUrl(file, 720, 0.72);
                 orderSlip.dataUrl = dataUrl;
                 const prev = document.getElementById('chk-slip-preview');
                 prev.src = dataUrl;
                 prev.classList.remove('hidden');
 
-                if (window.SapsongSlipVerify && typeof window.SapsongSlipVerify.inspectImage === 'function') {
-                    const existingArr = [...Object.values(allOrders || {}), ...Object.values(statements || {})];
-                    const res = window.SapsongSlipVerify.inspectImage(img, existingArr);
-                    orderSlip.ref = res.transRef || '';
-                    orderSlip.bank = res.bankName || '';
-                    orderSlip.status = res.status || 'unverified';
-                    orderSlip.badge = res.adminBadgeText || '';
-                    stEl.className = `mt-2 p-2.5 rounded-xl text-xs font-bold ${res.customerClass || 'bg-amber-100 text-amber-800'}`;
-                    stEl.textContent = res.customerMessage || 'แนบสลิปเรียบร้อยแล้ว';
-                } else {
-                    orderSlip.ref = ''; orderSlip.bank = ''; orderSlip.status = 'unverified'; orderSlip.badge = 'แนบสลิปแล้ว รอคลังกลางตรวจสอบยอด';
-                    stEl.className = 'mt-2 p-2.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800';
-                    stEl.textContent = '✅ แนบสลิปเรียบร้อยแล้ว — ส่งให้คลังกลางตรวจสอบ';
-                }
+                const chk = (window.SapsongSlipCheck && window.SapsongSlipCheck.inspectImage(img, getOrdersArray())) || null;
+                orderSlip.ref = chk ? (chk.transRef || '') : '';
+                orderSlip.bank = chk ? (chk.bankName || '') : '';
+                orderSlip.status = chk ? (chk.status || 'unverified') : 'unverified';
+                orderSlip.note = chk ? (chk.adminBadgeText || '') : '⚠️ ไม่พบ QR สลิปธนาคาร — โปรดตรวจยอดเงินเข้าบัญชีก่อนรับออเดอร์';
+                stBox.className = 'p-2.5 rounded-xl text-xs font-bold ' + (chk ? chk.customerClass : 'bg-emerald-100 text-emerald-800');
+                stBox.textContent = chk ? chk.customerMessage : '✅ แนบสลิปเรียบร้อยแล้ว • รอคลังกลางตรวจสอบยอดโอนเอง';
             } catch (err) {
-                stEl.className = 'mt-2 p-2.5 rounded-xl text-xs font-bold bg-rose-100 text-rose-700';
-                stEl.textContent = '❌ ' + (err.message || 'อัปโหลดรูปไม่สำเร็จ');
+                orderSlip = { dataUrl: '', ref: '', bank: '', status: '', note: '' };
+                stBox.className = 'p-2.5 rounded-xl text-xs font-bold bg-rose-100 text-rose-700';
+                stBox.textContent = '❌ ' + (err.message || 'อัปโหลดรูปไม่สำเร็จ');
             }
         }
 
@@ -863,16 +745,8 @@
             if (!t.items.length) return C.toast('ยังไม่มีสินค้าในตะกร้า', 'warn');
             const minAmt = Number(config.minOrderAmount || 0);
             if (minAmt > 0 && t.subtotal < minAmt) return C.toast(`ยอดสั่งซื้อขั้นต่ำ ฿${C.fmt(minAmt)}`, 'warn');
-
-            if (selectedPay === 'transfer' && !orderSlip.dataUrl) {
-                return C.toast('กรุณาแนบสลิปการโอนเงินก่อนส่งออเดอร์ครับ', 'warn');
-            }
-            if (selectedPay === 'credit') {
-                const used = C.calcBranchCreditUsed(currentBranchId, allOrders, statements);
-                const limit = Number(b.creditLimit || 0);
-                if (!b.allowCredit || limit <= 0 || t.total > (limit - used)) {
-                    return C.toast('วงเงินเครดิตไม่เพียงพอ กรุณาชำระแบบโอนเงิน', 'err');
-                }
+            if (t.total > 0 && !orderSlip.dataUrl) {
+                return C.toast('กรุณาโอนเงินและแนบรูปสลิปโอนเงินก่อนส่งออเดอร์ครับ', 'warn');
             }
 
             const btn = document.getElementById('chk-submit-btn');
@@ -893,50 +767,46 @@
                     shippingMethod: selectedShip,
                     shippingAddress: String(document.getElementById('chk-address').value || '').trim(),
                     note: String(document.getElementById('chk-note').value || '').trim(),
-                    paymentMethod: selectedPay,
-                    paymentStatus: selectedPay === 'credit' ? 'credit_pending' : 'pending_review',
-                    slipImage: selectedPay === 'transfer' ? orderSlip.dataUrl : '',
-                    slipTransRef: selectedPay === 'transfer' ? orderSlip.ref : '',
-                    slipBankName: selectedPay === 'transfer' ? orderSlip.bank : '',
-                    slipStatus: selectedPay === 'transfer' ? orderSlip.status : '',
-                    slipBadgeText: selectedPay === 'transfer' ? orderSlip.badge : '',
+                    paymentMethod: 'promptpay',
+                    paymentStatus: 'pending_review',
+                    slipImage: orderSlip.dataUrl,
+                    slipTransRef: orderSlip.ref,
+                    slipBankName: orderSlip.bank,
+                    slipCheckStatus: orderSlip.status,
+                    slipCheckNote: orderSlip.note,
                     status: 'pending',
                     stockDeducted: false,
-                    billingPosted: false,
                     createdAt: Date.now()
                 };
                 await rootRef.child('orders').push(payload);
 
-                // Notify HQ via Web Push alert queue if available
                 try {
                     db.ref(`push_alerts/${C.SHOP_ID}`).push({
                         title: `📦 ออเดอร์แฟรนไชส์ใหม่ #${orderNo}`,
-                        body: `${b.name} สั่งซื้อ ฿${C.fmt(t.total)} (${selectedPay === 'credit' ? 'เครดิต' : 'โอนแนบสลิป'})`.slice(0, 200),
+                        body: `${b.name} โอนยอด ฿${C.fmt(t.total)} (รอตรวจสลิป)`.slice(0, 200),
                         createdAt: Date.now()
                     });
                 } catch (_) {}
 
                 cart = {}; saveCart();
-                orderSlip = { dataUrl: '', ref: '', bank: '', status: '', badge: '' };
+                orderSlip = { dataUrl: '', ref: '', bank: '', status: '', note: '' };
                 document.getElementById('chk-slip-input').value = '';
                 document.getElementById('chk-slip-preview').classList.add('hidden');
                 document.getElementById('chk-slip-status').classList.add('hidden');
                 document.getElementById('chk-note').value = '';
                 closeCartDrawer();
                 switchPortalTab('history');
-                C.toast(`✅ ส่งออเดอร์ #${orderNo} เรียบร้อยแล้ว!`, 'ok');
+                C.toast(`✅ ส่งออเดอร์ #${orderNo} เรียบร้อยแล้ว! รอคลังกลางตรวจยอดโอนครับ`, 'ok');
             } catch (err) {
                 C.toast('ส่งออเดอร์ไม่สำเร็จ: ' + (err.message || err), 'err');
             } finally {
-                btn.disabled = false; btn.textContent = '✅ ยืนยันส่งออเดอร์เข้าคลังกลาง';
+                btn.disabled = false; btn.textContent = '✅ ส่งออเดอร์ & สลิปโอนเงิน';
             }
         }
 
         function setHistFilter(f) {
             histFilter = f;
-            ['all', 'active', 'delivered'].forEach(k => {
-                document.getElementById('hist-f-' + k).classList.toggle('active', k === f);
-            });
+            ['all', 'active', 'delivered'].forEach(k => document.getElementById('hist-f-' + k).classList.toggle('active', k === f));
             renderHistory();
         }
 
@@ -959,7 +829,7 @@
 
             box.innerHTML = list.map(o => {
                 const sm = C.ORDER_STATUS[o.status] || C.ORDER_STATUS.pending;
-                const pm = C.PAY_STATUS[o.paymentStatus] || C.PAY_STATUS.unpaid;
+                const pm = C.PAY_STATUS[o.paymentStatus] || C.PAY_STATUS.pending_review;
                 const items = Array.isArray(o.items) ? o.items : (o.items && typeof o.items === 'object' ? Object.values(o.items) : []);
                 const carrier = o.carrier && C.CARRIERS[o.carrier];
                 const trackUrl = (carrier && o.trackingNo) ? carrier.url(o.trackingNo) : '';
@@ -986,6 +856,13 @@
                             ${items.slice(0, 5).map(it => `<div class="flex justify-between gap-2"><span>${C.esc(it.name)} × ${it.qty} ${C.esc(it.unit || '')}</span><span class="tnum font-semibold">฿${C.fmt(it.lineTotal)}</span></div>`).join('')}
                             ${items.length > 5 ? `<div class="text-[11px] text-[#6B7280]">+ อีก ${items.length - 5} รายการ (กดดูใบสั่งของ)</div>` : ''}
                         </div>
+
+                        ${o.paymentStatus === 'rejected' && o.status !== 'cancelled' ? `
+                            <div class="bg-rose-50 border border-rose-200 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-rose-800">
+                                <span class="font-bold">❌ คลังกลางแจ้งว่าสลิปไม่ผ่าน กรุณาตรวจสอบและแนบสลิปใหม่ครับ</span>
+                                <button type="button" onclick="openReslipModal('${C.esc(o._key)}')" class="px-3 py-1.5 rounded-full bg-rose-600 text-white font-bold">📎 แนบสลิปใหม่</button>
+                            </div>
+                        ` : ''}
 
                         ${o.trackingNo ? `
                             <div class="bg-purple-50 border border-purple-200 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -1014,12 +891,74 @@
             }).join('');
         }
 
+        function openReslipModal(orderKey) {
+            const o = allOrders[orderKey]; if (!o) return;
+            reslipState = { orderKey, dataUrl: '', ref: '', bank: '', status: '', note: '' };
+            document.getElementById('reslip-title').textContent = `#${o.orderNo || orderKey.slice(-6)}`;
+            document.getElementById('reslip-amount').textContent = '฿' + C.fmt(o.totalAmount);
+            document.getElementById('reslip-input').value = '';
+            document.getElementById('reslip-prev').classList.add('hidden');
+            document.getElementById('reslip-status').classList.add('hidden');
+            const ppId = config.promptpayId || '';
+            C.renderQrInto(document.getElementById('reslip-qr-box'), C.buildPromptPayQR(ppId, Number(o.totalAmount || 0)), 150);
+            document.getElementById('reslip-pp-text').textContent = ppId ? `พร้อมเพย์: ${ppId} (${config.promptpayName || config.shopName})` : '';
+            document.getElementById('reslip-modal').classList.remove('hidden');
+        }
+
+        async function handleReslipUpload(ev) {
+            const file = ev.target.files && ev.target.files[0]; if (!file) return;
+            const stBox = document.getElementById('reslip-status');
+            stBox.className = 'p-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700';
+            stBox.textContent = '🔍 กำลังสแกน QR บนสลิป...';
+            stBox.classList.remove('hidden');
+            try {
+                const { dataUrl, img } = await C.compressImageToDataUrl(file, 720, 0.72);
+                reslipState.dataUrl = dataUrl;
+                const prev = document.getElementById('reslip-prev');
+                prev.src = dataUrl; prev.classList.remove('hidden');
+                const chk = (window.SapsongSlipCheck && window.SapsongSlipCheck.inspectImage(img, getOrdersArray().filter(x => x.key !== reslipState.orderKey))) || null;
+                reslipState.ref = chk ? (chk.transRef || '') : '';
+                reslipState.bank = chk ? (chk.bankName || '') : '';
+                reslipState.status = chk ? (chk.status || 'unverified') : 'unverified';
+                reslipState.note = chk ? (chk.adminBadgeText || '') : '⚠️ ไม่พบ QR สลิปธนาคาร — โปรดตรวจยอดเงินเข้าบัญชีก่อนรับออเดอร์';
+                stBox.className = 'p-2 rounded-xl text-xs font-bold ' + (chk ? chk.customerClass : 'bg-emerald-100 text-emerald-800');
+                stBox.textContent = chk ? chk.customerMessage : '✅ แนบสลิปเรียบร้อยแล้ว • รอคลังกลางตรวจสอบยอดโอนเอง';
+            } catch (err) {
+                stBox.className = 'p-2 rounded-xl text-xs font-bold bg-rose-100 text-rose-700';
+                stBox.textContent = '❌ ' + err.message;
+            }
+        }
+
+        async function submitReslip() {
+            if (!reslipState.orderKey || !reslipState.dataUrl) return C.toast('กรุณาแนบรูปสลิปก่อนครับ', 'warn');
+            const btn = document.getElementById('reslip-submit-btn');
+            btn.disabled = true; btn.textContent = '⏳ กำลังส่ง...';
+            try {
+                await rootRef.child(`orders/${reslipState.orderKey}`).update({
+                    paymentStatus: 'pending_review',
+                    slipImage: reslipState.dataUrl,
+                    slipTransRef: reslipState.ref,
+                    slipBankName: reslipState.bank,
+                    slipCheckStatus: reslipState.status,
+                    slipCheckNote: reslipState.note,
+                    updatedAt: Date.now()
+                });
+                document.getElementById('reslip-modal').classList.add('hidden');
+                C.toast('✅ ส่งสลิปใหม่เรียบร้อย รอคลังกลางตรวจสอบครับ', 'ok');
+            } catch (err) {
+                C.toast('ส่งไม่สำเร็จ: ' + (err.message || err), 'err');
+            } finally {
+                btn.disabled = false; btn.textContent = '📤 ส่งสลิปใหม่ให้คลังกลางตรวจสอบ';
+            }
+        }
+
         function reorderFromHistory(orderKey) {
             const o = allOrders[orderKey];
-            if (!o || !Array.isArray(o.items)) return;
+            if (!o) return;
+            const items = Array.isArray(o.items) ? o.items : (o.items && typeof o.items === 'object' ? Object.values(o.items) : []);
             let added = 0, skipped = 0;
-            o.items.forEach(it => {
-                const pk = it.productId;
+            items.forEach(it => {
+                const pk = it && it.productId;
                 const p = pk && products[pk];
                 if (!p || p.active === false) { skipped++; return; }
                 const stk = Number(p.stock || 0);
@@ -1028,13 +967,11 @@
                 cart[pk] = (p.trackStock !== false) ? Math.min(targetQty, stk) : targetQty;
                 added++;
             });
-            saveCart();
-            renderCatalog();
-            renderCart();
+            saveCart(); renderCatalog(); renderCart();
             if (added > 0) {
                 switchPortalTab('shop');
                 openCartDrawer();
-                C.toast(`🔁 เพิ่ม ${added} รายการลงตะกร้าแล้ว (คำนวณราคาปัจจุบัน)${skipped ? ` • ข้าม ${skipped} รายการที่หมด` : ''}`, 'ok');
+                C.toast(`🔁 เพิ่ม ${added} รายการลงตะกร้าแล้ว (ราคาปัจจุบัน)${skipped ? ` • ข้าม ${skipped} รายการที่หมด` : ''}`, 'ok');
             } else {
                 C.toast('สินค้าในบิลเดิมหมดหรือปิดขายหมดแล้วครับ', 'warn');
             }
@@ -1050,139 +987,15 @@
             }
         }
 
-        function renderBilling() {
-            const stBox = document.getElementById('statements-list');
-            const unBox = document.getElementById('unbilled-credit-list');
-
-            const myStmts = Object.entries(statements)
-                .map(([key, st]) => ({ ...st, _key: key }))
-                .filter(st => st && st.branchId === currentBranchId)
-                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-
-            if (!myStmts.length) {
-                stBox.innerHTML = `<div class="bg-white hairline rounded-3xl p-8 text-center text-xs text-[#6B7280]">ยังไม่มีใบวางบิลสิ้นเดือนที่คลังกลางออกให้ครับ</div>`;
-            } else {
-                stBox.innerHTML = myStmts.map(st => {
-                    const isPaid = st.status === 'paid';
-                    const isRev = st.status === 'pending_review';
-                    const badge = isPaid
-                        ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">✅ ชำระเรียบร้อยแล้ว</span>`
-                        : isRev
-                            ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">⏳ ส่งสลิปแล้ว รอคลังกลางยืนยัน</span>`
-                            : `<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold">📌 รอชำระตามกำหนด</span>`;
-                    return `
-                        <div class="bg-white hairline rounded-3xl p-4 space-y-2.5">
-                            <div class="flex flex-wrap justify-between items-start gap-2">
-                                <div>
-                                    <div class="font-extrabold text-sm">📄 ใบวางบิล ${C.esc(st.statementNo || st._key.slice(-6))} • ${C.esc(C.monthLabel(st.month))}</div>
-                                    <div class="text-[11px] text-[#6B7280]">รวม ${Array.isArray(st.orderNos) ? st.orderNos.length : 0} ออเดอร์เครดิต • ออกเมื่อ ${C.fmtDateTime(st.createdAt)}</div>
-                                </div>
-                                ${badge}
-                            </div>
-                            <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-black/5">
-                                <div class="tnum text-xl font-extrabold text-[#111111]">฿${C.fmt(st.totalAmount)}</div>
-                                ${!isPaid ? `<button type="button" onclick="openStmtPayModal('${C.esc(st._key)}')" class="px-4 py-2 rounded-full bg-[#111111] text-white text-xs font-bold">${isRev ? '📎 แนบสลิปใหม่' : '💸 สแกน QR & แนบสลิปชำระบิล'}</button>` : ''}
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-            }
-
-            const unbilled = Object.entries(allOrders)
-                .map(([key, o]) => ({ ...o, _key: key }))
-                .filter(o => o && o.branchId === currentBranchId && o.status !== 'cancelled' && o.paymentMethod === 'credit' && o.paymentStatus !== 'paid' && !o.billingStatementId)
-                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-
-            if (!unbilled.length) {
-                unBox.innerHTML = `<div class="bg-white hairline rounded-2xl p-6 text-center text-xs text-[#6B7280]">ไม่มีออเดอร์เครดิตค้างรอบวางบิลครับ</div>`;
-            } else {
-                unBox.innerHTML = unbilled.map(o => `
-                    <div class="bg-white hairline rounded-2xl p-3.5 flex items-center justify-between gap-2 text-xs">
-                        <div>
-                            <div class="font-mono font-bold">#${C.esc(o.orderNo || o._key.slice(-6))}</div>
-                            <div class="text-[11px] text-[#6B7280]">${C.fmtDateTime(o.createdAt)}</div>
-                        </div>
-                        <div class="tnum font-extrabold text-sm">฿${C.fmt(o.totalAmount)}</div>
-                    </div>
-                `).join('');
-            }
-        }
-
-        function openStmtPayModal(stmtId) {
-            const st = statements[stmtId];
-            if (!st) return;
-            stmtSlip = { stmtId, dataUrl: '', ref: '', bank: '', status: '', badge: '' };
-            document.getElementById('stmt-pay-title').textContent = `${st.statementNo || stmtId.slice(-6)} • ${C.monthLabel(st.month)}`;
-            document.getElementById('stmt-pay-amount').textContent = '฿' + C.fmt(st.totalAmount);
-            document.getElementById('stmt-slip-input').value = '';
-            document.getElementById('stmt-slip-prev').classList.add('hidden');
-            document.getElementById('stmt-slip-status').classList.add('hidden');
-            const ppId = config.promptpayId || '';
-            C.renderQrInto(document.getElementById('stmt-qr-box'), C.buildPromptPayQR(ppId, Number(st.totalAmount || 0)), 160);
-            document.getElementById('stmt-pp-text').textContent = ppId ? `พร้อมเพย์: ${ppId} (${config.promptpayName || config.shopName})` : 'กรุณาโอนเข้าบัญชีคลังกลาง';
-            document.getElementById('stmt-pay-modal').classList.remove('hidden');
-        }
-
-        async function handleStmtSlipUpload(ev) {
-            const file = ev.target.files && ev.target.files[0];
-            if (!file) return;
-            const stEl = document.getElementById('stmt-slip-status');
-            stEl.className = 'mt-2 p-2 rounded-xl text-xs font-bold bg-stone-100 text-stone-700';
-            stEl.textContent = '🔍 กำลังตรวจสอบ QR สลิป...';
-            stEl.classList.remove('hidden');
-            try {
-                const { dataUrl, img } = await C.compressImageToDataUrl(file, 720, 0.74);
-                stmtSlip.dataUrl = dataUrl;
-                const prev = document.getElementById('stmt-slip-prev');
-                prev.src = dataUrl; prev.classList.remove('hidden');
-                if (window.SapsongSlipVerify && typeof window.SapsongSlipVerify.inspectImage === 'function') {
-                    const res = window.SapsongSlipVerify.inspectImage(img, [...Object.values(allOrders), ...Object.values(statements)]);
-                    stmtSlip.ref = res.transRef || ''; stmtSlip.bank = res.bankName || ''; stmtSlip.status = res.status || 'unverified'; stmtSlip.badge = res.adminBadgeText || '';
-                    stEl.className = `mt-2 p-2 rounded-xl text-xs font-bold ${res.customerClass || 'bg-amber-100 text-amber-800'}`;
-                    stEl.textContent = res.customerMessage;
-                } else {
-                    stEl.className = 'mt-2 p-2 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800';
-                    stEl.textContent = '✅ แนบสลิปเรียบร้อยแล้ว';
-                }
-            } catch (err) {
-                stEl.className = 'mt-2 p-2 rounded-xl text-xs font-bold bg-rose-100 text-rose-700';
-                stEl.textContent = '❌ ' + err.message;
-            }
-        }
-
-        async function submitStatementSlip() {
-            if (!stmtSlip.stmtId || !stmtSlip.dataUrl) return C.toast('กรุณาแนบสลิปโอนเงินก่อนครับ', 'warn');
-            const btn = document.getElementById('stmt-pay-submit');
-            btn.disabled = true; btn.textContent = '⏳ กำลังส่งสลิป...';
-            try {
-                await rootRef.child(`billingStatements/${stmtSlip.stmtId}`).update({
-                    status: 'pending_review',
-                    slipImage: stmtSlip.dataUrl,
-                    slipTransRef: stmtSlip.ref,
-                    slipBankName: stmtSlip.bank,
-                    slipStatus: stmtSlip.status,
-                    slipBadgeText: stmtSlip.badge,
-                    paySubmittedAt: Date.now()
-                });
-                document.getElementById('stmt-pay-modal').classList.add('hidden');
-                C.toast('✅ ส่งสลิปชำระใบวางบิลเรียบร้อย รอคลังกลางตรวจสอบครับ', 'ok');
-            } catch (err) {
-                C.toast('ส่งไม่สำเร็จ: ' + (err.message || err), 'err');
-            } finally {
-                btn.disabled = false; btn.textContent = '📤 ส่งสลิปยืนยันการชำระบิล';
-            }
-        }
-
         function openOrderReceipt(orderKey) {
-            const o = allOrders[orderKey];
-            if (!o) return;
-            const items = Array.isArray(o.items) ? o.items : [];
+            const o = allOrders[orderKey]; if (!o) return;
+            const items = Array.isArray(o.items) ? o.items : (o.items && typeof o.items === 'object' ? Object.values(o.items) : []);
             const sm = C.ORDER_STATUS[o.status] || C.ORDER_STATUS.pending;
-            const pm = C.PAY_STATUS[o.paymentStatus] || C.PAY_STATUS.unpaid;
+            const pm = C.PAY_STATUS[o.paymentStatus] || C.PAY_STATUS.pending_review;
             document.getElementById('receipt-body').innerHTML = `
                 <div class="text-center border-b border-dashed border-black/20 pb-3 mb-3">
                     <div class="text-base font-extrabold">${C.esc(config.shopName)}</div>
-                    <div class="text-xs text-[#6B7280]">ใบสั่งซื้อสินค้าแฟรนไชส์ (B2B Order)</div>
+                    <div class="text-xs text-[#6B7280]">ใบสั่งซื้อสินค้าแฟรนไชส์ (โอนพร้อมเพย์)</div>
                     <div class="text-xs font-mono font-bold mt-1">#${C.esc(o.orderNo || orderKey.slice(-6))}</div>
                     <div class="text-[11px] text-[#6B7280]">${C.fmtDateTime(o.createdAt)}</div>
                 </div>
@@ -1198,7 +1011,7 @@
                 <div class="text-xs space-y-1 pt-2.5">
                     <div class="flex justify-between"><span>ค่าสินค้า</span><span class="tnum">฿${C.fmt(o.subtotal)}</span></div>
                     <div class="flex justify-between"><span>ค่าจัดส่ง</span><span class="tnum">${o.shippingFee > 0 ? '฿' + C.fmt(o.shippingFee) : 'ฟรี'}</span></div>
-                    <div class="flex justify-between text-base font-extrabold pt-1 border-t border-black/10"><span>ยอดรวมสุทธิ</span><span class="tnum">฿${C.fmt(o.totalAmount)}</span></div>
+                    <div class="flex justify-between text-base font-extrabold pt-1 border-t border-black/10"><span>ยอดโอนสุทธิ</span><span class="tnum">฿${C.fmt(o.totalAmount)}</span></div>
                 </div>
             `;
             document.getElementById('receipt-modal').classList.remove('hidden');
@@ -1210,14 +1023,8 @@
             setTimeout(() => document.body.classList.remove('frn-printing'), 400);
         }
 
-        function openImgModal(src) {
-            document.getElementById('img-modal-src').src = src;
-            document.getElementById('img-modal').classList.remove('hidden');
-        }
-
-        function copyText(txt, label) {
-            navigator.clipboard.writeText(txt).then(() => C.toast(`คัดลอก${label}แล้ว`, 'ok')).catch(() => prompt(`คัดลอก${label}:`, txt));
-        }
+        function openImgModal(src) { document.getElementById('img-modal-src').src = src; document.getElementById('img-modal').classList.remove('hidden'); }
+        function copyText(txt, label) { navigator.clipboard.writeText(txt).then(() => C.toast(`คัดลอก${label}แล้ว`, 'ok')).catch(() => prompt(`คัดลอก${label}:`, txt)); }
 
         startListeners();
     </script>
