@@ -21,6 +21,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <script src="./franchise-core.js?v=91"></script>
+    <script src="./franchise-erp.js?v=103"></script>
     <script src="./bt-printer.js?v=90" defer></script>
     <style>
         body { font-family: 'Prompt', 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; touch-action: manipulation; overflow-x: hidden; }
@@ -95,8 +96,10 @@
             <button type="button" id="tab-orders"   onclick="switchTab('orders')"   class="frn-tab-active">📥 ออเดอร์ &amp; จัดส่ง (<span id="badge-pending-orders">0</span>)</button>
             <button type="button" id="tab-branches" onclick="switchTab('branches')" class="frn-tab">🏢 สาขา &amp; ราคาส่ง</button>
             <button type="button" id="tab-products" onclick="switchTab('products')" class="frn-tab">📦 สินค้า &amp; สต็อก</button>
+            <button type="button" id="tab-wms"      onclick="switchTab('wms')"      class="frn-tab">🏭 คลังสินค้า WMS</button>
             <button type="button" id="tab-riders"   onclick="switchTab('riders')"   class="frn-tab">🚚 ไรเดอร์สายส่ง</button>
             <button type="button" id="tab-report"   onclick="switchTab('report')"   class="frn-tab">📊 สรุปยอดขาย</button>
+            <button type="button" id="tab-acct"     onclick="switchTab('acct')"     class="frn-tab">📒 บัญชี &amp; ภาษี</button>
             <button type="button" id="tab-settings" onclick="switchTab('settings')" class="frn-tab">⚙️ ตั้งค่าคลังกลาง</button>
 
             <!-- Top Quick Controls -->
@@ -184,6 +187,9 @@
                 </div>
             </section>
 
+            <!-- ==================== TAB 3B: ADVANCED WAREHOUSE (WMS) ==================== -->
+            <section id="view-wms" class="hidden space-y-4"><div id="mount-wms"></div></section>
+
             <!-- ==================== TAB 4: RIDERS / DRIVERS ==================== -->
             <section id="view-riders" class="hidden space-y-4">
                 <div class="frn-card flex flex-wrap items-center justify-between gap-3">
@@ -220,6 +226,9 @@
                     <div class="frn-card space-y-2.5"><h3 class="text-sm font-extrabold">🔥 สินค้าขายดีที่สุด</h3><div id="rep-top-products" class="space-y-2 text-xs"></div></div>
                 </div>
             </section>
+
+            <!-- ==================== TAB 5B: ACCOUNTING & THAI TAX ==================== -->
+            <section id="view-acct" class="hidden space-y-4"><div id="mount-acct"></div></section>
 
             <!-- ==================== TAB 6: SETTINGS ==================== -->
             <section id="view-settings" class="hidden space-y-4">
@@ -504,10 +513,11 @@
                 openBtn.textContent = config.isStoreOpen !== false ? '🟢 เปิดรับออเดอร์' : '🔴 ปิดรับชั่วคราว';
                 openBtn.className = 'px-3 py-1.5 rounded-full text-white text-xs font-bold ' + (config.isStoreOpen !== false ? 'bg-emerald-600' : 'bg-rose-600');
                 fillSettingsForm();
+                if (window.FranchiseERP) window.FranchiseERP.syncCoreData({ config });
             });
             rootRef.child('tiers').on('value', s => { tiers = Object.assign({}, C.DEFAULT_TIERS, s.val() || {}); renderTiersEditor(); renderBranches(); });
-            rootRef.child('products').on('value', s => { products = s.val() || {}; renderProducts(); });
-            rootRef.child('branches').on('value', s => { branches = s.val() || {}; renderBranches(); });
+            rootRef.child('products').on('value', s => { products = s.val() || {}; renderProducts(); if (window.FranchiseERP) window.FranchiseERP.syncCoreData({ products }); });
+            rootRef.child('branches').on('value', s => { branches = s.val() || {}; renderBranches(); if (window.FranchiseERP) window.FranchiseERP.syncCoreData({ branches }); });
             rootRef.child('riders').on('value', s => { riders = s.val() || {}; renderRiders(); });
             rootRef.child('orders').on('value', s => {
                 const next = s.val() || {};
@@ -517,16 +527,20 @@
                 orders = next;
                 renderOrders();
                 renderReport();
+                if (window.FranchiseERP) window.FranchiseERP.syncCoreData({ orders });
             });
+            if (window.FranchiseERP) window.FranchiseERP.bind(rootRef);
         }
 
         function switchTab(tab) {
-            ['orders', 'branches', 'products', 'riders', 'report', 'settings'].forEach(t => {
+            ['orders', 'branches', 'products', 'wms', 'riders', 'report', 'acct', 'settings'].forEach(t => {
                 document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById('tab-' + t);
                 if (btn) btn.className = t === tab ? 'frn-tab-active' : 'frn-tab';
             });
             if (tab === 'report') renderReport();
+            if (tab === 'wms' && window.FranchiseERP) window.FranchiseERP.renderWMS();
+            if (tab === 'acct' && window.FranchiseERP) window.FranchiseERP.renderAccounting();
         }
 
         function toggleHqOpen() { rootRef.child('config/isStoreOpen').set(config.isStoreOpen === false); }
