@@ -18,6 +18,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <script src="./franchise-core.js?v=91"></script>
     <style>
@@ -79,6 +80,11 @@
                         <button type="button" id="desk-tab-shop" class="tab-pill active" onclick="switchPortalTab('shop')">🛍️ สั่งสินค้า</button>
                         <button type="button" id="desk-tab-history" class="tab-pill" onclick="switchPortalTab('history')">📋 ติดตามออเดอร์</button>
                     </div>
+                    <button type="button" id="btn-member-auth" onclick="openMemberAuthModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white hairline hover:bg-[#F7F7F5] text-[#111111] text-xs font-bold max-w-[160px]">
+                        <img id="hdr-member-avatar" src="" alt="" class="hidden w-5 h-5 rounded-full object-cover shrink-0">
+                        <span id="hdr-member-icon">👤</span>
+                        <span id="hdr-member-label" class="truncate">สมัคร / เข้าสู่ระบบ</span>
+                    </button>
                     <button type="button" onclick="openCartDrawer()" class="relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#111111] text-white text-xs font-bold">
                         <span>🧺</span><span class="hidden sm:inline">ตะกร้า</span>
                         <span id="hdr-cart-cnt" class="tnum bg-amber-500 text-[#111111] px-1.5 py-0.5 rounded-full text-[11px] font-extrabold">0</span>
@@ -180,6 +186,12 @@
                 <div id="cart-items-box" class="space-y-2.5"></div>
 
                 <div id="cart-checkout-form" class="hidden space-y-4">
+                    <!-- Member Quick Strip -->
+                    <div id="chk-member-banner" class="bg-amber-50/80 border border-amber-200 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-[11px]">
+                        <span id="chk-member-banner-text" class="text-amber-950 font-semibold">💡 สมัคร ID หรือเข้าด้วย Google เพื่อจำที่อยู่และดูประวัติสั่งซื้อได้ทุกเครื่อง</span>
+                        <button type="button" id="chk-member-banner-btn" onclick="openMemberAuthModal()" class="px-3 py-1 rounded-full bg-[#111111] text-white font-bold shrink-0">👤 เข้าสู่ระบบ</button>
+                    </div>
+
                     <!-- 1. Customer / Branch Details & Shipping Method -->
                     <div class="bg-white hairline rounded-2xl p-4 space-y-3">
                         <div class="text-xs font-extrabold text-[#111111]">1. ข้อมูลผู้สั่ง / สาขา &amp; วิธีจัดส่ง</div>
@@ -279,6 +291,124 @@
         </div>
     </div>
 
+    <!-- Member Auth & Profile Modal (ID / Email + Google Sign-In) -->
+    <div id="member-auth-modal" class="hidden fixed inset-0 z-[125] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeMemberAuthModal()">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto" onclick="event.stopPropagation()">
+            <div class="flex items-start justify-between gap-2 border-b border-black/10 pb-2.5">
+                <div>
+                    <h3 id="ma-modal-title" class="font-extrabold text-base text-[#111111]">👤 บัญชีลูกค้าแฟรนไชส์</h3>
+                    <p id="ma-modal-sub" class="text-[11px] text-[#6B7280]">สมัคร ID หรือเข้าด้วย Google เพื่อจำที่อยู่และดูประวัติสั่งซื้อทุกเครื่อง</p>
+                </div>
+                <button type="button" onclick="closeMemberAuthModal()" class="text-xl font-bold text-[#6B7280] leading-none px-1">&times;</button>
+            </div>
+
+            <!-- Guest View: Google + Login/Register -->
+            <div id="ma-guest-view" class="space-y-3.5">
+                <button type="button" id="ma-google-btn" onclick="signInMemberWithGoogle()" class="w-full py-3 px-4 rounded-full bg-white border border-black/15 hover:bg-[#F7F7F5] text-[#111111] text-xs font-extrabold flex items-center justify-center gap-2.5 shadow-sm transition">
+                    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+                    <span>เข้าสู่ระบบ / สมัครด้วย Google</span>
+                </button>
+
+                <div class="flex items-center gap-2 text-[11px] text-[#6B7280]">
+                    <div class="flex-1 h-px bg-black/10"></div>
+                    <span>หรือใช้ ID / อีเมล</span>
+                    <div class="flex-1 h-px bg-black/10"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-1 bg-[#F7F7F5] p-1 rounded-full">
+                    <button type="button" id="ma-tab-login" onclick="switchMemberAuthMode('login')" class="py-2 rounded-full text-xs font-extrabold bg-[#111111] text-white">เข้าสู่ระบบ</button>
+                    <button type="button" id="ma-tab-register" onclick="switchMemberAuthMode('register')" class="py-2 rounded-full text-xs font-bold text-[#6B7280]">สมัครสมาชิกใหม่</button>
+                </div>
+
+                <p id="ma-err" class="hidden text-xs text-rose-700 font-bold bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+
+                <!-- Login Form -->
+                <form id="ma-login-form" onsubmit="handleMemberLogin(event)" class="space-y-2.5 text-xs">
+                    <div>
+                        <label class="block font-bold text-[#374151] mb-1">ID ผู้ใช้ หรือ อีเมล</label>
+                        <input type="text" id="ma-login-id" required autocomplete="username" placeholder="เช่น somchai หรือ email@gmail.com" class="w-full px-3.5 py-2.5 bg-[#F7F7F5] border border-black/10 rounded-xl outline-none focus:bg-white focus:border-[#111111]">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-[#374151] mb-1">รหัสผ่าน</label>
+                        <input type="password" id="ma-login-pass" required autocomplete="current-password" placeholder="••••••" class="w-full px-3.5 py-2.5 bg-[#F7F7F5] border border-black/10 rounded-xl outline-none focus:bg-white focus:border-[#111111]">
+                    </div>
+                    <button type="submit" id="ma-login-btn" class="w-full py-3 rounded-full bg-[#111111] hover:bg-zinc-800 text-white font-extrabold text-xs">เข้าสู่ระบบ</button>
+                    <div class="text-center">
+                        <button type="button" onclick="resetMemberPassword()" class="text-[11px] font-semibold text-[#6B7280] underline">ลืมรหัสผ่าน? (สำหรับผู้ใช้อีเมล)</button>
+                    </div>
+                </form>
+
+                <!-- Register Form -->
+                <form id="ma-register-form" onsubmit="handleMemberRegister(event)" class="hidden space-y-2.5 text-xs">
+                    <div>
+                        <label class="block font-bold text-[#374151] mb-1">ชื่อผู้สั่ง / ชื่อร้านหรือสาขา <span class="text-rose-600">*</span></label>
+                        <input type="text" id="ma-reg-name" required placeholder="เช่น ร้านสมชาย / สาขาบางนา" class="w-full px-3.5 py-2 bg-[#F7F7F5] border border-black/10 rounded-xl outline-none focus:bg-white focus:border-[#111111]">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-[#374151] mb-1">ตั้ง ID ผู้ใช้ หรือ อีเมล <span class="text-rose-600">*</span></label>
+                        <input type="text" id="ma-reg-id" required autocomplete="username" placeholder="เช่น somchai01 หรือ email@gmail.com" class="w-full px-3.5 py-2 bg-[#F7F7F5] border border-black/10 rounded-xl outline-none focus:bg-white focus:border-[#111111]">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-[#374151] mb-1">เบอร์โทรติดต่อ <span class="text-rose-600">*</span></label>
+                        <input type="tel" id="ma-reg-phone" required placeholder="เช่น 0812345678" class="w-full px-3.5 py-2 bg-[#F7F7F5] border border-black/10 rounded-xl font-mono outline-none focus:bg-white focus:border-[#111111]">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block font-bold text-[#374151] mb-1">รหัสผ่าน (≥6 ตัว) <span class="text-rose-600">*</span></label>
+                            <input type="password" id="ma-reg-pass" required minlength="6" autocomplete="new-password" placeholder="••••••" class="w-full px-3 py-2 bg-[#F7F7F5] border border-black/10 rounded-xl outline-none focus:bg-white focus:border-[#111111]">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-[#374151] mb-1">ยืนยันรหัสผ่าน <span class="text-rose-600">*</span></label>
+                            <input type="password" id="ma-reg-pass2" required minlength="6" autocomplete="new-password" placeholder="••••••" class="w-full px-3 py-2 bg-[#F7F7F5] border border-black/10 rounded-xl outline-none focus:bg-white focus:border-[#111111]">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-[#6B7280] mb-1">ที่อยู่จัดส่งเริ่มต้น (ไม่บังคับ)</label>
+                        <textarea id="ma-reg-addr" rows="2" placeholder="กรอกไว้เพื่อไม่ต้องพิมพ์ซ้ำตอนสั่งซื้อ..." class="w-full px-3 py-2 bg-[#F7F7F5] border border-black/10 rounded-xl outline-none focus:bg-white focus:border-[#111111]"></textarea>
+                    </div>
+                    <button type="submit" id="ma-reg-btn" class="w-full py-3 rounded-full bg-[#111111] hover:bg-zinc-800 text-white font-extrabold text-xs">✅ สมัครสมาชิก</button>
+                </form>
+
+                <p class="text-[10.5px] text-center text-[#6B7280]">ไม่บังคับสมัคร — สามารถปิดหน้าต่างนี้แล้วสั่งซื้อได้เลยเช่นกันครับ</p>
+            </div>
+
+            <!-- Signed-In Profile View -->
+            <div id="ma-profile-view" class="hidden space-y-3 text-xs">
+                <div class="flex items-center gap-3 bg-[#F7F7F5] rounded-2xl p-3">
+                    <img id="mp-avatar" src="" alt="" class="hidden w-12 h-12 rounded-full object-cover border bg-white shrink-0">
+                    <div id="mp-avatar-fallback" class="w-12 h-12 rounded-full bg-[#111111] text-white font-extrabold text-base flex items-center justify-center shrink-0">👤</div>
+                    <div class="min-w-0">
+                        <div id="mp-title-name" class="font-extrabold text-sm text-[#111111] truncate">-</div>
+                        <div id="mp-email" class="text-[11px] text-[#6B7280] truncate">-</div>
+                        <span id="mp-provider-badge" class="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">สมาชิก</span>
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-[#374151] mb-1">ชื่อผู้สั่ง / ชื่อร้านหรือสาขา</label>
+                    <input type="text" id="mp-name" class="w-full px-3 py-2 bg-[#F7F7F5] border border-black/10 rounded-xl outline-none focus:bg-white focus:border-[#111111]">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-bold text-[#374151] mb-1">เบอร์โทร</label>
+                        <input type="tel" id="mp-phone" class="w-full px-3 py-2 bg-[#F7F7F5] border border-black/10 rounded-xl font-mono outline-none focus:bg-white focus:border-[#111111]">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-[#374151] mb-1">รหัสสาขา (ถ้ามี)</label>
+                        <input type="text" id="mp-branch-code" class="w-full px-3 py-2 bg-[#F7F7F5] border border-black/10 rounded-xl font-mono uppercase outline-none focus:bg-white focus:border-[#111111]">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-[#374151] mb-1">ที่อยู่จัดส่งเริ่มต้น</label>
+                    <textarea id="mp-addr" rows="2" class="w-full px-3 py-2 bg-[#F7F7F5] border border-black/10 rounded-xl outline-none focus:bg-white focus:border-[#111111]"></textarea>
+                </div>
+                <div class="flex gap-2 pt-1">
+                    <button type="button" onclick="saveMemberProfileFromModal()" class="flex-1 py-2.5 rounded-full bg-[#111111] text-white font-extrabold">💾 บันทึกข้อมูล</button>
+                    <button type="button" onclick="logoutMember()" class="px-4 py-2.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 font-bold">ออกจากระบบ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Image Preview Modal -->
     <div id="img-modal" class="hidden fixed inset-0 z-[130] bg-black/80 flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
         <img id="img-modal-src" src="" alt="Preview" class="max-w-full max-h-[88vh] rounded-2xl shadow-2xl">
@@ -287,6 +417,7 @@
     <script>
         const C = window.FranchiseCore;
         const db = C.initFirebase();
+        const auth = (typeof firebase !== 'undefined' && typeof firebase.auth === 'function') ? firebase.auth() : null;
         const rootRef = db.ref(C.ROOT_PATH);
         const GUEST_INFO_KEY = `sapsong_frn_guest_info_${C.SHOP_ID}`;
         const MY_ORDERS_KEY = `sapsong_frn_my_orders_${C.SHOP_ID}`;
@@ -299,6 +430,8 @@
         let branches = {};
         let allOrders = {};
         let matchedBranchId = '';
+        let currentMember = null; // { uid, email, displayName, photoURL, phone, address, branchCode, provider }
+        let memberAuthMode = 'login';
         let currentCategory = 'ALL';
         let activeTab = 'shop';
         let histFilter = 'all';
@@ -308,6 +441,275 @@
         let reslipState = { orderKey: '', dataUrl: '', ref: '', bank: '', status: '', note: '' };
 
         function cleanPhone(p) { return String(p || '').replace(/[^0-9]/g, ''); }
+        function normalizeMemberEmail(raw) {
+            const s = String(raw || '').trim().toLowerCase();
+            if (!s) return '';
+            if (s.includes('@')) return s;
+            const cleanId = s.replace(/[^a-z0-9._-]/g, '');
+            return cleanId ? `${cleanId}@member.ss.com` : '';
+        }
+        function formatMemberIdDisplay(email) {
+            const s = String(email || '');
+            return s.endsWith('@member.ss.com') ? `ID: ${s.replace(/@member\.ss\.com$/, '')}` : s;
+        }
+        function translateAuthError(err) {
+            const code = (err && err.code) || '';
+            if (code === 'auth/email-already-in-use') return 'ID หรืออีเมลนี้มีผู้ใช้งานแล้ว กรุณาเข้าสู่ระบบหรือใช้ชื่ออื่นครับ';
+            if (code === 'auth/weak-password') return 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษรครับ';
+            if (code === 'auth/invalid-email') return 'รูปแบบ ID หรืออีเมลไม่ถูกต้อง (ใช้ตัวอักษรภาษาอังกฤษ/ตัวเลข)';
+            if (code === 'auth/wrong-password' || code === 'auth/user-not-found' || code === 'auth/invalid-credential') return 'ID/อีเมล หรือรหัสผ่านไม่ถูกต้องครับ';
+            if (code === 'auth/too-many-requests') return 'ลองเข้าสู่ระบบผิดหลายครั้ง กรุณารอสักครู่แล้วลองใหม่ครับ';
+            if (code === 'auth/popup-closed-by-user') return 'ปิดหน้าต่าง Google ก่อนเข้าสู่ระบบสำเร็จ';
+            if (code === 'auth/operation-not-allowed') return 'ยังไม่ได้เปิดใช้งาน Google Sign-In ใน Firebase Console (Authentication → Sign-in method → Google)';
+            if (code === 'auth/unauthorized-domain') return 'โดเมนนี้ยังไม่ได้รับอนุญาตใน Firebase Auth (Authorized domains)';
+            return (err && err.message) || 'ดำเนินการไม่สำเร็จ';
+        }
+        function showMemberAuthErr(msg) {
+            const el = document.getElementById('ma-err');
+            if (!el) return;
+            if (!msg) { el.classList.add('hidden'); el.textContent = ''; return; }
+            el.textContent = '❌ ' + msg;
+            el.classList.remove('hidden');
+        }
+        function switchMemberAuthMode(mode) {
+            memberAuthMode = mode === 'register' ? 'register' : 'login';
+            showMemberAuthErr('');
+            document.getElementById('ma-login-form').classList.toggle('hidden', memberAuthMode !== 'login');
+            document.getElementById('ma-register-form').classList.toggle('hidden', memberAuthMode !== 'register');
+            const lTab = document.getElementById('ma-tab-login');
+            const rTab = document.getElementById('ma-tab-register');
+            lTab.className = 'py-2 rounded-full text-xs ' + (memberAuthMode === 'login' ? 'font-extrabold bg-[#111111] text-white' : 'font-bold text-[#6B7280]');
+            rTab.className = 'py-2 rounded-full text-xs ' + (memberAuthMode === 'register' ? 'font-extrabold bg-[#111111] text-white' : 'font-bold text-[#6B7280]');
+        }
+        function openMemberAuthModal(mode) {
+            showMemberAuthErr('');
+            if (currentMember) {
+                document.getElementById('ma-modal-title').textContent = '👤 ข้อมูลสมาชิกของคุณ';
+                document.getElementById('ma-modal-sub').textContent = 'บันทึกข้อมูลไว้ใช้อัตโนมัติทุกครั้งที่สั่งซื้อ';
+                document.getElementById('ma-guest-view').classList.add('hidden');
+                document.getElementById('ma-profile-view').classList.remove('hidden');
+                const safeAv = C.safeImgUrl(currentMember.photoURL);
+                const avEl = document.getElementById('mp-avatar');
+                const fbEl = document.getElementById('mp-avatar-fallback');
+                if (safeAv) {
+                    avEl.src = safeAv; avEl.classList.remove('hidden'); fbEl.classList.add('hidden');
+                } else {
+                    avEl.classList.add('hidden'); fbEl.classList.remove('hidden');
+                    fbEl.textContent = (currentMember.displayName || 'U').slice(0, 1).toUpperCase();
+                }
+                document.getElementById('mp-title-name').textContent = currentMember.displayName || 'สมาชิก';
+                document.getElementById('mp-email').textContent = formatMemberIdDisplay(currentMember.email);
+                document.getElementById('mp-provider-badge').textContent = currentMember.provider === 'google' ? '🔵 บัญชี Google' : '🟢 ID สมาชิก';
+                document.getElementById('mp-name').value = currentMember.displayName || document.getElementById('chk-cust-name').value || '';
+                document.getElementById('mp-phone').value = currentMember.phone || document.getElementById('chk-cust-phone').value || '';
+                document.getElementById('mp-branch-code').value = currentMember.branchCode || document.getElementById('chk-branch-code').value || '';
+                document.getElementById('mp-addr').value = currentMember.address || document.getElementById('chk-address').value || '';
+            } else {
+                document.getElementById('ma-modal-title').textContent = '👤 สมัครสมาชิก / เข้าสู่ระบบ';
+                document.getElementById('ma-modal-sub').textContent = 'สมัคร ID หรือเข้าด้วย Google เพื่อจำที่อยู่และดูประวัติสั่งซื้อทุกเครื่อง';
+                document.getElementById('ma-guest-view').classList.remove('hidden');
+                document.getElementById('ma-profile-view').classList.add('hidden');
+                switchMemberAuthMode(mode || 'login');
+            }
+            document.getElementById('member-auth-modal').classList.remove('hidden');
+        }
+        function closeMemberAuthModal() {
+            document.getElementById('member-auth-modal').classList.add('hidden');
+        }
+        function renderMemberUI() {
+            const av = document.getElementById('hdr-member-avatar');
+            const ic = document.getElementById('hdr-member-icon');
+            const lb = document.getElementById('hdr-member-label');
+            const bannerText = document.getElementById('chk-member-banner-text');
+            const bannerBtn = document.getElementById('chk-member-banner-btn');
+            if (currentMember) {
+                const safeAv = C.safeImgUrl(currentMember.photoURL);
+                if (safeAv) { av.src = safeAv; av.classList.remove('hidden'); ic.classList.add('hidden'); }
+                else { av.classList.add('hidden'); ic.classList.remove('hidden'); ic.textContent = '✅'; }
+                lb.textContent = currentMember.displayName || formatMemberIdDisplay(currentMember.email);
+                if (bannerText) bannerText.textContent = `✅ สมาชิก: ${currentMember.displayName || formatMemberIdDisplay(currentMember.email)} (บันทึกที่อยู่ & ประวัติบิลอัตโนมัติ)`;
+                if (bannerBtn) bannerBtn.textContent = '⚙️ แก้ไขข้อมูล';
+            } else {
+                av.classList.add('hidden'); ic.classList.remove('hidden'); ic.textContent = '👤';
+                lb.textContent = 'สมัคร / เข้าสู่ระบบ';
+                if (bannerText) bannerText.textContent = '💡 สมัคร ID หรือเข้าด้วย Google เพื่อจำที่อยู่และดูประวัติสั่งซื้อได้ทุกเครื่อง';
+                if (bannerBtn) bannerBtn.textContent = '👤 เข้าสู่ระบบ';
+            }
+            renderBranchHeader();
+            renderHistory();
+        }
+        async function syncMemberProfileToDb(uid, patch) {
+            if (!uid) return;
+            try {
+                await rootRef.child(`members/${uid}`).update(Object.assign({}, patch, { uid, updatedAt: Date.now() }));
+            } catch (_) {}
+        }
+        async function hydrateSignedInMember(user) {
+            if (!user) {
+                currentMember = null;
+                renderMemberUI();
+                return;
+            }
+            const isGoogle = Array.isArray(user.providerData) && user.providerData.some(p => p && p.providerId === 'google.com');
+            let saved = {};
+            try {
+                const snap = await rootRef.child(`members/${user.uid}`).once('value');
+                saved = snap.val() || {};
+            } catch (_) {}
+            currentMember = {
+                uid: user.uid,
+                email: user.email || saved.email || '',
+                displayName: saved.displayName || user.displayName || formatMemberIdDisplay(user.email),
+                photoURL: saved.photoURL || user.photoURL || '',
+                phone: saved.phone || '',
+                address: saved.address || '',
+                branchCode: saved.branchCode || '',
+                provider: saved.provider || (isGoogle ? 'google' : 'password')
+            };
+            if (!saved.createdAt) {
+                syncMemberProfileToDb(user.uid, Object.assign({}, currentMember, { createdAt: Date.now() }));
+            }
+            if (currentMember.displayName) document.getElementById('chk-cust-name').value = currentMember.displayName;
+            if (currentMember.phone) document.getElementById('chk-cust-phone').value = currentMember.phone;
+            if (currentMember.address) document.getElementById('chk-address').value = currentMember.address;
+            if (currentMember.branchCode) {
+                document.getElementById('chk-branch-code').value = currentMember.branchCode;
+                onBranchCodeInput();
+            }
+            saveGuestInfo();
+            renderMemberUI();
+        }
+        async function signInMemberWithGoogle() {
+            if (!auth || typeof firebase.auth.GoogleAuthProvider !== 'function') {
+                return showMemberAuthErr('ระบบ Google Sign-In ยังไม่พร้อมใช้งาน');
+            }
+            showMemberAuthErr('');
+            const btn = document.getElementById('ma-google-btn');
+            btn.disabled = true;
+            try {
+                await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+                const provider = new firebase.auth.GoogleAuthProvider();
+                provider.setCustomParameters({ prompt: 'select_account' });
+                try {
+                    const res = await auth.signInWithPopup(provider);
+                    if (res && res.user) {
+                        await hydrateSignedInMember(res.user);
+                        closeMemberAuthModal();
+                        C.toast(`✅ ยินดีต้อนรับ ${currentMember.displayName}`, 'ok');
+                    }
+                } catch (popErr) {
+                    if (popErr && (popErr.code === 'auth/popup-blocked' || popErr.code === 'auth/operation-not-supported-in-this-environment')) {
+                        await auth.signInWithRedirect(provider);
+                        return;
+                    }
+                    throw popErr;
+                }
+            } catch (err) {
+                showMemberAuthErr(translateAuthError(err));
+            } finally {
+                btn.disabled = false;
+            }
+        }
+        async function handleMemberLogin(e) {
+            e.preventDefault();
+            if (!auth) return showMemberAuthErr('ระบบสมาชิกยังไม่พร้อมใช้งาน');
+            showMemberAuthErr('');
+            const email = normalizeMemberEmail(document.getElementById('ma-login-id').value);
+            const pass = String(document.getElementById('ma-login-pass').value || '');
+            if (!email || !pass) return showMemberAuthErr('กรุณากรอก ID/อีเมล และรหัสผ่านครับ');
+            const btn = document.getElementById('ma-login-btn');
+            btn.disabled = true; btn.textContent = '⏳ กำลังเข้าสู่ระบบ...';
+            try {
+                await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+                const res = await auth.signInWithEmailAndPassword(email, pass);
+                if (res && res.user) {
+                    await hydrateSignedInMember(res.user);
+                    closeMemberAuthModal();
+                    C.toast(`✅ เข้าสู่ระบบสำเร็จ (${currentMember.displayName})`, 'ok');
+                }
+            } catch (err) {
+                showMemberAuthErr(translateAuthError(err));
+            } finally {
+                btn.disabled = false; btn.textContent = 'เข้าสู่ระบบ';
+            }
+        }
+        async function handleMemberRegister(e) {
+            e.preventDefault();
+            if (!auth) return showMemberAuthErr('ระบบสมาชิกยังไม่พร้อมใช้งาน');
+            showMemberAuthErr('');
+            const name = String(document.getElementById('ma-reg-name').value || '').trim();
+            const email = normalizeMemberEmail(document.getElementById('ma-reg-id').value);
+            const phone = cleanPhone(document.getElementById('ma-reg-phone').value);
+            const addr = String(document.getElementById('ma-reg-addr').value || '').trim();
+            const pass = String(document.getElementById('ma-reg-pass').value || '');
+            const pass2 = String(document.getElementById('ma-reg-pass2').value || '');
+            if (name.length < 2) return showMemberAuthErr('กรุณากรอกชื่อผู้สั่งหรือชื่อร้านครับ');
+            if (!email) return showMemberAuthErr('กรุณาตั้ง ID (ภาษาอังกฤษ/ตัวเลข) หรืออีเมลครับ');
+            if (phone.length < 9) return showMemberAuthErr('กรุณากรอกเบอร์โทร 9–10 หลักครับ');
+            if (pass.length < 6) return showMemberAuthErr('รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษรครับ');
+            if (pass !== pass2) return showMemberAuthErr('รหัสผ่านยืนยันไม่ตรงกันครับ');
+
+            const btn = document.getElementById('ma-reg-btn');
+            btn.disabled = true; btn.textContent = '⏳ กำลังสมัครสมาชิก...';
+            try {
+                await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+                const res = await auth.createUserWithEmailAndPassword(email, pass);
+                if (res && res.user) {
+                    try { await res.user.updateProfile({ displayName: name }); } catch (_) {}
+                    await syncMemberProfileToDb(res.user.uid, {
+                        email, displayName: name, phone, address: addr, branchCode: '',
+                        photoURL: '', provider: 'password', createdAt: Date.now()
+                    });
+                    await hydrateSignedInMember(res.user);
+                    closeMemberAuthModal();
+                    C.toast(`✅ สมัครสมาชิกสำเร็จ! ยินดีต้อนรับ ${name}`, 'ok');
+                }
+            } catch (err) {
+                showMemberAuthErr(translateAuthError(err));
+            } finally {
+                btn.disabled = false; btn.textContent = '✅ สมัครสมาชิก';
+            }
+        }
+        async function resetMemberPassword() {
+            if (!auth) return;
+            const raw = String(document.getElementById('ma-login-id').value || '').trim();
+            if (!raw || !raw.includes('@')) {
+                return showMemberAuthErr('กรุณากรอกอีเมลจริงที่ใช้สมัครในช่องด้านบนก่อนกดลืมรหัสผ่านครับ');
+            }
+            try {
+                await auth.sendPasswordResetEmail(raw.toLowerCase());
+                showMemberAuthErr('');
+                C.toast('✅ ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่อีเมลแล้วครับ', 'ok');
+            } catch (err) {
+                showMemberAuthErr(translateAuthError(err));
+            }
+        }
+        async function saveMemberProfileFromModal() {
+            if (!currentMember) return;
+            const displayName = String(document.getElementById('mp-name').value || '').trim() || currentMember.displayName;
+            const phone = cleanPhone(document.getElementById('mp-phone').value);
+            const branchCode = C.normCode(document.getElementById('mp-branch-code').value);
+            const address = String(document.getElementById('mp-addr').value || '').trim();
+            Object.assign(currentMember, { displayName, phone, branchCode, address });
+            await syncMemberProfileToDb(currentMember.uid, { displayName, phone, branchCode, address });
+            document.getElementById('chk-cust-name').value = displayName;
+            document.getElementById('chk-cust-phone').value = phone;
+            document.getElementById('chk-branch-code').value = branchCode;
+            document.getElementById('chk-address').value = address;
+            onBranchCodeInput();
+            saveGuestInfo();
+            renderMemberUI();
+            closeMemberAuthModal();
+            C.toast('✅ บันทึกข้อมูลสมาชิกเรียบร้อยแล้ว', 'ok');
+        }
+        async function logoutMember() {
+            if (!auth) return;
+            try { await auth.signOut(); } catch (_) {}
+            currentMember = null;
+            renderMemberUI();
+            closeMemberAuthModal();
+            C.toast('ออกจากระบบสมาชิกแล้ว', 'info');
+        }
         function saveCart() {
             try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (_) {}
         }
@@ -394,6 +796,14 @@
         function startListeners() {
             loadCart();
             loadGuestInfo();
+            if (auth) {
+                auth.getRedirectResult().then(res => {
+                    if (res && res.user) C.toast('✅ เข้าสู่ระบบด้วย Google สำเร็จ', 'ok');
+                }).catch(err => {
+                    if (err && err.code) C.toast(translateAuthError(err), 'err');
+                });
+                auth.onAuthStateChanged(user => hydrateSignedInMember(user));
+            }
             C.watchHubLock(db);
             rootRef.child('config').on('value', s => {
                 config = Object.assign({ shopName: 'คลังกลางแฟรนไชส์', isStoreOpen: true, defaultShipFee: 0, freeShipMin: 0, minOrderAmount: 0, allowPickup: true, allowRider: true, allowCourier: true }, s.val() || {});
@@ -434,6 +844,7 @@
                 .map(([key, o]) => o ? { ...o, _key: key } : null)
                 .filter(o => {
                     if (!o || o.status === 'cancelled') return false;
+                    if (currentMember && o.memberUid === currentMember.uid) return true;
                     if (savedKeys.has(o._key)) return true;
                     if (savedPhone.length >= 9 && cleanPhone(o.branchPhone) === savedPhone) return true;
                     return false;
@@ -805,6 +1216,9 @@
                     branchCode: orderBranchCode,
                     branchName: custName,
                     branchPhone: phone,
+                    memberUid: currentMember ? currentMember.uid : '',
+                    memberEmail: currentMember ? (currentMember.email || '') : '',
+                    memberProvider: currentMember ? (currentMember.provider || '') : '',
                     tierId: orderTierId,
                     items: t.items,
                     subtotal: t.subtotal,
@@ -826,6 +1240,10 @@
                 };
                 const pushedRef = await rootRef.child('orders').push(payload);
                 recordSavedOrderKey(pushedRef.key);
+                if (currentMember) {
+                    Object.assign(currentMember, { displayName: custName, phone, address: rawAddr || currentMember.address, branchCode: typedCode || currentMember.branchCode });
+                    syncMemberProfileToDb(currentMember.uid, { displayName: custName, phone, address: rawAddr || currentMember.address, branchCode: typedCode || currentMember.branchCode });
+                }
 
                 try {
                     db.ref(`push_alerts/${C.SHOP_ID}`).push({
@@ -876,6 +1294,7 @@
                         const matchPh = qPhone.length >= 9 && cleanPhone(o.branchPhone) === qPhone;
                         return matchNo || matchPh;
                     }
+                    if (currentMember && o.memberUid === currentMember.uid) return true;
                     if (savedKeys.has(o._key)) return true;
                     if (savedPhone.length >= 9 && cleanPhone(o.branchPhone) === savedPhone) return true;
                     return false;

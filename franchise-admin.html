@@ -605,6 +605,7 @@
                                     <span class="px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${sm.cls}">${C.esc(sm.label)}</span>
                                     <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${pm.cls}">${C.esc(pm.label)}</span>
                                     ${o.stockDeducted ? `<span class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-700 text-[10px] font-bold">ตัดสต็อกแล้ว</span>` : ''}
+                                    ${o.memberUid ? `<span class="px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 text-[10px] font-bold" title="${C.esc(o.memberEmail || '')}">${o.memberProvider === 'google' ? '🔵 สมาชิก Google' : '👤 สมาชิก'}</span>` : ''}
                                 </div>
                                 <div class="text-xs mt-1">
                                     🏢 <strong>${C.esc(o.branchName)}</strong> <span class="font-mono text-[#6B7280]">(${C.esc(o.branchCode || o.branchId)})</span>
