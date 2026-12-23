@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="manifest" href="./manifest.json">
+  <script src="./pwa-register.js" defer></script>
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <title>SAPSONG HUB — กำลังเปิดหน้าร้าน...</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: #FBFBF9;
+      color: #111111;
+      font-family: 'Prompt', system-ui, -apple-system, sans-serif;
+      text-align: center;
+    }
+    .card {
+      background: #FFFFFF;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 28px;
+      padding: 28px 24px;
+      max-width: 380px;
+      width: 100%;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.06);
+    }
+    .spinner {
+      width: 40px;
+      height: 40px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      border: 3px solid #E5E7EB;
+      border-top-color: #111111;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    h1 { margin: 0 0 6px; font-size: 18px; font-weight: 800; }
+    p { margin: 0; font-size: 13px; color: #6B7280; line-height: 1.5; }
+    .btn {
+      display: inline-block;
+      margin-top: 16px;
+      padding: 10px 20px;
+      border-radius: 9999px;
+      background: #111111;
+      color: #FFFFFF;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div id="loading-box">
+      <div class="spinner"></div>
+      <h1>SAPSONG HUB</h1>
+      <p id="status-msg">กำลังพาท่านไปยังหน้าร้าน...</p>
+    </div>
+    <div id="error-box" class="hidden">
+      <div style="font-size:40px;margin-bottom:8px;">🔍</div>
+      <h1 id="err-title">ไม่พบลิงก์ร้านค้านี้</h1>
+      <p id="err-desc">กรุณาตรวจสอบรหัสร้านในลิงก์อีกครั้ง หรือติดต่อเจ้าของร้านครับ</p>
+      <a id="home-link" href="./index.html" class="btn">กลับหน้าหลัก</a>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var DB_BASE = 'https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app';
+
+      // Auto-detect repo subpath on GitHub Pages (/SapsongHub) vs root on custom domain (sapsonghub.co)
+      var rawPath = location.pathname || '/';
+      var basePath = '';
+      var ghMatch = rawPath.match(/^(\/SapsongHub)(?:\/|$)/i);
+      if (ghMatch && /github\.io$/i.test(location.hostname)) {
+        basePath = ghMatch[1];
+      }
+      var baseOriginDir = location.origin + basePath;
+      document.getElementById('home-link').href = baseOriginDir + '/index.html';
+
+      var relPath = rawPath.slice(basePath.length).replace(/^\/+|\/+$/g, '');
+      var parts = relPath ? relPath.split('/').map(function (s) {
+        try { return decodeURIComponent(s).trim(); } catch (_) { return s.trim(); }
+      }).filter(Boolean) : [];
+
+      function showNotFound(title, desc) {
+        document.getElementById('loading-box').classList.add('hidden');
+        document.getElementById('err-title').textContent = title || 'ไม่พบลิงก์ร้านค้านี้';
+        document.getElementById('err-desc').textContent = desc || 'กรุณาตรวจสอบรหัสร้านในลิงก์อีกครั้งครับ';
+        document.getElementById('error-box').classList.remove('hidden');
+      }
+
+      if (!parts.length) {
+        location.replace(baseOriginDir + '/index.html' + location.search);
+        return;
+      }
+
+      var first = parts[0].toLowerCase();
+      var second = (parts[1] || '').toLowerCase();
+
+      // Instant SuperAdmin short route: /sa or /superadmin
+      if (first === 'sa' || first === 'superadmin') {
+        location.replace(baseOriginDir + '/superadmin.html' + location.search);
+        return;
+      }
+
+      // Validate shopId strictly (alphanumeric, -, _)
+      var shopId = first.replace(/[^a-z0-9-_]/g, '');
+      if (!shopId || shopId !== first || shopId.length > 50) {
+        showNotFound('รูปแบบลิงก์ไม่ถูกต้อง', 'รหัสร้านต้องเป็นตัวอักษรภาษาอังกฤษหรือตัวเลขครับ');
+        return;
+      }
+
+      // Role map: '' = front, 'a'/'admin' = back-office, 'r'/'rider' = rider, 's'/'staff' = staff, 'b'/'bill'/'receipt' = receipt
+      var role = 'front';
+      if (second === 'a' || second === 'admin' || second === 'back') role = 'admin';
+      else if (second === 'r' || second === 'rider' || second === 'driver') role = 'rider';
+      else if (second === 's' || second === 'staff' || second === 'hr') role = 'staff';
+      else if (second === 'b' || second === 'bill' || second === 'receipt') role = 'receipt';
+
+      var BIZ_PAGES = {
+        food:      { front: 'index.html',      admin: 'admin.html',           rider: 'rider.html',           staff: 'admin.html',           receipt: 'receipt.html' },
+        course:    { front: 'course.html',     admin: 'course-admin.html',    rider: 'course.html',          staff: 'course-admin.html',    receipt: 'course.html' },
+        dorm:      { front: 'dorm.html',       admin: 'dorm-admin.html',      rider: 'dorm.html',            staff: 'dorm-admin.html',      receipt: 'dorm.html' },
+        stock:     { front: 'stock-admin.html',admin: 'stock-admin.html',     rider: 'stock-admin.html',     staff: 'stock-admin.html',     receipt: 'stock-admin.html' },
+        court:     { front: 'court.html',      admin: 'court-admin.html',     rider: 'court.html',           staff: 'court-admin.html',     receipt: 'court.html' },
+        tailor:    { front: 'tailor.html',     admin: 'tailor-admin.html',    rider: 'tailor.html',          staff: 'tailor-admin.html',    receipt: 'tailor.html' },
+        lotto:     { front: 'lotto.html',      admin: 'lotto-admin.html',     rider: 'lotto.html',           staff: 'lotto-admin.html',     receipt: 'lotto.html' },
+        dimsum:    { front: 'dimsum.html',     admin: 'dimsum-admin.html',    rider: 'dimsum.html',          staff: 'dimsum-admin.html',    receipt: 'dimsum.html' },
+        retail:    { front: 'retail.html',     admin: 'retail-admin.html',    rider: 'retail-rider.html',    staff: 'retail-admin.html',    receipt: 'retail.html' },
+        pharmacy:  { front: 'pharmacy.html',   admin: 'pharmacy-admin.html',  rider: 'pharmacy-rider.html',  staff: 'pharmacy-admin.html',  receipt: 'pharmacy.html' },
+        egg:       { front: 'egg.html',        admin: 'egg-admin.html',       rider: 'egg-rider.html',       staff: 'egg-staff.html',       receipt: 'egg-receipt.html' },
+        franchise: { front: 'franchise.html',  admin: 'franchise-admin.html', rider: 'franchise-rider.html', staff: 'franchise-admin.html', receipt: 'franchise.html' }
+      };
+
+      fetch(DB_BASE + '/sapsong_hub_shops/' + encodeURIComponent(shopId) + '.json')
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (shop) {
+          if (!shop || typeof shop !== 'object') {
+            showNotFound('ไม่พบร้านค้า "' + shopId + '"', 'ไม่พบรหัสร้านนี้ในระบบ SAPSONG HUB ครับ');
+            return;
+          }
+          var bizType = (shop.bizType && BIZ_PAGES[shop.bizType]) ? shop.bizType : 'food';
+          var targetFile = BIZ_PAGES[bizType][role] || BIZ_PAGES[bizType].front;
+          var extraQs = location.search ? '&' + location.search.replace(/^\?/, '') : '';
+          location.replace(baseOriginDir + '/' + targetFile + '?shop=' + encodeURIComponent(shopId) + extraQs);
+        })
+        .catch(function () {
+          showNotFound('ไม่สามารถเชื่อมต่อระบบได้', 'กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองรีเฟรชใหม่อีกครั้งครับ');
+        });
+    })();
+  </script>
+</body>
+</html>

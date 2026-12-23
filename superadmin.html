@@ -1127,24 +1127,28 @@
     const bizType = shop.bizType || 'food';
     const baseDir = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
     const info = getBizUrls(bizType, shop.id, baseDir);
+    const shortFront = `${baseDir}/${shop.id}`;
+    const shortBack = `${baseDir}/${shop.id}/a`;
+    const shortRider = info.riderUrl ? `${baseDir}/${shop.id}/r` : '';
+    const shortStaff = info.staffUrl ? `${baseDir}/${shop.id}/s` : '';
     const expText = shop.planKey === 'lifetime' ? 'ฟรีตลอดชีพ' : shop.expireDate;
     const pkgText = shop.planKey === 'lifetime' ? 'ฟรีตลอดชีพ' : `${shop.days || 30} วัน (${Number(shop.price || 0).toLocaleString()} ฿)`;
 
     const lines = [
       `📌 ข้อมูลระบบ: ${shop.name} (${shop.id})`,
       `• ประเภท: ${info.bizText}`,
-      `• ลิงก์หน้าใช้งาน: ${info.frontUrl}`,
-      `• ลิงก์หลังบ้าน: ${info.backUrl}`
+      `• ลิงก์หน้าร้าน (สั้น): ${shortFront}`,
+      `• ลิงก์หลังบ้าน (สั้น): ${shortBack}`
     ];
-    if (info.riderUrl) lines.push(`• ลิงก์สำหรับไรเดอร์: ${info.riderUrl}`);
-    if (info.staffUrl) lines.push(`• ลิงก์ลงเวลาลูกจ้าง: ${info.staffUrl}`);
+    if (shortRider) lines.push(`• ลิงก์ไรเดอร์ (สั้น): ${shortRider}`);
+    if (shortStaff) lines.push(`• ลิงก์ลงเวลาลูกจ้าง (สั้น): ${shortStaff}`);
     lines.push(
       `• อีเมลล็อกอินหลังบ้าน: ${shop.id}@ss.com`,
       `• แพ็กเกจ: ${pkgText} | วันหมดอายุ: ${expText}`
     );
 
     navigator.clipboard.writeText(lines.join('\n'));
-    showToast(`คัดลอกข้อความส่งงาน "${shop.name}" แล้วครับ`);
+    showToast(`คัดลอกข้อความส่งงาน (ลิงก์สั้น) "${shop.name}" แล้วครับ`);
   }
 
   const shopLogoCache = {};
