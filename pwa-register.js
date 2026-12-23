@@ -297,47 +297,17 @@
       }
       currentAppInfo = { name: appName, shortName, icon192, icon512 };
 
-      const baseScope = new URL('./', location.href).href;
-      const themeEl = document.querySelector('meta[name="theme-color"]');
-      const themeColor = (themeEl && themeEl.getAttribute('content')) || '#0f172a';
-
-      const dynamicManifest = {
-        id: location.origin + location.pathname + location.search,
-        name: appName,
-        short_name: shortName,
-        start_url: location.href,
-        scope: baseScope,
-        display: 'standalone',
-        orientation: 'any',
-        background_color: '#ffffff',
-        theme_color: themeColor,
-        lang: 'th',
-        icons: [
-          { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-          { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-        ]
-      };
-
-      // Use SW-served ./manifest.json (with cache-busting query) when SW controls this page so Chrome gets real HTTPS icon URLs
-      const hasSW = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);
-      if (hasSW) {
-        const oldLink = document.querySelector('link[rel="manifest"]');
-        const swManifestUrl = `./manifest.json?v=${encodeURIComponent(appName)}&t=${Date.now()}`;
-        if (oldLink) {
-          oldLink.href = swManifestUrl;
-        }
-      } else {
-        const blob = new Blob([JSON.stringify(dynamicManifest)], { type: 'application/manifest+json' });
-        const blobUrl = URL.createObjectURL(blob);
-        const oldLink = document.querySelector('link[rel="manifest"]');
-        const newLink = document.createElement('link');
-        newLink.rel = 'manifest';
-        newLink.href = blobUrl;
-        if (oldLink && oldLink.parentNode) {
-          oldLink.parentNode.replaceChild(newLink, oldLink);
-        } else if (document.head) {
-          document.head.appendChild(newLink);
-        }
+      // Android Chrome WebAPK strictly requires a stable, real HTTPS manifest URL
+      // (NEVER replace <link rel="manifest"> with a blob: URL or data: icon URLs!).
+      // Keep ./manifest.json intact so first load & SW-served manifest both pass Android WebAPK checks.
+      let manifestLink = document.querySelector('link[rel="manifest"]');
+      if (!manifestLink && document.head) {
+        manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = file === 'superadmin.html' ? './manifest-superadmin.json' : './manifest.json';
+        document.head.appendChild(manifestLink);
+      } else if (manifestLink && String(manifestLink.href || '').startsWith('blob:')) {
+        manifestLink.href = file === 'superadmin.html' ? './manifest-superadmin.json' : './manifest.json';
       }
 
       // Sync iOS Home Screen title as well

@@ -4,7 +4,7 @@
  * - superadmin.html uses manifest-superadmin.json (keeps SAPSONG HUB logo & start_url)
  * - Network-First for HTML & JS so updates always apply immediately
  */
-const CACHE_NAME = 'sapsong-hub-pwa-v96';
+const CACHE_NAME = 'sapsong-hub-pwa-v97';
 const PUSH_META_CACHE = 'sapsong-push-meta-v1';
 const DB_BASE = 'https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app';
 
@@ -95,30 +95,28 @@ async function buildDynamicShopManifestResponse(req) {
     const shopId = (params.get('shop') || params.get('id') || (route.root === 'shops_data' ? 'pangnawat' : '')).trim().toLowerCase();
     if (!shopId) return fetch(req);
 
-    const [cfg, hubShop] = await Promise.all([
-      fetchShopCfg(route.root, shopId, route.node),
-      fetch(`${DB_BASE}/sapsong_hub_shops/${encodeURIComponent(shopId)}.json`).then(r => r.ok ? r.json() : null).catch(() => null)
+    const [cfg, hubShop] = await Promise.race([
+      Promise.all([
+        fetchShopCfg(route.root, shopId, route.node),
+        fetch(`${DB_BASE}/sapsong_hub_shops/${encodeURIComponent(shopId)}.json`).then(r => r.ok ? r.json() : null).catch(() => null)
+      ]),
+      new Promise(resolve => setTimeout(() => resolve([null, null]), 1500))
     ]);
-    const cfgName = cfg && (cfg.shopName || cfg.academyName || cfg.dormName || cfg.arenaName);
+    const cfgName = cfg && (cfg.shopName || cfg.farmName || cfg.academyName || cfg.dormName || cfg.arenaName);
     const realName = String((cfgName && cfgName.toLowerCase() !== shopId ? cfgName : '') || (hubShop && hubShop.name) || cfgName || shopId).trim();
     const appName = route.suffix ? `${realName} (${route.suffix})` : realName;
     const shortName = appName.length > 18 ? appName.slice(0, 18).trim() : appName;
-    const hasCustomLogo = Boolean(cfg && cfg.shopLogo && (String(cfg.shopLogo).startsWith('data:image/') || String(cfg.shopLogo).startsWith('http')));
 
+    // Always use real HTTPS static PNG icons so Android Chrome WebAPK minting NEVER hits 404 or MIME mismatch
     const baseScope = new URL('./', refUrl.href).href;
-    const iconBase = hasCustomLogo
-      ? new URL(`./dynamic-shop-icon.png?root=${encodeURIComponent(route.root)}&shop=${encodeURIComponent(shopId)}&node=${encodeURIComponent(route.node)}`, refUrl.href).href
-      : null;
-
-    const icons = hasCustomLogo
-      ? [
-          { src: iconBase + '&s=192', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: iconBase + '&s=512', sizes: '512x512', type: 'image/png', purpose: 'any' }
-        ]
-      : [
-          { src: new URL('./icons/icon-192.png', refUrl.href).href, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-          { src: new URL('./icons/icon-512.png', refUrl.href).href, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-        ];
+    const icon192 = new URL('./icons/icon-192.png', refUrl.href).href;
+    const icon512 = new URL('./icons/icon-512.png', refUrl.href).href;
+    const icons = [
+      { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+      { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+    ];
 
     const manifestObj = {
       id: refUrl.origin + refUrl.pathname + refUrl.search,
