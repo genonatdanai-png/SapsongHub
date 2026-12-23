@@ -1245,11 +1245,14 @@
                 }
 
                 try {
-                    db.ref(`push_alerts/${C.SHOP_ID}`).push({
-                        title: `📦 ออเดอร์แฟรนไชส์ใหม่ #${orderNo}`,
-                        body: `${custName} (${phone}) โอนยอด ฿${C.fmt(t.total)} (รอตรวจสลิป)`.slice(0, 200),
-                        createdAt: Date.now()
-                    });
+                    if (window.SapsongPWA && typeof window.SapsongPWA.triggerShopPush === 'function') {
+                        window.SapsongPWA.triggerShopPush(
+                            C.SHOP_ID,
+                            `📦 ออเดอร์แฟรนไชส์ใหม่ #${orderNo}`,
+                            `${custName} (${phone}) โอนยอด ฿${C.fmt(t.total)} (รอตรวจสลิป)`.slice(0, 200),
+                            `./franchise-admin.html?shop=${encodeURIComponent(C.SHOP_ID)}`
+                        );
+                    }
                 } catch (_) {}
 
                 cart = {}; saveCart();
@@ -1427,6 +1430,17 @@
                     updatedAt: Date.now()
                 });
                 document.getElementById('reslip-modal').classList.add('hidden');
+                try {
+                    if (window.SapsongPWA && typeof window.SapsongPWA.triggerShopPush === 'function') {
+                        const ord = allOrders[reslipState.orderKey] || {};
+                        window.SapsongPWA.triggerShopPush(
+                            C.SHOP_ID,
+                            `📎 ลูกค้าแนบสลิปใหม่ #${ord.orderNo || reslipState.orderKey.slice(-6)}`,
+                            `${ord.branchName || 'ลูกค้า'} ส่งสลิปใหม่ยอด ฿${C.fmt(ord.totalAmount)} (รอตรวจ)`,
+                            `./franchise-admin.html?shop=${encodeURIComponent(C.SHOP_ID)}`
+                        );
+                    }
+                } catch (_) {}
                 C.toast('✅ ส่งสลิปใหม่เรียบร้อย รอคลังกลางตรวจสอบครับ', 'ok');
             } catch (err) {
                 C.toast('ส่งไม่สำเร็จ: ' + (err.message || err), 'err');
