@@ -101,6 +101,12 @@
       .replace(/'/g, '&#39;');
   };
 
+  window.safeImgUrl = function safeImgUrl(url) {
+    const s = String(url || '').trim();
+    if (/^(data:image\/(?:png|jpe?g|webp|gif);base64,|https?:\/\/|\.{0,2}\/)/i.test(s)) return s;
+    return '';
+  };
+
   function sanitizeMarkup(html) {
     if (typeof html !== 'string' || (!html.includes('<') && !/javascript:/i.test(html))) return html;
     return html

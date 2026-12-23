@@ -1734,12 +1734,12 @@
                 ต่ออายุ +${r.days} วัน • ยอด ${Number(r.amount || 0).toLocaleString()} บาท
                 ${r.planTier === 'starter' ? `<span class="badge badge-near" style="margin-left:4px;">🟢 Starter</span>` : r.planTier === 'pro' ? `<span class="badge badge-active" style="margin-left:4px;">👑 Pro ครบ</span>` : ''}
               </div>
-              ${r.promoCode ? `<div style="font-size:0.75rem; color:#059669; font-weight:700; margin-top:2px;">🎟️ โค้ด ${r.promoCode} (ลด ${Number(r.discountAmount || 0).toLocaleString()} ฿ จาก ${Number(r.originalAmount || 0).toLocaleString()} ฿)</div>` : ''}
+              ${r.promoCode ? `<div style="font-size:0.75rem; color:#059669; font-weight:700; margin-top:2px;">🎟️ โค้ด ${window.escapeHtml(r.promoCode)} (ลด ${Number(r.discountAmount || 0).toLocaleString()} ฿ จาก ${Number(r.originalAmount || 0).toLocaleString()} ฿)</div>` : ''}
             </div>
             ${stBadge}
           </div>
           <div>${qrInfo}</div>
-          ${r.slipImage ? `<img src="${r.slipImage}" class="slip-thumb" onclick="openSlipViewByKey('${r.key}')" title="คลิกเพื่อขยายดูสลิป">` : ''}
+          ${(window.safeImgUrl && window.safeImgUrl(r.slipImage)) ? `<img src="${window.escapeHtml(window.safeImgUrl(r.slipImage))}" class="slip-thumb" onclick="openSlipViewByKey('${window.escapeHtml(r.key)}')" title="คลิกเพื่อขยายดูสลิป">` : ''}
           ${isPending ? `
             <div style="display:flex; gap:8px; margin-top:auto;">
               <button class="btn btn-sm btn-success" style="flex:1;" onclick="approveRenewalRequest('${r.key}')">✅ อนุมัติ & บวกวัน</button>
