@@ -2611,6 +2611,17 @@
                 }
             }
             shopRef.child(`orders/${key}`).update(upd);
+            if (status === 'delivering' && window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+                const o = orders.find(x => x.key === key);
+                if (o) {
+                    window.SapsongPWA.triggerShopPush(
+                        SHOP_ID,
+                        `🛵 งานจัดส่งใหม่ #${o.queueNumber || key.slice(-5)}`,
+                        `${o.customerName || 'ลูกค้า'} • ${o.deliveryAddress || 'ดูรายละเอียดในหน้าไรเดอร์'} • ยอด ฿${o.totalAmount || 0}`,
+                        `./rider.html?shop=${encodeURIComponent(SHOP_ID)}`
+                    );
+                }
+            }
         }
 
         function deleteOrder(key) {

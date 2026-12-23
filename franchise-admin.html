@@ -773,6 +773,15 @@
                 patch.riderId = rid; patch.riderName = r.name; patch.riderPhone = r.phone || ''; patch.riderStatus = 'assigned';
             }
             await rootRef.child(`orders/${shipModalOrderKey}`).update(patch);
+            if (shipModalMode === 'rider' && window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+                const ord = orders[shipModalOrderKey] || {};
+                window.SapsongPWA.triggerShopPush(
+                    SHOP_ID,
+                    `🚚 งานสายส่งแฟรนไชส์ #${ord.orderNo || shipModalOrderKey.slice(-6)}`,
+                    `สาขา ${ord.branchName || '-'} • ไรเดอร์ ${patch.riderName || '-'} • ยอด ฿${C.fmt(ord.total || 0)}`,
+                    `./franchise-rider.html?shop=${encodeURIComponent(SHOP_ID)}`
+                );
+            }
             document.getElementById('ship-modal').classList.add('hidden');
             C.toast('🚚 บันทึกการจัดส่งเรียบร้อยแล้ว', 'ok');
         }

@@ -783,6 +783,14 @@
       }
 
       selectedDispatchKeys.clear();
+      if (window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+        window.SapsongPWA.triggerShopPush(
+          C.SHOP_ID,
+          `🚚 รอบรถส่งไข่ใหม่ ${routeCode}`,
+          `คนขับ ${driver.name} • ${keys.length} บิล (${totalOrderTrays} แผง)`,
+          `./egg-rider.html?shop=${encodeURIComponent(C.SHOP_ID)}`
+        );
+      }
       C.toast(`🚚 สร้างรอบรถ ${routeCode} (${keys.length} บิล) ส่งให้ ${driver.name} แล้ว`, 'success');
       renderDispatch();
     } catch (err) {

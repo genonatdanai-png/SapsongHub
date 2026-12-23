@@ -790,6 +790,17 @@
 
     function updateOnlineStatus(key, status) {
         retailRef.child(`onlineOrders/${key}/status`).set(status);
+        if (status === 'delivering' && window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+            const o = onlineOrdersList.find(x => x.key === key);
+            if (o && o.deliveryType === 'delivery') {
+                window.SapsongPWA.triggerShopPush(
+                    SHOP_ID,
+                    `🛵 งานส่งสินค้าใหม่ #${o.orderNo || key.slice(-6)}`,
+                    `${o.customerName || 'ลูกค้า'} • ${o.address || 'จัดส่งตามหมุด'} • ยอด ฿${o.totalAmount || 0}`,
+                    `./retail-rider.html?shop=${encodeURIComponent(SHOP_ID)}`
+                );
+            }
+        }
     }
 
     const completingOnlineKeys = new Set();

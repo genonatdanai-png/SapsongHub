@@ -693,13 +693,21 @@
 
   function getCurrentShopIdForPush() {
     const file = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    if (file === 'superadmin.html') return 'superadmin';
     const params = new URLSearchParams(location.search);
     return (params.get('shop') || params.get('id') || (file === 'index.html' || file === 'admin.html' || file === 'rider.html' ? 'pangnawat' : '')).trim().toLowerCase();
   }
 
   function isAdminOrRiderPage() {
     const file = (location.pathname.split('/').pop() || '').toLowerCase();
-    return file.includes('-admin.html') || file === 'admin.html' || file === 'rider.html' || file.includes('-rider.html');
+    return (
+      file.includes('-admin.html') ||
+      file === 'admin.html' ||
+      file === 'rider.html' ||
+      file.includes('-rider.html') ||
+      file === 'egg-staff.html' ||
+      file === 'superadmin.html'
+    );
   }
 
   const DEFAULT_PUSH_WORKER_URL = 'https://sapsong-push.genonatdanai.workers.dev';
@@ -822,30 +830,81 @@
 
   function updatePushPillUI(isOn) {
     const btn = document.getElementById('sapsong-push-pill-btn');
-    if (!btn) return;
-    if (isOn) {
-      btn.innerText = '✅ เปิดอยู่ (กดทดสอบ)';
-      btn.style.background = 'linear-gradient(135deg, #059669, #10b981)';
+    if (btn) {
+      if (isOn) {
+        btn.innerText = '✅ เปิดอยู่ (กดทดสอบ)';
+        btn.style.background = 'linear-gradient(135deg, #059669, #10b981)';
+      } else {
+        btn.innerText = '🔔 เปิดแจ้งเตือนปิดจอ';
+        btn.style.background = 'linear-gradient(135deg, #f59e0b, #ea580c)';
+      }
+    }
+    const sbBtn = document.getElementById('sapsong-btn-push-sidebar');
+    if (sbBtn) {
+      sbBtn.textContent = isOn ? '✅ แจ้งเตือนปิดจอ: เปิด' : '🔔 เปิดแจ้งเตือนปิดจอ';
+    }
+  }
+
+  function mountSidebarPushButton() {
+    if (!isAdminOrRiderPage()) return;
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
+    const shopId = getCurrentShopIdForPush();
+    if (!shopId) return;
+    const tools = document.getElementById('ss-nav-tools');
+    if (!tools || document.getElementById('sapsong-btn-push-sidebar')) return;
+    const btn = document.createElement('button');
+    btn.id = 'sapsong-btn-push-sidebar';
+    btn.type = 'button';
+    const alreadyOn = ('Notification' in window && Notification.permission === 'granted' && localStorage.getItem(`sapsong_push_on_${shopId}`) === '1');
+    btn.textContent = alreadyOn ? '✅ แจ้งเตือนปิดจอ: เปิด' : '🔔 เปิดแจ้งเตือนปิดจอ';
+    btn.addEventListener('click', () => subscribeBackgroundPush());
+    const installBtn = document.getElementById('sapsong-btn-install-app');
+    if (installBtn && installBtn.parentNode === tools) {
+      tools.insertBefore(btn, installBtn);
     } else {
-      btn.innerText = '🔔 เปิดแจ้งเตือนปิดจอ';
-      btn.style.background = 'linear-gradient(135deg, #f59e0b, #ea580c)';
+      tools.appendChild(btn);
     }
   }
 
   function mountAdminPushPill() {
     if (!document.body || !isAdminOrRiderPage()) return;
     if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
-    if (document.getElementById('sapsong-push-settings-card')) return;
     const shopId = getCurrentShopIdForPush();
     if (!shopId) return;
+    const alreadyOn = ('Notification' in window && Notification.permission === 'granted' && localStorage.getItem(`sapsong_push_on_${shopId}`) === '1');
 
-    // Place cleanly inside Settings tab (or top of rider main) — NO floating button to avoid screen scale issues!
+    // Keep Service Worker push metadata synced with current active shop when already subscribed
+    if (alreadyOn && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.ready.then((reg) => {
+        if (reg && reg.active) {
+          reg.active.postMessage({ type: 'SET_PUSH_SHOP', shopId, url: location.href });
+        }
+      }).catch(() => {});
+    }
+
+    if (document.getElementById('sapsong-push-settings-card')) {
+      updatePushPillUI(alreadyOn);
+      return;
+    }
+
+    // Place cleanly inside Settings tab or portal main container — NO floating button to avoid screen scale issues!
+    const riderList = document.getElementById('rider-orders-list');
     const container =
       document.getElementById('view-settings') ||
-      document.querySelector('section#tab-settings') ||
+      document.getElementById('tab-settings') ||
       document.querySelector('#main-app main') ||
-      document.getElementById('main-app');
+      document.getElementById('main-app') ||
+      document.querySelector('#personal-app main') ||
+      document.getElementById('personal-app') ||
+      document.getElementById('mainDashboard') ||
+      (riderList && riderList.parentNode) ||
+      document.querySelector('main');
     if (!container) return;
+
+    const isSuper = (shopId === 'superadmin');
+    const descText = isSuper
+      ? 'รับแจ้งเตือนคำขอต่ออายุแพ็กเกจและแจ้งปัญหาจากร้านค้าเด้งทะลุหน้าจอล็อก'
+      : 'รับแจ้งเตือนออเดอร์/งานส่งใหม่เด้งทะลุหน้าจอล็อก แม้ปิดแอปหรือล็อกจอมือถือ';
 
     const card = document.createElement('div');
     card.id = 'sapsong-push-settings-card';
@@ -853,14 +912,13 @@
     card.innerHTML = `
       <div style="min-width:0;flex:1;">
         <div style="font-weight:800;font-size:13px;color:#78350f;">🔔 แจ้งเตือนปิดหน้าจอ (Push Notification)</div>
-        <div style="font-size:11px;color:#92400e;margin-top:2px;">รับแจ้งเตือนออเดอร์ใหม่เด้งทะลุหน้าจอล็อก แม้ปิดแอปหรือล็อกจอมือถือ</div>
+        <div style="font-size:11px;color:#92400e;margin-top:2px;">${descText}</div>
       </div>
       <button id="sapsong-push-pill-btn" type="button" style="color:#fff;border:none;border-radius:12px;padding:9px 14px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 4px 10px rgba(15,23,42,0.18);font-family:inherit;white-space:nowrap;"></button>
     `;
     container.prepend(card);
 
     document.getElementById('sapsong-push-pill-btn').addEventListener('click', () => subscribeBackgroundPush());
-    const alreadyOn = ('Notification' in window && Notification.permission === 'granted' && localStorage.getItem(`sapsong_push_on_${shopId}`) === '1');
     updatePushPillUI(alreadyOn);
   }
 
@@ -1211,10 +1269,17 @@
     });
   }
 
-  window.addEventListener('load', () => setTimeout(() => {
-    mountAdminPushPill();
-    mountShopBackupCard();
-  }, 800));
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      mountAdminPushPill();
+      mountSidebarPushButton();
+      mountShopBackupCard();
+    }, 800);
+    setTimeout(() => {
+      mountAdminPushPill();
+      mountSidebarPushButton();
+    }, 1900);
+  });
 
   // =========================================================================
   // Persistent Stay-Signed-In for Admin / Rider / SuperAdmin (iOS & All OS)
@@ -1649,7 +1714,7 @@
   // Load Style #4 Floating Rounded Sidebar on all admin pages
   if (!window.__sapsongSidebarLoaded && !document.querySelector('script[src*="sidebar-layout.js"]')) {
     const sbScript = document.createElement('script');
-    sbScript.src = './sidebar-layout.js?v=90';
+    sbScript.src = './sidebar-layout.js?v=105';
     document.head.appendChild(sbScript);
   }
 
@@ -1677,7 +1742,7 @@
   // Load Universal Starter vs Pro Renewal Modal on all 11 business admin pages
   if (!window.__sapsongRenewalTiersLoaded && !document.querySelector('script[src*="renewal-tiers.js"]')) {
     const rnScript = document.createElement('script');
-    rnScript.src = './renewal-tiers.js?v=90';
+    rnScript.src = './renewal-tiers.js?v=105';
     document.head.appendChild(rnScript);
   }
 

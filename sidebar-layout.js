@@ -1125,6 +1125,14 @@
           status: 'open',
           createdAt: Date.now()
         }).then(() => {
+          if (window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+            window.SapsongPWA.triggerShopPush(
+              'superadmin',
+              `🆘 แจ้งปัญหาใหม่ (${shopId})`,
+              `${String(shopName).trim().slice(0, 40)}: ${msg.slice(0, 120)}`,
+              './superadmin.html'
+            );
+          }
           ta.value = '';
           alert('✅ ส่งเรื่องถึงแอดมิน SAPSONG HUB เรียบร้อยแล้วครับ!');
         }).catch(err => alert('ส่งไม่สำเร็จ: ' + (err && err.message ? err.message : err)));

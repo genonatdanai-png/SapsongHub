@@ -347,6 +347,14 @@
           status: 'pending',
           createdAt: Date.now()
         });
+        if (window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+          window.SapsongPWA.triggerShopPush(
+            'superadmin',
+            `💰 คำขอต่ออายุใหม่ (${SHOP_ID})`,
+            `${String(shopName).trim()} • ${(isFreeTrial ? 'ทดลอง Pro' : selectedTier.toUpperCase())} ${amt.days} วัน • ฿${amt.final}`,
+            './superadmin.html'
+          );
+        }
         document.getElementById('ss-renew-modal').classList.remove('open');
         alert('✅ ส่งคำขอต่ออายุเรียบร้อยแล้วครับ! รอแอดมิน HUB ตรวจสอบและอนุมัติสักครู่นะครับ');
       } catch (err) {
