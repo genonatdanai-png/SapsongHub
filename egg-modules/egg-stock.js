@@ -19,6 +19,37 @@
   let isStockBusy = false;
 
   // ================= Data Access Helpers =================
+  const GRADE_COLOR_PRESETS = ['#dc2626', '#ea580c', '#d97706', '#059669', '#0284c7', '#6366f1', '#9333ea', '#0f766e', '#64748b'];
+  let editingGradeId = '';
+
+  function hasRealGrades() {
+    return Object.keys(C.state.grades || {}).some(k => C.state.grades[k] && C.state.grades[k].name);
+  }
+
+  function sanitizeHexColor(col, fallback) {
+    const s = String(col || '').trim();
+    return /^#[0-9a-fA-F]{6}$/.test(s) ? s : (fallback || '#0f766e');
+  }
+
+  function cloneDefaultGradesMap() {
+    const out = {};
+    Object.entries(C.DEFAULT_GRADES || {}).forEach(([k, g]) => {
+      out[k] = Object.assign({}, g, { id: k });
+    });
+    return out;
+  }
+
+  function getGradeById(gradeId) {
+    if (!gradeId) return null;
+    if (C.state.grades && C.state.grades[gradeId]) {
+      return Object.assign({ id: gradeId }, C.state.grades[gradeId]);
+    }
+    if (!hasRealGrades() && C.DEFAULT_GRADES && C.DEFAULT_GRADES[gradeId]) {
+      return Object.assign({ id: gradeId }, C.DEFAULT_GRADES[gradeId]);
+    }
+    return null;
+  }
+
   function getSortedGrades() {
     const raw = C.state.grades || {};
     const list = Object.entries(raw)
@@ -80,11 +111,14 @@
     try {
       const updates = {};
       const changedLogs = [];
+      const wasEmpty = !hasRealGrades();
+      const baseMap = wasEmpty ? cloneDefaultGradesMap() : null;
       const rows = document.querySelectorAll('[data-price-row]');
       rows.forEach(row => {
         const gid = row.getAttribute('data-price-row');
         if (!gid) return;
-        const cur = (C.state.grades && C.state.grades[gid]) || C.DEFAULT_GRADES[gid] || {};
+        const safeGid = C.safeKey(gid);
+        const cur = getGradeById(gid) || {};
         const retailTray = Math.max(0, C.round2(C.num(row.querySelector('[data-f="retailTray"]')?.value, cur.retailTray)));
         const wholesaleTray = Math.max(0, C.round2(C.num(row.querySelector('[data-f="wholesaleTray"]')?.value, cur.wholesaleTray)));
         const wholesaleMinTrays = Math.max(1, Math.round(C.num(row.querySelector('[data-f="wholesaleMinTrays"]')?.value, cur.wholesaleMinTrays || 5)));
@@ -95,30 +129,38 @@
         if (retailTray !== C.num(cur.retailTray) || wholesaleTray !== C.num(cur.wholesaleTray)) {
           changedLogs.push(`${cur.name || gid}: ปลีก ${cur.retailTray}->${retailTray}, ส่ง ${cur.wholesaleTray}->${wholesaleTray}`);
         }
-        updates[`grades/${gid}/retailTray`] = retailTray;
-        updates[`grades/${gid}/wholesaleTray`] = wholesaleTray;
-        updates[`grades/${gid}/wholesaleMinTrays`] = wholesaleMinTrays;
-        updates[`grades/${gid}/retailEgg`] = retailEgg;
-        updates[`grades/${gid}/packPrice`] = packPrice;
-        updates[`grades/${gid}/active`] = active;
+        if (wasEmpty && baseMap[safeGid]) {
+          Object.assign(baseMap[safeGid], { retailTray, wholesaleTray, wholesaleMinTrays, retailEgg, packPrice, active });
+        } else {
+          updates[`grades/${safeGid}/retailTray`] = retailTray;
+          updates[`grades/${safeGid}/wholesaleTray`] = wholesaleTray;
+          updates[`grades/${safeGid}/wholesaleMinTrays`] = wholesaleMinTrays;
+          updates[`grades/${safeGid}/retailEgg`] = retailEgg;
+          updates[`grades/${safeGid}/packPrice`] = packPrice;
+          updates[`grades/${safeGid}/active`] = active;
+        }
       });
 
       const benchEl = document.getElementById('stk-market-bench');
+      if (wasEmpty) {
+        await C.safeSet('grades', baseMap);
+        C.state.grades = baseMap;
+      }
       if (benchEl) {
         updates['config/marketBenchmarkEgg'] = Math.max(0, C.round2(C.num(benchEl.value, 3.4)));
       }
 
       if (Object.keys(updates).length > 0) {
         await C.eggRef.update(updates);
-        if (changedLogs.length > 0) {
-          await C.safePush('priceHistory', {
-            date: C.formatLocalYMD(),
-            benchmarkEgg: benchEl ? C.round2(C.num(benchEl.value, 0)) : 0,
-            changes: changedLogs,
-            ts: Date.now()
-          });
-          await C.logAudit('DAILY_PRICE_UPDATE', changedLogs.join(' | '));
-        }
+      }
+      if (changedLogs.length > 0) {
+        await C.safePush('priceHistory', {
+          date: C.formatLocalYMD(),
+          benchmarkEgg: benchEl ? C.round2(C.num(benchEl.value, 0)) : 0,
+          changes: changedLogs,
+          ts: Date.now()
+        });
+        await C.logAudit('DAILY_PRICE_UPDATE', changedLogs.join(' | '));
       }
       C.toast('✅ บันทึกราคาไข่ประจำวันเรียบร้อยแล้ว!', 'success');
     } catch (err) {
@@ -132,21 +174,21 @@
     if (!C.canAccess('price_edit') && C.state.currentRole !== 'owner') {
       return C.toast('🔒 เฉพาะเจ้าของร้านเท่านั้นที่เพิ่มรายการสินค้าได้', 'warn');
     }
-    const name = (document.getElementById('stk-new-name')?.value || '').trim();
+    const name = (document.getElementById('stk-new-name')?.value || '').trim().slice(0, 80);
     const retailTray = Math.max(0, C.round2(C.num(document.getElementById('stk-new-retail')?.value, 0)));
     const wholesaleTray = Math.max(0, C.round2(C.num(document.getElementById('stk-new-ws')?.value, retailTray)));
-    const vatCategory = document.getElementById('stk-new-vat')?.value || 'exempt';
-    const color = document.getElementById('stk-new-color')?.value || '#0f766e';
+    const vatCategory = document.getElementById('stk-new-vat')?.value === 'vatable' ? 'vatable' : 'exempt';
+    const color = sanitizeHexColor(document.getElementById('stk-new-color')?.value, '#0f766e');
     if (!name || retailTray <= 0) {
       return C.toast('กรุณากรอกชื่อสินค้าและราคาขายต่อแผง/หน่วยครับ', 'warn');
     }
 
     const ept = Math.max(1, C.num(C.state.config.eggsPerTray, 30));
     const id = 'prod_' + Date.now().toString(36);
-    const nextOrder = getSortedGrades().length + 1;
-    await C.safeSet(`grades/${id}`, {
+    const maxOrder = getSortedGrades().reduce((m, g) => Math.max(m, C.num(g.order, 0)), 0);
+    const newItem = {
       id,
-      order: nextOrder,
+      order: maxOrder + 1,
       name,
       color,
       retailTray,
@@ -157,14 +199,290 @@
       stockEggs: 0,
       vatCategory,
       active: true
-    });
+    };
+    if (!hasRealGrades()) {
+      const seeded = cloneDefaultGradesMap();
+      seeded[id] = newItem;
+      await C.safeSet('grades', seeded);
+      C.state.grades = seeded;
+    } else {
+      await C.safeSet(`grades/${id}`, newItem);
+      C.state.grades[id] = newItem;
+    }
     await C.logAudit('ADD_GRADE', `เพิ่มสินค้า ${name} (${vatCategory}) ราคา ${retailTray} บ.`);
     C.toast(`✅ เพิ่มรายการ "${name}" เรียบร้อย`, 'success');
     renderStock();
   }
 
+  function ensureEditGradeModal() {
+    let modal = document.getElementById('egg-grade-edit-modal');
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'egg-grade-edit-modal';
+    modal.className = 'hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[120000] flex items-center justify-center p-4';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.innerHTML = `
+      <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto" onclick="event.stopPropagation()">
+        <div class="flex items-start justify-between gap-2 border-b pb-3">
+          <div>
+            <h3 class="font-extrabold text-base text-slate-900">✏️ แก้ไขขนาด / เบอร์ไข่</h3>
+            <p id="egm-subtitle" class="text-[11px] text-slate-500">รหัส: -</p>
+          </div>
+          <button type="button" onclick="EggStock.closeEditGradeModal()" class="text-2xl leading-none font-bold text-slate-400 hover:text-slate-700 px-1.5" aria-label="ปิด">&times;</button>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="col-span-2">
+              <label class="block font-bold text-slate-700 mb-1">ชื่อ / ขนาดเบอร์ไข่ *</label>
+              <input id="egm-name" type="text" maxlength="80" placeholder="เช่น เบอร์ 0 (จัมโบ้)" class="w-full px-3 py-2 border rounded-xl bg-slate-50 font-bold text-slate-900">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">ลำดับแสดง</label>
+              <input id="egm-order" type="number" min="1" step="1" class="w-full px-3 py-2 border rounded-xl bg-slate-50 text-center font-bold">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 items-end">
+            <div class="col-span-2">
+              <label class="block font-bold text-slate-700 mb-1">กลุ่มภาษี (VAT)</label>
+              <select id="egm-vat" class="w-full px-3 py-2 border rounded-xl bg-white font-bold">
+                <option value="exempt">🥚 ไข่สดไม่แปรรูป (ยกเว้น VAT)</option>
+                <option value="vatable">🧂 สินค้าแปรรูป (VAT 7%)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">สีป้าย</label>
+              <input id="egm-color" type="color" class="w-full h-9 p-1 border rounded-xl bg-white cursor-pointer">
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 items-center">
+            <span class="text-[11px] font-bold text-slate-500 mr-0.5">สีด่วน:</span>
+            ${GRADE_COLOR_PRESETS.map(hex => `<button type="button" data-egm-swatch="${hex}" onclick="document.getElementById('egm-color').value='${hex}'" class="w-5 h-5 rounded-full border border-black/15 cursor-pointer hover:scale-110 transition" style="background:${hex}" aria-label="${hex}"></button>`).join('')}
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1 border-t">
+            <div>
+              <label class="block font-bold text-amber-800 mb-1">ปลีก/แผง (บ.)</label>
+              <input id="egm-retail" type="number" min="0" step="0.5" class="w-full px-2.5 py-2 border rounded-xl bg-white font-bold text-amber-700">
+            </div>
+            <div>
+              <label class="block font-bold text-emerald-800 mb-1">ส่ง/แผง (บ.)</label>
+              <input id="egm-ws" type="number" min="0" step="0.5" class="w-full px-2.5 py-2 border rounded-xl bg-white font-bold text-emerald-700">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">ขั้นต่ำส่ง (แผง)</label>
+              <input id="egm-ws-min" type="number" min="1" step="1" class="w-full px-2.5 py-2 border rounded-xl bg-white text-center font-bold">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">ราคาแพ็ก (บ.)</label>
+              <input id="egm-pack" type="number" min="0" step="0.5" class="w-full px-2.5 py-2 border rounded-xl bg-white font-bold">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">ราคาฟองละ (บ.)</label>
+              <input id="egm-egg" type="number" min="0" step="0.1" class="w-full px-2.5 py-2 border rounded-xl bg-white font-bold">
+            </div>
+            <div class="flex items-end pb-1.5">
+              <label class="flex items-center gap-1.5 font-bold text-slate-800 cursor-pointer">
+                <input id="egm-active" type="checkbox" class="w-4 h-4 accent-amber-600"> เปิดขาย
+              </label>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-slate-500 bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+            💡 ยอดสต็อกคงเหลือ ประวัติบิลเก่า และสถิติเดิมจะไม่หายเมื่อเปลี่ยนชื่อหรือขนาดเบอร์ไข่ครับ
+          </p>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-2 border-t">
+          <button type="button" id="egm-delete-btn" onclick="EggStock.deleteEditingGrade()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs">🗑️ ลบเบอร์นี้</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="EggStock.closeEditGradeModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">ยกเลิก</button>
+            <button type="button" onclick="EggStock.submitEditGrade()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-extrabold text-xs shadow">💾 บันทึก</button>
+          </div>
+        </div>
+      </div>
+    `;
+    modal.addEventListener('click', () => closeEditGradeModal());
+    document.body.appendChild(modal);
+    return modal;
+  }
+
+  function openEditGradeModal(gradeId) {
+    if (!C.canAccess('price_edit') && C.state.currentRole !== 'owner') {
+      return C.toast('🔒 เฉพาะเจ้าของร้านเท่านั้นที่แก้ไขเบอร์ไข่ได้', 'warn');
+    }
+    const g = getGradeById(gradeId);
+    if (!g) return C.toast('ไม่พบข้อมูลเบอร์ไข่นี้', 'error');
+    editingGradeId = gradeId;
+
+    const modal = ensureEditGradeModal();
+    const disp = C.eggsToDisplay(g.stockEggs);
+    document.getElementById('egm-subtitle').textContent = `รหัส: ${gradeId} • สต็อกคงเหลือ: ${disp.text} (${C.fmtInt(g.stockEggs)} ฟอง)`;
+    document.getElementById('egm-name').value = g.name || '';
+    document.getElementById('egm-order').value = Math.max(1, Math.round(C.num(g.order, 1)));
+    document.getElementById('egm-vat').value = g.vatCategory === 'vatable' ? 'vatable' : 'exempt';
+    document.getElementById('egm-color').value = sanitizeHexColor(g.color, '#0f766e');
+    document.getElementById('egm-retail').value = C.num(g.retailTray, 0);
+    document.getElementById('egm-ws').value = C.num(g.wholesaleTray, 0);
+    document.getElementById('egm-ws-min').value = Math.max(1, Math.round(C.num(g.wholesaleMinTrays, 5)));
+    document.getElementById('egm-pack').value = C.num(g.packPrice, 0);
+    document.getElementById('egm-egg').value = C.num(g.retailEgg, 0);
+    document.getElementById('egm-active').checked = g.active !== false;
+    modal.classList.remove('hidden');
+  }
+
+  function closeEditGradeModal() {
+    editingGradeId = '';
+    const modal = document.getElementById('egg-grade-edit-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function deleteEditingGrade() {
+    if (!editingGradeId) return;
+    deleteGradeProduct(editingGradeId);
+  }
+
+  async function submitEditGrade() {
+    if (!C.canAccess('price_edit') && C.state.currentRole !== 'owner') {
+      return C.toast('🔒 เฉพาะเจ้าของร้านเท่านั้นที่แก้ไขเบอร์ไข่ได้', 'warn');
+    }
+    if (!editingGradeId || isStockBusy) return;
+    const oldG = getGradeById(editingGradeId);
+    if (!oldG) return C.toast('ไม่พบข้อมูลเบอร์ไข่นี้', 'error');
+
+    const name = (document.getElementById('egm-name')?.value || '').trim().slice(0, 80);
+    if (!name) return C.toast('กรุณากรอกชื่อ / ขนาดเบอร์ไข่ครับ', 'warn');
+
+    const order = Math.max(1, Math.round(C.num(document.getElementById('egm-order')?.value, oldG.order || 1)));
+    const vatCategory = document.getElementById('egm-vat')?.value === 'vatable' ? 'vatable' : 'exempt';
+    const color = sanitizeHexColor(document.getElementById('egm-color')?.value, sanitizeHexColor(oldG.color, '#0f766e'));
+    const retailTray = Math.max(0, C.round2(C.num(document.getElementById('egm-retail')?.value, oldG.retailTray)));
+    const wholesaleTray = Math.max(0, C.round2(C.num(document.getElementById('egm-ws')?.value, oldG.wholesaleTray)));
+    const wholesaleMinTrays = Math.max(1, Math.round(C.num(document.getElementById('egm-ws-min')?.value, oldG.wholesaleMinTrays || 5)));
+    const packPrice = Math.max(0, C.round2(C.num(document.getElementById('egm-pack')?.value, oldG.packPrice)));
+    const retailEgg = Math.max(0, C.round2(C.num(document.getElementById('egm-egg')?.value, oldG.retailEgg)));
+    const active = Boolean(document.getElementById('egm-active')?.checked);
+
+    const safeGid = C.safeKey(editingGradeId);
+    const patch = {
+      id: safeGid,
+      name,
+      order,
+      vatCategory,
+      color,
+      retailTray,
+      wholesaleTray,
+      wholesaleMinTrays,
+      packPrice,
+      retailEgg,
+      active
+    };
+
+    isStockBusy = true;
+    try {
+      if (!hasRealGrades()) {
+        const seeded = cloneDefaultGradesMap();
+        seeded[safeGid] = Object.assign({}, seeded[safeGid] || oldG, patch, { stockEggs: C.num(oldG.stockEggs, 0) });
+        await C.safeSet('grades', seeded);
+        C.state.grades = seeded;
+      } else {
+        await C.safeUpdate(`grades/${safeGid}`, patch);
+        C.state.grades[safeGid] = Object.assign({}, C.state.grades[safeGid] || oldG, patch);
+      }
+      await C.logAudit(
+        'EDIT_GRADE',
+        `${oldG.name} -> ${name} | ลำดับ ${C.num(oldG.order, 99)}->${order} | ปลีก ${C.num(oldG.retailTray)}->${retailTray} | ส่ง ${C.num(oldG.wholesaleTray)}->${wholesaleTray} | ${vatCategory}`
+      );
+      closeEditGradeModal();
+      C.toast(`✅ บันทึกการแก้ไข "${name}" เรียบร้อย`, 'success');
+      renderStock();
+    } catch (err) {
+      C.toast('❌ แก้ไขไม่สำเร็จ: ' + (err.message || err), 'error');
+    } finally {
+      isStockBusy = false;
+    }
+  }
+
+  async function deleteGradeProduct(gradeId) {
+    if (!C.canAccess('price_edit') && C.state.currentRole !== 'owner') {
+      return C.toast('🔒 เฉพาะเจ้าของร้านเท่านั้นที่ลบเบอร์ไข่ได้', 'warn');
+    }
+    if (isStockBusy) return;
+    const grades = getSortedGrades();
+    if (grades.length <= 1) {
+      return C.toast('ต้องมีรายการเบอร์ไข่อย่างน้อย 1 รายการครับ (หากต้องการเปลี่ยนชื่อให้กด "แก้ไข" แทน)', 'warn');
+    }
+    const target = getGradeById(gradeId);
+    if (!target) return C.toast('ไม่พบรายการเบอร์ไข่นี้', 'error');
+    if (!C.state.isConnected) {
+      return C.toast('📶 กรุณาเชื่อมต่ออินเทอร์เน็ตก่อนลบเบอร์ไข่ครับ', 'warn');
+    }
+
+    const safeGid = C.safeKey(gradeId);
+    const activeLotCount = Object.values(C.state.lots || {}).filter(l => l && l.gradeId === gradeId && C.num(l.remainingEggs) > 0).length;
+    const customPriceCount = Object.values(C.state.customers || {}).filter(c => c && c.customPrices && C.num(c.customPrices[gradeId]) > 0).length;
+    const pastOrderCount = Object.values(C.state.orders || {}).filter(o => o && Array.isArray(o.items) && o.items.some(it => it && it.gradeId === gradeId)).length;
+
+    const warnings = [];
+    if (C.num(target.stockEggs) > 0) {
+      warnings.push(`• ยังมีสต็อกคงเหลือ ${C.eggsToDisplay(target.stockEggs).text} (${C.fmtInt(target.stockEggs)} ฟอง)`);
+    }
+    if (activeLotCount > 0) {
+      warnings.push(`• มีล็อต FIFO คงค้างอยู่ ${activeLotCount} ล็อต`);
+    }
+    if (customPriceCount > 0) {
+      warnings.push(`• ลูกค้าประจำ ${customPriceCount} รายมีราคาพิเศษผูกกับเบอร์นี้`);
+    }
+    if (gradeId === 'cracked') {
+      warnings.push('• เป็นรายการปลายทางหลักของปุ่ม "ลดเกรดเป็นไข่บุบ"');
+    }
+    if (pastOrderCount > 0) {
+      warnings.push(`• พบในบิลเก่า ${pastOrderCount} บิล (บิลและสถิติเก่าจะไม่หาย)`);
+    }
+
+    const msg = [
+      `ต้องการลบ "${target.name}" ใช่หรือไม่?`,
+      warnings.length ? `\nข้อควรทราบ:\n${warnings.join('\n')}` : '',
+      '\n♻️ รายการนี้จะถูกย้ายไปที่ "ตั้งค่า → ถังขยะกู้คืนข้อมูล" สามารถกู้คืนได้ภายหลังครับ'
+    ].filter(Boolean).join('\n');
+
+    if (typeof global.confirm === 'function' && !global.confirm(msg)) return;
+
+    isStockBusy = true;
+    try {
+      const wasEmpty = !hasRealGrades();
+      if (wasEmpty) {
+        const seeded = cloneDefaultGradesMap();
+        delete seeded[safeGid];
+        await C.safeSet('grades', seeded);
+        await C.eggRef.child('trash').push({
+          originalPath: `grades/${safeGid}`,
+          data: target,
+          reason: `ลบเบอร์ไข่/สินค้า: ${target.name}`,
+          deletedBy: (C.state.currentStaff && C.state.currentStaff.name) || C.state.currentRole || 'owner',
+          deletedAt: Date.now()
+        });
+        await C.logAudit('SOFT_DELETE', `grades/${safeGid} (ลบเบอร์ไข่/สินค้า: ${target.name})`);
+        C.state.grades = seeded;
+      } else {
+        await C.softDelete(`grades/${safeGid}`, target, `ลบเบอร์ไข่/สินค้า: ${target.name}`);
+        delete C.state.grades[safeGid];
+      }
+      if (editingGradeId === gradeId) closeEditGradeModal();
+      C.toast(`🗑️ ลบ "${target.name}" ย้ายไปถังขยะเรียบร้อย (กู้คืนได้ในหน้าตั้งค่า)`, 'success');
+      renderStock();
+    } catch (err) {
+      C.toast('❌ ลบไม่สำเร็จ: ' + (err.message || err), 'error');
+    } finally {
+      isStockBusy = false;
+    }
+  }
+
   async function manualAdjustStock(gradeId) {
-    const g = (C.state.grades && C.state.grades[gradeId]) || C.DEFAULT_GRADES[gradeId];
+    const g = getGradeById(gradeId);
     if (!g) return;
     const curDisp = C.eggsToDisplay(g.stockEggs);
     const deltaStr = prompt(`ปรับยอดสต็อก "${g.name}"\nปัจจุบัน: ${curDisp.text} (${C.fmtInt(g.stockEggs)} ฟอง)\n\nระบุจำนวน "ฟอง" ที่ต้องการเพิ่ม (+) หรือลด (-) เช่น +30 หรือ -15:`, '0');
@@ -204,10 +522,16 @@
       return C.toast('กรุณาเลือกเบอร์ไข่และจำนวนฟองที่บุบ/แตกครับ', 'warn');
     }
 
-    const fromG = (C.state.grades && C.state.grades[fromGradeId]) || C.DEFAULT_GRADES[fromGradeId];
+    const fromG = getGradeById(fromGradeId);
     if (!fromG) return;
     if (C.num(fromG.stockEggs) < eggsCount) {
       return C.toast(`สต็อก ${fromG.name} มีไม่พอ (${C.fmtInt(fromG.stockEggs)} ฟอง)`, 'error');
+    }
+
+    const targetId = 'cracked';
+    const crackedG = action === 'downgrade' ? getGradeById(targetId) : null;
+    if (action === 'downgrade' && !crackedG) {
+      return C.toast('⚠️ ไม่พบรายการปลายทาง "ไข่บุบ / ไข่ร้าว" (กรุณาเพิ่มรายการ/กู้คืนจากถังขยะ หรือเลือก "แตกเสียหายคัดทิ้ง")', 'warn');
     }
 
     isStockBusy = true;
@@ -217,7 +541,6 @@
       const estEggCost = C.num(C.state.config.marketBenchmarkEgg, 3.2);
 
       if (action === 'downgrade') {
-        const targetId = 'cracked';
         await C.adjustGradeStock(targetId, +eggsCount);
         await C.safePush('lots', {
           date: C.formatLocalYMD(),
@@ -230,7 +553,6 @@
           createdAt: Date.now()
         });
         // Calculate value lost from downgrade (retail difference)
-        const crackedG = (C.state.grades && C.state.grades[targetId]) || C.DEFAULT_GRADES[targetId];
         const diffPerEgg = Math.max(0, (C.num(fromG.retailTray) - C.num(crackedG.retailTray)) / ept);
         const lossAmt = C.round2(diffPerEgg * eggsCount);
         if (lossAmt > 0) {
@@ -716,7 +1038,7 @@
                     <th class="p-2.5 text-center">แพ็ก</th>
                     <th class="p-2.5 text-center">ฟองละ</th>
                     <th class="p-2.5 text-center">เปิดขาย</th>
-                    <th class="p-2.5 text-right">ปรับยอด</th>
+                    <th class="p-2.5 text-right">จัดการ</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y">
@@ -726,10 +1048,13 @@
                       <tr data-price-row="${C.esc(g.id)}" class="hover:bg-slate-50/70">
                         <td class="p-2.5">
                           <div class="font-extrabold text-slate-900 flex items-center gap-1.5">
-                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${C.esc(g.color || '#f59e0b')}"></span>
-                            ${C.esc(g.name)}
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${C.esc(sanitizeHexColor(g.color, '#f59e0b'))}"></span>
+                            <span>${C.esc(g.name)}</span>
                           </div>
-                          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${g.vatCategory === 'vatable' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'}">${g.vatCategory === 'vatable' ? 'VAT 7%' : 'ยกเว้น VAT'}</span>
+                          <div class="flex items-center gap-1 mt-0.5">
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">#${C.num(g.order, 99)}</span>
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${g.vatCategory === 'vatable' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'}">${g.vatCategory === 'vatable' ? 'VAT 7%' : 'ยกเว้น VAT'}</span>
+                          </div>
                         </td>
                         <td class="p-2.5 font-bold text-slate-700">${C.esc(disp.text)}<div class="text-[10px] text-slate-400">(${C.fmtInt(g.stockEggs)} ฟอง)</div></td>
                         <td class="p-2 text-center"><input data-f="retailTray" type="number" step="0.5" value="${C.num(g.retailTray)}" ${canEditPrice ? '' : 'disabled'} class="w-16 px-2 py-1 border rounded-lg text-center font-bold text-amber-700 bg-white"></td>
@@ -738,7 +1063,12 @@
                         <td class="p-2 text-center"><input data-f="packPrice" type="number" step="0.5" value="${C.num(g.packPrice)}" ${canEditPrice ? '' : 'disabled'} class="w-14 px-1.5 py-1 border rounded-lg text-center bg-white"></td>
                         <td class="p-2 text-center"><input data-f="retailEgg" type="number" step="0.1" value="${C.num(g.retailEgg)}" ${canEditPrice ? '' : 'disabled'} class="w-14 px-1.5 py-1 border rounded-lg text-center bg-white"></td>
                         <td class="p-2 text-center"><input data-f="active" type="checkbox" ${g.active !== false ? 'checked' : ''} ${canEditPrice ? '' : 'disabled'} class="w-4 h-4 accent-amber-600"></td>
-                        <td class="p-2.5 text-right"><button type="button" onclick="EggStock.manualAdjustStock('${C.esc(g.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">± สต็อก</button></td>
+                        <td class="p-2.5 text-right whitespace-nowrap">
+                          <div class="inline-flex items-center gap-1">
+                            <button type="button" onclick="EggStock.manualAdjustStock('${C.esc(g.id)}')" title="ปรับยอดสต็อก" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">±</button>
+                            ${canEditPrice ? `<button type="button" onclick="EggStock.openEditGradeModal('${C.esc(g.id)}')" title="แก้ไขชื่อ/ขนาด/สี/ลำดับ" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 font-bold text-amber-900">✏️</button><button type="button" onclick="EggStock.deleteGradeProduct('${C.esc(g.id)}')" title="ลบเบอร์ไข่" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 font-bold text-rose-700">🗑️</button>` : ''}
+                          </div>
+                        </td>
                       </tr>
                     `;
                   }).join('')}
@@ -1030,11 +1360,23 @@
     `;
   }
 
+  // Allow Esc key to dismiss grade edit modal cleanly
+  if (typeof global.addEventListener === 'function') {
+    global.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && editingGradeId) closeEditGradeModal();
+    });
+  }
+
   global.EggStock = {
     renderStock,
     setSubTab,
     saveAllDailyPrices,
     addNewGradeProduct,
+    openEditGradeModal,
+    closeEditGradeModal,
+    submitEditGrade,
+    deleteEditingGrade,
+    deleteGradeProduct,
     manualAdjustStock,
     submitBreakageOrDowngrade,
     printLotQRLabel,
