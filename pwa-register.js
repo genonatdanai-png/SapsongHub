@@ -382,11 +382,14 @@
         'pharmacy.html':       { root: 'pharmacys_data', node: 'config' },
         'pharmacy-admin.html': { root: 'pharmacys_data', node: 'config' },
         'pharmacy-rider.html': { root: 'pharmacys_data', node: 'config' },
-        'egg.html':            { root: 'eggs_data',      node: 'config' },
-        'egg-admin.html':      { root: 'eggs_data',      node: 'config' },
-        'egg-rider.html':      { root: 'eggs_data',      node: 'config' },
-        'egg-staff.html':      { root: 'eggs_data',      node: 'config' },
-        'egg-receipt.html':    { root: 'eggs_data',      node: 'config' }
+        'egg.html':            { root: 'eggs_data',       node: 'config' },
+        'egg-admin.html':      { root: 'eggs_data',       node: 'config' },
+        'egg-rider.html':      { root: 'eggs_data',       node: 'config' },
+        'egg-staff.html':      { root: 'eggs_data',       node: 'config' },
+        'egg-receipt.html':    { root: 'eggs_data',       node: 'config' },
+        'franchise.html':       { root: 'franchises_data', node: 'config' },
+        'franchise-admin.html': { root: 'franchises_data', node: 'config' },
+        'franchise-rider.html': { root: 'franchises_data', node: 'config' }
       };
       const target = rootMap[file];
       if (!target) return;
@@ -397,7 +400,7 @@
         fetch(`${dbBase}/sapsong_hub_shops/${encodeURIComponent(shopId)}.json`).then(r => r.ok ? r.json() : null).catch(() => null)
       ])
         .then(([cfg, hubShop]) => {
-          const cfgName = cfg && (cfg.shopName || cfg.academyName || cfg.dormName || cfg.arenaName);
+          const cfgName = cfg && (cfg.shopName || cfg.farmName || cfg.academyName || cfg.dormName || cfg.arenaName);
           const realName = String((cfgName && cfgName.toLowerCase() !== shopId ? cfgName : '') || (hubShop && hubShop.name) || cfgName || '').trim();
           if (realName) {
             const meta = pageMap[file] || {};
@@ -530,17 +533,19 @@
     }
   }
 
-  function showInstallBar() {
-    if (!document.body || isStandalone() || isDismissed()) return;
+  function showInstallBar(forceShow) {
+    if (!document.body || isStandalone()) return;
+    if (!forceShow && isDismissed()) return;
     if (document.getElementById('sapsong-pwa-bar')) return;
     ensureStyles();
 
     const bar = document.createElement('div');
     bar.id = 'sapsong-pwa-bar';
+    bar.className = 'no-print';
     const barIcon = (generatedShopIcons && generatedShopIcons.icon192) || './icons/icon-192.png';
     bar.innerHTML = `
-      <img src="${barIcon}" alt="SAPSONG HUB">
-      <button id="sapsong-pwa-install-btn" type="button">📲 ติดตั้งแอป</button>
+      <img src="${window.escapeHtml(barIcon)}" alt="SAPSONG HUB">
+      <button id="sapsong-pwa-install-btn" type="button">📲 ลงโปรแกรมหน้าจอ</button>
       <button id="sapsong-pwa-close-btn" type="button" aria-label="ปิด">✕</button>
     `;
     document.body.appendChild(bar);
@@ -551,38 +556,125 @@
     document.getElementById('sapsong-pwa-close-btn').addEventListener('click', () => {
       bar.remove();
       try {
-        localStorage.setItem(DISMISS_KEY, String(Date.now() + 7 * 24 * 60 * 60 * 1000));
+        localStorage.setItem(DISMISS_KEY, String(Date.now() + 24 * 60 * 60 * 1000));
       } catch (e) {}
     });
   }
 
-  function showIOSModal() {
+  function isInAppBrowser() {
+    const ua = navigator.userAgent || '';
+    return /\bLine\/|FBAN|FBAV|Instagram|MicroMessenger|TikTok/i.test(ua);
+  }
+
+  function isMacSafari() {
+    const ua = navigator.userAgent || '';
+    return /Macintosh/i.test(ua) && /Safari/i.test(ua) && !/Chrome|Chromium|Edg|OPR|Firefox/i.test(ua);
+  }
+
+  function isAndroid() {
+    return /android/i.test(navigator.userAgent || '');
+  }
+
+  function showInstallGuideModal() {
     if (!document.body) return;
     ensureStyles();
-    if (document.getElementById('sapsong-pwa-ios-modal')) return;
+    const old = document.getElementById('sapsong-pwa-ios-modal');
+    if (old) old.remove();
+
+    const iconSrc = (generatedShopIcons && generatedShopIcons.icon192) || './icons/icon-192.png';
+    const appTitle = (currentAppInfo && currentAppInfo.name) || 'SAPSONG HUB';
+    let platformLabel = 'Windows / Mac (Chrome / Edge)';
+    let stepsHtml = `
+      <li>กดไอคอน <b>ติดตั้งแอป (🖥↓ หรือ ⊕)</b> ที่มุมขวาของแถบที่อยู่ด้านบน</li>
+      <li>หรือกดเมนู <b>⋮ (มุมขวาบน)</b> → <b>"บันทึกและแชร์ / แอป"</b> → <b>"ติดตั้งหน้านี้เป็นแอป"</b></li>
+      <li>กด <b>"ติดตั้ง (Install)"</b> — ไอคอนโปรแกรมจะขึ้นที่หน้าจอทันที</li>
+    `;
+
+    if (isInAppBrowser()) {
+      platformLabel = 'กำลังเปิดในแอป (LINE / Facebook / IG)';
+      stepsHtml = `
+        <li>เบราว์เซอร์ในแอปแชทยังไม่รองรับการติดตั้งโดยตรง ให้กดปุ่ม <b>"📋 คัดลอกลิงก์"</b> ด้านล่าง</li>
+        <li>หรือแตะเมนู <b>⋮ / ⋯</b> แล้วเลือก <b>"เปิดใน Safari"</b> (iPhone/iPad) หรือ <b>"เปิดใน Chrome"</b> (Android)</li>
+        <li>เมื่อเปิดใน Safari / Chrome แล้ว กดปุ่ม <b>"📲 ลงโปรแกรมหน้าจอ"</b> อีกครั้งได้เลยครับ</li>
+      `;
+    } else if (isIOS()) {
+      platformLabel = 'สำหรับ iPhone / iPad (Safari)';
+      stepsHtml = `
+        <li>แตะปุ่ม <b>แชร์ (Share ⎋)</b> (iPhone อยู่ด้านล่าง / iPad อยู่ด้านบน)</li>
+        <li>เลื่อนลงแล้วเลือก <b>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen ➕)</b></li>
+        <li>แตะ <b>"เพิ่ม" (Add)</b> — ไอคอนแอปจะขึ้นที่หน้าจอโฮมทันที</li>
+      `;
+    } else if (isAndroid()) {
+      platformLabel = 'สำหรับ Android (Chrome / Edge)';
+      stepsHtml = `
+        <li>แตะเมนู <b>⋮ (3 จุดมุมขวาบน)</b> ของเบราว์เซอร์</li>
+        <li>เลือก <b>"ติดตั้งแอป" (Install app)</b> หรือ <b>"เพิ่มลงหน้าจอหลัก" (Add to Home screen)</b></li>
+        <li>แตะ <b>"ติดตั้ง"</b> — ไอคอนแอปจะขึ้นที่หน้าจอทันที</li>
+      `;
+    } else if (isMacSafari()) {
+      platformLabel = 'สำหรับ macOS (Safari)';
+      stepsHtml = `
+        <li>คลิกเมนู <b>File (ไฟล์)</b> ด้านบนซ้าย หรือกดปุ่ม <b>แชร์ (Share ⎋)</b></li>
+        <li>เลือก <b>"Add to Dock" (เพิ่มไปยัง Dock)</b></li>
+        <li>คลิก <b>"Add"</b> — โปรแกรมจะขึ้นบน Dock เปิดใช้งานเหมือนแอปจริงทันที</li>
+      `;
+    }
+
     const modal = document.createElement('div');
     modal.id = 'sapsong-pwa-ios-modal';
+    modal.className = 'no-print';
     modal.innerHTML = `
       <div id="sapsong-pwa-ios-card">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
-          <img src="./icons/icon-192.png" alt="SAPSONG HUB" style="width:48px;height:48px;border-radius:12px;border:1px solid #e2e8f0;">
-          <div>
-            <div style="font-weight:700;font-size:16px;">ติดตั้งแอป SAPSONG HUB</div>
-            <div style="font-size:12px;color:#64748b;">สำหรับ iPhone / iPad (Safari)</div>
+          <img src="${window.escapeHtml(iconSrc)}" alt="App Icon" style="width:48px;height:48px;border-radius:12px;border:1px solid #e2e8f0;object-fit:contain;background:#fff;">
+          <div style="min-width:0;">
+            <div style="font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📲 ลงโปรแกรมหน้าจอ</div>
+            <div style="font-size:12px;color:#0f172a;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${window.escapeHtml(appTitle)}</div>
+            <div style="font-size:11px;color:#64748b;">${platformLabel}</div>
           </div>
         </div>
-        <ol style="margin:0 0 16px 18px;padding:0;font-size:14px;line-height:1.7;color:#334155;">
-          <li>หากเปิดจากแอป LINE / Facebook ให้กด <b>"เปิดใน Safari"</b> ก่อน</li>
-          <li>แตะปุ่ม <b>แชร์ (Share ⎋)</b> (iPhone อยู่ด้านล่าง / iPad อยู่ด้านบน)</li>
-          <li>เลือก <b>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen ➕)</b> แล้วกด <b>"เพิ่ม"</b></li>
+        <ol style="margin:0 0 14px 18px;padding:0;font-size:13.5px;line-height:1.7;color:#334155;">
+          ${stepsHtml}
         </ol>
-        <button id="sapsong-pwa-ios-ok" type="button" style="width:100%;padding:10px;border:none;border-radius:12px;background:#0f172a;color:#fff;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;">เข้าใจแล้ว</button>
+        <div style="display:flex;gap:8px;">
+          <button id="sapsong-pwa-copy-url" type="button" style="flex:1;padding:10px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#0f172a;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;">📋 คัดลอกลิงก์</button>
+          <button id="sapsong-pwa-ios-ok" type="button" style="flex:1;padding:10px;border:none;border-radius:12px;background:#0f172a;color:#fff;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;">เข้าใจแล้ว</button>
+        </div>
       </div>
     `;
     document.body.appendChild(modal);
+    const copyBtn = document.getElementById('sapsong-pwa-copy-url');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(location.href).then(() => {
+            copyBtn.textContent = '✅ คัดลอกแล้ว';
+            setTimeout(() => { copyBtn.textContent = '📋 คัดลอกลิงก์'; }, 2000);
+          }).catch(() => {});
+        }
+      });
+    }
     modal.addEventListener('click', (e) => {
       if (e.target === modal || e.target.id === 'sapsong-pwa-ios-ok') modal.remove();
     });
+  }
+
+  function showIOSModal() {
+    showInstallGuideModal();
+  }
+
+  function mountSidebarInstallButton() {
+    if (isStandalone()) return;
+    const tools = document.getElementById('ss-nav-tools');
+    if (!tools || document.getElementById('sapsong-btn-install-app')) return;
+    const btn = document.createElement('button');
+    btn.id = 'sapsong-btn-install-app';
+    btn.type = 'button';
+    btn.textContent = '📲 ลงโปรแกรมหน้าจอ';
+    btn.addEventListener('click', () => {
+      window.SapsongPWA.install();
+    });
+    tools.appendChild(btn);
   }
 
   // Capture Android / Chrome / Edge install prompt
@@ -596,12 +688,16 @@
     deferredPrompt = null;
     const bar = document.getElementById('sapsong-pwa-bar');
     if (bar) bar.remove();
+    const sbBtn = document.getElementById('sapsong-btn-install-app');
+    if (sbBtn) sbBtn.remove();
   });
 
-  // On iOS Safari (no beforeinstallprompt event), show subtle install pill after load
+  // Show install button on ALL platforms (iOS, Android, Windows, macOS) when not already installed
   window.addEventListener('load', () => {
-    if (isIOS() && !isStandalone()) {
-      setTimeout(showInstallBar, 1500);
+    if (!isStandalone()) {
+      setTimeout(() => showInstallBar(false), 1000);
+      setTimeout(mountSidebarInstallButton, 600);
+      setTimeout(mountSidebarInstallButton, 1800);
     }
   });
 
@@ -1294,6 +1390,8 @@
     setAppInfo(info) {
       applyDynamicManifest(info || {});
     },
+    showInstallBar,
+    showInstallGuide: showInstallGuideModal,
     async install() {
       if (deferredPrompt) {
         deferredPrompt.prompt();
@@ -1301,15 +1399,13 @@
         if (choice && choice.outcome === 'accepted') {
           const bar = document.getElementById('sapsong-pwa-bar');
           if (bar) bar.remove();
+          const sbBtn = document.getElementById('sapsong-btn-install-app');
+          if (sbBtn) sbBtn.remove();
         }
         deferredPrompt = null;
         return choice && choice.outcome === 'accepted';
       }
-      if (isIOS()) {
-        showIOSModal();
-        return false;
-      }
-      alert('เปิดผ่าน Chrome / Edge (HTTPS) แล้วกดเมนูมุมขวาบน → "ติดตั้งแอป" หรือ "เพิ่มลงหน้าจอหลัก" ได้เลยครับ');
+      showInstallGuideModal();
       return false;
     },
     async requestNotificationPermission() {
