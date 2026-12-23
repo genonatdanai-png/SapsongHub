@@ -144,6 +144,12 @@
   }
   if (!global.escapeHtml) global.escapeHtml = esc;
 
+  function safeImgUrl(url) {
+    const s = String(url || '').trim();
+    if (/^(data:image\/(?:png|jpe?g|webp|gif);base64,|https?:\/\/|\.{0,2}\/)/i.test(s)) return s;
+    return '';
+  }
+
   function num(v, def) {
     const n = Number(v);
     return Number.isFinite(n) ? n : (def !== undefined ? def : 0);
@@ -1075,6 +1081,7 @@
     state,
     // Helpers
     esc,
+    safeImgUrl,
     num,
     round2,
     fmtMoney,

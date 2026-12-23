@@ -827,7 +827,6 @@
             const pin = document.getElementById('br-pin').value.trim();
             if (!rawCode || !name) return C.toast('กรุณากรอกรหัสสาขาและชื่อสาขาครับ', 'warn');
             const id = editBranchId || rawCode.toLowerCase();
-            if (!editBranchId && !pin) return C.toast('กรุณาตั้งรหัส PIN สำหรับสาขาใหม่ครับ', 'warn');
             if (pin && pin.length < 4) return C.toast('รหัส PIN ต้องมีอย่างน้อย 4 หลักครับ', 'warn');
 
             const data = {

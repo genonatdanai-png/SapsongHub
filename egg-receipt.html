@@ -18,7 +18,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <!-- Core Module -->
-    <script src="./egg-modules/egg-core.js"></script>
+    <script src="./egg-modules/egg-core.js?v=95"></script>
     <style>
         body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; }
         #doc-qr-box img, #doc-qr-box canvas, #doc-bn-qr-box img, #doc-bn-qr-box canvas { margin: 0 auto; border-radius: 0.75rem; display: block; }
@@ -181,11 +181,14 @@
                     </tr>
                 `).join('');
 
+                const safeLogo = C.safeImgUrl(cfg.shopLogo);
+                const safePod = C.safeImgUrl(order.deliveryProofImage);
+                const safeSig = C.safeImgUrl(order.customerSignature);
                 const content = document.getElementById('doc-content');
                 content.innerHTML = `
                     <!-- Header -->
                     <div class="text-center border-b-2 border-dashed border-slate-200 pb-4 space-y-1.5">
-                        ${cfg.shopLogo ? `<img src="${cfg.shopLogo}" alt="Logo" class="w-16 h-16 rounded-2xl object-cover mx-auto border shadow-sm">` : '<div class="text-4xl">🥚</div>'}
+                        ${safeLogo ? `<img src="${C.esc(safeLogo)}" alt="Logo" class="w-16 h-16 rounded-2xl object-cover mx-auto border shadow-sm">` : '<div class="text-4xl">🥚</div>'}
                         <h1 class="font-extrabold text-lg text-slate-900">${C.esc(cfg.farmName || SHOP_ID)}</h1>
                         <div class="text-xs font-bold text-amber-700">${docTitle}</div>
                         <div class="text-[11px] font-mono text-slate-500">#${C.esc(code)} • ${C.formatThaiDateTime(order.createdAt)}</div>
@@ -252,12 +255,12 @@
                     ` : ''}
 
                     <!-- Delivery Proof & Signature (if any) -->
-                    ${(order.deliveryProofImage || order.customerSignature) ? `
+                    ${(safePod || safeSig) ? `
                         <div class="border-t border-dashed border-slate-200 pt-3 space-y-2 text-xs">
                             <div class="font-extrabold text-slate-700">📸 หลักฐานการจัดส่ง (POD)</div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                ${order.deliveryProofImage ? `<img src="${order.deliveryProofImage}" alt="POD" class="w-full max-h-44 object-contain rounded-xl border bg-slate-50">` : ''}
-                                ${order.customerSignature ? `<div class="border rounded-xl p-2 bg-white text-center"><img src="${order.customerSignature}" alt="Signature" class="max-h-32 mx-auto object-contain"><div class="text-[10px] text-slate-400 mt-1">ลายเซ็นผู้รับสินค้า</div></div>` : ''}
+                                ${safePod ? `<img src="${C.esc(safePod)}" alt="POD" class="w-full max-h-44 object-contain rounded-xl border bg-slate-50">` : ''}
+                                ${safeSig ? `<div class="border rounded-xl p-2 bg-white text-center"><img src="${C.esc(safeSig)}" alt="Signature" class="max-h-32 mx-auto object-contain"><div class="text-[10px] text-slate-400 mt-1">ลายเซ็นผู้รับสินค้า</div></div>` : ''}
                             </div>
                         </div>
                     ` : ''}
@@ -300,10 +303,11 @@
                     </tr>
                 `).join('');
 
+                const safeBnLogo = C.safeImgUrl(cfg.shopLogo);
                 const content = document.getElementById('doc-content');
                 content.innerHTML = `
                     <div class="text-center border-b-2 border-dashed border-slate-200 pb-4 space-y-1.5">
-                        ${cfg.shopLogo ? `<img src="${cfg.shopLogo}" alt="Logo" class="w-16 h-16 rounded-2xl object-cover mx-auto border shadow-sm">` : '<div class="text-4xl">📑</div>'}
+                        ${safeBnLogo ? `<img src="${C.esc(safeBnLogo)}" alt="Logo" class="w-16 h-16 rounded-2xl object-cover mx-auto border shadow-sm">` : '<div class="text-4xl">📑</div>'}
                         <h1 class="font-extrabold text-lg text-slate-900">${C.esc(cfg.farmName || SHOP_ID)}</h1>
                         <div class="text-xs font-extrabold text-indigo-700">ใบวางบิลรวมยอด (Billing Statement)</div>
                         <div class="text-[11px] font-mono text-slate-500">#${C.esc(bnNo)} • ออกเมื่อ ${C.formatThaiDateTime(bn.createdAt)}</div>

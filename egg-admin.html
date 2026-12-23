@@ -23,7 +23,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <!-- Modular Egg Engine -->
-    <script src="./egg-modules/egg-core.js"></script>
+    <script src="./egg-modules/egg-core.js?v=95"></script>
     <script src="./egg-modules/egg-pos.js"></script>
     <script src="./egg-modules/egg-stock.js?v=93"></script>
     <script src="./egg-modules/egg-farm.js"></script>
@@ -545,10 +545,11 @@
                 const cfg = C.state.config || C.DEFAULT_CONFIG;
                 const logo = document.getElementById('nav-logo');
                 const loginLogo = document.getElementById('login-logo-box');
-                if (cfg.shopLogo) {
-                    logo.src = cfg.shopLogo;
+                const safeLogo = C.safeImgUrl(cfg.shopLogo);
+                if (safeLogo) {
+                    logo.src = safeLogo;
                     logo.classList.remove('hidden');
-                    loginLogo.innerHTML = `<img src="${cfg.shopLogo}" class="w-full h-full object-cover">`;
+                    loginLogo.innerHTML = `<img src="${C.esc(safeLogo)}" class="w-full h-full object-cover">`;
                 } else {
                     logo.classList.add('hidden');
                     loginLogo.textContent = '🥚';
@@ -919,7 +920,7 @@
 
                                 <div class="flex items-center gap-4 bg-slate-50 p-3 rounded-2xl border">
                                     <div class="w-16 h-16 rounded-2xl bg-white border flex items-center justify-center overflow-hidden shrink-0">
-                                        ${cfg.shopLogo ? `<img src="${cfg.shopLogo}" class="w-full h-full object-cover">` : '<span class="text-2xl">🥚</span>'}
+                                        ${C.safeImgUrl(cfg.shopLogo) ? `<img src="${C.esc(C.safeImgUrl(cfg.shopLogo))}" class="w-full h-full object-cover">` : '<span class="text-2xl">🥚</span>'}
                                     </div>
                                     <div class="space-y-1">
                                         <div class="font-bold text-slate-700">โลโก้ฟาร์ม / ร้านไข่</div>
