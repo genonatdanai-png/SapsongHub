@@ -24,7 +24,8 @@
     'retail-admin.html',
     'pharmacy-admin.html',
     'egg-admin.html',
-    'egg-rider.html'
+    'egg-rider.html',
+    'franchise-admin.html'
   ]);
   if (!ADMIN_PAGES.has(pageName)) return;
 

@@ -27,7 +27,8 @@
     dimsum:   { label: '🥟 ร้านติ่มซำ',       root: 'dimsums_data',   admin: 'dimsum-admin.html',   checkNode: 'orders' },
     retail:   { label: '🏪 ค้าปลีก POS',     root: 'retails_data',   admin: 'retail-admin.html',   checkNode: 'sales' },
     pharmacy: { label: '💊 ร้านขายยา',       root: 'pharmacys_data', admin: 'pharmacy-admin.html', checkNode: 'sales' },
-    egg:      { label: '🥚 ฟาร์มไข่ไก่',     root: 'eggs_data',      admin: 'egg-admin.html',      checkNode: 'orders' }
+    egg:       { label: '🥚 ฟาร์มไข่ไก่',     root: 'eggs_data',       admin: 'egg-admin.html',       checkNode: 'orders' },
+    franchise: { label: '🏢 แฟรนไชส์ B2B',   root: 'franchises_data', admin: 'franchise-admin.html', checkNode: 'orders' }
   };
 
   const FEATURE_DEFS = [

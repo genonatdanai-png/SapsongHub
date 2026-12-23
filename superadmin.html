@@ -296,6 +296,7 @@
         <button class="filter-pill" id="pill-retail" onclick="setBizFilter('retail')">🏪 ค้าปลีก/มินิมาร์ท</button>
         <button class="filter-pill" id="pill-pharmacy" onclick="setBizFilter('pharmacy')">💊 ร้านขายยา</button>
         <button class="filter-pill" id="pill-egg" onclick="setBizFilter('egg')">🥚 ฟาร์มไข่ไก่</button>
+        <button class="filter-pill" id="pill-franchise" onclick="setBizFilter('franchise')">🏢 แฟรนไชส์/คลังกลาง</button>
       </div>
       <input type="text" class="search-box" id="searchInput" placeholder="ค้นหาชื่อ หรือ ID..." onkeyup="renderTable()">
     </div>
@@ -490,6 +491,7 @@
         <option value="retail">🏪 ระบบร้านค้าปลีก / มินิมาร์ท POS ยิงบาร์โค้ด (retail-admin.html)</option>
         <option value="pharmacy">💊 ระบบร้านขายยา & เภสัชกรรม POS + ไรเดอร์ + ภาษี (pharmacy.html / pharmacy-admin.html)</option>
         <option value="egg">🥚 ระบบฟาร์ม & ร้านขายไข่ไก่ POS + ฟาร์ม + สายส่ง + ลูกจ้าง + บัญชีภาษี (egg.html / egg-admin.html)</option>
+        <option value="franchise">🏢 ระบบแฟรนไชส์ / คลังกลาง B2B สั่งของ + ราคาเฉพาะสาขา + เครดิตวางบิล + ไรเดอร์/พัสดุ (franchise.html / franchise-admin.html)</option>
       </select>
     </div>
     <div class="form-group">
@@ -560,6 +562,7 @@
         <option value="retail">🏪 ระบบร้านค้าปลีก / มินิมาร์ท POS ยิงบาร์โค้ด</option>
         <option value="pharmacy">💊 ระบบร้านขายยา & เภสัชกรรม POS + ไรเดอร์</option>
         <option value="egg">🥚 ระบบฟาร์ม & ร้านขายไข่ไก่ (Egg Suite)</option>
+        <option value="franchise">🏢 ระบบแฟรนไชส์ / คลังกลาง B2B (Franchise Suite)</option>
       </select>
     </div>
     <div class="form-group">
@@ -852,6 +855,7 @@
     if (bizType === 'retail') return 'retails_data';
     if (bizType === 'pharmacy') return 'pharmacys_data';
     if (bizType === 'egg') return 'eggs_data';
+    if (bizType === 'franchise') return 'franchises_data';
     return 'shops_data';
   }
 
@@ -955,7 +959,7 @@
 
   function setBizFilter(type) {
     currentBizFilter = type;
-    ['ALL', 'food', 'course', 'dorm', 'stock', 'court', 'tailor', 'lotto', 'dimsum', 'retail', 'pharmacy', 'egg'].forEach(k => {
+    ['ALL', 'food', 'course', 'dorm', 'stock', 'court', 'tailor', 'lotto', 'dimsum', 'retail', 'pharmacy', 'egg', 'franchise'].forEach(k => {
       document.getElementById('pill-' + k).classList.toggle('active', k === type);
     });
     renderTable();
@@ -1067,6 +1071,18 @@
         backLabel: '⚙️ หลังบ้านฟาร์มไข่',
         bizBadge: `<span class="biz-stock" style="background:#fef3c7;color:#b45309;">🥚 ฟาร์มไข่ไก่</span>`,
         bizText: 'ระบบฟาร์ม & ร้านขายไข่ไก่ครบวงจร (POS + คลัง FIFO + ฟาร์มไก่ไข่ + สายส่งไรเดอร์ + HR ลูกจ้าง + บัญชีภาษี)'
+      };
+    }
+    if (bizType === 'franchise') {
+      return {
+        frontUrl: `${baseDir}/franchise.html?shop=${id}`,
+        backUrl: `${baseDir}/franchise-admin.html?shop=${id}`,
+        riderUrl: `${baseDir}/franchise-rider.html?shop=${id}`,
+        receiptUrl: '',
+        frontLabel: '🛍️ หน้าสาขาสั่งของ',
+        backLabel: '🏢 หลังบ้านคลังกลาง',
+        bizBadge: `<span class="biz-stock" style="background:#f3f4f6;color:#111111;border:1px solid #d1d5db;">🏢 แฟรนไชส์ B2B</span>`,
+        bizText: 'ระบบสั่งสินค้าแฟรนไชส์ / คลังกลาง B2B (รหัสสาขาแยก + ราคาส่งเฉพาะสาขา + สั่งซ้ำ + เครดิตวางบิลสิ้นเดือน + จัดส่ง/เลขพัสดุ/ไรเดอร์)'
       };
     }
     if (bizType === 'retail') {
@@ -1795,6 +1811,6 @@
     }).join('');
   }
 </script>
-<script src="./superadmin-pro.js?v=89" defer></script>
+<script src="./superadmin-pro.js?v=90" defer></script>
 </body>
 </html>

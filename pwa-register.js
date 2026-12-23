@@ -180,6 +180,9 @@
     'egg-rider.html':      { name: 'SAPSONG HUB — สายส่ง/ไรเดอร์ไข่ไก่', short: 'สายส่งไข่', isShopPage: true, suffix: 'สายส่ง' },
     'egg-staff.html':      { name: 'SAPSONG HUB — ลงเวลาลูกจ้างฟาร์มไข่', short: 'ลูกจ้างฟาร์ม', isShopPage: true, suffix: 'ลูกจ้าง' },
     'egg-receipt.html':    { name: 'SAPSONG HUB — ใบเสร็จ/ใบวางบิลไข่ไก่', short: 'ใบเสร็จไข่', isShopPage: true },
+    'franchise.html':       { name: 'SAPSONG HUB — สั่งสินค้าแฟรนไชส์ (B2B)', short: 'สั่งของแฟรนไชส์', isShopPage: true },
+    'franchise-admin.html': { name: 'SAPSONG HUB — คลังกลางแฟรนไชส์', short: 'คลังแฟรนไชส์', isShopPage: true, suffix: 'คลังกลาง' },
+    'franchise-rider.html': { name: 'SAPSONG HUB — ไรเดอร์แฟรนไชส์', short: 'ไรเดอร์คลัง', isShopPage: true, suffix: 'ไรเดอร์' },
     'receipt.html':        { name: 'SAPSONG HUB — ใบเสร็จรับเงิน', short: 'ใบเสร็จ', isShopPage: true }
   };
 
@@ -1574,42 +1577,42 @@
   // Load Style #4 Floating Rounded Sidebar on all admin pages
   if (!window.__sapsongSidebarLoaded && !document.querySelector('script[src*="sidebar-layout.js"]')) {
     const sbScript = document.createElement('script');
-    sbScript.src = './sidebar-layout.js?v=84';
+    sbScript.src = './sidebar-layout.js?v=90';
     document.head.appendChild(sbScript);
   }
 
   // Load Universal Accounting & Thai Tax Pack on all business admin pages
   if (!window.__sapsongAccountingLoaded && !document.querySelector('script[src*="accounting-tax.js"]')) {
     const accScript = document.createElement('script');
-    accScript.src = './accounting-tax.js?v=67';
+    accScript.src = './accounting-tax.js?v=90';
     document.head.appendChild(accScript);
   }
 
   // Load Universal Cost & Recipe Calculator on all business admin pages
   if (!window.__sapsongCostCalcLoaded && !document.querySelector('script[src*="cost-calculator.js"]')) {
     const costScript = document.createElement('script');
-    costScript.src = './cost-calculator.js?v=80';
+    costScript.src = './cost-calculator.js?v=90';
     document.head.appendChild(costScript);
   }
 
   // Load SAPSONG Pro Suite (BOM Stock, Loyalty, Anti-Fraud/Shift, Smart Promo/Expiry, Dual Display)
   if (!window.__sapsongProSuiteLoaded && !document.querySelector('script[src*="pro-suite.js"]')) {
     const proScript = document.createElement('script');
-    proScript.src = './pro-suite.js?v=87';
+    proScript.src = './pro-suite.js?v=90';
     document.head.appendChild(proScript);
   }
 
   // Load Universal Starter vs Pro Renewal Modal on all 11 business admin pages
   if (!window.__sapsongRenewalTiersLoaded && !document.querySelector('script[src*="renewal-tiers.js"]')) {
     const rnScript = document.createElement('script');
-    rnScript.src = './renewal-tiers.js?v=88';
+    rnScript.src = './renewal-tiers.js?v=90';
     document.head.appendChild(rnScript);
   }
 
   // Load Universal Bluetooth Thermal Printer & Auto-Reconnect on dimsum/retail/pharmacy/egg admin pages
   if (!window.__sapsongBtPrinterLoaded && !document.querySelector('script[src*="bt-printer.js"]')) {
     const btScript = document.createElement('script');
-    btScript.src = './bt-printer.js?v=73';
+    btScript.src = './bt-printer.js?v=90';
     document.head.appendChild(btScript);
   }
 

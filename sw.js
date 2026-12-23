@@ -4,7 +4,7 @@
  * - superadmin.html uses manifest-superadmin.json (keeps SAPSONG HUB logo & start_url)
  * - Network-First for HTML & JS so updates always apply immediately
  */
-const CACHE_NAME = 'sapsong-hub-pwa-v89';
+const CACHE_NAME = 'sapsong-hub-pwa-v90';
 const PUSH_META_CACHE = 'sapsong-push-meta-v1';
 const DB_BASE = 'https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app';
 
@@ -14,6 +14,7 @@ const STATIC_ASSETS = [
   './pwa-register.js',
   './sidebar-layout.js',
   './accounting-tax.js',
+  './franchise-core.js',
   './sapsong-fx.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -47,7 +48,10 @@ const SHOP_ROUTE_MAP = {
   'egg-admin.html':      { root: 'eggs_data',      node: 'config',        suffix: 'หลังบ้านฟาร์มไข่' },
   'egg-rider.html':      { root: 'eggs_data',      node: 'config',        suffix: 'สายส่งไข่' },
   'egg-staff.html':      { root: 'eggs_data',      node: 'config',        suffix: 'ลงเวลาลูกจ้าง' },
-  'egg-receipt.html':    { root: 'eggs_data',      node: 'config',        suffix: 'ใบเสร็จ' }
+  'egg-receipt.html':    { root: 'eggs_data',      node: 'config',        suffix: 'ใบเสร็จ' },
+  'franchise.html':       { root: 'franchises_data', node: 'config',      suffix: 'สั่งของแฟรนไชส์' },
+  'franchise-admin.html': { root: 'franchises_data', node: 'config',      suffix: 'คลังกลาง' },
+  'franchise-rider.html': { root: 'franchises_data', node: 'config',      suffix: 'ไรเดอร์คลัง' }
 };
 
 function decodeDataUrlToResponse(dataUrl) {

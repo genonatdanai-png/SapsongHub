@@ -17,7 +17,8 @@
     'dimsum-admin.html':   'dimsum',
     'retail-admin.html':   'retail',
     'pharmacy-admin.html': 'pharmacy',
-    'egg-admin.html':      'egg',
+    'egg-admin.html':       'egg',
+    'franchise-admin.html': 'franchise',
     'course-admin.html':   'course',
     'court-admin.html':    'court',
     'dorm-admin.html':     'dorm',
@@ -391,7 +392,8 @@
     'openStockRenewModal',
     'openTailorRenewModal',
     'openDimsumRenewModal',
-    'openLottoRenewModal'
+    'openLottoRenewModal',
+    'openFranchiseRenewModal'
   ];
 
   function installOverride() {
