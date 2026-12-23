@@ -29,6 +29,7 @@
     <script src="./egg-modules/egg-farm.js"></script>
     <script src="./egg-modules/egg-accounting.js"></script>
     <script src="./egg-modules/egg-hr.js"></script>
+    <script src="./egg-modules/egg-stats.js?v=92"></script>
     <!-- Sapsong HUB Shared Plugins -->
     <script src="./bt-printer.js" defer></script>
     <style>
@@ -123,6 +124,7 @@
                 <button type="button" data-perm="farm"       id="tabbtn-farm"       onclick="switchTab('farm')"       class="px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 bg-white/10 text-stone-200">🐔 ระบบฟาร์ม</button>
                 <button type="button" data-perm="dispatch"   id="tabbtn-dispatch"   onclick="switchTab('dispatch')"   class="px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 bg-white/10 text-stone-200">🚚 สายส่ง (<span id="badge-routes">0</span>)</button>
                 <button type="button" data-perm="customers"  id="tabbtn-customers"  onclick="switchTab('customers')"  class="px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 bg-white/10 text-stone-200">🏪 ลูกค้าส่ง CRM</button>
+                <button type="button" data-perm="stats"      id="tabbtn-stats"      onclick="switchTab('stats')"      class="px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 bg-white/10 text-stone-200">📊 สถิติ &amp; กราฟ</button>
                 <button type="button" data-perm="accounting" id="tabbtn-accounting" onclick="switchTab('accounting')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 bg-white/10 text-stone-200">📒 บัญชี & ภาษี</button>
                 <button type="button" data-perm="hr"         id="tabbtn-hr"         onclick="switchTab('hr')"         class="px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 bg-white/10 text-stone-200">🕒 ลูกจ้าง (<span id="badge-hr">0</span>)</button>
                 <button type="button" data-perm="settings"   id="tabbtn-settings"   onclick="switchTab('settings')"   class="px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 bg-white/10 text-stone-200">⚙️ ตั้งค่า</button>
@@ -155,6 +157,7 @@
             <section id="view-farm" class="hidden"><div id="mount-farm"></div></section>
             <section id="view-dispatch" class="hidden"><div id="mount-dispatch"></div></section>
             <section id="view-customers" class="hidden"><div id="mount-customers"></div></section>
+            <section id="view-stats" class="hidden"><div id="mount-stats"></div></section>
             <section id="view-accounting" class="hidden"><div id="mount-accounting"></div></section>
             <section id="view-hr" class="hidden"><div id="mount-hr"></div></section>
             <!-- Keep #view-settings outer wrapper intact so bt-printer.js card is NEVER overwritten -->
@@ -239,7 +242,7 @@
             document.getElementById('login-staff-link').href = `egg-staff.html?shop=${encodeURIComponent(SHOP_ID)}`;
             document.getElementById('nav-front-link').href = `egg.html?shop=${encodeURIComponent(SHOP_ID)}`;
 
-            const ALL_TABS = ['pos', 'orders', 'stock', 'farm', 'dispatch', 'customers', 'accounting', 'hr', 'settings'];
+            const ALL_TABS = ['pos', 'orders', 'stock', 'farm', 'dispatch', 'customers', 'stats', 'accounting', 'hr', 'settings'];
             let activeTab = 'pos';
             let listenersStarted = false;
             let soundEnabled = localStorage.getItem(`sapsong_egg_sound_${SHOP_ID}`) !== '0';
@@ -351,6 +354,7 @@
                 else if (activeTab === 'farm') window.EggFarm.renderFarm('mount-farm');
                 else if (activeTab === 'dispatch') window.EggPOS.renderDispatch('mount-dispatch');
                 else if (activeTab === 'customers') renderCustomersTab();
+                else if (activeTab === 'stats') window.EggStats && window.EggStats.renderStats('mount-stats');
                 else if (activeTab === 'accounting') window.EggAccounting.renderAccounting('mount-accounting');
                 else if (activeTab === 'hr') window.EggHR.renderHR('mount-hr');
                 else if (activeTab === 'settings') renderSettingsTab();
@@ -417,7 +421,7 @@
 
                 C.eggRef.child('grades').on('value', snap => {
                     C.state.grades = snap.val() || {};
-                    scheduleRenderActiveTab(['pos', 'stock', 'farm', 'dispatch', 'customers']);
+                    scheduleRenderActiveTab(['pos', 'stock', 'farm', 'dispatch', 'customers', 'stats']);
                 });
 
                 C.eggRef.child('lots').on('value', snap => {
@@ -447,7 +451,7 @@
                     }
                     const activeCnt = entries.filter(([, o]) => o && o.status !== 'completed' && o.status !== 'cancelled').length;
                     document.getElementById('badge-orders').textContent = activeCnt;
-                    scheduleRenderActiveTab(['orders', 'dispatch', 'accounting', 'customers']);
+                    scheduleRenderActiveTab(['orders', 'dispatch', 'accounting', 'customers', 'stats']);
                     renderOperationalAlerts();
                 });
 
@@ -458,7 +462,7 @@
 
                 C.eggRef.child('customers').on('value', snap => {
                     C.state.customers = snap.val() || {};
-                    scheduleRenderActiveTab(['pos', 'customers', 'stock', 'accounting']);
+                    scheduleRenderActiveTab(['pos', 'customers', 'stock', 'accounting', 'stats']);
                 });
 
                 C.eggRef.child('purchases').on('value', snap => {

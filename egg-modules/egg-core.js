@@ -107,8 +107,8 @@
   };
 
   const ROLE_PERMISSIONS = {
-    owner:       ['pos', 'orders', 'stock', 'farm', 'dispatch', 'customers', 'accounting', 'hr', 'settings', 'price_edit', 'audit'],
-    cashier:     ['pos', 'orders', 'customers'],
+    owner:       ['pos', 'orders', 'stock', 'farm', 'dispatch', 'customers', 'stats', 'accounting', 'hr', 'settings', 'price_edit', 'audit'],
+    cashier:     ['pos', 'orders', 'customers', 'stats'],
     grader:      ['stock', 'orders', 'dispatch'],
     farm_worker: ['farm'],
     driver:      ['dispatch']
