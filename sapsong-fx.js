@@ -451,93 +451,93 @@
     snow: {
       name: '❄️ หิมะคริสต์มาส / ปีใหม่',
       direction: 'down',
-      colors: ['#ffffff', '#e0f2fe', '#bae6fd', '#f0f9ff'],
-      burstColors: ['#ffffff', '#7dd3fc', '#38bdf8', '#e0f2fe', '#bae6fd'],
+      colors: ['#38bdf8', '#0ea5e9', '#60a5fa', '#7dd3fc', '#0284c7'],
+      burstColors: ['#0ea5e9', '#38bdf8', '#7dd3fc', '#60a5fa', '#e0f2fe'],
       shape: 'snowflake',
       burstShape: 'ice',
-      wind: 0.35,
-      speedMin: 0.55,
-      speedMax: 1.55,
-      sizeMin: 3.5,
-      sizeMax: 10.5
+      wind: 0.38,
+      speedMin: 0.65,
+      speedMax: 1.7,
+      sizeMin: 6.5,
+      sizeMax: 15
     },
     songkran: {
       name: '💦 สงกรานต์ (หยดน้ำ & ดอกคูณ)',
       direction: 'down',
-      colors: ['#7dd3fc', '#38bdf8', '#bae6fd', '#fde047', '#ffffff'],
-      burstColors: ['#38bdf8', '#7dd3fc', '#0ea5e9', '#e0f2fe', '#fde047'],
+      colors: ['#0284c7', '#0ea5e9', '#38bdf8', '#eab308', '#f59e0b'],
+      burstColors: ['#0284c7', '#0ea5e9', '#38bdf8', '#7dd3fc', '#facc15'],
       shape: 'droplet',
       burstShape: 'droplet',
-      wind: 0.2,
-      speedMin: 1.0,
-      speedMax: 2.3,
-      sizeMin: 4,
-      sizeMax: 10
+      wind: 0.22,
+      speedMin: 1.1,
+      speedMax: 2.4,
+      sizeMin: 6,
+      sizeMax: 12.5
     },
     valentine: {
       name: '💖 วาเลนไทน์ (หัวใจพาสเทล)',
       direction: 'down',
-      colors: ['#f472b6', '#fb7185', '#fda4af', '#fbcfe8', '#ffffff'],
-      burstColors: ['#ec4899', '#f472b6', '#fb7185', '#fda4af', '#fff1f2'],
+      colors: ['#ec4899', '#f43f5e', '#f472b6', '#fb7185', '#e11d48'],
+      burstColors: ['#ec4899', '#f43f5e', '#f472b6', '#fb7185', '#fda4af'],
       shape: 'heart',
       burstShape: 'heart',
       wind: 0.4,
-      speedMin: 0.55,
-      speedMax: 1.4,
-      sizeMin: 5,
-      sizeMax: 11
+      speedMin: 0.6,
+      speedMax: 1.5,
+      sizeMin: 6.5,
+      sizeMax: 13.5
     },
     cny: {
       name: '🧧 ตรุษจีน (ดอกเหมย & ประกายทอง)',
       direction: 'down',
-      colors: ['#fb7185', '#fda4af', '#fbbf24', '#f59e0b', '#fecdd3'],
-      burstColors: ['#fbbf24', '#f59e0b', '#ef4444', '#fde047', '#fda4af'],
+      colors: ['#e11d48', '#fb7185', '#f59e0b', '#d97706', '#f43f5e'],
+      burstColors: ['#f59e0b', '#fbbf24', '#ef4444', '#e11d48', '#fb7185'],
       shape: 'petal',
       burstShape: 'sparkle',
       wind: 0.55,
-      speedMin: 0.65,
-      speedMax: 1.5,
-      sizeMin: 5,
-      sizeMax: 10.5
+      speedMin: 0.7,
+      speedMax: 1.6,
+      sizeMin: 6.5,
+      sizeMax: 12.5
     },
     sakura: {
       name: '🌸 ซากุระ (กลีบดอกไม้พริ้วไหว)',
       direction: 'down',
-      colors: ['#fbcfe8', '#f9a8d4', '#f472b6', '#fdf2f8', '#ffffff'],
-      burstColors: ['#f9a8d4', '#fbcfe8', '#f472b6', '#ffffff'],
+      colors: ['#f472b6', '#f9a8d4', '#ec4899', '#fb7185', '#fda4af'],
+      burstColors: ['#ec4899', '#f472b6', '#f9a8d4', '#fbcfe8'],
       shape: 'petal',
       burstShape: 'petal',
       wind: 0.75,
-      speedMin: 0.55,
-      speedMax: 1.35,
-      sizeMin: 5,
-      sizeMax: 10.5
+      speedMin: 0.6,
+      speedMax: 1.45,
+      sizeMin: 6.5,
+      sizeMax: 12.5
     },
     loykrathong: {
       name: '🏮 ลอยกระทง (โคมลอย & ละอองทอง)',
       direction: 'up',
-      colors: ['#fde68a', '#fbbf24', '#f59e0b', '#fef3c7', '#fdba74'],
-      burstColors: ['#fde047', '#fbbf24', '#f59e0b', '#ffffff'],
+      colors: ['#f59e0b', '#d97706', '#fbbf24', '#ea580c', '#fb923c'],
+      burstColors: ['#f59e0b', '#fbbf24', '#ea580c', '#fde047'],
       shape: 'lantern',
       burstShape: 'sparkle',
       wind: 0.22,
-      speedMin: 0.45,
-      speedMax: 1.15,
-      sizeMin: 6,
-      sizeMax: 13
+      speedMin: 0.5,
+      speedMax: 1.25,
+      sizeMin: 7.5,
+      sizeMax: 15
     },
     halloween: {
       name: '🎃 ฮาโลวีน (ใบไม้ร่วง & ดาววิบวับ)',
       direction: 'down',
-      colors: ['#fb923c', '#f97316', '#c084fc', '#fbbf24', '#a855f7'],
-      burstColors: ['#f97316', '#c084fc', '#fbbf24', '#a855f7'],
+      colors: ['#ea580c', '#f97316', '#9333ea', '#d97706', '#a855f7'],
+      burstColors: ['#ea580c', '#9333ea', '#f59e0b', '#a855f7'],
       shape: 'sparkle',
       burstShape: 'sparkle',
       wind: 0.5,
-      speedMin: 0.65,
-      speedMax: 1.6,
-      sizeMin: 4.5,
-      sizeMax: 10
+      speedMin: 0.7,
+      speedMax: 1.65,
+      sizeMin: 6,
+      sizeMax: 12
     }
   };
 
@@ -554,12 +554,17 @@
   function drawSnowflake(ctx, r, color) {
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
-    ctx.lineWidth = Math.max(1, r * 0.16);
+    ctx.lineWidth = Math.max(1.3, r * 0.16);
     ctx.lineCap = 'round';
-    if (r < 5) {
+    if (r < 7.5) {
+      // Cute frosted snow puff visible on both white & dark themes
       ctx.beginPath();
-      ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2);
+      ctx.arc(0, 0, r * 0.52, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
       ctx.fill();
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = color;
+      ctx.stroke();
       return;
     }
     for (let i = 0; i < 6; i++) {
@@ -568,27 +573,42 @@
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(0, -r);
-      ctx.moveTo(0, -r * 0.55);
-      ctx.lineTo(r * 0.28, -r * 0.8);
-      ctx.moveTo(0, -r * 0.55);
-      ctx.lineTo(-r * 0.28, -r * 0.8);
+      ctx.moveTo(0, -r * 0.52);
+      ctx.lineTo(r * 0.3, -r * 0.78);
+      ctx.moveTo(0, -r * 0.52);
+      ctx.lineTo(-r * 0.3, -r * 0.78);
       ctx.stroke();
       ctx.restore();
     }
+    // Bright frosty center dot
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(1.6, r * 0.18), 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.stroke();
   }
 
   function drawIceShard(ctx, r, color) {
     ctx.fillStyle = color;
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 0.8;
+    ctx.strokeStyle = '#0284c7';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.moveTo(0, -r * 1.25);
-    ctx.lineTo(r * 0.62, 0);
-    ctx.lineTo(0, r * 1.25);
-    ctx.lineTo(-r * 0.62, 0);
+    ctx.moveTo(0, -r * 1.35);
+    ctx.lineTo(r * 0.68, 0);
+    ctx.lineTo(0, r * 1.35);
+    ctx.lineTo(-r * 0.68, 0);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    // White crystal highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.85);
+    ctx.lineTo(r * 0.3, 0);
+    ctx.lineTo(0, r * 0.2);
+    ctx.lineTo(-r * 0.3, 0);
+    ctx.closePath();
+    ctx.fill();
   }
 
   function drawHeart(ctx, r, color) {
@@ -726,7 +746,7 @@
   function startFestivalFX(mode, opts) {
     const file = (location.pathname.split('/').pop() || '').toLowerCase();
     if (file === 'receipt.html' || file === 'egg-receipt.html' || file === '404.html') return;
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!document.body) return;
     try { if (localStorage.getItem(FESTIVAL_PREF_KEY) === '1' && !(opts && opts.force)) return; } catch (e) {}
 
     const resolved = (!mode || mode === 'auto') ? detectAutoFestival() : String(mode).toLowerCase();
@@ -735,9 +755,10 @@
       return;
     }
 
+    const reducedMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     festMode = resolved;
     festClickBurst = opts && typeof opts.clickBurst === 'boolean' ? opts.clickBurst : true;
-    festDensity = (opts && opts.density) || 'normal';
+    festDensity = (opts && opts.density) || (reducedMotion ? 'light' : 'normal');
     const theme = FESTIVAL_THEMES[festMode];
 
     if (!document.getElementById('sapsong-fest-print-style') && document.head) {
@@ -863,6 +884,8 @@
   }
 
   async function initFestivalFX() {
+    // Start auto-detected seasonal effect immediately for zero visual delay
+    startFestivalFX('auto', { clickBurst: true, density: 'normal' });
     try {
       const r = await fetch(FESTIVAL_DB_URL);
       const cfg = r.ok ? await r.json() : null;
@@ -871,10 +894,8 @@
           clickBurst: cfg.clickBurst !== false,
           density: cfg.density || 'normal'
         });
-        return;
       }
     } catch (e) {}
-    startFestivalFX('auto', { clickBurst: true, density: 'normal' });
   }
 
   function setFestivalEnabled(enabled) {
@@ -887,9 +908,9 @@
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => setTimeout(initFestivalFX, 250));
+    document.addEventListener('DOMContentLoaded', () => initFestivalFX());
   } else {
-    setTimeout(initFestivalFX, 250);
+    initFestivalFX();
   }
 
   window.SapsongFX = {
