@@ -434,16 +434,48 @@
   const FESTIVAL_DB_URL = 'https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app/sapsong_hub_config/festival.json';
   const FESTIVAL_PREF_KEY = 'sapsong_fx_festival_local_off';
 
+  // Exact festival dates (±3 days window around each festival, incl. 2025-2030 Thai/Lunar dates)
+  const CNY_DATES = { 2025: [1, 29], 2026: [2, 17], 2027: [2, 6], 2028: [1, 26], 2029: [2, 13], 2030: [2, 3] };
+  const LOY_DATES = { 2025: [11, 5], 2026: [11, 24], 2027: [11, 13], 2028: [11, 1], 2029: [11, 20], 2030: [11, 9] };
+
+  function isWithinDays(dateObj, targetYear, targetMonth, targetDay, plusMinusDays) {
+    const cur = Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+    const tgt = Date.UTC(targetYear, targetMonth - 1, targetDay);
+    return Math.abs(cur - tgt) <= plusMinusDays * 86400000;
+  }
+
   function detectAutoFestival(now) {
     const d = now || new Date();
-    const m = d.getMonth() + 1; // 1..12
-    const day = d.getDate();
-    if (m === 12 || (m === 1 && day <= 10)) return 'snow';
-    if ((m === 1 && day >= 20) || (m === 2 && day <= 10)) return 'cny';
-    if (m === 2 && day >= 11 && day <= 16) return 'valentine';
-    if (m === 4 && day >= 10 && day <= 18) return 'songkran';
-    if ((m === 10 && day >= 25) || (m === 11 && day === 1)) return 'halloween';
-    if (m === 11 && day >= 2 && day <= 30) return 'loykrathong';
+    const y = d.getFullYear();
+    const WIN = 3; // ±3 days around each festival date
+
+    // Christmas (Dec 25 ±3) & New Year (Jan 1 ±3 across year boundary)
+    if (
+      isWithinDays(d, y, 12, 25, WIN) ||
+      isWithinDays(d, y, 1, 1, WIN) ||
+      isWithinDays(d, y + 1, 1, 1, WIN)
+    ) return 'snow';
+
+    // Chinese New Year (±3)
+    const cny = CNY_DATES[y] || [2, 1];
+    if (isWithinDays(d, y, cny[0], cny[1], WIN)) return 'cny';
+
+    // Valentine's Day (Feb 14 ±3)
+    if (isWithinDays(d, y, 2, 14, WIN)) return 'valentine';
+
+    // Songkran (Apr 13–15, ±3 days -> Apr 10–18)
+    if (
+      isWithinDays(d, y, 4, 13, WIN) ||
+      isWithinDays(d, y, 4, 15, WIN)
+    ) return 'songkran';
+
+    // Halloween (Oct 31 ±3)
+    if (isWithinDays(d, y, 10, 31, WIN)) return 'halloween';
+
+    // Loy Krathong (±3)
+    const loy = LOY_DATES[y] || [11, 15];
+    if (isWithinDays(d, y, loy[0], loy[1], WIN)) return 'loykrathong';
+
     return 'off';
   }
 
@@ -550,6 +582,10 @@
   let festParticles = [];
   let festBursts = [];
   let festBound = false;
+  let festW = 0;
+  let festH = 0;
+  let lastSplashAt = 0;
+  const MAX_BURSTS = 45;
 
   function drawSnowflake(ctx, r, color) {
     ctx.strokeStyle = color;
@@ -657,17 +693,18 @@
   }
 
   function drawLantern(ctx, r, color) {
-    const grad = ctx.createRadialGradient(0, 0, r * 0.15, 0, 0, r * 1.5);
-    grad.addColorStop(0, '#fef9c3');
-    grad.addColorStop(0.5, color);
-    grad.addColorStop(1, 'rgba(251,191,36,0)');
-    ctx.fillStyle = grad;
+    // Fast flat glow (no per-frame createRadialGradient to prevent lag)
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.32)';
     ctx.beginPath();
-    ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 1.25, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.roundRect ? ctx.roundRect(-r * 0.48, -r * 0.68, r * 0.96, r * 1.25, r * 0.28) : ctx.rect(-r * 0.48, -r * 0.68, r * 0.96, r * 1.25);
+    ctx.fill();
+    ctx.fillStyle = '#fef9c3';
+    ctx.beginPath();
+    ctx.arc(0, r * 0.1, r * 0.22, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -794,14 +831,10 @@
   // Cute Krathong (กระทงใบตอง + ดอกบัวชมพู + เทียนเรืองแสง)
   function drawKrathong(ctx, r) {
     const s = r * 1.1;
-    // Warm glow behind candle
-    const glow = ctx.createRadialGradient(0, -s * 0.65, s * 0.08, 0, -s * 0.65, s * 0.9);
-    glow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
-    glow.addColorStop(0.5, 'rgba(251, 191, 36, 0.4)');
-    glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
-    ctx.fillStyle = glow;
+    // Fast flat candle glow (zero GC pressure)
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.35)';
     ctx.beginPath();
-    ctx.arc(0, -s * 0.65, s * 0.9, 0, Math.PI * 2);
+    ctx.arc(0, -s * 0.65, s * 0.72, 0, Math.PI * 2);
     ctx.fill();
     // Green banana leaf base
     ctx.fillStyle = '#16a34a';
@@ -959,19 +992,24 @@
   function spawnClickSplash(x, y) {
     const theme = FESTIVAL_THEMES[festMode];
     if (!theme || !festClickBurst || !festCanvas) return;
-    const count = festMode === 'snow' ? 14 : 11;
+    const now = performance.now ? performance.now() : Date.now();
+    // Throttle rapid clicks/taps so spamming never freezes the UI
+    if (now - lastSplashAt < 90) return;
+    lastSplashAt = now;
+
+    const count = festMode === 'snow' ? 9 : 8;
     // Soft frosty ring ripple on click
     festBursts.push({
       type: 'ring',
       x, y,
       r: 4,
-      maxR: festMode === 'snow' ? 38 : 32,
+      maxR: festMode === 'snow' ? 36 : 30,
       alpha: 0.72,
       color: theme.burstColors[0]
     });
     for (let i = 0; i < count; i++) {
       const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-      const spd = 1.6 + Math.random() * 3.4;
+      const spd = 1.6 + Math.random() * 3.2;
       const useFlake = (festMode === 'snow' && i % 3 === 0);
       festBursts.push({
         type: 'shard',
@@ -979,16 +1017,27 @@
         x, y,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd - (theme.direction === 'up' ? 1.4 : 0.9),
-        gravity: theme.direction === 'up' ? -0.035 : 0.095,
-        r: 3.2 + Math.random() * 4.2,
+        gravity: theme.direction === 'up' ? -0.035 : 0.1,
+        r: 3.4 + Math.random() * 3.8,
         rot: Math.random() * Math.PI * 2,
         rotSpeed: (Math.random() - 0.5) * 0.16,
         alpha: 0.96,
-        decay: 0.022 + Math.random() * 0.014,
+        decay: 0.028 + Math.random() * 0.015,
         color: theme.burstColors[Math.floor(Math.random() * theme.burstColors.length)]
       });
     }
-    if (festBursts.length > 160) festBursts.splice(0, festBursts.length - 160);
+    // Hard cap active burst particles to guarantee smooth 60fps even on rapid tapping
+    if (festBursts.length > MAX_BURSTS) festBursts.splice(0, festBursts.length - MAX_BURSTS);
+  }
+
+  function resizeFestivalCanvas() {
+    if (!festCanvas || !festCtx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    festW = window.innerWidth;
+    festH = window.innerHeight;
+    festCanvas.width = Math.floor(festW * dpr);
+    festCanvas.height = Math.floor(festH * dpr);
+    festCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   function stopFestivalFX() {
@@ -1033,30 +1082,19 @@
       festCtx = festCanvas.getContext('2d');
     }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let W = window.innerWidth;
-    let H = window.innerHeight;
-    function resize() {
-      if (!festCanvas || !festCtx) return;
-      W = window.innerWidth;
-      H = window.innerHeight;
-      festCanvas.width = Math.floor(W * dpr);
-      festCanvas.height = Math.floor(H * dpr);
-      festCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    resize();
+    resizeFestivalCanvas();
 
-    const baseCount = W < 640 ? 26 : 44;
-    const mult = festDensity === 'light' ? 0.6 : (festDensity === 'festive' ? 1.45 : 1);
+    const baseCount = festW < 640 ? 22 : 38;
+    const mult = festDensity === 'light' ? 0.6 : (festDensity === 'festive' ? 1.35 : 1);
     const targetCount = Math.max(12, Math.round(baseCount * mult));
     festParticles = [];
     for (let i = 0; i < targetCount; i++) {
-      festParticles.push(createFestParticle(theme, W, H, true));
+      festParticles.push(createFestParticle(theme, festW, festH, true));
     }
 
     if (!festBound) {
       festBound = true;
-      window.addEventListener('resize', resize);
+      window.addEventListener('resize', resizeFestivalCanvas);
       document.addEventListener('pointerdown', (e) => {
         if (festMode !== 'off' && festClickBurst && typeof e.clientX === 'number') {
           spawnClickSplash(e.clientX, e.clientY);
@@ -1070,72 +1108,66 @@
       if (document.hidden || !festCtx) return;
       const th = FESTIVAL_THEMES[festMode];
       if (!th) return;
-      festCtx.clearRect(0, 0, W, H);
+      try {
+        festCtx.clearRect(0, 0, festW, festH);
 
-      // Ambient falling / floating festival particles
-      for (let i = 0; i < festParticles.length; i++) {
-        const p = festParticles[i];
-        p.wobble += p.wobbleSpeed;
-        p.x += p.vx + Math.sin(p.wobble) * 0.55;
-        p.y += p.vy;
-        p.rot += p.rotSpeed;
-        if (p.isUpright && Math.abs(p.rot) > 0.38) p.rotSpeed = -p.rotSpeed;
+        // Ambient falling / floating festival particles (ZERO shadowBlur for silky 60fps!)
+        for (let i = 0; i < festParticles.length; i++) {
+          const p = festParticles[i];
+          p.wobble += p.wobbleSpeed;
+          p.x += p.vx + Math.sin(p.wobble) * 0.55;
+          p.y += p.vy;
+          p.rot += p.rotSpeed;
+          if (p.isUpright && Math.abs(p.rot) > 0.38) p.rotSpeed = -p.rotSpeed;
 
-        if (th.direction === 'up') {
-          if (p.y < -p.r * 3) festParticles[i] = createFestParticle(th, W, H, false);
-        } else {
-          if (p.y > H + p.r * 3) festParticles[i] = createFestParticle(th, W, H, false);
+          if (th.direction === 'up') {
+            if (p.y < -p.r * 3) festParticles[i] = createFestParticle(th, festW, festH, false);
+          } else {
+            if (p.y > festH + p.r * 3) festParticles[i] = createFestParticle(th, festW, festH, false);
+          }
+          if (p.x > festW + p.r * 3) p.x = -p.r * 2;
+          if (p.x < -p.r * 3) p.x = festW + p.r * 2;
+
+          festCtx.save();
+          festCtx.globalAlpha = p.alpha;
+          festCtx.translate(p.x, p.y);
+          festCtx.rotate(p.rot);
+          drawFestShape(festCtx, p.shape, p.r, p.color);
+          festCtx.restore();
         }
-        if (p.x > W + p.r * 3) p.x = -p.r * 2;
-        if (p.x < -p.r * 3) p.x = W + p.r * 2;
 
-        festCtx.save();
-        festCtx.globalAlpha = p.alpha;
-        festCtx.translate(p.x, p.y);
-        festCtx.rotate(p.rot);
-        if (p.shape === 'snowflake') {
-          festCtx.shadowColor = 'rgba(56, 189, 248, 0.55)';
-          festCtx.shadowBlur = 5;
-        }
-        drawFestShape(festCtx, p.shape, p.r, p.color);
-        festCtx.restore();
-      }
-
-      // Interactive click/tap ice & sparkle splashes
-      for (let i = festBursts.length - 1; i >= 0; i--) {
-        const b = festBursts[i];
-        if (b.type === 'ring') {
-          b.r += (b.maxR - b.r) * 0.16;
-          b.alpha -= 0.045;
-          if (b.alpha <= 0.02) { festBursts.splice(i, 1); continue; }
+        // Interactive click/tap ice & sparkle splashes (ZERO shadowBlur, hard-capped)
+        for (let i = festBursts.length - 1; i >= 0; i--) {
+          const b = festBursts[i];
+          if (b.type === 'ring') {
+            b.r += (b.maxR - b.r) * 0.2;
+            b.alpha -= 0.055;
+            if (b.alpha <= 0.03) { festBursts.splice(i, 1); continue; }
+            festCtx.save();
+            festCtx.globalAlpha = b.alpha;
+            festCtx.strokeStyle = b.color;
+            festCtx.lineWidth = 2;
+            festCtx.beginPath();
+            festCtx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+            festCtx.stroke();
+            festCtx.restore();
+            continue;
+          }
+          b.x += b.vx;
+          b.y += b.vy;
+          b.vx *= 0.95;
+          b.vy = b.vy * 0.95 + b.gravity;
+          b.rot += b.rotSpeed;
+          b.alpha -= b.decay;
+          if (b.alpha <= 0.03) { festBursts.splice(i, 1); continue; }
           festCtx.save();
           festCtx.globalAlpha = b.alpha;
-          festCtx.strokeStyle = b.color;
-          festCtx.lineWidth = 2;
-          festCtx.beginPath();
-          festCtx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-          festCtx.stroke();
+          festCtx.translate(b.x, b.y);
+          festCtx.rotate(b.rot);
+          drawFestShape(festCtx, b.shape, b.r, b.color);
           festCtx.restore();
-          continue;
         }
-        b.x += b.vx;
-        b.y += b.vy;
-        b.vx *= 0.96;
-        b.vy = b.vy * 0.96 + b.gravity;
-        b.rot += b.rotSpeed;
-        b.alpha -= b.decay;
-        if (b.alpha <= 0.02) { festBursts.splice(i, 1); continue; }
-        festCtx.save();
-        festCtx.globalAlpha = b.alpha;
-        festCtx.translate(b.x, b.y);
-        festCtx.rotate(b.rot);
-        if (festMode === 'snow') {
-          festCtx.shadowColor = 'rgba(125, 211, 252, 0.75)';
-          festCtx.shadowBlur = 6;
-        }
-        drawFestShape(festCtx, b.shape, b.r, b.color);
-        festCtx.restore();
-      }
+      } catch (e) {}
     }
     tick();
   }
