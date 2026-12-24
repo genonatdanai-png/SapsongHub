@@ -449,63 +449,63 @@
 
   const FESTIVAL_THEMES = {
     snow: {
-      name: '❄️ หิมะคริสต์มาส / ปีใหม่',
+      name: '❄️ หิมะตก & สโนว์แมน (คริสต์มาส / ปีใหม่)',
       direction: 'down',
       colors: ['#38bdf8', '#0ea5e9', '#60a5fa', '#7dd3fc', '#0284c7'],
       burstColors: ['#0ea5e9', '#38bdf8', '#7dd3fc', '#60a5fa', '#e0f2fe'],
-      shape: 'snowflake',
+      shapes: ['snowflake', 'snowflake', 'snowflake', 'snowman'],
       burstShape: 'ice',
-      wind: 0.38,
+      wind: 0.36,
       speedMin: 0.65,
-      speedMax: 1.7,
-      sizeMin: 6.5,
-      sizeMax: 15
+      speedMax: 1.65,
+      sizeMin: 7,
+      sizeMax: 15.5
     },
     songkran: {
-      name: '💦 สงกรานต์ (หยดน้ำ & ดอกคูณ)',
+      name: '💦 สงกรานต์ (ปืนฉีดน้ำ & หยดน้ำใส)',
       direction: 'down',
       colors: ['#0284c7', '#0ea5e9', '#38bdf8', '#eab308', '#f59e0b'],
       burstColors: ['#0284c7', '#0ea5e9', '#38bdf8', '#7dd3fc', '#facc15'],
-      shape: 'droplet',
+      shapes: ['droplet', 'droplet', 'watergun', 'petal'],
       burstShape: 'droplet',
-      wind: 0.22,
-      speedMin: 1.1,
-      speedMax: 2.4,
-      sizeMin: 6,
-      sizeMax: 12.5
+      wind: 0.24,
+      speedMin: 1.0,
+      speedMax: 2.2,
+      sizeMin: 7,
+      sizeMax: 14
     },
     valentine: {
       name: '💖 วาเลนไทน์ (หัวใจพาสเทล)',
       direction: 'down',
       colors: ['#ec4899', '#f43f5e', '#f472b6', '#fb7185', '#e11d48'],
       burstColors: ['#ec4899', '#f43f5e', '#f472b6', '#fb7185', '#fda4af'],
-      shape: 'heart',
+      shapes: ['heart', 'heart', 'petal'],
       burstShape: 'heart',
       wind: 0.4,
       speedMin: 0.6,
       speedMax: 1.5,
-      sizeMin: 6.5,
-      sizeMax: 13.5
+      sizeMin: 7,
+      sizeMax: 14
     },
     cny: {
-      name: '🧧 ตรุษจีน (ดอกเหมย & ประกายทอง)',
+      name: '🧧 ตรุษจีน (ซองอั่งเปา & เหรียญทอง)',
       direction: 'down',
-      colors: ['#e11d48', '#fb7185', '#f59e0b', '#d97706', '#f43f5e'],
-      burstColors: ['#f59e0b', '#fbbf24', '#ef4444', '#e11d48', '#fb7185'],
-      shape: 'petal',
-      burstShape: 'sparkle',
-      wind: 0.55,
-      speedMin: 0.7,
-      speedMax: 1.6,
-      sizeMin: 6.5,
-      sizeMax: 12.5
+      colors: ['#dc2626', '#ef4444', '#f59e0b', '#fbbf24', '#e11d48'],
+      burstColors: ['#f59e0b', '#fbbf24', '#ef4444', '#dc2626', '#fde047'],
+      shapes: ['angpao', 'angpao', 'coin', 'petal'],
+      burstShape: 'coin',
+      wind: 0.45,
+      speedMin: 0.65,
+      speedMax: 1.55,
+      sizeMin: 8,
+      sizeMax: 15
     },
     sakura: {
       name: '🌸 ซากุระ (กลีบดอกไม้พริ้วไหว)',
       direction: 'down',
       colors: ['#f472b6', '#f9a8d4', '#ec4899', '#fb7185', '#fda4af'],
       burstColors: ['#ec4899', '#f472b6', '#f9a8d4', '#fbcfe8'],
-      shape: 'petal',
+      shapes: ['petal'],
       burstShape: 'petal',
       wind: 0.75,
       speedMin: 0.6,
@@ -514,30 +514,30 @@
       sizeMax: 12.5
     },
     loykrathong: {
-      name: '🏮 ลอยกระทง (โคมลอย & ละอองทอง)',
+      name: '🏮 ลอยกระทง (กระทง & โคมลอย)',
       direction: 'up',
       colors: ['#f59e0b', '#d97706', '#fbbf24', '#ea580c', '#fb923c'],
       burstColors: ['#f59e0b', '#fbbf24', '#ea580c', '#fde047'],
-      shape: 'lantern',
+      shapes: ['krathong', 'lantern', 'lantern', 'sparkle'],
       burstShape: 'sparkle',
       wind: 0.22,
       speedMin: 0.5,
-      speedMax: 1.25,
-      sizeMin: 7.5,
-      sizeMax: 15
+      speedMax: 1.2,
+      sizeMin: 8.5,
+      sizeMax: 16
     },
     halloween: {
-      name: '🎃 ฮาโลวีน (ใบไม้ร่วง & ดาววิบวับ)',
+      name: '🎃 ฮาโลวีน (ฟักทอง & หัวกะโหลกน่ารัก)',
       direction: 'down',
       colors: ['#ea580c', '#f97316', '#9333ea', '#d97706', '#a855f7'],
-      burstColors: ['#ea580c', '#9333ea', '#f59e0b', '#a855f7'],
-      shape: 'sparkle',
+      burstColors: ['#f97316', '#9333ea', '#fbbf24', '#a855f7'],
+      shapes: ['pumpkin', 'skull', 'pumpkin', 'sparkle'],
       burstShape: 'sparkle',
-      wind: 0.5,
-      speedMin: 0.7,
-      speedMax: 1.65,
-      sizeMin: 6,
-      sizeMax: 12
+      wind: 0.45,
+      speedMin: 0.65,
+      speedMax: 1.55,
+      sizeMin: 8.5,
+      sizeMax: 15.5
     }
   };
 
@@ -671,9 +671,260 @@
     ctx.fill();
   }
 
+  // Cute Kawaii Snowman (ตุ๊กตาสโนว์แมนน้อยหมวกดำ + ผ้าพันคอแดง + จมูกแครอท)
+  function drawSnowman(ctx, r) {
+    const s = r * 1.05;
+    // Lower body
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, s * 0.42, s * 0.52, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    // Head
+    ctx.beginPath();
+    ctx.arc(0, -s * 0.28, s * 0.38, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    // Red scarf
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(-s * 0.34, s * 0.02, s * 0.68, s * 0.16);
+    ctx.fillRect(s * 0.12, s * 0.08, s * 0.15, s * 0.32);
+    // Cute eyes
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(-s * 0.13, -s * 0.32, Math.max(1.2, s * 0.07), 0, Math.PI * 2);
+    ctx.arc(s * 0.13, -s * 0.32, Math.max(1.2, s * 0.07), 0, Math.PI * 2);
+    ctx.fill();
+    // Rosy cheeks
+    ctx.fillStyle = 'rgba(244,114,182,0.55)';
+    ctx.beginPath();
+    ctx.arc(-s * 0.22, -s * 0.22, s * 0.075, 0, Math.PI * 2);
+    ctx.arc(s * 0.22, -s * 0.22, s * 0.075, 0, Math.PI * 2);
+    ctx.fill();
+    // Carrot nose
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.moveTo(0, -s * 0.26);
+    ctx.lineTo(s * 0.26, -s * 0.2);
+    ctx.lineTo(0, -s * 0.14);
+    ctx.closePath();
+    ctx.fill();
+    // Tiny cute hat
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(-s * 0.36, -s * 0.65, s * 0.72, s * 0.1);
+    ctx.fillRect(-s * 0.24, -s * 0.96, s * 0.48, s * 0.32);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(-s * 0.24, -s * 0.73, s * 0.48, s * 0.08);
+  }
+
+  // Cute Water Gun (ปืนฉีดน้ำสงกรานต์สีสดใส)
+  function drawWaterGun(ctx, r) {
+    const s = r * 1.1;
+    // Water tank on top
+    ctx.fillStyle = '#38bdf8';
+    ctx.strokeStyle = '#0369a1';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(-s * 0.55, -s * 0.58, s * 0.75, s * 0.36, s * 0.16) : ctx.rect(-s * 0.55, -s * 0.58, s * 0.75, s * 0.36);
+    ctx.fill(); ctx.stroke();
+    // Main gun body (bright yellow/pink)
+    ctx.fillStyle = '#facc15';
+    ctx.strokeStyle = '#ca8a04';
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(-s * 0.65, -s * 0.26, s * 1.15, s * 0.42, s * 0.14) : ctx.rect(-s * 0.65, -s * 0.26, s * 1.15, s * 0.42);
+    ctx.fill(); ctx.stroke();
+    // Nozzle (coral/pink)
+    ctx.fillStyle = '#ec4899';
+    ctx.fillRect(s * 0.48, -s * 0.18, s * 0.28, s * 0.24);
+    // Handle
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.45, s * 0.14);
+    ctx.lineTo(-s * 0.12, s * 0.14);
+    ctx.lineTo(-s * 0.24, s * 0.62);
+    ctx.lineTo(-s * 0.56, s * 0.58);
+    ctx.closePath();
+    ctx.fill();
+    // Cute water squirt drops from nozzle
+    ctx.fillStyle = '#0ea5e9';
+    ctx.beginPath();
+    ctx.arc(s * 0.92, -s * 0.06, s * 0.1, 0, Math.PI * 2);
+    ctx.arc(s * 1.12, -s * 0.12, s * 0.07, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Cute Red Envelope / Angpao (ซองอั่งเปาตรุษจีนสีแดง-ทอง)
+  function drawAngpao(ctx, r) {
+    const w = r * 1.25, h = r * 1.65;
+    // Envelope body
+    ctx.fillStyle = '#dc2626';
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(-w / 2, -h / 2, w, h, r * 0.2) : ctx.rect(-w / 2, -h / 2, w, h);
+    ctx.fill(); ctx.stroke();
+    // Top flap curve
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-w / 2, -h * 0.24);
+    ctx.quadraticCurveTo(0, h * 0.08, w / 2, -h * 0.24);
+    ctx.stroke();
+    // Golden seal / lucky diamond in center
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(0, -h * 0.02, r * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(-r * 0.1, -h * 0.02 - r * 0.1, r * 0.2, r * 0.2);
+  }
+
+  // Cute Gold Coin (เหรียญทองตรุษจีน)
+  function drawCoin(ctx, r) {
+    ctx.fillStyle = '#fbbf24';
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.68, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fffbeb';
+    ctx.fillRect(-r * 0.2, -r * 0.2, r * 0.4, r * 0.4);
+  }
+
+  // Cute Krathong (กระทงใบตอง + ดอกบัวชมพู + เทียนเรืองแสง)
+  function drawKrathong(ctx, r) {
+    const s = r * 1.1;
+    // Warm glow behind candle
+    const glow = ctx.createRadialGradient(0, -s * 0.65, s * 0.08, 0, -s * 0.65, s * 0.9);
+    glow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+    glow.addColorStop(0.5, 'rgba(251, 191, 36, 0.4)');
+    glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, -s * 0.65, s * 0.9, 0, Math.PI * 2);
+    ctx.fill();
+    // Green banana leaf base
+    ctx.fillStyle = '#16a34a';
+    ctx.strokeStyle = '#15803d';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.85, s * 0.05);
+    ctx.lineTo(s * 0.85, s * 0.05);
+    ctx.lineTo(s * 0.6, s * 0.52);
+    ctx.lineTo(-s * 0.6, s * 0.52);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // Lotus petals (pink)
+    ctx.fillStyle = '#f472b6';
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.ellipse(i * s * 0.25, -s * 0.04, s * 0.16, s * 0.28, i * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Candle stick
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(-s * 0.08, -s * 0.52, s * 0.16, s * 0.45);
+    // Flame
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.ellipse(0, -s * 0.68, s * 0.11, s * 0.19, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fef9c3';
+    ctx.beginPath();
+    ctx.ellipse(0, -s * 0.64, s * 0.05, s * 0.1, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Cute Kawaii Pumpkin / น้ำเต้าฟักทองฮาโลวีน
+  function drawPumpkin(ctx, r) {
+    const s = r * 1.05;
+    // Green stem
+    ctx.fillStyle = '#16a34a';
+    ctx.fillRect(-s * 0.12, -s * 0.92, s * 0.24, s * 0.34);
+    // Pumpkin ribs (cute rounded orange)
+    ctx.fillStyle = '#f97316';
+    ctx.strokeStyle = '#c2410c';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.ellipse(-s * 0.32, s * 0.05, s * 0.44, s * 0.64, 0, 0, Math.PI * 2);
+    ctx.ellipse(s * 0.32, s * 0.05, s * 0.44, s * 0.64, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fb923c';
+    ctx.beginPath();
+    ctx.ellipse(0, s * 0.06, s * 0.44, s * 0.66, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    // Cute eyes + rosy cheeks + happy smile
+    ctx.fillStyle = '#1e1b4b';
+    ctx.beginPath();
+    ctx.arc(-s * 0.22, -s * 0.05, Math.max(1.4, s * 0.1), 0, Math.PI * 2);
+    ctx.arc(s * 0.22, -s * 0.05, Math.max(1.4, s * 0.1), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(-s * 0.25, -s * 0.08, s * 0.04, 0, Math.PI * 2);
+    ctx.arc(s * 0.19, -s * 0.08, s * 0.04, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#1e1b4b';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, s * 0.12, s * 0.22, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+  }
+
+  // Cute Kawaii Skull (หัวกะโหลกน้อยน่ารักแก้มชมพู)
+  function drawSkull(ctx, r) {
+    const s = r * 1.02;
+    // Skull cranium
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, -s * 0.12, s * 0.62, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    // Cute jaw
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(-s * 0.36, s * 0.26, s * 0.72, s * 0.38, s * 0.14) : ctx.rect(-s * 0.36, s * 0.26, s * 0.72, s * 0.38);
+    ctx.fill(); ctx.stroke();
+    // Cover seam
+    ctx.fillRect(-s * 0.33, s * 0.16, s * 0.66, s * 0.16);
+    // Big kawaii eyes
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(-s * 0.24, -s * 0.08, s * 0.16, 0, Math.PI * 2);
+    ctx.arc(s * 0.24, -s * 0.08, s * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+    // Eye sparkles
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(-s * 0.28, -s * 0.13, s * 0.055, 0, Math.PI * 2);
+    ctx.arc(s * 0.2, -s * 0.13, s * 0.055, 0, Math.PI * 2);
+    ctx.fill();
+    // Rosy cheeks
+    ctx.fillStyle = 'rgba(244,114,182,0.55)';
+    ctx.beginPath();
+    ctx.arc(-s * 0.42, s * 0.08, s * 0.09, 0, Math.PI * 2);
+    ctx.arc(s * 0.42, s * 0.08, s * 0.09, 0, Math.PI * 2);
+    ctx.fill();
+    // Tiny cute teeth lines
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.12, s * 0.42); ctx.lineTo(-s * 0.12, s * 0.62);
+    ctx.moveTo(s * 0.12, s * 0.42); ctx.lineTo(s * 0.12, s * 0.62);
+    ctx.stroke();
+  }
+
   function drawFestShape(ctx, shape, r, color) {
     if (shape === 'snowflake') return drawSnowflake(ctx, r, color);
+    if (shape === 'snowman') return drawSnowman(ctx, r);
     if (shape === 'ice') return drawIceShard(ctx, r, color);
+    if (shape === 'watergun') return drawWaterGun(ctx, r);
+    if (shape === 'angpao') return drawAngpao(ctx, r);
+    if (shape === 'coin') return drawCoin(ctx, r);
+    if (shape === 'krathong') return drawKrathong(ctx, r);
+    if (shape === 'pumpkin') return drawPumpkin(ctx, r);
+    if (shape === 'skull') return drawSkull(ctx, r);
     if (shape === 'heart') return drawHeart(ctx, r, color);
     if (shape === 'petal') return drawPetal(ctx, r, color);
     if (shape === 'droplet') return drawDroplet(ctx, r, color);
@@ -682,20 +933,25 @@
   }
 
   function createFestParticle(theme, w, h, randomY) {
+    const pool = theme.shapes || [theme.shape || 'sparkle'];
+    const shape = pool[Math.floor(Math.random() * pool.length)];
+    const isUpright = (shape === 'snowman' || shape === 'krathong' || shape === 'pumpkin' || shape === 'skull' || shape === 'watergun' || shape === 'angpao');
     const size = theme.sizeMin + Math.random() * (theme.sizeMax - theme.sizeMin);
     const speed = theme.speedMin + Math.random() * (theme.speedMax - theme.speedMin);
     const isUp = theme.direction === 'up';
     return {
+      shape,
+      isUpright,
       x: Math.random() * w,
       y: randomY ? Math.random() * h : (isUp ? h + size * 2 : -size * 2),
-      r: size,
+      r: isUpright ? Math.max(size, 11) : size,
       vy: isUp ? -speed : speed,
       vx: (Math.random() - 0.5) * 0.6 + theme.wind * (0.4 + Math.random() * 0.6),
       wobble: Math.random() * Math.PI * 2,
       wobbleSpeed: 0.012 + Math.random() * 0.02,
-      rot: Math.random() * Math.PI * 2,
-      rotSpeed: (Math.random() - 0.5) * 0.03,
-      alpha: 0.55 + Math.random() * 0.42,
+      rot: isUpright ? (Math.random() - 0.5) * 0.35 : Math.random() * Math.PI * 2,
+      rotSpeed: isUpright ? (Math.random() - 0.5) * 0.008 : (Math.random() - 0.5) * 0.03,
+      alpha: isUpright ? 0.92 : (0.6 + Math.random() * 0.38),
       color: theme.colors[Math.floor(Math.random() * theme.colors.length)]
     };
   }
@@ -823,6 +1079,7 @@
         p.x += p.vx + Math.sin(p.wobble) * 0.55;
         p.y += p.vy;
         p.rot += p.rotSpeed;
+        if (p.isUpright && Math.abs(p.rot) > 0.38) p.rotSpeed = -p.rotSpeed;
 
         if (th.direction === 'up') {
           if (p.y < -p.r * 3) festParticles[i] = createFestParticle(th, W, H, false);
@@ -836,11 +1093,11 @@
         festCtx.globalAlpha = p.alpha;
         festCtx.translate(p.x, p.y);
         festCtx.rotate(p.rot);
-        if (th.shape === 'snowflake') {
+        if (p.shape === 'snowflake') {
           festCtx.shadowColor = 'rgba(56, 189, 248, 0.55)';
           festCtx.shadowBlur = 5;
         }
-        drawFestShape(festCtx, th.shape, p.r, p.color);
+        drawFestShape(festCtx, p.shape, p.r, p.color);
         festCtx.restore();
       }
 
