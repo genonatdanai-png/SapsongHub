@@ -115,6 +115,12 @@
         return;
       }
 
+      // Instant SAPSONG HUB Landing Page short route: /hub, /home, /start
+      if (first === 'hub' || first === 'home' || first === 'start') {
+        location.replace(baseOriginDir + '/hub.html' + location.search);
+        return;
+      }
+
       // Validate shopId strictly (alphanumeric, -, _)
       var shopId = first.replace(/[^a-z0-9-_]/g, '');
       if (!shopId || shopId !== first || shopId.length > 50) {

@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>SAPSONG HUB — ระบบร้านค้าออนไลน์ &amp; POS ครบวงจร ในลิงก์เดียว</title>
+  <meta name="description" content="เปิดร้านค้าออนไลน์ รับออเดอร์ คิดเงิน POS จอครัว ไรเดอร์ และบัญชีครบ 12 ธุรกิจ ไม่หัก GP 0% ลูกค้าสั่งได้ทันทีไม่ต้องโหลดแอป">
+  <meta name="theme-color" content="#FBFBF9">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script src="./pwa-register.js" defer></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Prompt', 'Plus Jakarta Sans', system-ui, sans-serif;
+      background: #FBFBF9;
+      color: #111111;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    .tnum { font-family: 'Plus Jakarta Sans', 'Prompt', sans-serif; font-variant-numeric: tabular-nums; }
+    .hairline { border: 1px solid rgba(0, 0, 0, 0.08); }
+    .glass-nav {
+      background: rgba(251, 251, 249, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+    }
+    .cat-btn {
+      padding: 7px 15px;
+      border-radius: 9999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      background: #FFFFFF;
+      color: #4B5563;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+    .cat-btn.active {
+      background: #111111;
+      color: #FFFFFF;
+      border-color: #111111;
+    }
+    .biz-card {
+      background: #FFFFFF;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 24px;
+      padding: 20px;
+      transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .biz-card:hover {
+      border-color: rgba(180, 83, 9, 0.35);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(17, 17, 17, 0.05);
+    }
+    details summary { list-style: none; cursor: pointer; }
+    details summary::-webkit-details-marker { display: none; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Sticky Glass Top Bar -->
+  <nav class="glass-nav sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <a href="#top" class="flex items-center gap-2.5 min-w-0">
+        <img id="hdr-logo" src="./icons/icon-192.png" alt="SAPSONG HUB" class="w-9 h-9 rounded-xl object-cover border hairline bg-white shrink-0">
+        <div class="leading-tight">
+          <div class="font-extrabold text-sm sm:text-base tracking-tight text-[#111111]">SAPSONG HUB</div>
+          <div class="text-[10px] font-medium text-[#6B7280] hidden sm:block">All-in-One Commerce &amp; POS</div>
+        </div>
+      </a>
+      <div class="hidden md:flex items-center gap-6 text-xs font-semibold text-[#4B5563]">
+        <a href="#systems" class="hover:text-[#111111] transition">12 ระบบธุรกิจ</a>
+        <a href="#benefits" class="hover:text-[#111111] transition">จุดเด่น</a>
+        <a href="#pricing" class="hover:text-[#111111] transition">แพ็กเกจ</a>
+        <a href="#faq" class="hover:text-[#111111] transition">คำถามที่พบบ่อย</a>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="./index.html" class="hidden sm:inline-flex items-center px-3.5 py-2 rounded-full bg-white border hairline text-xs font-semibold text-[#111111] hover:bg-black/[0.03] transition">👀 ดูตัวอย่างร้าน</a>
+        <a href="#contact" class="inline-flex items-center px-4 py-2 rounded-full bg-[#111111] hover:bg-neutral-800 text-white text-xs font-bold transition">🚀 เปิดร้านเลย</a>
+      </div>
+    </div>
+  </nav>
+
+  <main id="top" class="max-w-6xl mx-auto px-4 sm:px-6">
+
+    <!-- Hero Section -->
+    <section class="pt-12 sm:pt-18 pb-12 sm:pb-16 text-center max-w-3xl mx-auto space-y-6">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-200/80 text-[#B45309] text-xs font-bold">
+        <span>✨</span>
+        <span>ไม่หัก GP 0% • ลูกค้าสั่งได้เลยไม่ต้องลงแอป • รองรับทุกอุปกรณ์</span>
+      </div>
+
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#111111] leading-[1.2]">
+        ระบบหน้าร้านออนไลน์ &amp; POS<br>
+        <span class="text-[#B45309]">ครบจบในลิงก์เดียว</span> ใช้ง่าย สบายตา
+      </h1>
+
+      <p class="text-sm sm:text-base text-[#4B5563] leading-relaxed max-w-2xl mx-auto">
+        เปลี่ยนมือถือ แท็บเล็ต หรือคอมที่มีอยู่แล้ว ให้กลายเป็นระบบรับออเดอร์ออนไลน์ คิดเงินหน้าร้าน จอครัว ไรเดอร์ สต็อก และสรุปยอดขายแบบเรียลไทม์ — พร้อมลิงก์สั้นจำง่ายของร้านคุณเอง
+      </p>
+
+      <!-- Short Link Preview Pill -->
+      <div class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-white border hairline text-xs sm:text-sm font-semibold text-[#111111] shadow-sm">
+        <span class="text-emerald-600">🔗</span>
+        <span class="tnum text-[#6B7280]">sapsonghub.web.app/</span><span class="text-[#B45309] font-extrabold">ชื่อร้านของคุณ</span>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+        <a href="#contact" class="px-6 py-3.5 rounded-full bg-[#111111] hover:bg-neutral-800 text-white text-sm font-bold shadow-lg transition">🚀 สมัครเปิดร้าน / ขอทดลองใช้</a>
+        <a href="#systems" class="px-6 py-3.5 rounded-full bg-white hover:bg-black/[0.03] border hairline text-[#111111] text-sm font-bold transition">📂 ดูระบบทั้ง 12 ธุรกิจ</a>
+      </div>
+
+      <!-- Trust Stats -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-6 max-w-2xl mx-auto">
+        <div class="bg-white border hairline rounded-2xl p-3.5">
+          <div class="tnum text-xl font-extrabold text-[#111111]">0%</div>
+          <div class="text-[11px] text-[#6B7280] font-medium">ไม่หัก GP ทุกออเดอร์</div>
+        </div>
+        <div class="bg-white border hairline rounded-2xl p-3.5">
+          <div class="tnum text-xl font-extrabold text-[#111111]">12</div>
+          <div class="text-[11px] text-[#6B7280] font-medium">ระบบเฉพาะทางธุรกิจ</div>
+        </div>
+        <div class="bg-white border hairline rounded-2xl p-3.5">
+          <div class="tnum text-xl font-extrabold text-[#111111]">5 นาที</div>
+          <div class="text-[11px] text-[#6B7280] font-medium">เปิดร้านพร้อมขายทันที</div>
+        </div>
+        <div class="bg-white border hairline rounded-2xl p-3.5">
+          <div class="tnum text-xl font-extrabold text-[#111111]">100%</div>
+          <div class="text-[11px] text-[#6B7280] font-medium">เงินโอนเข้าบัญชีร้านตรง</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Benefits Section -->
+    <section id="benefits" class="py-10 sm:py-14 border-t hairline">
+      <div class="text-center max-w-xl mx-auto mb-8 space-y-2">
+        <span class="text-xs font-bold uppercase tracking-widest text-[#B45309]">Why SAPSONG HUB</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-[#111111]">ออกแบบมาให้เจ้าของร้านใช้ได้จริงทุกวัน</h2>
+        <p class="text-xs sm:text-sm text-[#6B7280]">ไม่ต้องซื้อเครื่อง POS ราคาแพง ไม่ต้องปวดหัวกับระบบซับซ้อน</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border hairline rounded-3xl p-5 space-y-2.5">
+          <div class="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200/70 flex items-center justify-center text-xl">💰</div>
+          <h3 class="font-bold text-sm text-[#111111]">เงินเข้าบัญชีร้านตรง ไม่หัก GP</h3>
+          <p class="text-xs text-[#6B7280] leading-relaxed">สร้าง QR พร้อมเพย์ตรงเข้าบัญชีร้าน พร้อมระบบตรวจ QR สลิปธนาคารและกันสลิปซ้ำอัตโนมัติ</p>
+        </div>
+        <div class="bg-white border hairline rounded-3xl p-5 space-y-2.5">
+          <div class="w-11 h-11 rounded-2xl bg-sky-50 border border-sky-200/70 flex items-center justify-center text-xl">🔔</div>
+          <h3 class="font-bold text-sm text-[#111111]">แจ้งเตือนทะลุหน้าจอล็อก</h3>
+          <p class="text-xs text-[#6B7280] leading-relaxed">ออเดอร์เข้าเมื่อไหร่เด้งเตือนถึงมือเจ้าของร้านและไรเดอร์ทันที แม้ปิดแอปหรือล็อกจอมือถือ</p>
+        </div>
+        <div class="bg-white border hairline rounded-3xl p-5 space-y-2.5">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200/70 flex items-center justify-center text-xl">🖼️</div>
+          <h3 class="font-bold text-sm text-[#111111]">สร้างโปสเตอร์ QR หน้าร้านใน 1 คลิก</h3>
+          <p class="text-xs text-[#6B7280] leading-relaxed">มีปุ่มสร้างโปสเตอร์ QR Code พร้อมโลโก้ร้านและลิงก์สั้น เซฟเป็นภาพหรือสั่งปริ้นแปะโต๊ะได้ทันที</p>
+        </div>
+        <div class="bg-white border hairline rounded-3xl p-5 space-y-2.5">
+          <div class="w-11 h-11 rounded-2xl bg-purple-50 border border-purple-200/70 flex items-center justify-center text-xl">☁️</div>
+          <h3 class="font-bold text-sm text-[#111111]">สำรองข้อมูลปลอดภัย 2 ชั้น</h3>
+          <p class="text-xs text-[#6B7280] leading-relaxed">ข้อมูลยอดขาย ออเดอร์ และเมนูสำรองบนคลาวด์อัตโนมัติ พร้อมระบบกู้คืนและประวัติการลบ</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 12 Business Systems Showcase -->
+    <section id="systems" class="py-10 sm:py-14 border-t hairline">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+        <div class="space-y-1.5">
+          <span class="text-xs font-bold uppercase tracking-widest text-[#B45309]">12 Business Solutions</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-[#111111]">เลือกระบบที่ตรงกับธุรกิจของคุณ</h2>
+          <p class="text-xs sm:text-sm text-[#6B7280]">ทุกธุรกิจมีทั้งหน้าร้านลูกค้า + หลังบ้านจัดการครบ + ปุ่มลงแอปหน้าจอ</p>
+        </div>
+        <div class="flex gap-2 overflow-x-auto pb-1" id="biz-filter-bar">
+          <button type="button" class="cat-btn active" onclick="filterBiz('all', this)">ทั้งหมด (12)</button>
+          <button type="button" class="cat-btn" onclick="filterBiz('food', this)">🍜 อาหาร &amp; เครื่องดื่ม</button>
+          <button type="button" class="cat-btn" onclick="filterBiz('commerce', this)">📦 ค้าปลีก &amp; คลังสินค้า</button>
+          <button type="button" class="cat-btn" onclick="filterBiz('service', this)">✨ บริการ &amp; จองคิว</button>
+        </div>
+      </div>
+
+      <div id="biz-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- Pricing Comparison -->
+    <section id="pricing" class="py-10 sm:py-14 border-t hairline">
+      <div class="text-center max-w-xl mx-auto mb-8 space-y-2">
+        <span class="text-xs font-bold uppercase tracking-widest text-[#B45309]">Simple Pricing</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-[#111111]">แพ็กเกจชัดเจน ไม่มีค่าแอบแฝง</h2>
+        <p class="text-xs sm:text-sm text-[#6B7280]">เริ่มต้นเบาๆ กับ Starter หรือปลดล็อกเครื่องมือมืออาชีพครบชุดกับ Pro</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-4xl mx-auto">
+        <!-- Starter -->
+        <div class="bg-white border hairline rounded-3xl p-6 sm:p-7 flex flex-col justify-between space-y-6">
+          <div class="space-y-4">
+            <div class="inline-block px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">🌱 STARTER</div>
+            <div>
+              <h3 class="text-xl font-extrabold text-[#111111]">แพ็กเกจเริ่มต้นสำหรับร้านค้า</h3>
+              <p class="text-xs text-[#6B7280] mt-1">เหมาะสำหรับร้านเปิดใหม่ที่ต้องการหน้าร้านออนไลน์ &amp; รับออเดอร์ทันที</p>
+            </div>
+            <ul class="space-y-2.5 text-xs sm:text-sm text-[#374151]">
+              <li>✅ หน้าร้านออนไลน์ + ลิงก์สั้น <span class="tnum font-semibold">sapsonghub.web.app/ชื่อร้าน</span></li>
+              <li>✅ ระบบรับออเดอร์ &amp; ตรวจ QR สลิปโอนเงิน</li>
+              <li>✅ โปสเตอร์ QR หน้าร้าน 1 คลิก + ปริ้นบิล</li>
+              <li>✅ แจ้งเตือนปิดหน้าจอ (Push Notification)</li>
+              <li>✅ สรุปยอดขายรายวัน / รายเดือน</li>
+            </ul>
+          </div>
+          <a href="#contact" class="block w-full text-center py-3 rounded-full bg-white hover:bg-black/[0.04] border border-black/15 text-sm font-bold text-[#111111] transition">สอบถามราคา Starter</a>
+        </div>
+
+        <!-- Pro -->
+        <div class="bg-[#111111] text-white rounded-3xl p-6 sm:p-7 flex flex-col justify-between space-y-6 shadow-xl relative overflow-hidden">
+          <div class="space-y-4">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400 text-stone-950 text-xs font-extrabold">👑 PRO — แนะนำคุ้มสุด</div>
+            <div>
+              <h3 class="text-xl font-extrabold text-white">ครบทุกเครื่องมือบริหารธุรกิจมืออาชีพ</h3>
+              <p class="text-xs text-stone-300 mt-1">ได้ครบทุกอย่างใน Starter + เครื่องมือเพิ่มกำไรและคุมร้านระดับโปร</p>
+            </div>
+            <ul class="space-y-2.5 text-xs sm:text-sm text-stone-200">
+              <li>✨ <b>จอครัว KDS + จอลูกค้า (Dual Display)</b></li>
+              <li>✨ <b>คำนวณต้นทุนสูตร &amp; กำไรต่อเมนู</b> อัตโนมัติ</li>
+              <li>✨ <b>ตัดสต็อกวัตถุดิบ (BOM/FIFO) + บัญชี &amp; ภาษีไทย (VAT / 50 ทวิ)</b></li>
+              <li>✨ <b>ระบบสมาชิกสะสมแต้ม CRM + คูปอง + เกมวงล้อ/ขูดการ์ด</b></li>
+              <li>✨ <b>ระบบไรเดอร์จัดส่ง + ปิดกะกันทุจริต + ลงเวลาพนักงาน</b></li>
+            </ul>
+          </div>
+          <a href="#contact" class="block w-full text-center py-3 rounded-full bg-amber-400 hover:bg-amber-300 text-stone-950 text-sm font-extrabold transition">🚀 สมัครแพ็กเกจ Pro</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-Step Quick Start -->
+    <section class="py-10 sm:py-14 border-t hairline">
+      <div class="text-center max-w-xl mx-auto mb-8 space-y-2">
+        <span class="text-xs font-bold uppercase tracking-widest text-[#B45309]">How It Works</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-[#111111]">เปิดร้านง่ายๆ แค่ 4 ขั้นตอน</h2>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border hairline rounded-3xl p-5 space-y-2">
+          <div class="tnum w-8 h-8 rounded-full bg-[#111111] text-white text-xs font-extrabold flex items-center justify-center">1</div>
+          <div class="font-bold text-sm">แจ้งชื่อร้าน &amp; ประเภทธุรกิจ</div>
+          <p class="text-xs text-[#6B7280]">ทีมงานสร้างห้องร้านและตั้งชื่อลิงก์สั้นให้พร้อมใช้งาน</p>
+        </div>
+        <div class="bg-white border hairline rounded-3xl p-5 space-y-2">
+          <div class="tnum w-8 h-8 rounded-full bg-[#111111] text-white text-xs font-extrabold flex items-center justify-center">2</div>
+          <div class="font-bold text-sm">เพิ่มเมนู &amp; เบอร์พร้อมเพย์</div>
+          <p class="text-xs text-[#6B7280]">ลงรูปสินค้า ตั้งราคา ใส่พร้อมเพย์ร้านได้เองจากมือถือ</p>
+        </div>
+        <div class="bg-white border hairline rounded-3xl p-5 space-y-2">
+          <div class="tnum w-8 h-8 rounded-full bg-[#111111] text-white text-xs font-extrabold flex items-center justify-center">3</div>
+          <div class="font-bold text-sm">ปริ้นโปสเตอร์ QR หน้าร้าน</div>
+          <p class="text-xs text-[#6B7280]">กดสร้างโปสเตอร์ QR 1 คลิก แชร์ลงเพจหรือแปะหน้าร้าน</p>
+        </div>
+        <div class="bg-white border hairline rounded-3xl p-5 space-y-2">
+          <div class="tnum w-8 h-8 rounded-full bg-[#B45309] text-white text-xs font-extrabold flex items-center justify-center">4</div>
+          <div class="font-bold text-sm">รับออเดอร์ &amp; ดูยอดขายสด</div>
+          <p class="text-xs text-[#6B7280]">แจ้งเตือนเด้งทันทีที่ลูกค้าสั่ง ปิดบิลและสรุปกำไรได้เลย</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="py-10 sm:py-14 border-t hairline max-w-3xl mx-auto">
+      <div class="text-center mb-8 space-y-2">
+        <span class="text-xs font-bold uppercase tracking-widest text-[#B45309]">FAQ</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-[#111111]">คำถามที่พบบ่อย</h2>
+      </div>
+      <div class="space-y-3">
+        <details class="bg-white border hairline rounded-2xl p-4 sm:p-5">
+          <summary class="font-bold text-sm text-[#111111] flex items-center justify-between gap-2">
+            <span>ลูกค้าต้องโหลดแอปก่อนสั่งซื้อไหม?</span>
+            <span class="text-[#6B7280] text-lg leading-none">+</span>
+          </summary>
+          <p class="text-xs sm:text-sm text-[#4B5563] mt-3 leading-relaxed">ไม่ต้องเลยครับ ลูกค้าแค่กดลิงก์สั้นหรือสแกน QR Code ก็เปิดสั่งผ่านเบราว์เซอร์ได้ทันที (หรือจะกด "ลงโปรแกรมหน้าจอ" ไว้เป็นไอคอนแอปก็ได้ครับ)</p>
+        </details>
+        <details class="bg-white border hairline rounded-2xl p-4 sm:p-5">
+          <summary class="font-bold text-sm text-[#111111] flex items-center justify-between gap-2">
+            <span>ใช้งานบนเครื่องอะไรได้บ้าง ต้องซื้อเครื่อง POS ใหม่ไหม?</span>
+            <span class="text-[#6B7280] text-lg leading-none">+</span>
+          </summary>
+          <p class="text-xs sm:text-sm text-[#4B5563] mt-3 leading-relaxed">ใช้ได้ทั้งมือถือ iPhone / Android, iPad, แท็บเล็ต และคอม Windows / Mac ที่มีอยู่แล้วเลยครับ รองรับเครื่องปริ้นใบเสร็จความร้อน Bluetooth ด้วย</p>
+        </details>
+        <details class="bg-white border hairline rounded-2xl p-4 sm:p-5">
+          <summary class="font-bold text-sm text-[#111111] flex items-center justify-between gap-2">
+            <span>ปิดหน้าจอมือถืออยู่ ออเดอร์เข้าจะรู้ได้ยังไง?</span>
+            <span class="text-[#6B7280] text-lg leading-none">+</span>
+          </summary>
+          <p class="text-xs sm:text-sm text-[#4B5563] mt-3 leading-relaxed">มีระบบแจ้งเตือนปิดหน้าจอ (Push Notification) ในหน้าตั้งค่าครับ กดเปิดครั้งเดียว ออเดอร์ใหม่จะเด้งแจ้งเตือนทะลุหน้าจอล็อกทันที</p>
+        </details>
+        <details class="bg-white border hairline rounded-2xl p-4 sm:p-5">
+          <summary class="font-bold text-sm text-[#111111] flex items-center justify-between gap-2">
+            <span>เงินที่ลูกค้าโอนเข้าที่ใคร มีหักเปอร์เซ็นต์ไหม?</span>
+            <span class="text-[#6B7280] text-lg leading-none">+</span>
+          </summary>
+          <p class="text-xs sm:text-sm text-[#4B5563] mt-3 leading-relaxed">เงินโอนเข้าบัญชีพร้อมเพย์ของร้านโดยตรง 100% ไม่ผ่านตัวกลางและไม่หัก GP แม้แต่บาทเดียวครับ</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- Contact / CTA Footer Card -->
+    <section id="contact" class="py-10 sm:py-14">
+      <div class="bg-white border hairline rounded-[2rem] p-7 sm:p-10 text-center space-y-5 shadow-sm">
+        <div class="text-3xl">🚀</div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-[#111111]">พร้อมยกระดับร้านของคุณหรือยัง?</h2>
+        <p class="text-xs sm:text-sm text-[#6B7280] max-w-xl mx-auto">
+          ทักสอบถามรายละเอียด ขอทดลองใช้งาน หรือเปิดร้านใหม่กับทีมงาน SAPSONG HUB ได้เลยครับ ดูแลและตั้งค่าเริ่มต้นให้พร้อมขาย
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <a id="hub-call-btn" href="tel:0855750995" class="px-6 py-3 rounded-full bg-[#111111] hover:bg-neutral-800 text-white text-sm font-bold transition">📞 โทรติดต่อ <span id="hub-phone-txt" class="tnum">085-575-0995</span></a>
+          <button type="button" onclick="copyHubLink()" class="px-6 py-3 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-[#B45309] text-sm font-bold transition">📋 คัดลอกลิงก์หน้านี้</button>
+          <a href="./superadmin.html" class="px-5 py-3 rounded-full bg-white hover:bg-black/[0.03] border hairline text-[#6B7280] text-xs font-semibold transition">🔐 สำหรับผู้ดูแลระบบ</a>
+        </div>
+        <p id="hub-copy-msg" class="hidden text-xs font-bold text-emerald-700">✅ คัดลอกลิงก์เรียบร้อยแล้ว!</p>
+      </div>
+    </section>
+
+    <footer class="py-8 text-center text-xs text-[#6B7280] border-t hairline">
+      © <span id="yr">2026</span> <strong class="text-[#111111]">SAPSONG HUB</strong> — ระบบจัดการร้านค้าออนไลน์และ POS ครบวงจร
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+      document.getElementById('yr').textContent = new Date().getFullYear();
+
+      const SYSTEMS = [
+        { cat: 'food', icon: '🍜', title: 'ร้านอาหาร & คาเฟ่', desc: 'รับออเดอร์หน้าร้าน/เดลิเวอรี/สแกนสั่งที่โต๊ะ + จอครัว KDS + ไรเดอร์ + คำนวณต้นทุน', demo: './index.html' },
+        { cat: 'food', icon: '🥟', title: 'ร้านติ่มซำ & แยกครัว', desc: 'สั่งจากโต๊ะ แยกสถานีนึ่ง/ทอด/น้ำ โปรโมชันแถมเข่ง และสรุปยอดเรียลไทม์', demo: './dimsum.html' },
+        { cat: 'commerce', icon: '🥚', title: 'ฟาร์มไข่ & ค้าส่งไข่ไก่', desc: 'ตัดสต็อก FIFO แยกเบอร์ไข่ จัดสายรถส่งไข่ กราฟลูกค้า ลงเวลาลูกจ้างครบ', demo: './egg.html' },
+        { cat: 'commerce', icon: '🏢', title: 'คลังกลางแฟรนไชส์ (B2B)', desc: 'ราคาส่งรายสาขา เครดิตวางบิล คลังสินค้า WMS + บัญชี & ภาษีไทย (ภ.พ.30 / 50 ทวิ)', demo: './franchise.html' },
+        { cat: 'commerce', icon: '🏪', title: 'ร้านค้าปลีก & มินิมาร์ท', desc: 'คิดเงิน POS สแกนบาร์โค้ด ตัดสต็อกอัตโนมัติ พร้อมสั่งออนไลน์และไรเดอร์ส่งของ', demo: './retail.html' },
+        { cat: 'commerce', icon: '💊', title: 'ร้านขายยา (Pharmacy)', desc: 'คุมวันหมดอายุล็อตยา แนบใบสั่งยา คิดเงิน POS พร้อมไรเดอร์จัดส่งยาถึงบ้าน', demo: './pharmacy.html' },
+        { cat: 'commerce', icon: '📦', title: 'คลังสินค้า & สต็อกกลาง', desc: 'รับเข้า-เบิกออก แจ้งเตือนของใกล้หมด ตรวจนับสต็อก และรายงานความเคลื่อนไหว', demo: './stock-admin.html' },
+        { cat: 'service', icon: '🏸', title: 'สนามแบดมินตัน & กีฬา', desc: 'จองคอร์ทออนไลน์เลือกเวลาแบบเรียลไทม์ + ระบบเปิดตี้หาเพื่อนตี + อุปกรณ์เสริม', demo: './court.html' },
+        { cat: 'service', icon: '👗', title: 'ร้านตัดชุด & เช่าชุด', desc: 'จองคิววัดตัว เก็บสัดส่วนลูกค้า ติดตามงานตัด และจัดการคิวรับชุด', demo: './tailor.html' },
+        { cat: 'service', icon: '🎟️', title: 'แผงลอตเตอรี่ออนไลน์', desc: 'ค้นหาเลขเด็ด สั่งจองแนบสลิป พร้อมลูกเล่นการ์ดขูดลุ้นโชค', demo: './lotto.html' },
+        { cat: 'service', icon: '🎓', title: 'คอร์สเรียนออนไลน์', desc: 'ขายคอร์สเรียน คูปองส่วนลด แพ็กเกจรวม และห้องเรียนออนไลน์ในตัว', demo: './course.html' },
+        { cat: 'service', icon: '🏠', title: 'หอพัก & อพาร์ตเมนต์', desc: 'จดมิเตอร์น้ำ-ไฟ ออกบิลรายเดือน แนบสลิปจ่ายค่าเช่า และระบบแจ้งซ่อม', demo: './dorm.html' }
+      ];
+
+      function renderSystems(filter) {
+        const grid = document.getElementById('biz-grid');
+        if (!grid) return;
+        const list = filter === 'all' ? SYSTEMS : SYSTEMS.filter(s => s.cat === filter);
+        grid.innerHTML = list.map(s => `
+          <div class="biz-card flex flex-col justify-between gap-4">
+            <div class="space-y-2.5">
+              <div class="w-12 h-12 rounded-2xl bg-[#FBFBF9] border hairline flex items-center justify-center text-2xl">${s.icon}</div>
+              <h3 class="font-extrabold text-base text-[#111111]">${s.title}</h3>
+              <p class="text-xs text-[#4B5563] leading-relaxed">${s.desc}</p>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t hairline">
+              <span class="text-[11px] font-semibold text-[#B45309]">พร้อมใช้งานทันที</span>
+              <a href="${s.demo}" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#111111] hover:bg-neutral-800 text-white text-xs font-bold transition">ทดลองดู →</a>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      window.filterBiz = function (cat, btn) {
+        document.querySelectorAll('#biz-filter-bar .cat-btn').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        renderSystems(cat);
+      };
+
+      window.copyHubLink = function () {
+        const url = location.href.split('#')[0];
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(() => {
+            const m = document.getElementById('hub-copy-msg');
+            if (m) { m.classList.remove('hidden'); setTimeout(() => m.classList.add('hidden'), 2500); }
+          }).catch(() => {});
+        }
+      };
+
+      // Load contact phone from hub config if configured
+      fetch('https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app/sapsong_hub_config/promptpayId.json')
+        .then(r => r.ok ? r.json() : '')
+        .then(p => {
+          const digits = String(p || '').replace(/[^0-9]/g, '');
+          if (digits.length === 10) {
+            const fmt = digits.slice(0, 3) + '-' + digits.slice(3, 6) + '-' + digits.slice(6);
+            const txt = document.getElementById('hub-phone-txt');
+            const btn = document.getElementById('hub-call-btn');
+            if (txt) txt.textContent = fmt;
+            if (btn) btn.href = 'tel:' + digits;
+          }
+        }).catch(() => {});
+
+      renderSystems('all');
+    })();
+  </script>
+</body>
+</html>

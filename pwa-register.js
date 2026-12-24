@@ -1738,6 +1738,13 @@
     document.head.appendChild(btScript);
   }
 
+  // Load Universal 1-Click Storefront QR Poster Generator on all business admin pages
+  if (!window.SapsongQRPoster && !document.querySelector('script[src*="qr-poster.js"]')) {
+    const qrScript = document.createElement('script');
+    qrScript.src = './qr-poster.js?v=115';
+    document.head.appendChild(qrScript);
+  }
+
   // Load Universal Aura Bistro Storefront Theme on all customer storefronts
   if (!window.__sapsongAuraStorefrontLoaded && !document.querySelector('script[src*="aura-storefront.js"]')) {
     const auraScript = document.createElement('script');

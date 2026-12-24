@@ -14,6 +14,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <style>
         body { font-family: 'Prompt', sans-serif; background: #f1f5f9; }
@@ -33,12 +34,20 @@
                 </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="btn-sa-login" onclick="promptSuperAdminLogin()" class="px-2.5 py-1.5 rounded-full bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 font-bold text-xs border border-amber-300/30">🛡️ SuperAdmin</button>
                 <button type="button" onclick="window.SapsongPWA && window.SapsongPWA.install()" class="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-xs border border-white/20">📲 ลงแอป</button>
             </div>
         </div>
     </header>
 
     <main class="max-w-3xl mx-auto p-3 sm:p-4 space-y-4">
+        <div id="sa-inspect-bar" class="hidden bg-indigo-50 border-2 border-indigo-200 text-indigo-950 px-4 py-2.5 rounded-2xl text-xs flex flex-wrap items-center justify-between gap-2">
+            <span class="font-extrabold">🛡️ โหมดตรวจสอบ SuperAdmin (admingeno@ss.com) • ร้าน: <span id="sa-shop-id"></span></span>
+            <div class="flex gap-1.5">
+                <a href="./superadmin.html" class="px-2.5 py-1 rounded-xl bg-indigo-600 text-white font-bold">กลับ SuperAdmin</a>
+                <button type="button" onclick="firebase.auth().signOut()" class="px-2.5 py-1 rounded-xl bg-white border border-indigo-200 text-indigo-700 font-bold">ออก</button>
+            </div>
+        </div>
         <!-- Rider Profile Card -->
         <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-2.5">
             <div class="text-xs font-extrabold text-slate-700">👤 ข้อมูลไรเดอร์ (แสดงให้ลูกค้าเห็นตอนติดตามพัสดุ)</div>
@@ -72,11 +81,28 @@
         measurementId: "G-0SPWW0K3WD"
     };
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
     const db = firebase.database();
 
     const urlParams = new URLSearchParams(window.location.search);
     const SHOP_ID = (urlParams.get('shop') || 'demo').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'demo';
     const retailRef = db.ref('retails_data/' + SHOP_ID);
+
+    function promptSuperAdminLogin() {
+        const pass = prompt('เข้าสู่ระบบโหมดตรวจสอบ SuperAdmin (admingeno@ss.com)\nกรุณากรอกรหัสผ่าน SuperAdmin:');
+        if (!pass) return;
+        auth.signInWithEmailAndPassword('admingeno@ss.com', pass)
+            .catch(err => alert('เข้าสู่ระบบ SuperAdmin ไม่สำเร็จ: ' + (err && err.message ? err.message : err)));
+    }
+    auth.onAuthStateChanged(user => {
+        const isSA = Boolean(user && user.email === 'admingeno@ss.com');
+        const bar = document.getElementById('sa-inspect-bar');
+        const btn = document.getElementById('btn-sa-login');
+        const sid = document.getElementById('sa-shop-id');
+        if (sid) sid.textContent = SHOP_ID;
+        if (bar) bar.classList.toggle('hidden', !isSA);
+        if (btn) btn.classList.toggle('hidden', isSA);
+    });
 
     let allOrders = [];
     let currentTab = 'active';

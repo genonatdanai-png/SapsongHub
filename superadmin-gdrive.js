@@ -57,10 +57,11 @@
     statusText: '',
     gisLoaded: false,
     tokenClient: null,
-    autoDaily: false
+    autoDaily: true,
+    lastBackupAt: 0
   };
 
-  try { st.autoDaily = localStorage.getItem(AUTO_KEY) === '1'; } catch (_) {}
+  try { st.autoDaily = localStorage.getItem(AUTO_KEY) !== '0'; } catch (_) {}
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
@@ -339,7 +340,11 @@
       const pruned = await pruneOldDriveFiles(prefix, isFull ? MAX_FULL_FILES : MAX_FAST_FILES);
       if (pruned > 0) await refreshDriveFiles();
 
-      try { localStorage.setItem(LAST_AUTO_KEY, String(Date.now())); } catch (_) {}
+      const nowTs = Date.now();
+      st.lastBackupAt = nowTs;
+      try { localStorage.setItem(LAST_AUTO_KEY, String(nowTs)); } catch (_) {}
+      try { getDb().ref('sapsong_hub_config/lastGDriveBackupAt').set(nowTs); } catch (_) {}
+      renderBackupReminderBanner();
       logAudit(isFull ? 'แบ็คอัพ Full ขึ้น Google Drive' : 'แบ็คอัพ Fast ขึ้น Google Drive', `${filename} (${fmtBytes(blob.size)})`);
       st.statusText = `✅ สำรอง "${filename}" (${fmtBytes(blob.size)}) ขึ้น Google Drive เรียบร้อย${pruned ? ` • ลบไฟล์เก่าเกินกำหนด ${pruned} ไฟล์` : ''}`;
       toast(`✅ สำรองข้อมูลขึ้น Google Drive แล้ว (${fmtBytes(blob.size)})`);
@@ -688,6 +693,36 @@ function pruneOldFiles_(folder, prefix, maxKeep) {
     `;
   }
 
+  function renderBackupReminderBanner() {
+    const dash = document.getElementById('mainDashboard');
+    if (!dash) return;
+    const old = document.getElementById('sapsong-gdrive-reminder-bar');
+    const localTs = Number((() => { try { return localStorage.getItem(LAST_AUTO_KEY); } catch (_) { return 0; } })() || 0);
+    const lastTs = Math.max(Number(st.lastBackupAt || 0), localTs);
+    const SEVEN_DAYS = 7 * 86400000;
+    const overdue = !lastTs || (Date.now() - lastTs > SEVEN_DAYS);
+    if (!overdue) {
+      if (old) old.remove();
+      return;
+    }
+    const daysAgo = lastTs ? Math.floor((Date.now() - lastTs) / 86400000) : 0;
+    const msg = lastTs
+      ? `☁️ แจ้งเตือนสำรองข้อมูล: แบ็คอัพ Google Drive ล่าสุดผ่านมา ${daysAgo} วันแล้ว (แนะนำสำรองอัตโนมัติทุกวัน)`
+      : '☁️ แจ้งเตือนสำรองข้อมูล: ยังไม่เคยตั้งค่าแบ็คอัพ Google Drive — กดเชื่อมต่อหรือเปิด Auto-Backup 24 ชม. ได้เลย';
+
+    const bar = old || document.createElement('div');
+    bar.id = 'sapsong-gdrive-reminder-bar';
+    bar.style.cssText = 'margin:0 0 14px 0;padding:12px 16px;border-radius:18px;background:linear-gradient(135deg,#eff6ff,#e0f2fe);border:1.5px solid #7dd3fc;color:#0c4a6e;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;font-family:Prompt,system-ui,sans-serif;font-size:12.5px;';
+    bar.innerHTML = `
+      <div style="font-weight:700;flex:1;min-width:220px;">${esc(msg)}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" onclick="if(typeof switchHubSection==='function')switchHubSection('ops');setTimeout(()=>window.SapsongGDriveBackup&&window.SapsongGDriveBackup.connectDrive(),350)" style="background:#0f172a;color:#fff;border:none;border-radius:12px;padding:7px 13px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;">⚡ เชื่อมต่อ &amp; แบ็คอัพทันที</button>
+        <button type="button" onclick="window.SapsongGDriveBackup&&window.SapsongGDriveBackup.openAppsScriptModal()" style="background:#fff;color:#0369a1;border:1.5px solid #38bdf8;border-radius:12px;padding:6px 12px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;">🤖 ตั้งเวลาอัตโนมัติ 24 ชม.</button>
+      </div>
+    `;
+    if (!old) dash.prepend(bar);
+  }
+
   function initConfigListener() {
     const iv = setInterval(() => {
       if (typeof firebase !== 'undefined' && firebase.auth && firebase.database) {
@@ -697,6 +732,10 @@ function pruneOldFiles_(folder, prefix, maxKeep) {
             getDb().ref('sapsong_hub_config/gdriveClientId').on('value', s => {
               st.clientId = String(s.val() || '').trim();
               render();
+            });
+            getDb().ref('sapsong_hub_config/lastGDriveBackupAt').on('value', s => {
+              st.lastBackupAt = Number(s.val() || 0);
+              renderBackupReminderBanner();
             });
           }
         });
