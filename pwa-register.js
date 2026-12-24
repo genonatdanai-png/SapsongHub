@@ -82,7 +82,7 @@
     const isSuperAdminPage = location.pathname.toLowerCase().includes('superadmin');
     if (!isSuperAdminPage && !document.querySelector('script[src*="sapsong-fx.js"]') && document.head) {
       const fxScript = document.createElement('script');
-      fxScript.src = './sapsong-fx.js?v=110';
+      fxScript.src = './sapsong-fx.js?v=111';
       fxScript.defer = true;
       document.head.appendChild(fxScript);
     }

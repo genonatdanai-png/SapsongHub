@@ -577,15 +577,11 @@
   let festCtx = null;
   let festRaf = 0;
   let festMode = 'off';
-  let festClickBurst = true;
   let festDensity = 'normal';
   let festParticles = [];
-  let festBursts = [];
   let festBound = false;
   let festW = 0;
   let festH = 0;
-  let lastSplashAt = 0;
-  const MAX_BURSTS = 45;
 
   function drawSnowflake(ctx, r, color) {
     ctx.strokeStyle = color;
@@ -989,47 +985,6 @@
     };
   }
 
-  function spawnClickSplash(x, y) {
-    const theme = FESTIVAL_THEMES[festMode];
-    if (!theme || !festClickBurst || !festCanvas) return;
-    const now = performance.now ? performance.now() : Date.now();
-    // Throttle rapid clicks/taps so spamming never freezes the UI
-    if (now - lastSplashAt < 90) return;
-    lastSplashAt = now;
-
-    const count = festMode === 'snow' ? 9 : 8;
-    // Soft frosty ring ripple on click
-    festBursts.push({
-      type: 'ring',
-      x, y,
-      r: 4,
-      maxR: festMode === 'snow' ? 36 : 30,
-      alpha: 0.72,
-      color: theme.burstColors[0]
-    });
-    for (let i = 0; i < count; i++) {
-      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-      const spd = 1.6 + Math.random() * 3.2;
-      const useFlake = (festMode === 'snow' && i % 3 === 0);
-      festBursts.push({
-        type: 'shard',
-        shape: useFlake ? 'snowflake' : theme.burstShape,
-        x, y,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - (theme.direction === 'up' ? 1.4 : 0.9),
-        gravity: theme.direction === 'up' ? -0.035 : 0.1,
-        r: 3.4 + Math.random() * 3.8,
-        rot: Math.random() * Math.PI * 2,
-        rotSpeed: (Math.random() - 0.5) * 0.16,
-        alpha: 0.96,
-        decay: 0.028 + Math.random() * 0.015,
-        color: theme.burstColors[Math.floor(Math.random() * theme.burstColors.length)]
-      });
-    }
-    // Hard cap active burst particles to guarantee smooth 60fps even on rapid tapping
-    if (festBursts.length > MAX_BURSTS) festBursts.splice(0, festBursts.length - MAX_BURSTS);
-  }
-
   function resizeFestivalCanvas() {
     if (!festCanvas || !festCtx) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -1044,7 +999,6 @@
     if (festRaf) { cancelAnimationFrame(festRaf); festRaf = 0; }
     festMode = 'off';
     festParticles = [];
-    festBursts = [];
     if (festCanvas) { festCanvas.remove(); festCanvas = null; festCtx = null; }
   }
 
@@ -1062,7 +1016,6 @@
 
     const reducedMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     festMode = resolved;
-    festClickBurst = opts && typeof opts.clickBurst === 'boolean' ? opts.clickBurst : true;
     festDensity = (opts && opts.density) || (reducedMotion ? 'light' : 'normal');
     const theme = FESTIVAL_THEMES[festMode];
 
@@ -1095,11 +1048,6 @@
     if (!festBound) {
       festBound = true;
       window.addEventListener('resize', resizeFestivalCanvas);
-      document.addEventListener('pointerdown', (e) => {
-        if (festMode !== 'off' && festClickBurst && typeof e.clientX === 'number') {
-          spawnClickSplash(e.clientX, e.clientY);
-        }
-      }, { passive: true });
     }
 
     if (festRaf) cancelAnimationFrame(festRaf);
@@ -1111,7 +1059,7 @@
       try {
         festCtx.clearRect(0, 0, festW, festH);
 
-        // Ambient falling / floating festival particles (ZERO shadowBlur for silky 60fps!)
+        // Ambient falling / floating festival particles only (ultra-light, zero click listeners)
         for (let i = 0; i < festParticles.length; i++) {
           const p = festParticles[i];
           p.wobble += p.wobbleSpeed;
@@ -1135,38 +1083,6 @@
           drawFestShape(festCtx, p.shape, p.r, p.color);
           festCtx.restore();
         }
-
-        // Interactive click/tap ice & sparkle splashes (ZERO shadowBlur, hard-capped)
-        for (let i = festBursts.length - 1; i >= 0; i--) {
-          const b = festBursts[i];
-          if (b.type === 'ring') {
-            b.r += (b.maxR - b.r) * 0.2;
-            b.alpha -= 0.055;
-            if (b.alpha <= 0.03) { festBursts.splice(i, 1); continue; }
-            festCtx.save();
-            festCtx.globalAlpha = b.alpha;
-            festCtx.strokeStyle = b.color;
-            festCtx.lineWidth = 2;
-            festCtx.beginPath();
-            festCtx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-            festCtx.stroke();
-            festCtx.restore();
-            continue;
-          }
-          b.x += b.vx;
-          b.y += b.vy;
-          b.vx *= 0.95;
-          b.vy = b.vy * 0.95 + b.gravity;
-          b.rot += b.rotSpeed;
-          b.alpha -= b.decay;
-          if (b.alpha <= 0.03) { festBursts.splice(i, 1); continue; }
-          festCtx.save();
-          festCtx.globalAlpha = b.alpha;
-          festCtx.translate(b.x, b.y);
-          festCtx.rotate(b.rot);
-          drawFestShape(festCtx, b.shape, b.r, b.color);
-          festCtx.restore();
-        }
       } catch (e) {}
     }
     tick();
@@ -1174,13 +1090,12 @@
 
   async function initFestivalFX() {
     // Start auto-detected seasonal effect immediately for zero visual delay
-    startFestivalFX('auto', { clickBurst: true, density: 'normal' });
+    startFestivalFX('auto', { density: 'normal' });
     try {
       const r = await fetch(FESTIVAL_DB_URL);
       const cfg = r.ok ? await r.json() : null;
       if (cfg && typeof cfg === 'object') {
         startFestivalFX(cfg.mode || 'auto', {
-          clickBurst: cfg.clickBurst !== false,
           density: cfg.density || 'normal'
         });
       }
