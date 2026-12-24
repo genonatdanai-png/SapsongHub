@@ -430,8 +430,472 @@
     });
   }
 
+  // ================= 7. Seasonal Festival FX + Interactive Click Ice/Sparkle Splash =================
+  const FESTIVAL_DB_URL = 'https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app/sapsong_hub_config/festival.json';
+  const FESTIVAL_PREF_KEY = 'sapsong_fx_festival_local_off';
+
+  function detectAutoFestival(now) {
+    const d = now || new Date();
+    const m = d.getMonth() + 1; // 1..12
+    const day = d.getDate();
+    if (m === 12 || (m === 1 && day <= 10)) return 'snow';
+    if ((m === 1 && day >= 20) || (m === 2 && day <= 10)) return 'cny';
+    if (m === 2 && day >= 11 && day <= 16) return 'valentine';
+    if (m === 4 && day >= 10 && day <= 18) return 'songkran';
+    if ((m === 10 && day >= 25) || (m === 11 && day === 1)) return 'halloween';
+    if (m === 11 && day >= 2 && day <= 30) return 'loykrathong';
+    return 'off';
+  }
+
+  const FESTIVAL_THEMES = {
+    snow: {
+      name: '❄️ หิมะคริสต์มาส / ปีใหม่',
+      direction: 'down',
+      colors: ['#ffffff', '#e0f2fe', '#bae6fd', '#f0f9ff'],
+      burstColors: ['#ffffff', '#7dd3fc', '#38bdf8', '#e0f2fe', '#bae6fd'],
+      shape: 'snowflake',
+      burstShape: 'ice',
+      wind: 0.35,
+      speedMin: 0.55,
+      speedMax: 1.55,
+      sizeMin: 3.5,
+      sizeMax: 10.5
+    },
+    songkran: {
+      name: '💦 สงกรานต์ (หยดน้ำ & ดอกคูณ)',
+      direction: 'down',
+      colors: ['#7dd3fc', '#38bdf8', '#bae6fd', '#fde047', '#ffffff'],
+      burstColors: ['#38bdf8', '#7dd3fc', '#0ea5e9', '#e0f2fe', '#fde047'],
+      shape: 'droplet',
+      burstShape: 'droplet',
+      wind: 0.2,
+      speedMin: 1.0,
+      speedMax: 2.3,
+      sizeMin: 4,
+      sizeMax: 10
+    },
+    valentine: {
+      name: '💖 วาเลนไทน์ (หัวใจพาสเทล)',
+      direction: 'down',
+      colors: ['#f472b6', '#fb7185', '#fda4af', '#fbcfe8', '#ffffff'],
+      burstColors: ['#ec4899', '#f472b6', '#fb7185', '#fda4af', '#fff1f2'],
+      shape: 'heart',
+      burstShape: 'heart',
+      wind: 0.4,
+      speedMin: 0.55,
+      speedMax: 1.4,
+      sizeMin: 5,
+      sizeMax: 11
+    },
+    cny: {
+      name: '🧧 ตรุษจีน (ดอกเหมย & ประกายทอง)',
+      direction: 'down',
+      colors: ['#fb7185', '#fda4af', '#fbbf24', '#f59e0b', '#fecdd3'],
+      burstColors: ['#fbbf24', '#f59e0b', '#ef4444', '#fde047', '#fda4af'],
+      shape: 'petal',
+      burstShape: 'sparkle',
+      wind: 0.55,
+      speedMin: 0.65,
+      speedMax: 1.5,
+      sizeMin: 5,
+      sizeMax: 10.5
+    },
+    sakura: {
+      name: '🌸 ซากุระ (กลีบดอกไม้พริ้วไหว)',
+      direction: 'down',
+      colors: ['#fbcfe8', '#f9a8d4', '#f472b6', '#fdf2f8', '#ffffff'],
+      burstColors: ['#f9a8d4', '#fbcfe8', '#f472b6', '#ffffff'],
+      shape: 'petal',
+      burstShape: 'petal',
+      wind: 0.75,
+      speedMin: 0.55,
+      speedMax: 1.35,
+      sizeMin: 5,
+      sizeMax: 10.5
+    },
+    loykrathong: {
+      name: '🏮 ลอยกระทง (โคมลอย & ละอองทอง)',
+      direction: 'up',
+      colors: ['#fde68a', '#fbbf24', '#f59e0b', '#fef3c7', '#fdba74'],
+      burstColors: ['#fde047', '#fbbf24', '#f59e0b', '#ffffff'],
+      shape: 'lantern',
+      burstShape: 'sparkle',
+      wind: 0.22,
+      speedMin: 0.45,
+      speedMax: 1.15,
+      sizeMin: 6,
+      sizeMax: 13
+    },
+    halloween: {
+      name: '🎃 ฮาโลวีน (ใบไม้ร่วง & ดาววิบวับ)',
+      direction: 'down',
+      colors: ['#fb923c', '#f97316', '#c084fc', '#fbbf24', '#a855f7'],
+      burstColors: ['#f97316', '#c084fc', '#fbbf24', '#a855f7'],
+      shape: 'sparkle',
+      burstShape: 'sparkle',
+      wind: 0.5,
+      speedMin: 0.65,
+      speedMax: 1.6,
+      sizeMin: 4.5,
+      sizeMax: 10
+    }
+  };
+
+  let festCanvas = null;
+  let festCtx = null;
+  let festRaf = 0;
+  let festMode = 'off';
+  let festClickBurst = true;
+  let festDensity = 'normal';
+  let festParticles = [];
+  let festBursts = [];
+  let festBound = false;
+
+  function drawSnowflake(ctx, r, color) {
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = Math.max(1, r * 0.16);
+    ctx.lineCap = 'round';
+    if (r < 5) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+    for (let i = 0; i < 6; i++) {
+      ctx.save();
+      ctx.rotate((Math.PI / 3) * i);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -r);
+      ctx.moveTo(0, -r * 0.55);
+      ctx.lineTo(r * 0.28, -r * 0.8);
+      ctx.moveTo(0, -r * 0.55);
+      ctx.lineTo(-r * 0.28, -r * 0.8);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawIceShard(ctx, r, color) {
+    ctx.fillStyle = color;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 1.25);
+    ctx.lineTo(r * 0.62, 0);
+    ctx.lineTo(0, r * 1.25);
+    ctx.lineTo(-r * 0.62, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  function drawHeart(ctx, r, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    const s = r * 0.62;
+    ctx.moveTo(0, s * 0.9);
+    ctx.bezierCurveTo(-s * 1.6, -s * 0.2, -s * 0.9, -s * 1.5, 0, -s * 0.55);
+    ctx.bezierCurveTo(s * 0.9, -s * 1.5, s * 1.6, -s * 0.2, 0, s * 0.9);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawPetal(ctx, r, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 0.52, r * 0.92, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawDroplet(ctx, r, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.bezierCurveTo(r * 0.8, -r * 0.1, r * 0.75, r * 0.85, 0, r * 0.85);
+    ctx.bezierCurveTo(-r * 0.75, r * 0.85, -r * 0.8, -r * 0.1, 0, -r);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.beginPath();
+    ctx.arc(-r * 0.22, r * 0.15, r * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawSparkle(ctx, r, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const rad = i % 2 === 0 ? r : r * 0.35;
+      const a = (Math.PI / 4) * i;
+      if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawLantern(ctx, r, color) {
+    const grad = ctx.createRadialGradient(0, 0, r * 0.15, 0, 0, r * 1.5);
+    grad.addColorStop(0, '#fef9c3');
+    grad.addColorStop(0.5, color);
+    grad.addColorStop(1, 'rgba(251,191,36,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(-r * 0.48, -r * 0.68, r * 0.96, r * 1.25, r * 0.28) : ctx.rect(-r * 0.48, -r * 0.68, r * 0.96, r * 1.25);
+    ctx.fill();
+  }
+
+  function drawFestShape(ctx, shape, r, color) {
+    if (shape === 'snowflake') return drawSnowflake(ctx, r, color);
+    if (shape === 'ice') return drawIceShard(ctx, r, color);
+    if (shape === 'heart') return drawHeart(ctx, r, color);
+    if (shape === 'petal') return drawPetal(ctx, r, color);
+    if (shape === 'droplet') return drawDroplet(ctx, r, color);
+    if (shape === 'lantern') return drawLantern(ctx, r, color);
+    return drawSparkle(ctx, r, color);
+  }
+
+  function createFestParticle(theme, w, h, randomY) {
+    const size = theme.sizeMin + Math.random() * (theme.sizeMax - theme.sizeMin);
+    const speed = theme.speedMin + Math.random() * (theme.speedMax - theme.speedMin);
+    const isUp = theme.direction === 'up';
+    return {
+      x: Math.random() * w,
+      y: randomY ? Math.random() * h : (isUp ? h + size * 2 : -size * 2),
+      r: size,
+      vy: isUp ? -speed : speed,
+      vx: (Math.random() - 0.5) * 0.6 + theme.wind * (0.4 + Math.random() * 0.6),
+      wobble: Math.random() * Math.PI * 2,
+      wobbleSpeed: 0.012 + Math.random() * 0.02,
+      rot: Math.random() * Math.PI * 2,
+      rotSpeed: (Math.random() - 0.5) * 0.03,
+      alpha: 0.55 + Math.random() * 0.42,
+      color: theme.colors[Math.floor(Math.random() * theme.colors.length)]
+    };
+  }
+
+  function spawnClickSplash(x, y) {
+    const theme = FESTIVAL_THEMES[festMode];
+    if (!theme || !festClickBurst || !festCanvas) return;
+    const count = festMode === 'snow' ? 14 : 11;
+    // Soft frosty ring ripple on click
+    festBursts.push({
+      type: 'ring',
+      x, y,
+      r: 4,
+      maxR: festMode === 'snow' ? 38 : 32,
+      alpha: 0.72,
+      color: theme.burstColors[0]
+    });
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+      const spd = 1.6 + Math.random() * 3.4;
+      const useFlake = (festMode === 'snow' && i % 3 === 0);
+      festBursts.push({
+        type: 'shard',
+        shape: useFlake ? 'snowflake' : theme.burstShape,
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - (theme.direction === 'up' ? 1.4 : 0.9),
+        gravity: theme.direction === 'up' ? -0.035 : 0.095,
+        r: 3.2 + Math.random() * 4.2,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 0.16,
+        alpha: 0.96,
+        decay: 0.022 + Math.random() * 0.014,
+        color: theme.burstColors[Math.floor(Math.random() * theme.burstColors.length)]
+      });
+    }
+    if (festBursts.length > 160) festBursts.splice(0, festBursts.length - 160);
+  }
+
+  function stopFestivalFX() {
+    if (festRaf) { cancelAnimationFrame(festRaf); festRaf = 0; }
+    festMode = 'off';
+    festParticles = [];
+    festBursts = [];
+    if (festCanvas) { festCanvas.remove(); festCanvas = null; festCtx = null; }
+  }
+
+  function startFestivalFX(mode, opts) {
+    const file = (location.pathname.split('/').pop() || '').toLowerCase();
+    if (file === 'receipt.html' || file === 'egg-receipt.html' || file === '404.html') return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    try { if (localStorage.getItem(FESTIVAL_PREF_KEY) === '1' && !(opts && opts.force)) return; } catch (e) {}
+
+    const resolved = (!mode || mode === 'auto') ? detectAutoFestival() : String(mode).toLowerCase();
+    if (resolved === 'off' || !FESTIVAL_THEMES[resolved]) {
+      stopFestivalFX();
+      return;
+    }
+
+    festMode = resolved;
+    festClickBurst = opts && typeof opts.clickBurst === 'boolean' ? opts.clickBurst : true;
+    festDensity = (opts && opts.density) || 'normal';
+    const theme = FESTIVAL_THEMES[festMode];
+
+    if (!document.getElementById('sapsong-fest-print-style') && document.head) {
+      const ps = document.createElement('style');
+      ps.id = 'sapsong-fest-print-style';
+      ps.textContent = '@media print { #sapsong-festival-canvas { display: none !important; } }';
+      document.head.appendChild(ps);
+    }
+
+    if (!festCanvas) {
+      festCanvas = document.createElement('canvas');
+      festCanvas.id = 'sapsong-festival-canvas';
+      festCanvas.className = 'no-print';
+      festCanvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:99980;';
+      document.body.appendChild(festCanvas);
+      festCtx = festCanvas.getContext('2d');
+    }
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    function resize() {
+      if (!festCanvas || !festCtx) return;
+      W = window.innerWidth;
+      H = window.innerHeight;
+      festCanvas.width = Math.floor(W * dpr);
+      festCanvas.height = Math.floor(H * dpr);
+      festCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+
+    const baseCount = W < 640 ? 26 : 44;
+    const mult = festDensity === 'light' ? 0.6 : (festDensity === 'festive' ? 1.45 : 1);
+    const targetCount = Math.max(12, Math.round(baseCount * mult));
+    festParticles = [];
+    for (let i = 0; i < targetCount; i++) {
+      festParticles.push(createFestParticle(theme, W, H, true));
+    }
+
+    if (!festBound) {
+      festBound = true;
+      window.addEventListener('resize', resize);
+      document.addEventListener('pointerdown', (e) => {
+        if (festMode !== 'off' && festClickBurst && typeof e.clientX === 'number') {
+          spawnClickSplash(e.clientX, e.clientY);
+        }
+      }, { passive: true });
+    }
+
+    if (festRaf) cancelAnimationFrame(festRaf);
+    function tick() {
+      festRaf = requestAnimationFrame(tick);
+      if (document.hidden || !festCtx) return;
+      const th = FESTIVAL_THEMES[festMode];
+      if (!th) return;
+      festCtx.clearRect(0, 0, W, H);
+
+      // Ambient falling / floating festival particles
+      for (let i = 0; i < festParticles.length; i++) {
+        const p = festParticles[i];
+        p.wobble += p.wobbleSpeed;
+        p.x += p.vx + Math.sin(p.wobble) * 0.55;
+        p.y += p.vy;
+        p.rot += p.rotSpeed;
+
+        if (th.direction === 'up') {
+          if (p.y < -p.r * 3) festParticles[i] = createFestParticle(th, W, H, false);
+        } else {
+          if (p.y > H + p.r * 3) festParticles[i] = createFestParticle(th, W, H, false);
+        }
+        if (p.x > W + p.r * 3) p.x = -p.r * 2;
+        if (p.x < -p.r * 3) p.x = W + p.r * 2;
+
+        festCtx.save();
+        festCtx.globalAlpha = p.alpha;
+        festCtx.translate(p.x, p.y);
+        festCtx.rotate(p.rot);
+        if (th.shape === 'snowflake') {
+          festCtx.shadowColor = 'rgba(56, 189, 248, 0.55)';
+          festCtx.shadowBlur = 5;
+        }
+        drawFestShape(festCtx, th.shape, p.r, p.color);
+        festCtx.restore();
+      }
+
+      // Interactive click/tap ice & sparkle splashes
+      for (let i = festBursts.length - 1; i >= 0; i--) {
+        const b = festBursts[i];
+        if (b.type === 'ring') {
+          b.r += (b.maxR - b.r) * 0.16;
+          b.alpha -= 0.045;
+          if (b.alpha <= 0.02) { festBursts.splice(i, 1); continue; }
+          festCtx.save();
+          festCtx.globalAlpha = b.alpha;
+          festCtx.strokeStyle = b.color;
+          festCtx.lineWidth = 2;
+          festCtx.beginPath();
+          festCtx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          festCtx.stroke();
+          festCtx.restore();
+          continue;
+        }
+        b.x += b.vx;
+        b.y += b.vy;
+        b.vx *= 0.96;
+        b.vy = b.vy * 0.96 + b.gravity;
+        b.rot += b.rotSpeed;
+        b.alpha -= b.decay;
+        if (b.alpha <= 0.02) { festBursts.splice(i, 1); continue; }
+        festCtx.save();
+        festCtx.globalAlpha = b.alpha;
+        festCtx.translate(b.x, b.y);
+        festCtx.rotate(b.rot);
+        if (festMode === 'snow') {
+          festCtx.shadowColor = 'rgba(125, 211, 252, 0.75)';
+          festCtx.shadowBlur = 6;
+        }
+        drawFestShape(festCtx, b.shape, b.r, b.color);
+        festCtx.restore();
+      }
+    }
+    tick();
+  }
+
+  async function initFestivalFX() {
+    try {
+      const r = await fetch(FESTIVAL_DB_URL);
+      const cfg = r.ok ? await r.json() : null;
+      if (cfg && typeof cfg === 'object') {
+        startFestivalFX(cfg.mode || 'auto', {
+          clickBurst: cfg.clickBurst !== false,
+          density: cfg.density || 'normal'
+        });
+        return;
+      }
+    } catch (e) {}
+    startFestivalFX('auto', { clickBurst: true, density: 'normal' });
+  }
+
+  function setFestivalEnabled(enabled) {
+    try {
+      if (enabled) localStorage.removeItem(FESTIVAL_PREF_KEY);
+      else localStorage.setItem(FESTIVAL_PREF_KEY, '1');
+    } catch (e) {}
+    if (enabled) initFestivalFX();
+    else stopFestivalFX();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(initFestivalFX, 250));
+  } else {
+    setTimeout(initFestivalFX, 250);
+  }
+
   window.SapsongFX = {
     playPop, playTick, playWinChime, confetti, vibrate,
-    openSpinWheel, openScratchCard, enableShake, bindHoloCards
+    openSpinWheel, openScratchCard, enableShake, bindHoloCards,
+    startFestivalFX, stopFestivalFX, setFestivalEnabled, detectAutoFestival,
+    FESTIVAL_THEMES
   };
 })();

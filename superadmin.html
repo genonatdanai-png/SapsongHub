@@ -460,6 +460,39 @@
         <input type="text" id="bc-message" placeholder="เช่น ระบบจะอัปเดตฟีเจอร์ใหม่คืนนี้เวลา 02:00 น.">
       </div>
       <button class="btn btn-primary" onclick="saveHubBroadcast()">📢 บันทึกประกาศถึงทุกร้าน</button>
+
+      <hr style="margin:24px 0; border:none; border-top:1px solid var(--border);">
+
+      <h3 style="font-size:1rem; font-weight:700; margin-bottom:10px;">❄️ เอฟเฟกต์เทศกาลทุกร้าน (หิมะตก / สงกรานต์ / วาเลนไทน์ / ลอยกระทง)</h3>
+      <p style="font-size:0.82rem; color:var(--muted); margin-bottom:12px;">แสดงเอฟเฟกต์เทศกาลน่ารักๆ + น้ำแข็ง/ประกายกระจายเวลาคลิก บนหน้าร้านและหลังบ้านของทุกระบบร้านอัตโนมัติ (ไม่รบกวนการพิมพ์บิล)</p>
+      <div class="form-group">
+        <label>ธีมเทศกาล</label>
+        <select id="fest-mode">
+          <option value="auto">✨ อัตโนมัติตามช่วงเทศกาล (ธ.ค.–ม.ค. หิมะ, ก.พ. ตรุษจีน/วาเลนไทน์, เม.ย. สงกรานต์, ต.ค. ฮาโลวีน, พ.ย. ลอยกระทง)</option>
+          <option value="snow">❄️ หิมะตก + คลิกน้ำแข็งกระจาย (คริสต์มาส / ปีใหม่)</option>
+          <option value="songkran">💦 สงกรานต์ (หยดน้ำใส &amp; ดอกคูณ)</option>
+          <option value="valentine">💖 วาเลนไทน์ (หัวใจพาสเทล)</option>
+          <option value="cny">🧧 ตรุษจีน (ดอกเหมย &amp; ประกายทอง)</option>
+          <option value="sakura">🌸 ซากุระ (กลีบดอกไม้พริ้วไหว)</option>
+          <option value="loykrathong">🏮 ลอยกระทง (โคมลอย &amp; ละอองทอง)</option>
+          <option value="halloween">🎃 ฮาโลวีน (ดาววิบวับ &amp; สีส้ม-ม่วง)</option>
+          <option value="off">🚫 ปิดเอฟเฟกต์เทศกาลทั้งระบบ</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>ความหนาแน่นเอฟเฟกต์</label>
+        <select id="fest-density">
+          <option value="light">เบาๆ สบายตา</option>
+          <option value="normal">กำลังสวย (แนะนำ)</option>
+          <option value="festive">จัดเต็มเทศกาล</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600;">
+          <input type="checkbox" id="fest-click-burst" checked style="width:auto;"> ✨ เปิดเอฟเฟกต์น้ำแข็ง / ประกายกระจายเวลาคลิกหรือแตะหน้าจอ
+        </label>
+      </div>
+      <button class="btn btn-primary" onclick="saveHubFestival()">❄️ บันทึกเอฟเฟกต์เทศกาลทุกร้าน</button>
     </div>
   </div>
 
@@ -781,6 +814,13 @@
       if (bcAct) bcAct.checked = Boolean(bc.active);
       if (bcType) bcType.value = bc.type || 'warning';
       if (bcMsg) bcMsg.value = bc.message || '';
+      const fest = cfg.festival || {};
+      const fMode = document.getElementById('fest-mode');
+      const fDens = document.getElementById('fest-density');
+      const fBurst = document.getElementById('fest-click-burst');
+      if (fMode) fMode.value = fest.mode || 'auto';
+      if (fDens) fDens.value = fest.density || 'normal';
+      if (fBurst) fBurst.checked = fest.clickBurst !== false;
       promoCodesMap = cfg.promoCodes || {};
       renderPromoCodes();
     });
@@ -842,6 +882,16 @@
       active, type, message, updatedAt: Date.now()
     }).then(() => showToast(active ? '📢 ส่งประกาศถึงทุกร้านเรียบร้อยแล้ว!' : 'ปิดแบนเนอร์ประกาศแล้วครับ'))
       .catch(err => alert('บันทึกประกาศไม่สำเร็จ: ' + err.message));
+  }
+
+  function saveHubFestival() {
+    const mode = (document.getElementById('fest-mode') && document.getElementById('fest-mode').value) || 'auto';
+    const density = (document.getElementById('fest-density') && document.getElementById('fest-density').value) || 'normal';
+    const clickBurst = document.getElementById('fest-click-burst') ? document.getElementById('fest-click-burst').checked : true;
+    db.ref('sapsong_hub_config/festival').set({
+      mode, density, clickBurst, updatedAt: Date.now()
+    }).then(() => showToast(mode === 'off' ? 'ปิดเอฟเฟกต์เทศกาลทุกร้านแล้วครับ' : '❄️ อัปเดตเอฟเฟกต์เทศกาลให้ทุกร้านเรียบร้อยแล้ว!'))
+      .catch(err => alert('บันทึกเอฟเฟกต์ไม่สำเร็จ: ' + err.message));
   }
 
   function getShopDataRoot(bizType) {
