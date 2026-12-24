@@ -147,14 +147,17 @@
     /* Zero-lag GPU Festival Particle Layer (PURE CSS, ZERO CANVAS, ZERO JS LOOP!) */
     #sapsong-festival-layer {
       position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
+      top: -60px;
+      bottom: -60px;
+      left: 0;
+      right: 0;
       pointer-events: none !important;
       user-select: none !important;
       overflow: hidden;
-      contain: strict;
+      contain: layout style paint;
       z-index: 99960;
+      transform: translate3d(0, 0, 0);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .fx-fl {
       position: absolute;
@@ -891,8 +894,59 @@
     }
   }
 
+  // Zero-lag GPU scroll bounce: moves ONLY the single container via translate3d, max ~12 updates/sec
+  let lastBounceAt = 0;
+  let bounceResetTimer = 0;
+  const scrollPosMap = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+
+  function applyScrollBounce(deltaY) {
+    if (activeFestMode === 'off' || !deltaY) return;
+    const now = Date.now();
+    if (now - lastBounceAt < 80) return;
+    const layer = document.getElementById('sapsong-festival-layer');
+    if (!layer) return;
+    lastBounceAt = now;
+
+    // Scroll down (+deltaY) -> bounce DOWN (+px); Scroll up (-deltaY) -> bounce UP (-px)
+    const dir = deltaY > 0 ? 1 : -1;
+    const mag = Math.min(48, Math.max(18, Math.round(Math.abs(deltaY) * 0.45)));
+    layer.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+    layer.style.transform = `translate3d(0, ${dir * mag}px, 0)`;
+
+    clearTimeout(bounceResetTimer);
+    bounceResetTimer = setTimeout(() => {
+      const el = document.getElementById('sapsong-festival-layer');
+      if (!el) return;
+      el.style.transition = 'transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)';
+      el.style.transform = 'translate3d(0, 0, 0)';
+    }, 150);
+  }
+
+  function bindFestivalScrollBounce() {
+    if (window.__SAPSONG_FEST_SCROLL_BOUND__) return;
+    window.__SAPSONG_FEST_SCROLL_BOUND__ = true;
+    document.addEventListener('scroll', (e) => {
+      if (activeFestMode === 'off') return;
+      const target = e.target;
+      const key = (target === document || target === document.documentElement || target === document.body) ? window : target;
+      const curY = key === window ? (window.scrollY || window.pageYOffset || 0) : (target && typeof target.scrollTop === 'number' ? target.scrollTop : 0);
+      if (scrollPosMap && key && typeof key === 'object') {
+        const prevY = scrollPosMap.has(key) ? scrollPosMap.get(key) : curY;
+        scrollPosMap.set(key, curY);
+        const dy = curY - prevY;
+        if (Math.abs(dy) >= 2) applyScrollBounce(dy);
+      }
+    }, { passive: true, capture: true });
+    window.addEventListener('wheel', (e) => {
+      if (activeFestMode !== 'off' && Math.abs(e.deltaY || 0) >= 6) {
+        applyScrollBounce(e.deltaY);
+      }
+    }, { passive: true });
+  }
+
   function stopFestivalFX() {
     activeFestMode = 'off';
+    clearTimeout(bounceResetTimer);
     clearFestivalDOM();
   }
 
@@ -951,6 +1005,7 @@
 
     mountHeaderGarland(theme);
     mountLogoHat(activeFestMode);
+    bindFestivalScrollBounce();
   }
 
   // One-shot Order Success Celebration (pure CSS, auto-cleanup, 4s cooldown)
@@ -1030,6 +1085,6 @@
     playPop, playTick, playWinChime, confetti, vibrate,
     openSpinWheel, openScratchCard, enableShake, bindHoloCards,
     startFestivalFX, stopFestivalFX, setFestivalEnabled, detectAutoFestival,
-    celebrateOrder, FESTIVAL_THEMES, LOGO_HATS, SPRITES
+    celebrateOrder, applyScrollBounce, FESTIVAL_THEMES, LOGO_HATS, SPRITES
   };
 })();
