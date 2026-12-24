@@ -82,7 +82,7 @@
     const isSuperAdminPage = location.pathname.toLowerCase().includes('superadmin');
     if (!isSuperAdminPage && !document.querySelector('script[src*="sapsong-fx.js"]') && document.head) {
       const fxScript = document.createElement('script');
-      fxScript.src = './sapsong-fx.js?v=111';
+      fxScript.src = './sapsong-fx.js?v=112';
       fxScript.defer = true;
       document.head.appendChild(fxScript);
     }
@@ -799,6 +799,10 @@
 
   async function triggerShopPush(shopId, title, body, url) {
     try {
+      // Trigger one-shot celebration once when a customer submits an order on a storefront
+      if (!isAdminOrRiderPage() && window.SapsongFX && typeof window.SapsongFX.celebrateOrder === 'function') {
+        window.SapsongFX.celebrateOrder(title);
+      }
       const sid = String(shopId || getCurrentShopIdForPush() || '').trim().toLowerCase();
       if (!sid) return false;
       // 1. Save latest alert text in Firebase so sw.js displays exact Thai message
