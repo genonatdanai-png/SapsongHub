@@ -1,0 +1,617 @@
+/* ============================================================================
+ * SAPSONG HUB — Real-Storefront Interactive Demo Sandbox (demo-sandbox.js v120)
+ * - Activates ONLY when URL contains ?demo=1 (0ms overhead on real shops!)
+ * - Replaces firebase.database() with a full in-memory RTDB engine seeded with
+ *   rich, realistic Thai sample data + Quiet-Luxury images for ALL 11 storefronts
+ * - Visitors experience the 100% REAL storefront UI (cart, modals, spin wheel,
+ *   scratch card, booking slots, checkout) with ZERO writes to real Firebase
+ *   and ZERO exposure of real tenant shop data!
+ * ============================================================================ */
+(function (global) {
+  'use strict';
+
+  if (!/[?&]demo=1(?:&|$)/.test(global.location.search)) return;
+  global.__SAPSONG_DEMO_MODE__ = true;
+
+  const SID = 'sapsong-demo';
+  const NOW = Date.now();
+  const TODAY = new Date().toISOString().slice(0, 10);
+
+  // ================= 1. Curated Sample Database for All 11 Real Storefronts =================
+  const DB_TREE = {
+    sapsong_hub_config: {
+      promptpayId: '0855750995',
+      accountName: 'SAPSONG HUB (ตัวอย่าง)',
+      festival: { mode: 'auto', density: 'normal' }
+    },
+    sapsong_hub_shops: {
+      [SID]: {
+        id: SID,
+        name: 'ร้านตัวอย่าง SAPSONG HUB',
+        planTier: 'pro',
+        planKey: 'lifetime',
+        expireDate: '2099-12-31',
+        isSuspended: false
+      }
+    },
+
+    // 1. Restaurant & Cafe (index.html)
+    shops_data: {
+      [SID]: {
+        isStoreOpen: true,
+        isDeliveryOpen: true,
+        enableTables: true,
+        tables: ['1', '2', '3', '4', '5'],
+        paymentConfig: {
+          shopName: 'บ้านอุ่นใจ คาเฟ่ & บริสโทร (ตัวอย่าง)',
+          tagline: 'อาหารจานเด็ด & กาแฟคั่วสด • ทดลองสั่งได้เหมือนร้านจริง',
+          shopLogo: './images/hub/food.jpg',
+          promptpayId: '0855750995',
+          accountName: 'บ้านอุ่นใจ (ร้านตัวอย่าง)',
+          deliveryFee: 25,
+          freeDeliveryMin: 300,
+          enableCash: true,
+          enableTransfer: true,
+          contacts: [
+            { channel: 'facebook', value: 'https://www.facebook.com/geno.sapsong/' },
+            { channel: 'line', value: 'https://line.me/ti/p/~igenoza' }
+          ]
+        },
+        categories: ['อาหารจานเดียว', 'พาสต้า & ของทานเล่น', 'กาแฟ & มัทฉะ', 'ขนมหวาน'],
+        toppingGroups: [
+          {
+            id: 'tg_sweet', name: 'ระดับความหวาน', required: false, maxSelect: 1,
+            options: [
+              { name: 'หวานปกติ (100%)', price: 0 },
+              { name: 'หวานน้อย (50%)', price: 0 },
+              { name: 'ไม่หวาน (0%)', price: 0 }
+            ]
+          },
+          {
+            id: 'tg_addon', name: 'เพิ่มท็อปปิ้งพิเศษ', required: false, maxSelect: 3,
+            options: [
+              { name: 'ไข่ดองซีอิ๊ว', price: 25 },
+              { name: 'เพิ่มชีสพาร์เมซาน', price: 30 },
+              { name: 'เปลี่ยนเป็นนมโอ๊ต', price: 20 }
+            ]
+          }
+        ],
+        menus: [
+          {
+            id: 'm1', name: 'ข้าวผัดเนื้อวากิวกระเทียมกรอบ', category: 'อาหารจานเดียว',
+            price: 185, image: './images/hub/food.jpg', isRecommended: true, available: true,
+            description: 'เนื้อวากิวหั่นเต๋าผัดไฟแรง หอมเนยกระเทียม เสิร์ฟคู่ซุปใส',
+            toppingGroupIds: ['tg_addon']
+          },
+          {
+            id: 'm2', name: 'พาสต้าครีมทรัฟเฟิลเบคอนกรอบ', category: 'พาสต้า & ของทานเล่น',
+            price: 210, image: './images/hub/food.jpg', isRecommended: true, available: true,
+            description: 'เส้นสดคลุกซอสครีมเห็ดทรัฟเฟิลเข้มข้น โรยเบคอนกรอบ',
+            toppingGroupIds: ['tg_addon']
+          },
+          {
+            id: 'm3', name: 'มัทฉะลาเต้เย็น (เกรดพิธีการ)', category: 'กาแฟ & มัทฉะ',
+            price: 115, image: './images/hub/food.jpg', isRecommended: true, available: true,
+            description: 'มัทฉะแท้จากอุจิ หอมเข้มละมุน เลือกระดับความหวานได้',
+            toppingGroupIds: ['tg_sweet', 'tg_addon']
+          },
+          {
+            id: 'm4', name: 'อเมริกาโน่น้ำผึ้งมะนาวสด', category: 'กาแฟ & มัทฉะ',
+            price: 95, image: './images/hub/food.jpg', isRecommended: false, available: true,
+            description: 'เมล็ดคั่วกลางผสมน้ำผึ้งป่าและมะนาวคั้นสด',
+            toppingGroupIds: ['tg_sweet']
+          },
+          {
+            id: 'm5', name: 'ข้าวหน้าแซลมอนย่างซีอิ๊วญี่ปุ่น', category: 'อาหารจานเดียว',
+            price: 225, image: './images/hub/food.jpg', isRecommended: false, available: true,
+            description: 'แซลมอนนอร์เวย์ย่างหนังกรอบ ราดซอสเทอริยากิโฮมเมด',
+            toppingGroupIds: ['tg_addon']
+          },
+          {
+            id: 'm6', name: 'ครอฟเฟิลคาราเมลเนยสด', category: 'ขนมหวาน',
+            price: 120, image: './images/hub/food.jpg', isRecommended: false, available: true,
+            description: 'อบกรอบนอกนุ่มใน ราดซอสคาราเมลโฮมเมด'
+          }
+        ],
+        coupons: {
+          DEMO20: { code: 'DEMO20', type: 'fixed', value: 20, minSpend: 150, active: true, label: 'ลด 20฿ เมื่อสั่งครบ 150฿' }
+        },
+        orders: {}
+      }
+    },
+
+    // 2. Dim Sum (dimsum.html)
+    dimsums_data: {
+      [SID]: {
+        config: {
+          shopName: 'หอติ่มซำจักรพรรดิ (ตัวอย่าง)',
+          shopLogo: './images/hub/dimsum.jpg',
+          promptpayId: '0855750995',
+          accountName: 'หอติ่มซำ (ร้านตัวอย่าง)',
+          promoEnabled: true, promoBuy: 10, promoFree: 1,
+          tables: ['1', '2', '3', '4', '5']
+        },
+        menus: {
+          d1: { name: 'ฮะเก๋ากุ้งสดเต็มคำ', price: 55, station: 'dimsum', isDimsumBasket: true, image: './images/hub/dimsum.jpg', desc: 'แป้งบางใส กุ้งสดเด้ง 3 ชิ้น/เข่ง' },
+          d2: { name: 'ขนมจีบหมูกุ้งไข่กุ้ง', price: 45, station: 'dimsum', isDimsumBasket: true, image: './images/hub/dimsum.jpg', desc: 'นึ่งร้อนสดใหม่ทุกเข่ง' },
+          d3: { name: 'ซาลาเปาลาวาไข่เค็ม', price: 50, station: 'dimsum', isDimsumBasket: true, image: './images/hub/dimsum.jpg', desc: 'ไส้เยิ้มหอมมัน 2 ลูก/เข่ง' },
+          d4: { name: 'ฟองเต้าหู้ห่อกุ้งทอดกรอบ', price: 65, station: 'fried', isDimsumBasket: true, image: './images/hub/dimsum.jpg', desc: 'ทอดกรอบสีทอง เสิร์ฟคู่น้ำจิ้มบ๊วย' },
+          d5: { name: 'ปอเปี๊ยะเป็ดย่างกรอบ', price: 60, station: 'fried', isDimsumBasket: true, image: './images/hub/dimsum.jpg', desc: 'ไส้เป็ดย่างหอมเครื่องเทศ' },
+          d6: { name: 'ชามะลิร้อน (กาใหญ่)', price: 75, station: 'drink', isDimsumBasket: false, image: './images/hub/dimsum.jpg', desc: 'หอมกลิ่นดอกมะลิ ชงสดทุกกา' }
+        },
+        orders: {},
+        calls: {}
+      }
+    },
+
+    // 3. Egg Farm (egg.html)
+    eggs_data: {
+      [SID]: {
+        config: {
+          farmName: 'ฟาร์มไข่สดออร์แกนิก (ตัวอย่าง)',
+          shopName: 'ฟาร์มไข่สดออร์แกนิก (ตัวอย่าง)',
+          shopLogo: './images/hub/egg.jpg',
+          eggsPerTray: 30,
+          promptpayId: '0855750995',
+          accountName: 'ฟาร์มไข่ตัวอย่าง',
+          deliveryFee: 30,
+          freeDeliveryTrays: 5
+        },
+        grades: {
+          g0: { id: 'g0', name: 'ไข่ไก่สด เบอร์ 0 (จัมโบ้)', color: '#d97706', retailTray: 145, wholesaleTray: 135, wholesaleMinTrays: 5, retailEgg: 5.5, packPrice: 52, stockEggs: 1800, active: true, sortOrder: 1 },
+          g1: { id: 'g1', name: 'ไข่ไก่สด เบอร์ 1 (ใหญ่)', color: '#f59e0b', retailTray: 132, wholesaleTray: 124, wholesaleMinTrays: 5, retailEgg: 5.0, packPrice: 48, stockEggs: 2400, active: true, sortOrder: 2 },
+          g2: { id: 'g2', name: 'ไข่ไก่สด เบอร์ 2 (กลาง)', color: '#eab308', retailTray: 122, wholesaleTray: 115, wholesaleMinTrays: 5, retailEgg: 4.5, packPrice: 44, stockEggs: 2100, active: true, sortOrder: 3 },
+          g3: { id: 'g3', name: 'ไข่ไก่สด เบอร์ 3 (เล็ก)', color: '#84cc16', retailTray: 112, wholesaleTray: 105, wholesaleMinTrays: 5, retailEgg: 4.0, packPrice: 40, stockEggs: 1500, active: true, sortOrder: 4 },
+          twin: { id: 'twin', name: 'ไข่แฝดคัดพิเศษ', color: '#ea580c', retailTray: 165, wholesaleTray: 155, wholesaleMinTrays: 3, retailEgg: 6.5, packPrice: 60, stockEggs: 450, active: true, sortOrder: 5 }
+        },
+        lots: {
+          lot1: { gradeId: 'g0', receivedDate: TODAY, remainingEggs: 1800 },
+          lot2: { gradeId: 'g1', receivedDate: TODAY, remainingEggs: 2400 }
+        },
+        customers: {},
+        orders: {}
+      }
+    },
+
+    // 4. Franchise B2B (franchise.html)
+    franchises_data: {
+      [SID]: {
+        config: {
+          shopName: 'คลังกลางแฟรนไชส์ SAPSONG (ตัวอย่าง)',
+          shopLogo: './images/hub/franchise.jpg',
+          promptpayId: '0855750995',
+          accountName: 'คลังกลางตัวอย่าง B2B',
+          minOrderAmount: 500,
+          shippingFee: 100,
+          freeShippingMin: 3000
+        },
+        categories: {
+          c1: { name: 'วัตถุดิบหลัก' },
+          c2: { name: 'บรรจุภัณฑ์แบรนด์' },
+          c3: { name: 'ซอส & ผงปรุงรส' }
+        },
+        products: {
+          p1: { name: 'ซอสสูตรลับแบรนด์ (แกลลอน 5 ลิตร)', sku: 'FRN-001', category: 'ซอส & ผงปรุงรส', price: 690, unit: 'แกลลอน', moq: 1, stock: 85, minStock: 10, packNote: 'ผลิตสดใหม่ เก็บได้ 6 เดือน', image: './images/hub/franchise.jpg', active: true },
+          p2: { name: 'ผงชาพรีเมียมยกแพ็ก (10 ถุง)', sku: 'FRN-002', category: 'วัตถุดิบหลัก', price: 1250, unit: 'แพ็ก', moq: 1, stock: 42, minStock: 5, packNote: 'ซีลสุญญากาศ คงกลิ่นหอม', image: './images/hub/franchise.jpg', active: true },
+          p3: { name: 'แก้วพิมพ์โลโก้ 16 ออนซ์ (ยกลัง 1,000 ใบ)', sku: 'FRN-003', category: 'บรรจุภัณฑ์แบรนด์', price: 1490, unit: 'ลัง', moq: 1, stock: 30, minStock: 5, packNote: 'พร้อมฝาเรียบอย่างดี', image: './images/hub/franchise.jpg', active: true },
+          p4: { name: 'ถุงหิ้วพิมพ์แบรนด์ (แพ็ก 5 กก.)', sku: 'FRN-004', category: 'บรรจุภัณฑ์แบรนด์', price: 420, unit: 'แพ็ก', moq: 2, stock: 120, minStock: 15, packNote: 'หนาเหนียว รับน้ำหนักดี', image: './images/hub/franchise.jpg', active: true }
+        },
+        branches: {},
+        orders: {}
+      }
+    },
+
+    // 5. Retail (retail.html)
+    retails_data: {
+      [SID]: {
+        config: {
+          shopName: 'มินิมาร์ท & ของใช้คัดสรร (ตัวอย่าง)',
+          shopLogo: './images/hub/retail.jpg',
+          address: 'ส่งด่วนในพื้นที่ • เปิดทุกวัน 07:00–22:00',
+          promptpayId: '0855750995',
+          accountName: 'มินิมาร์ทตัวอย่าง',
+          deliveryFee: 20,
+          freeDeliveryMin: 250
+        },
+        products: {
+          r1: { name: 'น้ำดื่มแร่ธรรมชาติ (แพ็ก 12 ขวด)', category: 'เครื่องดื่ม', price: 120, stock: 48, barcode: '8850001001', image: './images/hub/retail.jpg' },
+          r2: { name: 'ข้าวหอมมะลิอินทรีย์ 5 กก.', category: 'ของแห้ง & อาหาร', price: 245, stock: 24, barcode: '8850001002', image: './images/hub/retail.jpg' },
+          r3: { name: 'สบู่เหลวกลิ่นธรรมชาติ 500 มล.', category: 'ของใช้ในบ้าน', price: 165, stock: 35, barcode: '8850001003', image: './images/hub/retail.jpg' },
+          r4: { name: 'กาแฟดริปคั่วกลาง (กล่อง 10 ซอง)', category: 'เครื่องดื่ม', price: 190, stock: 22, barcode: '8850001004', image: './images/hub/retail.jpg' },
+          r5: { name: 'ทิชชู่ไร้ฝุ่นแพ็กประหยัด (6 ห่อ)', category: 'ของใช้ในบ้าน', price: 135, stock: 60, barcode: '8850001005', image: './images/hub/retail.jpg' },
+          r6: { name: 'น้ำมันรำข้าว 100% (1 ลิตร)', category: 'ของแห้ง & อาหาร', price: 79, stock: 40, barcode: '8850001006', image: './images/hub/retail.jpg' }
+        },
+        onlineOrders: {}
+      }
+    },
+
+    // 6. Pharmacy (pharmacy.html)
+    pharmacys_data: {
+      [SID]: {
+        config: {
+          shopName: 'ร้านยาและเวชภัณฑ์ใกล้บ้าน (ตัวอย่าง)',
+          shopLogo: './images/hub/pharmacy.jpg',
+          address: 'ให้คำปรึกษาโดยเภสัชกร • ส่งด่วนถึงบ้าน',
+          promptpayId: '0855750995',
+          accountName: 'ร้านยาตัวอย่าง',
+          deliveryFee: 25
+        },
+        products: {
+          ph1: { name: 'วิตามินซี 1000 มก. (30 เม็ด)', category: 'วิตามิน & อาหารเสริม', price: 195, stock: 50, image: './images/hub/pharmacy.jpg' },
+          ph2: { name: 'เจลแอลกอฮอล์ล้างมือ 75% (250 มล.)', category: 'เวชภัณฑ์', price: 89, stock: 80, image: './images/hub/pharmacy.jpg' },
+          ph3: { name: 'ชุดทำแผลและพลาสเตอร์กันน้ำ', category: 'เวชภัณฑ์', price: 110, stock: 45, image: './images/hub/pharmacy.jpg' },
+          ph4: { name: 'น้ำเกลือล้างจมูกสูตรอ่อนโยน 500 มล.', category: 'ดูแลสุขภาพ', price: 65, stock: 70, image: './images/hub/pharmacy.jpg' },
+          ph5: { name: 'หน้ากากอนามัยทางการแพทย์ (50 ชิ้น)', category: 'เวชภัณฑ์', price: 95, stock: 90, image: './images/hub/pharmacy.jpg' },
+          ph6: { name: 'ยาหม่องสมุนไพรสูตรเย็น', category: 'ยาสามัญประจำบ้าน', price: 75, stock: 60, image: './images/hub/pharmacy.jpg' }
+        },
+        onlineOrders: {}
+      }
+    },
+
+    // 7. Sports Court (court.html)
+    courts_data: {
+      [SID]: {
+        config: {
+          shopName: 'สนามแบดมินตัน อารีน่า (ตัวอย่าง)',
+          shopLogo: './images/hub/court.jpg',
+          openHour: 9, closeHour: 23,
+          promptpayId: '0855750995',
+          accountName: 'สนามแบดตัวอย่าง'
+        },
+        courts: [
+          { id: 'c1', name: 'คอร์ท 1 (พื้นยางมาตรฐาน)', price: 200, pricePerHour: 200, peakPrice: 240, status: 'open', active: true, image: './images/hub/court.jpg' },
+          { id: 'c2', name: 'คอร์ท 2 (พื้นยางมาตรฐาน)', price: 200, pricePerHour: 200, peakPrice: 240, status: 'open', active: true, image: './images/hub/court.jpg' },
+          { id: 'c3', name: 'คอร์ท 3 VIP (โซนแอร์)', price: 280, pricePerHour: 280, peakPrice: 320, status: 'open', active: true, image: './images/hub/court.jpg' }
+        ],
+        addons: [
+          { id: 'a1', name: 'เช่าไม้แบดมินตัน (1 ไม้)', price: 60 },
+          { id: 'a2', name: 'ลูกแบดขนเป็ด (หลอด 12 ลูก)', price: 580 },
+          { id: 'a3', name: 'น้ำเกลือแร่เย็น', price: 25 }
+        ],
+        coupons: {},
+        openMatches: {
+          om1: {
+            title: 'ก๊วนตีสนุกมือกลาง–มือใหม่', date: TODAY, timeSlot: '19:00–21:00',
+            courtName: 'คอร์ท 1', maxPlayers: 6, hostName: 'พี่ต้น', costPerPerson: 90,
+            joined: { j1: { name: 'พี่ต้น' }, j2: { name: 'คุณมายด์' }, j3: { name: 'คุณบาส' } }
+          }
+        },
+        bookings: {}
+      }
+    },
+
+    // 8. Bespoke Tailor (tailor.html)
+    tailors_data: {
+      [SID]: {
+        config: {
+          shopName: 'ห้องเสื้อตัดสูท & เช่าชุด (ตัวอย่าง)',
+          shopLogo: './images/hub/tailor.jpg',
+          promptpayId: '0855750995',
+          accountName: 'ห้องเสื้อตัวอย่าง'
+        },
+        catalog: [
+          { id: 't1', name: 'สูทลินินสั่งตัด (Bespoke Linen Suit)', category: 'ตัดสูท', price: 4900, leadDays: 10, image: './images/hub/tailor.jpg', description: 'ตัดเย็บเฉพาะบุคคล ทรงสวยระบายอากาศดี เหมาะกับอากาศเมืองไทย' },
+          { id: 't2', name: 'เชิ้ตผ้าฝ้ายอียิปต์เข้ารูป', category: 'เสื้อเชิ้ต', price: 1450, leadDays: 7, image: './images/hub/tailor.jpg', description: 'เนื้อผ้านุ่มเรียบหรู ใส่สบายทั้งวัน' },
+          { id: 't3', name: 'ชุดราตรีผ้าไหมอิตาลี (สั่งตัด/เช่า)', category: 'ชุดออกงาน', price: 3200, leadDays: 12, image: './images/hub/tailor.jpg', description: 'ออกแบบปรับทรงตามสัดส่วนจริงของลูกค้า' }
+        ],
+        fabrics: [
+          { id: 'f1', name: 'ลินินเบลเยียม (สีครีม)', extraPrice: 0 },
+          { id: 'f2', name: 'วูลอิตาลี (สีเขียวมะกอก)', extraPrice: 600 },
+          { id: 'f3', name: 'ผ้าไหมซาติน (สีแชมเปญ)', extraPrice: 800 }
+        ],
+        orders: {}
+      }
+    },
+
+    // 9. Lottery (lotto.html)
+    lottos_data: {
+      [SID]: {
+        config: {
+          shopName: 'แผงสลากนำโชคออนไลน์ (ตัวอย่าง)',
+          shopLogo: './images/hub/lotto.jpg',
+          drawDate: 'งวดตัวอย่าง 1/16',
+          promptpayId: '0855750995',
+          accountName: 'แผงสลากตัวอย่าง'
+        },
+        tickets: {
+          tk1: { number: '889124', sets: 2, price: 200, status: 'available' },
+          tk2: { number: '456789', sets: 1, price: 100, status: 'available' },
+          tk3: { number: '192837', sets: 5, price: 500, status: 'available' },
+          tk4: { number: '774528', sets: 2, price: 200, status: 'available' },
+          tk5: { number: '305916', sets: 1, price: 100, status: 'available' },
+          tk6: { number: '641299', sets: 2, price: 200, status: 'available' }
+        },
+        results: {},
+        orders: {}
+      }
+    },
+
+    // 10. Online Course (course.html)
+    courses_data: {
+      [SID]: {
+        config: {
+          shopName: 'อะคาเดมีคอร์สเรียนออนไลน์ (ตัวอย่าง)',
+          shopLogo: './images/hub/course.jpg',
+          promptpayId: '0855750995',
+          accountName: 'อะคาเดมีตัวอย่าง'
+        },
+        courses: [
+          {
+            id: 'crs1', title: 'สร้างแบรนด์ร้านค้า & ยิงแอดให้ปัง', category: 'การตลาด',
+            price: 1990, coverImage: './images/hub/course.jpg', image: './images/hub/course.jpg',
+            instructor: 'ทีมผู้สอน SAPSONG', description: 'ปูพื้นฐานการสร้างแบรนด์และยิงโฆษณาให้ได้ยอดขายจริง',
+            modules: [
+              { title: 'บทที่ 1: วางตำแหน่งร้านให้แตกต่าง', duration: '18 นาที' },
+              { title: 'บทที่ 2: ถ่ายภาพสินค้าด้วยมือถือให้ดูแพง', duration: '24 นาที' }
+            ]
+          },
+          {
+            id: 'crs2', title: 'บริหารต้นทุน & ตั้งราคาขายให้มีกำไร', category: 'การเงินร้านค้า',
+            price: 1490, coverImage: './images/hub/course.jpg', image: './images/hub/course.jpg',
+            instructor: 'ทีมผู้สอน SAPSONG', description: 'สอนคำนวณสูตรอาหาร ต้นทุนแฝง และตั้งราคาขายอย่างมืออาชีพ',
+            modules: [
+              { title: 'บทที่ 1: โครงสร้างต้นทุนอาหารและสินค้า', duration: '20 นาที' },
+              { title: 'บทที่ 2: ตั้งราคาขาย 3 ระดับ', duration: '16 นาที' }
+            ]
+          },
+          {
+            id: 'crs3', title: 'เวิร์กชอปเปิดร้านออนไลน์ฟรี (บทเรียนตัวอย่าง)', category: 'เริ่มต้นฟรี',
+            price: 0, coverImage: './images/hub/course.jpg', image: './images/hub/course.jpg',
+            instructor: 'ทีมผู้สอน SAPSONG', description: 'คอร์สฟรีสำหรับทดลองเปิดดูระบบห้องเรียนออนไลน์ได้ทันที',
+            modules: [
+              { title: 'บทที่ 1: เตรียมความพร้อมก่อนเปิดร้าน', duration: '10 นาที' }
+            ]
+          }
+        ],
+        bundles: [
+          { id: 'b1', title: 'แพ็กเกจเหมา 2 คอร์สเจ้าของร้านมือโปร', courseIds: ['crs1', 'crs2'], price: 2790, active: true }
+        ],
+        coupons: {},
+        orders: {}
+      }
+    },
+
+    // 11. Dormitory (dorm.html)
+    dorms_data: {
+      [SID]: {
+        config: {
+          dormName: 'เดอะ ลินิน เรสซิเดนซ์ (ตัวอย่าง)',
+          shopName: 'เดอะ ลินิน เรสซิเดนซ์ (ตัวอย่าง)',
+          shopLogo: './images/hub/dorm.jpg',
+          promptpayId: '0855750995',
+          accountName: 'เดอะ ลินิน (หอพักตัวอย่าง)',
+          waterRate: 18,
+          electricRate: 7,
+          requireRoomPin: false
+        },
+        announcements: [
+          { icon: '📢', title: 'แจ้งเปิดระบบชำระค่าเช่าออนไลน์ผ่านพร้อมเพย์', date: TODAY, detail: 'ผู้เช่าสามารถเลือกเลขห้อง 101 หรือ 102 เพื่อดูบิลและทดลองแนบสลิปได้เลยครับ' }
+        ],
+        rooms: [
+          { roomNo: '101', tenantName: 'คุณกิตติ (ตัวอย่าง)', rentPrice: 5200, status: 'occupied' },
+          { roomNo: '102', tenantName: 'คุณณิชา (ตัวอย่าง)', rentPrice: 5500, status: 'occupied' },
+          { roomNo: '201', tenantName: '', rentPrice: 5200, status: 'vacant' }
+        ],
+        bills: {
+          bill1: {
+            roomNo: '101', month: '2026-12', rent: 5200,
+            waterPrev: 120, waterCurr: 128, waterUnits: 8, waterAmount: 144,
+            elecPrev: 450, elecCurr: 522, elecUnits: 72, elecAmount: 504,
+            totalAmount: 5848, status: 'unpaid', createdAt: NOW - 86400000
+          },
+          bill2: {
+            roomNo: '102', month: '2026-12', rent: 5500,
+            waterPrev: 80, waterCurr: 86, waterUnits: 6, waterAmount: 108,
+            elecPrev: 310, elecCurr: 370, elecUnits: 60, elecAmount: 420,
+            totalAmount: 6028, status: 'paid', createdAt: NOW - 172800000
+          }
+        },
+        repairs: {}
+      }
+    }
+  };
+
+  // ================= 2. In-Memory Firebase RTDB Mock Engine =================
+  const listeners = []; // { path, event, cb }
+  let pushSeq = 1;
+
+  function normPath(p) {
+    return String(p || '').replace(/^\/+|\/+$/g, '');
+  }
+  function clone(v) {
+    return v === undefined ? null : JSON.parse(JSON.stringify(v));
+  }
+  function getAt(path) {
+    const clean = normPath(path);
+    if (!clean) return clone(DB_TREE);
+    const parts = clean.split('/');
+    let cur = DB_TREE;
+    for (let i = 0; i < parts.length; i++) {
+      if (cur == null || typeof cur !== 'object') return null;
+      cur = cur[parts[i]];
+    }
+    return cur === undefined ? null : clone(cur);
+  }
+  function setAt(path, val) {
+    const clean = normPath(path);
+    if (!clean) return;
+    const parts = clean.split('/');
+    let cur = DB_TREE;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (!cur[parts[i]] || typeof cur[parts[i]] !== 'object') cur[parts[i]] = {};
+      cur = cur[parts[i]];
+    }
+    if (val === null || val === undefined) delete cur[parts[parts.length - 1]];
+    else cur[parts[parts.length - 1]] = clone(val);
+    notify(clean);
+  }
+  function makeSnap(path, val) {
+    const clean = normPath(path);
+    const key = clean ? clean.split('/').pop() : null;
+    return {
+      key,
+      val: () => clone(val),
+      exists: () => val !== null && val !== undefined,
+      forEach: (fn) => {
+        if (val && typeof val === 'object') {
+          Object.keys(val).forEach(k => fn(makeSnap(clean ? `${clean}/${k}` : k, val[k])));
+        }
+      },
+      child: (sub) => makeSnap(clean ? `${clean}/${sub}` : sub, getAt(clean ? `${clean}/${sub}` : sub))
+    };
+  }
+  function notify(changedPath) {
+    listeners.forEach(l => {
+      if (l.event === 'value') {
+        if (
+          changedPath === l.path ||
+          changedPath.startsWith(l.path + '/') ||
+          l.path.startsWith(changedPath + '/') ||
+          l.path === ''
+        ) {
+          try { l.cb(makeSnap(l.path, getAt(l.path))); } catch (_) {}
+        }
+      }
+    });
+  }
+
+  function makeRef(path) {
+    const clean = normPath(path);
+    const key = clean ? clean.split('/').pop() : null;
+    const api = {
+      key,
+      child(sub) { return makeRef(clean ? `${clean}/${normPath(sub)}` : normPath(sub)); },
+      parent: clean.includes('/') ? makeRef(clean.slice(0, clean.lastIndexOf('/'))) : null,
+      limitToLast() { return api; },
+      limitToFirst() { return api; },
+      orderByChild() { return api; },
+      orderByKey() { return api; },
+      equalTo() { return api; },
+      on(event, cb) {
+        if (typeof cb !== 'function') return cb;
+        listeners.push({ path: clean, event, cb });
+        if (event === 'value') {
+          setTimeout(() => { try { cb(makeSnap(clean, getAt(clean))); } catch (_) {} }, 10);
+        }
+        return cb;
+      },
+      off(event, cb) {
+        for (let i = listeners.length - 1; i >= 0; i--) {
+          if (listeners[i].path === clean && (!event || listeners[i].event === event) && (!cb || listeners[i].cb === cb)) {
+            listeners.splice(i, 1);
+          }
+        }
+      },
+      once(event, cb) {
+        const snap = makeSnap(clean, getAt(clean));
+        if (typeof cb === 'function') setTimeout(() => cb(snap), 5);
+        return Promise.resolve(snap);
+      },
+      set(val, cb) {
+        setAt(clean, val);
+        if (typeof cb === 'function') cb(null);
+        return Promise.resolve();
+      },
+      update(obj, cb) {
+        if (obj && typeof obj === 'object') {
+          Object.keys(obj).forEach(k => setAt(clean ? `${clean}/${k}` : k, obj[k]));
+        }
+        if (typeof cb === 'function') cb(null);
+        return Promise.resolve();
+      },
+      remove(cb) {
+        setAt(clean, null);
+        if (typeof cb === 'function') cb(null);
+        return Promise.resolve();
+      },
+      push(val, cb) {
+        const newKey = 'demo_' + Date.now().toString(36) + '_' + (pushSeq++);
+        const childRef = makeRef(clean ? `${clean}/${newKey}` : newKey);
+        if (val !== undefined) setAt(clean ? `${clean}/${newKey}` : newKey, val);
+        const p = Promise.resolve(childRef);
+        p.key = newKey;
+        p.child = childRef.child;
+        p.set = childRef.set;
+        if (typeof cb === 'function') cb(null);
+        return p;
+      },
+      transaction(updateFn, onComplete) {
+        const cur = getAt(clean);
+        const next = updateFn(cur);
+        if (next !== undefined) setAt(clean, next);
+        const snap = makeSnap(clean, getAt(clean));
+        if (typeof onComplete === 'function') onComplete(null, true, snap);
+        return Promise.resolve({ committed: true, snapshot: snap });
+      }
+    };
+    return api;
+  }
+
+  function patchFirebase() {
+    if (!global.firebase) return;
+    const mockDb = {
+      ref: (p) => makeRef(p || ''),
+      ServerValue: { TIMESTAMP: Date.now() }
+    };
+    global.firebase.database = function () { return mockDb; };
+    global.firebase.database.ServerValue = mockDb.ServerValue;
+  }
+
+  patchFirebase();
+
+  // ================= 3. Sleek Floating Demo Switcher Bar =================
+  const DEMO_PAGES = [
+    { file: 'index.html',     label: '🍜 ร้านอาหาร & คาเฟ่' },
+    { file: 'franchise.html', label: '🏢 คลังกลางแฟรนไชส์ B2B' },
+    { file: 'egg.html',       label: '🥚 ฟาร์มไข่ FIFO' },
+    { file: 'dimsum.html',    label: '🥟 ร้านติ่มซำ' },
+    { file: 'retail.html',    label: '🏪 ร้านค้าปลีก POS' },
+    { file: 'pharmacy.html',  label: '💊 ร้านขายยา' },
+    { file: 'court.html',     label: '🏸 สนามแบดมินตัน' },
+    { file: 'tailor.html',    label: '👗 ร้านตัดชุด' },
+    { file: 'lotto.html',     label: '🎟️ แผงลอตเตอรี่' },
+    { file: 'course.html',    label: '🎓 คอร์สเรียนออนไลน์' },
+    { file: 'dorm.html',      label: '🏠 หอพัก & อพาร์ตเมนต์' },
+    { file: 'demo.html?biz=stock', label: '📦 คลังสินค้ากลาง' }
+  ];
+
+  function mountDemoBanner() {
+    if (!document.body || document.getElementById('sapsong-demo-topbar')) return;
+    const curFile = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    const bar = document.createElement('div');
+    bar.id = 'sapsong-demo-topbar';
+    bar.className = 'no-print';
+    bar.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:99990;background:#11100e;color:#f4f1ea;border:1.5px solid #cdbb8c;border-radius:16px;padding:8px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;box-shadow:0 14px 36px rgba(0,0,0,0.34);font-family:Prompt,system-ui,sans-serif;font-size:12px;max-width:calc(100vw - 28px);';
+
+    const badge = document.createElement('span');
+    badge.style.cssText = 'color:#cdbb8c;font-weight:800;white-space:nowrap;';
+    badge.textContent = '✨ โหมดทดลองระบบจริง';
+
+    const sel = document.createElement('select');
+    sel.style.cssText = 'background:#252d21;color:#fffefa;border:1px solid rgba(205,187,140,0.45);border-radius:10px;padding:4px 8px;font-size:12px;font-family:inherit;outline:none;cursor:pointer;';
+    DEMO_PAGES.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.file.includes('?') ? `./${p.file}` : `./${p.file}?shop=${SID}&demo=1`;
+      opt.textContent = p.label;
+      if (p.file.toLowerCase() === curFile) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    sel.onchange = () => { location.href = sel.value; };
+
+    const back = document.createElement('a');
+    back.href = './hub.html';
+    back.textContent = '← กลับ SAPSONG HUB';
+    back.style.cssText = 'background:#cdbb8c;color:#141311;font-weight:800;padding:4px 10px;border-radius:10px;text-decoration:none;white-space:nowrap;';
+
+    bar.appendChild(badge);
+    bar.appendChild(sel);
+    bar.appendChild(back);
+    document.body.appendChild(bar);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(mountDemoBanner, 200));
+  } else {
+    setTimeout(mountDemoBanner, 200);
+  }
+})(window);

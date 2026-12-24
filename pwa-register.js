@@ -803,6 +803,7 @@
       if (!isAdminOrRiderPage() && window.SapsongFX && typeof window.SapsongFX.celebrateOrder === 'function') {
         window.SapsongFX.celebrateOrder(title);
       }
+      if (window.__SAPSONG_DEMO_MODE__) return true;
       const sid = String(shopId || getCurrentShopIdForPush() || '').trim().toLowerCase();
       if (!sid) return false;
       // 1. Save latest alert text in Firebase so sw.js displays exact Thai message
