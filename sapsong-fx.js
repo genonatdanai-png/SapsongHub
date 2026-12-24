@@ -144,20 +144,26 @@
       animation: fxAurora 16s ease infinite !important;
     }
 
-    /* Zero-lag GPU Festival Particle Layer (PURE CSS, ZERO CANVAS, ZERO JS LOOP!) */
+    /* Zero-lag GPU Festival Particle Layer with 2-Layer Silky Wind Parallax */
     #sapsong-festival-layer {
       position: fixed;
-      top: -60px;
-      bottom: -60px;
-      left: 0;
-      right: 0;
+      top: -70px;
+      bottom: -70px;
+      left: -40px;
+      right: -40px;
       pointer-events: none !important;
       user-select: none !important;
       overflow: hidden;
       contain: layout style paint;
       z-index: 99960;
+    }
+    .fx-depth-far,
+    .fx-depth-near {
+      position: absolute;
+      inset: 0;
+      pointer-events: none !important;
       transform: translate3d(0, 0, 0);
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .fx-fl {
       position: absolute;
@@ -176,18 +182,21 @@
       animation-name: fxRiseUp;
     }
     @keyframes fxFallDown {
-      0% { transform: translate3d(0, -5vh, 0) rotate(0deg); opacity: 0; }
-      8% { opacity: var(--fx-op, .92); }
-      50% { transform: translate3d(var(--fx-sway, 22px), 52vh, 0) rotate(var(--fx-rot, 16deg)); }
-      92% { opacity: var(--fx-op, .92); }
-      100% { transform: translate3d(calc(var(--fx-sway, 22px) * -0.6), 108vh, 0) rotate(var(--fx-rot2, -16deg)); opacity: 0; }
+      0%   { transform: translate3d(0, -6vh, 0) rotate(0deg); opacity: 0; }
+      10%  { opacity: var(--fx-op, .92); }
+      28%  { transform: translate3d(calc(var(--fx-sway, 24px) * 0.85), 26vh, 0) rotate(var(--fx-rot, 14deg)); }
+      54%  { transform: translate3d(calc(var(--fx-sway, 24px) * -0.35), 55vh, 0) rotate(calc(var(--fx-rot, 14deg) * -0.4)); }
+      78%  { transform: translate3d(calc(var(--fx-sway, 24px) * 0.65), 82vh, 0) rotate(var(--fx-rot, 14deg)); }
+      92%  { opacity: var(--fx-op, .92); }
+      100% { transform: translate3d(calc(var(--fx-sway, 24px) * -0.25), 110vh, 0) rotate(var(--fx-rot2, -14deg)); opacity: 0; }
     }
     @keyframes fxRiseUp {
-      0% { transform: translate3d(0, 5vh, 0) rotate(-6deg); opacity: 0; }
-      10% { opacity: var(--fx-op, .92); }
-      50% { transform: translate3d(var(--fx-sway, 18px), -55vh, 0) rotate(6deg); }
-      90% { opacity: var(--fx-op, .92); }
-      100% { transform: translate3d(calc(var(--fx-sway, 18px) * -0.5), -110vh, 0) rotate(-5deg); opacity: 0; }
+      0%   { transform: translate3d(0, 6vh, 0) rotate(-4deg); opacity: 0; }
+      12%  { opacity: var(--fx-op, .92); }
+      35%  { transform: translate3d(calc(var(--fx-sway, 20px) * 0.8), -34vh, 0) rotate(5deg); }
+      68%  { transform: translate3d(calc(var(--fx-sway, 20px) * -0.4), -72vh, 0) rotate(-4deg); }
+      90%  { opacity: var(--fx-op, .92); }
+      100% { transform: translate3d(calc(var(--fx-sway, 20px) * 0.35), -112vh, 0) rotate(3deg); opacity: 0; }
     }
 
     /* Cute Festival Logo Hat / Sticker */
@@ -894,32 +903,59 @@
     }
   }
 
-  // Zero-lag GPU scroll bounce: moves ONLY the single container via translate3d, max ~12 updates/sec
+  // Silky 2-Layer GPU Wind Gust: moves ONLY 2 depth layers smoothly like a gentle breeze (0% lag)
   let lastBounceAt = 0;
   let bounceResetTimer = 0;
+  let windVelY = 0;
   const scrollPosMap = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
 
   function applyScrollBounce(deltaY) {
     if (activeFestMode === 'off' || !deltaY) return;
     const now = Date.now();
-    if (now - lastBounceAt < 80) return;
+    if (now - lastBounceAt < 85) return;
     const layer = document.getElementById('sapsong-festival-layer');
     if (!layer) return;
     lastBounceAt = now;
 
-    // Scroll down (+deltaY) -> bounce DOWN (+px); Scroll up (-deltaY) -> bounce UP (-px)
-    const dir = deltaY > 0 ? 1 : -1;
-    const mag = Math.min(48, Math.max(18, Math.round(Math.abs(deltaY) * 0.45)));
-    layer.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
-    layer.style.transform = `translate3d(0, ${dir * mag}px, 0)`;
+    // Smoothly blend scroll momentum into a gentle diagonal wind gust
+    const clampedDelta = Math.max(-140, Math.min(140, deltaY));
+    windVelY = Math.max(-44, Math.min(44, windVelY * 0.45 + clampedDelta * 0.32));
+    if (Math.abs(windVelY) < 10) windVelY = (deltaY > 0 ? 12 : -12);
+
+    const nearY = Math.round(windVelY);
+    const nearX = Math.round(windVelY * 0.36); // soft diagonal breeze
+    const farY = Math.round(windVelY * 0.52);  // deeper parallax lag
+    const farX = Math.round(windVelY * 0.18);
+
+    const nearEl = layer.querySelector ? layer.querySelector('.fx-depth-near') : null;
+    const farEl = layer.querySelector ? layer.querySelector('.fx-depth-far') : null;
+    if (nearEl && farEl) {
+      nearEl.style.transition = 'transform 0.58s cubic-bezier(0.16, 1, 0.3, 1)';
+      nearEl.style.transform = `translate3d(${nearX}px, ${nearY}px, 0)`;
+      farEl.style.transition = 'transform 0.72s cubic-bezier(0.16, 1, 0.3, 1)';
+      farEl.style.transform = `translate3d(${farX}px, ${farY}px, 0)`;
+    } else {
+      layer.style.transition = 'transform 0.58s cubic-bezier(0.16, 1, 0.3, 1)';
+      layer.style.transform = `translate3d(${nearX}px, ${nearY}px, 0)`;
+    }
 
     clearTimeout(bounceResetTimer);
     bounceResetTimer = setTimeout(() => {
+      windVelY = 0;
       const el = document.getElementById('sapsong-festival-layer');
       if (!el) return;
-      el.style.transition = 'transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)';
-      el.style.transform = 'translate3d(0, 0, 0)';
-    }, 150);
+      const nEl = el.querySelector ? el.querySelector('.fx-depth-near') : null;
+      const fEl = el.querySelector ? el.querySelector('.fx-depth-far') : null;
+      if (nEl && fEl) {
+        nEl.style.transition = 'transform 1.45s cubic-bezier(0.22, 1, 0.36, 1)';
+        nEl.style.transform = 'translate3d(0, 0, 0)';
+        fEl.style.transition = 'transform 1.65s cubic-bezier(0.22, 1, 0.36, 1)';
+        fEl.style.transform = 'translate3d(0, 0, 0)';
+      } else {
+        el.style.transition = 'transform 1.45s cubic-bezier(0.22, 1, 0.36, 1)';
+        el.style.transform = 'translate3d(0, 0, 0)';
+      }
+    }, 180);
   }
 
   function bindFestivalScrollBounce() {
@@ -967,23 +1003,30 @@
 
     clearFestivalDOM();
 
-    // Pure CSS particle layer (10-26 GPU sprites max — ZERO CPU load!)
+    // Pure CSS 2-layer parallax particle container (10-26 GPU sprites max — ZERO CPU load!)
     const layer = document.createElement('div');
     layer.id = 'sapsong-festival-layer';
     layer.setAttribute('aria-hidden', 'true');
     layer.className = 'no-print';
+
+    const farLayer = document.createElement('div');
+    farLayer.className = 'fx-depth-far';
+    const nearLayer = document.createElement('div');
+    nearLayer.className = 'fx-depth-near';
 
     const isMobile = window.innerWidth < 640;
     const base = isMobile ? 10 : 16;
     const mult = activeFestDensity === 'light' ? 0.65 : (activeFestDensity === 'festive' ? 1.5 : 1);
     const count = Math.max(6, Math.min(26, Math.round(base * mult)));
 
-    const frag = document.createDocumentFragment();
+    const farFrag = document.createDocumentFragment();
+    const nearFrag = document.createDocumentFragment();
     for (let i = 0; i < count; i++) {
       const shape = theme.shapes[i % theme.shapes.length];
       const isBig = (shape === 'snowman' || shape === 'krathong' || shape === 'watergun' || shape === 'angpao' || shape === 'pumpkin' || shape === 'skull');
+      const isNear = isBig || (i % 2 === 0);
       const sz = isBig ? (theme.sizeMax - 2) : (theme.sizeMin + Math.random() * (theme.sizeMax - theme.sizeMin - 4));
-      const dur = theme.durMin + Math.random() * (theme.durMax - theme.durMin);
+      const dur = (theme.durMin + Math.random() * (theme.durMax - theme.durMin)) * (isNear ? 1 : 1.25);
       const delay = -(Math.random() * dur); // Start spread across screen immediately
 
       const p = document.createElement('div');
@@ -994,13 +1037,16 @@
       p.style.backgroundImage = SPRITES[shape] || SPRITES.sparkle;
       p.style.animationDuration = dur.toFixed(2) + 's';
       p.style.animationDelay = delay.toFixed(2) + 's';
-      p.style.setProperty('--fx-sway', Math.round((Math.random() > 0.5 ? 1 : -1) * (14 + Math.random() * 20)) + 'px');
-      p.style.setProperty('--fx-rot', (isBig ? 8 : 22) + 'deg');
-      p.style.setProperty('--fx-rot2', (isBig ? -8 : -22) + 'deg');
-      p.style.setProperty('--fx-op', isBig ? '0.94' : '0.86');
-      frag.appendChild(p);
+      p.style.setProperty('--fx-sway', Math.round((Math.random() > 0.5 ? 1 : -1) * (18 + Math.random() * 24)) + 'px');
+      p.style.setProperty('--fx-rot', (isBig ? 7 : 18) + 'deg');
+      p.style.setProperty('--fx-rot2', (isBig ? -7 : -18) + 'deg');
+      p.style.setProperty('--fx-op', isBig ? '0.94' : (isNear ? '0.88' : '0.68'));
+      (isNear ? nearFrag : farFrag).appendChild(p);
     }
-    layer.appendChild(frag);
+    farLayer.appendChild(farFrag);
+    nearLayer.appendChild(nearFrag);
+    layer.appendChild(farLayer);
+    layer.appendChild(nearLayer);
     document.body.appendChild(layer);
 
     mountHeaderGarland(theme);
