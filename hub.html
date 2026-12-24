@@ -151,8 +151,8 @@
       position: relative;
       min-height: clamp(460px, 58vh, 560px);
       background:
-        radial-gradient(circle at 82% 28%, rgba(205, 187, 140, 0.18), transparent 46%),
-        linear-gradient(135deg, #252d21 0%, #3a4534 52%, #1e201b 100%);
+        linear-gradient(135deg, rgba(37, 45, 33, 0.88) 0%, rgba(58, 69, 52, 0.78) 52%, rgba(30, 32, 27, 0.90) 100%),
+        url('./images/hub/food.jpg') center/cover no-repeat;
       color: var(--paper);
       display: flex;
       align-items: flex-end;
@@ -480,7 +480,58 @@
       border-color: var(--olive);
       box-shadow: 0 10px 26px rgba(20, 19, 17, 0.09);
     }
-    .sys-card-body { padding: 20px 20px 16px; }
+    .sys-thumb {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      width: 100%;
+      overflow: hidden;
+      background: #e4d9c4;
+    }
+    .sys-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sys-card:hover .sys-thumb img {
+      transform: scale(1.045);
+    }
+    .sys-thumb-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(255, 254, 250, 0.92);
+      color: var(--ink);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      letter-spacing: 0.04em;
+    }
+    .sys-card.reserve .sys-thumb-badge {
+      background: rgba(17, 16, 14, 0.78);
+      color: var(--gold);
+      border: 1px solid rgba(205, 187, 140, 0.45);
+      font-family: "Playfair Display", Georgia, serif;
+      letter-spacing: 0.1em;
+    }
+    .sys-thumb-num {
+      position: absolute;
+      bottom: 10px;
+      right: 12px;
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(17, 16, 14, 0.62);
+      color: var(--paper);
+      backdrop-filter: blur(6px);
+    }
+    .sys-card-body { padding: 18px 20px 16px; }
     .sys-meta-row {
       display: flex;
       align-items: center;
@@ -1263,84 +1314,84 @@
 
       const SYSTEMS = [
         {
-          no: '01', cat: 'food', tag: 'Food & Cafe', reserve: false,
+          no: '01', cat: 'food', tag: 'Food & Cafe', reserve: false, img: './images/hub/food.jpg',
           title: 'ร้านอาหาร & คาเฟ่',
           desc: 'รับออเดอร์หน้าร้าน เดลิเวอรี และสแกนสั่งจากโต๊ะ พร้อมจอครัว KDS ไรเดอร์ และคำนวณต้นทุนสูตร',
           chips: ['จอครัว KDS', 'ไรเดอร์', 'ต้นทุนต่อจาน'],
           demo: './index.html'
         },
         {
-          no: '02', cat: 'commerce', tag: 'SAPSONG PRO', reserve: true,
+          no: '02', cat: 'commerce', tag: 'SAPSONG PRO', reserve: true, img: './images/hub/franchise.jpg',
           title: 'คลังกลางแฟรนไชส์ (B2B)',
           desc: 'ระบบสั่งของสาขา ราคาส่งเฉพาะสาขา เครดิตวางบิล คลังสินค้า WMS ครบวงจร พร้อมบัญชีและภาษีไทย (ภ.พ.30 / 50 ทวิ)',
           chips: ['WMS คลังสินค้า', 'บัญชี & ภาษีไทย', 'ราคาส่งรายสาขา'],
           demo: './franchise.html'
         },
         {
-          no: '03', cat: 'commerce', tag: 'SAPSONG PRO', reserve: true,
+          no: '03', cat: 'commerce', tag: 'SAPSONG PRO', reserve: true, img: './images/hub/egg.jpg',
           title: 'ฟาร์มไข่ & ค้าส่งไข่ไก่',
           desc: 'ตัดสต็อก FIFO แยกเบอร์ไข่ จัดสายรถส่งไข่ กราฟวิเคราะห์ลูกค้า และระบบลงเวลาลูกจ้างครบในตัว',
           chips: ['FIFO เบอร์ไข่', 'สายรถส่งไข่', 'กราฟลูกค้า & HR'],
           demo: './egg.html'
         },
         {
-          no: '04', cat: 'food', tag: 'Dim Sum POS', reserve: false,
+          no: '04', cat: 'food', tag: 'Dim Sum POS', reserve: false, img: './images/hub/dimsum.jpg',
           title: 'ร้านติ่มซำ & แยกครัว',
           desc: 'ลูกค้าสแกนสั่งจากโต๊ะ แยกสถานีนึ่ง ทอด น้ำ อัตโนมัติ พร้อมโปรโมชันแถมเข่งและสรุปยอดสด',
           chips: ['แยกครัว 3 จุด', 'โปรแถมเข่ง', 'สั่งจากโต๊ะ'],
           demo: './dimsum.html'
         },
         {
-          no: '05', cat: 'commerce', tag: 'Retail POS', reserve: false,
+          no: '05', cat: 'commerce', tag: 'Retail POS', reserve: false, img: './images/hub/retail.jpg',
           title: 'ร้านค้าปลีก & มินิมาร์ท',
           desc: 'คิดเงินหน้าร้านสแกนบาร์โค้ด ตัดสต็อกเรียลไทม์ พร้อมหน้าร้านออนไลน์และระบบไรเดอร์จัดส่ง',
           chips: ['สแกนบาร์โค้ด', 'ตัดสต็อกสด', 'ไรเดอร์ส่งของ'],
           demo: './retail.html'
         },
         {
-          no: '06', cat: 'commerce', tag: 'Pharmacy', reserve: false,
+          no: '06', cat: 'commerce', tag: 'Pharmacy', reserve: false, img: './images/hub/pharmacy.jpg',
           title: 'ร้านขายยาออนไลน์',
           desc: 'คุมวันหมดอายุล็อตยา แนบใบสั่งยา คิดเงิน POS พร้อมหน้าไรเดอร์จัดส่งยาถึงบ้านลูกค้า',
           chips: ['คุมวันหมดอายุ', 'แนบใบสั่งยา', 'ไรเดอร์ส่งยา'],
           demo: './pharmacy.html'
         },
         {
-          no: '07', cat: 'commerce', tag: 'Warehouse', reserve: false,
+          no: '07', cat: 'commerce', tag: 'Warehouse', reserve: false, img: './images/hub/stock.jpg',
           title: 'คลังสินค้า & สต็อกกลาง',
           desc: 'บันทึกรับเข้า เบิกออก แจ้งเตือนสินค้าใกล้หมด ตรวจนับสต็อก และดูรายงานความเคลื่อนไหว',
           chips: ['รับเข้า-เบิกออก', 'เตือนของใกล้หมด', 'ตรวจนับสต็อก'],
           demo: './stock-admin.html'
         },
         {
-          no: '08', cat: 'service', tag: 'Booking', reserve: false,
+          no: '08', cat: 'service', tag: 'Booking', reserve: false, img: './images/hub/court.jpg',
           title: 'สนามแบดมินตัน & กีฬา',
           desc: 'จองคอร์ทออนไลน์เลือกชั่วโมงว่างแบบเรียลไทม์ พร้อมระบบเปิดก๊วนหาเพื่อนตีและขายอุปกรณ์เสริม',
           chips: ['ตารางจองสด', 'เปิดตี้หาเพื่อน', 'คูปองส่วนลด'],
           demo: './court.html'
         },
         {
-          no: '09', cat: 'service', tag: 'Bespoke', reserve: false,
+          no: '09', cat: 'service', tag: 'Bespoke', reserve: false, img: './images/hub/tailor.jpg',
           title: 'ร้านตัดชุด & เช่าชุด',
           desc: 'จองคิววัดตัว บันทึกสัดส่วนลูกค้า แนบแบบชุด ติดตามสถานะงานตัด และนัดวันรับชุด',
           chips: ['เก็บสัดส่วน', 'คิววัดตัว', 'ติดตามงานตัด'],
           demo: './tailor.html'
         },
         {
-          no: '10', cat: 'service', tag: 'Lottery', reserve: false,
+          no: '10', cat: 'service', tag: 'Lottery', reserve: false, img: './images/hub/lotto.jpg',
           title: 'แผงลอตเตอรี่ออนไลน์',
           desc: 'ค้นหาเลขท้าย สั่งจองพร้อมแนบสลิป และลูกเล่นการ์ดขูดลุ้นโชคเพิ่มความสนุกให้ลูกค้า',
           chips: ['ค้นหาเลขเด็ด', 'ตรวจสลิป', 'การ์ดขูดลุ้นโชค'],
           demo: './lotto.html'
         },
         {
-          no: '11', cat: 'service', tag: 'E-Learning', reserve: false,
+          no: '11', cat: 'service', tag: 'E-Learning', reserve: false, img: './images/hub/course.jpg',
           title: 'คอร์สเรียนออนไลน์',
           desc: 'ขายคอร์สเรียน แพ็กเกจรวม คูปองส่วนลด และระบบห้องเรียนออนไลน์สำหรับนักเรียนในลิงก์เดียว',
           chips: ['ห้องเรียนออนไลน์', 'แพ็กเกจรวม', 'จัดการผู้เรียน'],
           demo: './course.html'
         },
         {
-          no: '12', cat: 'service', tag: 'Property', reserve: false,
+          no: '12', cat: 'service', tag: 'Property', reserve: false, img: './images/hub/dorm.jpg',
           title: 'หอพัก & อพาร์ตเมนต์',
           desc: 'จดมิเตอร์น้ำ-ไฟ ออกบิลรายเดือนอัตโนมัติ ผู้เช่าแนบสลิปและแจ้งซ่อมผ่านมือถือได้ทันที',
           chips: ['บิลค่าน้ำไฟ', 'แนบสลิปค่าเช่า', 'ระบบแจ้งซ่อม'],
@@ -1374,14 +1425,17 @@
 
         grid.innerHTML = list.map(s => `
           <article class="sys-card ${s.reserve ? 'reserve' : ''}">
-            <div class="sys-card-body">
-              <div class="sys-meta-row">
-                <span class="sys-num">${s.no}</span>
-                <span class="sys-tag">${s.tag}</span>
+            <div>
+              <div class="sys-thumb">
+                <img src="${s.img}" alt="${s.title}" loading="lazy">
+                <span class="sys-thumb-badge">${s.tag}</span>
+                <span class="sys-thumb-num">${s.no}</span>
               </div>
-              <h3 class="sys-title">${s.title}</h3>
-              <p class="sys-desc">${s.desc}</p>
-              <div class="sys-chips">${s.chips.map(c => `<span class="sys-chip">${c}</span>`).join('')}</div>
+              <div class="sys-card-body">
+                <h3 class="sys-title">${s.title}</h3>
+                <p class="sys-desc">${s.desc}</p>
+                <div class="sys-chips">${s.chips.map(c => `<span class="sys-chip">${c}</span>`).join('')}</div>
+              </div>
             </div>
             <div class="sys-foot">
               ${s.reserve
