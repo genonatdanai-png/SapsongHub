@@ -10,6 +10,7 @@
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <script src="./pwa-register.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Inter:wght@400;500;600&family=Kanit:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
@@ -975,6 +976,63 @@
       font-weight: 500;
     }
     .copy-toast.show { display: inline; }
+
+    /* Social Icon Buttons & Floating Contact Dock */
+    .social-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.16s ease, opacity 0.16s ease;
+      flex-shrink: 0;
+    }
+    .social-btn:hover { transform: translateY(-2px); opacity: 0.92; }
+    .social-btn.line { background: #06C755; color: #ffffff; }
+    .social-btn.fb { background: #1877F2; color: #ffffff; }
+
+    .floating-social-dock {
+      position: fixed;
+      right: 16px;
+      bottom: max(18px, env(safe-area-inset-bottom, 18px));
+      z-index: 55;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .floating-social-dock .social-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 999px;
+      box-shadow: 0 10px 26px rgba(17, 16, 14, 0.24);
+    }
+
+    /* LINE QR Modal */
+    .line-modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: rgba(17, 16, 14, 0.72);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .line-modal-bg.open { display: flex; }
+    .line-modal-card {
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      max-width: 340px;
+      width: 100%;
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
   </style>
 </head>
 <body>
@@ -994,7 +1052,13 @@
         <a href="#why">ขั้นตอนเปิดร้าน</a>
       </nav>
       <div class="hdr-actions">
-        <a href="./index.html" class="hdr-ghost">ดูตัวอย่างหน้าร้าน</a>
+        <a href="./demo.html?biz=food" class="hdr-ghost">ทดลองหน้าร้าน</a>
+        <button type="button" onclick="openLineQrModal()" class="social-btn line" title="สแกน QR LINE" aria-label="LINE QR Code">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/></svg>
+        </button>
+        <a href="https://www.facebook.com/geno.sapsong/" target="_blank" rel="noopener" class="social-btn fb" title="Facebook SAPSONG HUB" aria-label="Facebook">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+        </a>
         <a href="#contact" class="hdr-cta">เปิดร้านกับเรา</a>
       </div>
     </div>
@@ -1060,14 +1124,14 @@
     </div>
 
     <div class="quick-strip" aria-label="Quick links">
-      <a href="./index.html" class="quick-pill">ร้านอาหาร &amp; คาเฟ่</a>
-      <a href="./dimsum.html" class="quick-pill">ร้านติ่มซำ</a>
-      <a href="./egg.html" class="quick-pill dark">SAPSONG Pro • ฟาร์มไข่ FIFO</a>
-      <a href="./franchise.html" class="quick-pill dark">SAPSONG Pro • คลังแฟรนไชส์ B2B</a>
-      <a href="./retail.html" class="quick-pill">ร้านค้าปลีก POS</a>
-      <a href="./pharmacy.html" class="quick-pill">ร้านขายยา</a>
-      <a href="./court.html" class="quick-pill">สนามแบดมินตัน</a>
-      <a href="./dorm.html" class="quick-pill">หอพัก &amp; อพาร์ตเมนต์</a>
+      <a href="./demo.html?biz=food" class="quick-pill">ร้านอาหาร &amp; คาเฟ่</a>
+      <a href="./demo.html?biz=dimsum" class="quick-pill">ร้านติ่มซำ</a>
+      <a href="./demo.html?biz=egg" class="quick-pill dark">SAPSONG Pro • ฟาร์มไข่ FIFO</a>
+      <a href="./demo.html?biz=franchise" class="quick-pill dark">SAPSONG Pro • คลังแฟรนไชส์ B2B</a>
+      <a href="./demo.html?biz=retail" class="quick-pill">ร้านค้าปลีก POS</a>
+      <a href="./demo.html?biz=pharmacy" class="quick-pill">ร้านขายยา</a>
+      <a href="./demo.html?biz=court" class="quick-pill">สนามแบดมินตัน</a>
+      <a href="./demo.html?biz=dorm" class="quick-pill">หอพัก &amp; อพาร์ตเมนต์</a>
     </div>
   </div>
 
@@ -1256,6 +1320,12 @@
 
       <div class="why-foot" id="contact">
         <a id="hub-call-btn" href="tel:0855750995" class="olive-btn">โทรติดต่อทีมงาน <span id="hub-phone-txt">085-575-0995</span></a>
+        <button type="button" onclick="openLineQrModal()" class="social-btn line" title="สแกน QR LINE" aria-label="LINE QR Code">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/></svg>
+        </button>
+        <a href="https://www.facebook.com/geno.sapsong/" target="_blank" rel="noopener" class="social-btn fb" title="Facebook SAPSONG HUB" aria-label="Facebook">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+        </a>
         <button type="button" onclick="copyHubLink()" class="gold-link" style="background:none;border:none;border-bottom:1px solid var(--gold);padding:0 0 2px;">คัดลอกลิงก์หน้าเว็บนี้</button>
         <a href="./superadmin.html" class="gold-link" style="opacity:0.75;">เข้าสู่ระบบผู้ดูแล (SuperAdmin)</a>
         <span id="hub-copy-msg" class="copy-toast">คัดลอกลิงก์เรียบร้อยแล้ว</span>
@@ -1274,38 +1344,60 @@
         <div>
           <h4 class="ftr-col-title">อาหาร &amp; ค้าปลีก</h4>
           <ul class="ftr-links">
-            <li><a href="./index.html">ร้านอาหาร &amp; คาเฟ่</a></li>
-            <li><a href="./dimsum.html">ร้านติ่มซำ &amp; แยกครัว</a></li>
-            <li><a href="./retail.html">ร้านค้าปลีก POS</a></li>
-            <li><a href="./pharmacy.html">ร้านขายยาออนไลน์</a></li>
+            <li><a href="./demo.html?biz=food">ร้านอาหาร &amp; คาเฟ่</a></li>
+            <li><a href="./demo.html?biz=dimsum">ร้านติ่มซำ &amp; แยกครัว</a></li>
+            <li><a href="./demo.html?biz=retail">ร้านค้าปลีก POS</a></li>
+            <li><a href="./demo.html?biz=pharmacy">ร้านขายยาออนไลน์</a></li>
           </ul>
         </div>
         <div>
           <h4 class="ftr-col-title">B2B &amp; คลังสินค้า</h4>
           <ul class="ftr-links">
-            <li><a href="./franchise.html">คลังกลางแฟรนไชส์ B2B</a></li>
-            <li><a href="./egg.html">ฟาร์มไข่ &amp; ค้าส่ง FIFO</a></li>
-            <li><a href="./stock-admin.html">ระบบคลังสินค้ากลาง</a></li>
-            <li><a href="./dorm.html">หอพัก &amp; อพาร์ตเมนต์</a></li>
+            <li><a href="./demo.html?biz=franchise">คลังกลางแฟรนไชส์ B2B</a></li>
+            <li><a href="./demo.html?biz=egg">ฟาร์มไข่ &amp; ค้าส่ง FIFO</a></li>
+            <li><a href="./demo.html?biz=stock">ระบบคลังสินค้ากลาง</a></li>
+            <li><a href="./demo.html?biz=dorm">หอพัก &amp; อพาร์ตเมนต์</a></li>
           </ul>
         </div>
         <div>
           <h4 class="ftr-col-title">บริการ &amp; จองคิว</h4>
           <ul class="ftr-links">
-            <li><a href="./court.html">สนามแบดมินตัน &amp; กีฬา</a></li>
-            <li><a href="./tailor.html">ร้านตัดชุด &amp; เช่าชุด</a></li>
-            <li><a href="./course.html">คอร์สเรียนออนไลน์</a></li>
-            <li><a href="./lotto.html">แผงลอตเตอรี่ออนไลน์</a></li>
+            <li><a href="./demo.html?biz=court">สนามแบดมินตัน &amp; กีฬา</a></li>
+            <li><a href="./demo.html?biz=tailor">ร้านตัดชุด &amp; เช่าชุด</a></li>
+            <li><a href="./demo.html?biz=course">คอร์สเรียนออนไลน์</a></li>
+            <li><a href="./demo.html?biz=lotto">แผงลอตเตอรี่ออนไลน์</a></li>
           </ul>
         </div>
       </div>
 
       <div class="ftr-legal">
         <div>© <span id="yr">2026</span> SAPSONG HUB. สงวนลิขสิทธิ์</div>
-        <div>sapsonghub.web.app/hub</div>
+        <div>sapsonghub.web.app</div>
       </div>
     </div>
   </footer>
+
+  <!-- Floating Compact Contact Dock (LINE QR Icon + Facebook Icon) -->
+  <div class="floating-social-dock no-print">
+    <button type="button" onclick="openLineQrModal()" class="social-btn line" title="สแกน QR LINE" aria-label="LINE QR Code">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/></svg>
+    </button>
+    <a href="https://www.facebook.com/geno.sapsong/" target="_blank" rel="noopener" class="social-btn fb" title="Facebook SAPSONG HUB" aria-label="Facebook">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+    </a>
+  </div>
+
+  <!-- LINE QR Code Popup Modal (opens directly on clicking LINE icon) -->
+  <div id="hub-line-modal" class="line-modal-bg no-print" onclick="if(event.target===this)closeLineQrModal()">
+    <div class="line-modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="font-size:15px;">สแกน QR Code เพื่อติดต่อ</strong>
+        <button type="button" onclick="closeLineQrModal()" style="border:none;background:var(--cream);width:30px;height:30px;border-radius:99px;font-weight:700;">✕</button>
+      </div>
+      <div id="hub-line-qr" style="display:flex;justify-content:center;padding:14px;background:#fff;border:1px solid var(--border);border-radius:14px;margin:10px auto;"></div>
+      <a href="https://line.me/ti/p/~igenoza" target="_blank" rel="noopener" style="display:block;margin-top:12px;padding:11px;border-radius:8px;background:#06C755;color:#fff;font-weight:700;font-size:13.5px;">เปิดแอป LINE เพื่อแชททันที</a>
+    </div>
+  </div>
 
   <script>
     (function () {
@@ -1318,84 +1410,84 @@
           title: 'ร้านอาหาร & คาเฟ่',
           desc: 'รับออเดอร์หน้าร้าน เดลิเวอรี และสแกนสั่งจากโต๊ะ พร้อมจอครัว KDS ไรเดอร์ และคำนวณต้นทุนสูตร',
           chips: ['จอครัว KDS', 'ไรเดอร์', 'ต้นทุนต่อจาน'],
-          demo: './index.html'
+          demo: './demo.html?biz=food'
         },
         {
           no: '02', cat: 'commerce', tag: 'SAPSONG PRO', reserve: true, img: './images/hub/franchise.jpg',
           title: 'คลังกลางแฟรนไชส์ (B2B)',
           desc: 'ระบบสั่งของสาขา ราคาส่งเฉพาะสาขา เครดิตวางบิล คลังสินค้า WMS ครบวงจร พร้อมบัญชีและภาษีไทย (ภ.พ.30 / 50 ทวิ)',
           chips: ['WMS คลังสินค้า', 'บัญชี & ภาษีไทย', 'ราคาส่งรายสาขา'],
-          demo: './franchise.html'
+          demo: './demo.html?biz=franchise'
         },
         {
           no: '03', cat: 'commerce', tag: 'SAPSONG PRO', reserve: true, img: './images/hub/egg.jpg',
           title: 'ฟาร์มไข่ & ค้าส่งไข่ไก่',
           desc: 'ตัดสต็อก FIFO แยกเบอร์ไข่ จัดสายรถส่งไข่ กราฟวิเคราะห์ลูกค้า และระบบลงเวลาลูกจ้างครบในตัว',
           chips: ['FIFO เบอร์ไข่', 'สายรถส่งไข่', 'กราฟลูกค้า & HR'],
-          demo: './egg.html'
+          demo: './demo.html?biz=egg'
         },
         {
           no: '04', cat: 'food', tag: 'Dim Sum POS', reserve: false, img: './images/hub/dimsum.jpg',
           title: 'ร้านติ่มซำ & แยกครัว',
           desc: 'ลูกค้าสแกนสั่งจากโต๊ะ แยกสถานีนึ่ง ทอด น้ำ อัตโนมัติ พร้อมโปรโมชันแถมเข่งและสรุปยอดสด',
           chips: ['แยกครัว 3 จุด', 'โปรแถมเข่ง', 'สั่งจากโต๊ะ'],
-          demo: './dimsum.html'
+          demo: './demo.html?biz=dimsum'
         },
         {
           no: '05', cat: 'commerce', tag: 'Retail POS', reserve: false, img: './images/hub/retail.jpg',
           title: 'ร้านค้าปลีก & มินิมาร์ท',
           desc: 'คิดเงินหน้าร้านสแกนบาร์โค้ด ตัดสต็อกเรียลไทม์ พร้อมหน้าร้านออนไลน์และระบบไรเดอร์จัดส่ง',
           chips: ['สแกนบาร์โค้ด', 'ตัดสต็อกสด', 'ไรเดอร์ส่งของ'],
-          demo: './retail.html'
+          demo: './demo.html?biz=retail'
         },
         {
           no: '06', cat: 'commerce', tag: 'Pharmacy', reserve: false, img: './images/hub/pharmacy.jpg',
           title: 'ร้านขายยาออนไลน์',
           desc: 'คุมวันหมดอายุล็อตยา แนบใบสั่งยา คิดเงิน POS พร้อมหน้าไรเดอร์จัดส่งยาถึงบ้านลูกค้า',
           chips: ['คุมวันหมดอายุ', 'แนบใบสั่งยา', 'ไรเดอร์ส่งยา'],
-          demo: './pharmacy.html'
+          demo: './demo.html?biz=pharmacy'
         },
         {
           no: '07', cat: 'commerce', tag: 'Warehouse', reserve: false, img: './images/hub/stock.jpg',
           title: 'คลังสินค้า & สต็อกกลาง',
           desc: 'บันทึกรับเข้า เบิกออก แจ้งเตือนสินค้าใกล้หมด ตรวจนับสต็อก และดูรายงานความเคลื่อนไหว',
           chips: ['รับเข้า-เบิกออก', 'เตือนของใกล้หมด', 'ตรวจนับสต็อก'],
-          demo: './stock-admin.html'
+          demo: './demo.html?biz=stock'
         },
         {
           no: '08', cat: 'service', tag: 'Booking', reserve: false, img: './images/hub/court.jpg',
           title: 'สนามแบดมินตัน & กีฬา',
           desc: 'จองคอร์ทออนไลน์เลือกชั่วโมงว่างแบบเรียลไทม์ พร้อมระบบเปิดก๊วนหาเพื่อนตีและขายอุปกรณ์เสริม',
           chips: ['ตารางจองสด', 'เปิดตี้หาเพื่อน', 'คูปองส่วนลด'],
-          demo: './court.html'
+          demo: './demo.html?biz=court'
         },
         {
           no: '09', cat: 'service', tag: 'Bespoke', reserve: false, img: './images/hub/tailor.jpg',
           title: 'ร้านตัดชุด & เช่าชุด',
           desc: 'จองคิววัดตัว บันทึกสัดส่วนลูกค้า แนบแบบชุด ติดตามสถานะงานตัด และนัดวันรับชุด',
           chips: ['เก็บสัดส่วน', 'คิววัดตัว', 'ติดตามงานตัด'],
-          demo: './tailor.html'
+          demo: './demo.html?biz=tailor'
         },
         {
           no: '10', cat: 'service', tag: 'Lottery', reserve: false, img: './images/hub/lotto.jpg',
           title: 'แผงลอตเตอรี่ออนไลน์',
           desc: 'ค้นหาเลขท้าย สั่งจองพร้อมแนบสลิป และลูกเล่นการ์ดขูดลุ้นโชคเพิ่มความสนุกให้ลูกค้า',
           chips: ['ค้นหาเลขเด็ด', 'ตรวจสลิป', 'การ์ดขูดลุ้นโชค'],
-          demo: './lotto.html'
+          demo: './demo.html?biz=lotto'
         },
         {
           no: '11', cat: 'service', tag: 'E-Learning', reserve: false, img: './images/hub/course.jpg',
           title: 'คอร์สเรียนออนไลน์',
           desc: 'ขายคอร์สเรียน แพ็กเกจรวม คูปองส่วนลด และระบบห้องเรียนออนไลน์สำหรับนักเรียนในลิงก์เดียว',
           chips: ['ห้องเรียนออนไลน์', 'แพ็กเกจรวม', 'จัดการผู้เรียน'],
-          demo: './course.html'
+          demo: './demo.html?biz=course'
         },
         {
           no: '12', cat: 'service', tag: 'Property', reserve: false, img: './images/hub/dorm.jpg',
           title: 'หอพัก & อพาร์ตเมนต์',
           desc: 'จดมิเตอร์น้ำ-ไฟ ออกบิลรายเดือนอัตโนมัติ ผู้เช่าแนบสลิปและแจ้งซ่อมผ่านมือถือได้ทันที',
           chips: ['บิลค่าน้ำไฟ', 'แนบสลิปค่าเช่า', 'ระบบแจ้งซ่อม'],
-          demo: './dorm.html'
+          demo: './demo.html?biz=dorm'
         }
       ];
 
@@ -1405,7 +1497,27 @@
         activeCat = cat;
         document.querySelectorAll('.search-tab').forEach(b => b.classList.remove('active'));
         if (btn) btn.classList.add('active');
-        window.renderSystems();
+        let hubLineQrBuilt = false;
+      window.openLineQrModal = function () {
+        document.getElementById('hub-line-modal').classList.add('open');
+        if (!hubLineQrBuilt && typeof window.QRCode === 'function') {
+          hubLineQrBuilt = true;
+          const box = document.getElementById('hub-line-qr');
+          box.innerHTML = '';
+          new window.QRCode(box, {
+            text: 'https://line.me/ti/p/~igenoza',
+            width: 210,
+            height: 210,
+            colorDark: '#11100e',
+            colorLight: '#ffffff'
+          });
+        }
+      };
+      window.closeLineQrModal = function () {
+        document.getElementById('hub-line-modal').classList.remove('open');
+      };
+
+      window.renderSystems();
       };
 
       window.renderSystems = function () {
@@ -1476,6 +1588,26 @@
             if (btn) btn.href = 'tel:' + digits;
           }
         }).catch(() => {});
+
+      let hubLineQrBuilt = false;
+      window.openLineQrModal = function () {
+        document.getElementById('hub-line-modal').classList.add('open');
+        if (!hubLineQrBuilt && typeof window.QRCode === 'function') {
+          hubLineQrBuilt = true;
+          const box = document.getElementById('hub-line-qr');
+          box.innerHTML = '';
+          new window.QRCode(box, {
+            text: 'https://line.me/ti/p/~igenoza',
+            width: 210,
+            height: 210,
+            colorDark: '#11100e',
+            colorLight: '#ffffff'
+          });
+        }
+      };
+      window.closeLineQrModal = function () {
+        document.getElementById('hub-line-modal').classList.remove('open');
+      };
 
       window.renderSystems();
     })();

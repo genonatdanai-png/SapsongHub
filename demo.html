@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ทดลองหน้าร้านตัวอย่าง — SAPSONG HUB</title>
+  <meta name="description" content="ทดลองสั่งซื้อและสัมผัสประสบการณ์หน้าร้านออนไลน์ SAPSONG HUB ครบทั้ง 12 ธุรกิจ (ข้อมูลจำลอง)">
+  <meta name="theme-color" content="#fdfcf8">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script src="./pwa-register.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Inter:wght@400;500;600&family=Kanit:wght@400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cream: #f4f1ea;
+      --paper: #fffefa;
+      --white: #ffffff;
+      --olive: #3a4534;
+      --olive-hover: #2c3528;
+      --obsidian: #11100e;
+      --ink: #141311;
+      --ink-body: #3b3730;
+      --muted: #6b6353;
+      --gold: #cdbb8c;
+      --border: #e6e1d6;
+      --font-editorial: "Playfair Display", "Kanit", Georgia, serif;
+      --font-body: "Inter", "IBM Plex Sans Thai", "Kanit", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--cream);
+      color: var(--ink);
+      font-family: var(--font-body);
+      padding-bottom: 108px;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 clamp(14px, 3vw, 28px); }
+
+    /* Top Demo Banner */
+    .demo-banner {
+      background: var(--obsidian);
+      color: var(--gold);
+      font-size: 12px;
+      padding: 8px 14px;
+      text-align: center;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .demo-banner a {
+      color: var(--paper);
+      border-bottom: 1px solid var(--gold);
+      font-weight: 600;
+    }
+
+    /* Sticky Nav */
+    .demo-hdr {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(253, 252, 248, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .demo-hdr-in {
+      min-height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .hdr-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .hdr-brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: var(--white);
+      flex-shrink: 0;
+    }
+    .hdr-shop-name {
+      font-family: var(--font-editorial);
+      font-size: 16px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hdr-sub { font-size: 11px; color: var(--muted); }
+    .hdr-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .btn-back {
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--white);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .btn-back:hover { border-color: var(--olive); }
+    .btn-cart-top {
+      padding: 7px 14px;
+      border-radius: 6px;
+      border: none;
+      background: var(--olive);
+      color: var(--paper);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    /* Business Switcher Strip */
+    .biz-switcher {
+      background: var(--paper);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 0;
+    }
+    .biz-pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .biz-pills::-webkit-scrollbar { display: none; }
+    .biz-pill {
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--white);
+      color: var(--ink-body);
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+    .biz-pill.active {
+      background: var(--olive);
+      color: var(--paper);
+      border-color: var(--olive);
+    }
+
+    /* Storefront Hero Card */
+    .store-hero {
+      margin-top: 20px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--white);
+      border: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+    }
+    @media (max-width: 780px) { .store-hero { grid-template-columns: 1fr; } }
+    .store-hero-img {
+      position: relative;
+      min-height: 220px;
+      background: #e4d9c4;
+    }
+    .store-hero-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .store-hero-badge {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(17, 16, 14, 0.78);
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+    }
+    .store-hero-info {
+      padding: 24px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+    }
+    .store-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #15803d;
+    }
+    .store-status-dot { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; }
+    .store-title {
+      margin: 0;
+      font-family: var(--font-editorial);
+      font-size: clamp(22px, 2.5vw, 28px);
+      font-weight: 500;
+      line-height: 1.2;
+    }
+    .store-desc { margin: 0; font-size: 13.5px; color: var(--ink-body); line-height: 1.6; }
+    .store-tags { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; }
+    .store-tag {
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--cream);
+      color: var(--muted);
+    }
+
+    /* Catalog Grid */
+    .catalog-head {
+      margin: 26px 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .catalog-head h2 {
+      margin: 0;
+      font-family: var(--font-editorial);
+      font-size: 21px;
+      font-weight: 500;
+    }
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 860px) { .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .catalog-grid { grid-template-columns: 1fr; } }
+
+    .item-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .item-card:hover { border-color: var(--olive); box-shadow: 0 8px 22px rgba(20, 19, 17, 0.08); }
+    .item-pic {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: #e4d9c4;
+      overflow: hidden;
+    }
+    .item-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .item-hot {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: var(--obsidian);
+      color: var(--gold);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .item-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; }
+    .item-name { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
+    .item-note { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+    .item-foot {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .item-price { font-size: 16px; font-weight: 700; color: var(--olive); }
+    .item-add {
+      padding: 7px 14px;
+      border-radius: 6px;
+      border: none;
+      background: var(--olive);
+      color: var(--paper);
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: background 0.16s ease;
+    }
+    .item-add:hover { background: var(--olive-hover); }
+
+    /* Floating Cart Bar */
+    .cart-bar {
+      position: fixed;
+      left: 50%;
+      bottom: max(16px, env(safe-area-inset-bottom, 16px));
+      transform: translateX(-50%);
+      width: min(520px, calc(100vw - 24px));
+      background: var(--obsidian);
+      color: var(--paper);
+      border: 1px solid rgba(205, 187, 140, 0.45);
+      border-radius: 999px;
+      padding: 12px 18px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 18px 42px rgba(17, 16, 14, 0.32);
+      z-index: 45;
+    }
+    .cart-bar.show { display: flex; }
+    .cart-go {
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: none;
+      background: var(--gold);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* Checkout Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(17, 16, 14, 0.72);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-card {
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      max-width: 440px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    .cart-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13.5px;
+    }
+    .qty-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--white);
+      font-weight: 700;
+    }
+    .demo-cta-box {
+      margin-top: 30px;
+      padding: 22px;
+      border-radius: 14px;
+      background: var(--olive);
+      color: var(--paper);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .social-icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.16s ease, opacity 0.16s ease;
+    }
+    .social-icon-btn:hover { transform: translateY(-2px); opacity: 0.92; }
+  </style>
+</head>
+<body>
+
+  <div class="demo-banner">
+    <span>โหมดทดลองหน้าร้านตัวอย่าง (ข้อมูลจำลอง — ไม่กระทบระบบร้านค้าจริง)</span>
+    <a href="./hub.html">← กลับหน้าแนะนำ SAPSONG HUB</a>
+  </div>
+
+  <header class="demo-hdr">
+    <div class="container demo-hdr-in">
+      <div class="hdr-brand">
+        <img id="hdr-logo" src="./icons/icon-192.png" alt="Demo Shop">
+        <div style="min-width:0;">
+          <div id="demo-nav-title" class="hdr-shop-name">ร้านตัวอย่าง SAPSONG</div>
+          <div class="hdr-sub">ทดลองสั่งซื้อได้จริง (จำลอง 100%)</div>
+        </div>
+      </div>
+      <div class="hdr-right">
+        <a href="./hub.html" class="btn-back">หน้าหลัก HUB</a>
+        <button type="button" class="btn-cart-top" onclick="openDemoCart()">ตะกร้า (<span id="top-cart-cnt">0</span>)</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="biz-switcher">
+    <div class="container">
+      <div class="biz-pills" id="biz-pills"></div>
+    </div>
+  </div>
+
+  <main class="container">
+    <section class="store-hero">
+      <div class="store-hero-img">
+        <img id="hero-img" src="./images/hub/food.jpg" alt="Demo Storefront">
+        <span id="hero-badge" class="store-hero-badge">DEMO STOREFRONT</span>
+      </div>
+      <div class="store-hero-info">
+        <div class="store-status"><span class="store-status-dot"></span> เปิดรับออเดอร์ (ร้านตัวอย่าง)</div>
+        <h1 id="hero-title" class="store-title">ร้านอาหารตัวอย่าง</h1>
+        <p id="hero-desc" class="store-desc"></p>
+        <div id="hero-tags" class="store-tags"></div>
+      </div>
+    </section>
+
+    <div class="catalog-head">
+      <h2 id="catalog-title">รายการสินค้า / บริการตัวอย่าง</h2>
+      <span style="font-size:12px;color:var(--muted);">ลองกดเพิ่มลงตะกร้าเพื่อทดสอบระบบสั่งซื้อ</span>
+    </div>
+
+    <div id="catalog-grid" class="catalog-grid"></div>
+
+    <div class="demo-cta-box">
+      <div>
+        <div style="font-family:var(--font-editorial);font-size:19px;font-weight:500;">ชอบหน้าร้านแบบนี้ อยากเปิดให้ร้านของคุณเอง?</div>
+        <div style="font-size:13px;color:rgba(244,241,234,0.82);margin-top:3px;">ติดต่อทีมงาน SAPSONG HUB ได้ทันทีผ่าน LINE หรือ Facebook</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button type="button" onclick="openLineQrModal()" title="เพิ่มเพื่อน LINE" aria-label="LINE QR Code" class="social-icon-btn" style="background:#06C755;color:#fff;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/></svg>
+        </button>
+        <a href="https://www.facebook.com/geno.sapsong/" target="_blank" rel="noopener" title="Facebook SAPSONG HUB" aria-label="Facebook" class="social-icon-btn" style="background:#1877F2;color:#fff;">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <!-- Floating Cart Bar -->
+  <div id="cart-bar" class="cart-bar">
+    <div>
+      <div style="font-size:11.5px;color:rgba(244,241,234,0.75);"><span id="bar-cnt">0</span> รายการในตะกร้าทดลอง</div>
+      <div style="font-size:15px;font-weight:700;color:var(--gold);">฿<span id="bar-total">0</span></div>
+    </div>
+    <button type="button" class="cart-go" onclick="openDemoCart()">ดูตะกร้า &amp; ทดลองสั่ง →</button>
+  </div>
+
+  <!-- Demo Cart & Checkout Modal -->
+  <div id="cart-modal" class="modal-bg" onclick="if(event.target===this)closeDemoCart()">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;font-family:var(--font-editorial);font-size:19px;">ตะกร้าทดลองสั่งซื้อ</h3>
+        <button type="button" onclick="closeDemoCart()" style="border:none;background:var(--cream);width:30px;height:30px;border-radius:99px;font-weight:700;">✕</button>
+      </div>
+      <div id="cart-items-box"></div>
+      <div id="cart-summary" style="padding:14px 0;display:flex;justify-content:space-between;font-size:16px;font-weight:700;">
+        <span>ยอดรวม (จำลอง)</span>
+        <span style="color:var(--olive);">฿<span id="modal-total">0</span></span>
+      </div>
+      <div id="demo-receipt" style="display:none;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:14px;margin-bottom:12px;font-size:13px;color:#065f46;text-align:center;">
+        <strong>ทดลองสั่งออเดอร์สำเร็จแล้ว!</strong><br>
+        ระบบจริงจะส่งออเดอร์เข้าหลังบ้าน + จอครัว + เด้งแจ้งเตือนปิดหน้าจอทันที
+      </div>
+      <button type="button" id="btn-demo-submit" onclick="submitDemoOrder()" style="width:100%;padding:12px;border:none;border-radius:8px;background:var(--olive);color:var(--paper);font-size:14px;font-weight:700;">ยืนยันทดลองสั่งซื้อ (ไม่เสียเงินจริง)</button>
+    </div>
+  </div>
+
+  <!-- LINE QR Code Modal -->
+  <div id="line-qr-modal" class="modal-bg" onclick="if(event.target===this)closeLineQrModal()">
+    <div class="modal-card" style="max-width:340px;text-align:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="font-size:15px;">สแกน QR เพื่อเพิ่มเพื่อน LINE</strong>
+        <button type="button" onclick="closeLineQrModal()" style="border:none;background:var(--cream);width:30px;height:30px;border-radius:99px;font-weight:700;">✕</button>
+      </div>
+      <div id="line-qr-canvas" style="display:flex;justify-content:center;padding:14px;background:#fff;border:1px solid var(--border);border-radius:14px;margin:10px auto;"></div>
+      <a href="https://line.me/ti/p/~igenoza" target="_blank" rel="noopener" style="display:block;margin-top:12px;padding:11px;border-radius:8px;background:#06C755;color:#fff;font-weight:700;font-size:13.5px;">เปิดแอป LINE เพื่อแชททันที</a>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const DEMOS = {
+        food: {
+          pill: 'ร้านอาหาร & คาเฟ่',
+          badge: 'FOOD & CAFE DEMO',
+          title: 'บ้านอุ่นใจ คาเฟ่ & บริสโทร (ตัวอย่าง)',
+          desc: 'ตัวอย่างหน้าร้านอาหารและคาเฟ่ รองรับสั่งกลับบ้าน เดลิเวอรี และสแกนสั่งจากโต๊ะ พร้อมเลือกท็อปปิ้งและจอครัว KDS',
+          img: './images/hub/food.jpg',
+          tags: ['รับเอง / จัดส่ง / ที่โต๊ะ', 'จอครัว KDS', 'สแกนสลิปกันซ้ำ'],
+          items: [
+            { id: 'f1', name: 'ข้าวผัดเนื้อวากิวกระเทียมกรอบ', note: 'เสิร์ฟพร้อมไข่ดองซีอิ๊วและซุปใส', price: 185, hot: 'ขายดี', img: './images/hub/food.jpg' },
+            { id: 'f2', name: 'พาสต้าครีมทรัฟเฟิลเบคอนกรอบ', note: 'เส้นสดคลุกซอสเห็ดทรัฟเฟิลหอมเข้มข้น', price: 210, hot: 'แนะนำ', img: './images/hub/food.jpg' },
+            { id: 'f3', name: 'มัทฉะลาเต้เย็น (เกรดพิธีการ)', note: 'เลือกความหวานและนมโอ๊ตได้', price: 115, hot: '', img: './images/hub/food.jpg' },
+            { id: 'f4', name: 'อเมริกาโน่น้ำผึ้งมะนาวสด', note: 'เมล็ดคั่วกลาง หอมสดชื่น', price: 95, hot: '', img: './images/hub/food.jpg' }
+          ]
+        },
+        franchise: {
+          pill: 'คลังแฟรนไชส์ B2B',
+          badge: 'B2B FRANCHISE DEMO',
+          title: 'คลังกลางวัตถุดิบแฟรนไชส์ (ตัวอย่าง)',
+          desc: 'ตัวอย่างหน้าสั่งของสำหรับสาขาแฟรนไชส์ ตั้งราคาส่งเฉพาะสาขา คุมคลัง WMS และออกใบกำกับภาษีไทยครบวงจร',
+          img: './images/hub/franchise.jpg',
+          tags: ['ราคาส่งรายสาขา', 'คลังสินค้า WMS', 'ภาษี ภ.พ.30 / 50 ทวิ'],
+          items: [
+            { id: 'b1', name: 'ซอสสูตรลับแบรนด์ (แกลลอน 5 ลิตร)', note: 'ราคาส่งสาขา • ล็อตผลิตใหม่', price: 690, hot: 'สั่งประจำ', img: './images/hub/franchise.jpg' },
+            { id: 'b2', name: 'ผงชาพรีเมียมยกแพ็ก (10 ถุง)', note: 'บรรจุซีลสุญญากาศ คงกลิ่นหอม', price: 1250, hot: 'ขายดี', img: './images/hub/franchise.jpg' },
+            { id: 'b3', name: 'แก้วพิมพ์โลโก้ 16 ออนซ์ (ยกลัง 1,000 ใบ)', note: 'พร้อมฝาปิดอย่างดี', price: 1490, hot: '', img: './images/hub/franchise.jpg' }
+          ]
+        },
+        egg: {
+          pill: 'ฟาร์มไข่ FIFO',
+          badge: 'EGG FARM DEMO',
+          title: 'ฟาร์มไข่สดออร์แกนิก (ตัวอย่าง)',
+          desc: 'ตัวอย่างหน้าร้านค้าส่ง-ปลีกฟาร์มไข่ไก่ แยกเบอร์ไข่ ตัดสต็อก FIFO อัตโนมัติ จัดสายรถส่งไข่ และกราฟสถิติลูกค้า',
+          img: './images/hub/egg.jpg',
+          tags: ['ตัดสต็อก FIFO', 'แยกเบอร์ 0–4', 'สายรถส่งไข่ & HR'],
+          items: [
+            { id: 'e1', name: 'ไข่ไก่สด เบอร์ 0 (แผง 30 ฟอง)', note: 'ฟองจัมโบ้ คัดสดใหม่จากฟาร์มทุกเช้า', price: 145, hot: 'ขายดี', img: './images/hub/egg.jpg' },
+            { id: 'e2', name: 'ไข่ไก่สด เบอร์ 1 (แผง 30 ฟอง)', note: 'ไซส์ยอดนิยมสำหรับร้านอาหารและครัวเรือน', price: 132, hot: 'แนะนำ', img: './images/hub/egg.jpg' },
+            { id: 'e3', name: 'ไข่ไก่สด เบอร์ 2 (ยกตั้ง 5 แผง)', note: 'ราคาส่งพิเศษสำหรับร้านค้า', price: 590, hot: '', img: './images/hub/egg.jpg' }
+          ]
+        },
+        dimsum: {
+          pill: 'ร้านติ่มซำ',
+          badge: 'DIM SUM DEMO',
+          title: 'หอติ่มซำจักรพรรดิ (ตัวอย่าง)',
+          desc: 'ตัวอย่างระบบสั่งติ่มซำจากโต๊ะ แยกใบสั่งเข้าครัวนึ่ง-ทอด-น้ำ อัตโนมัติ พร้อมโปรโมชันสะสมเข่งแถมฟรี',
+          img: './images/hub/dimsum.jpg',
+          tags: ['แยกครัว 3 สถานี', 'โปรแถมเข่ง', 'สั่งจากโต๊ะ'],
+          items: [
+            { id: 'd1', name: 'ฮะเก๋ากุ้งสดเต็มคำ', note: 'แป้งบางใส กุ้งเด้ง (3 ชิ้น/เข่ง)', price: 55, hot: 'ขายดี', img: './images/hub/dimsum.jpg' },
+            { id: 'd2', name: 'ขนมจีบหมูกุ้งไข่กุ้ง', note: 'นึ่งร้อนใหม่ทุกเข่ง', price: 45, hot: 'แนะนำ', img: './images/hub/dimsum.jpg' },
+            { id: 'd3', name: 'ซาลาเปาลาวาไข่เค็ม', note: 'ไส้เยิ้มหอมมัน (2 ลูก/เข่ง)', price: 50, hot: '', img: './images/hub/dimsum.jpg' }
+          ]
+        },
+        retail: {
+          pill: 'ร้านค้าปลีก POS',
+          badge: 'RETAIL POS DEMO',
+          title: 'มินิมาร์ท & ของใช้คัดสรร (ตัวอย่าง)',
+          desc: 'ตัวอย่างหน้าร้านค้าปลีกออนไลน์เชื่อมสต็อกกับ POS สแกนบาร์โค้ดหน้าร้าน และหน้าไรเดอร์จัดส่งสินค้า',
+          img: './images/hub/retail.jpg',
+          tags: ['สแกนบาร์โค้ด POS', 'ตัดสต็อกสด', 'ไรเดอร์ส่งของ'],
+          items: [
+            { id: 'r1', name: 'เซตน้ำดื่มแร่ธรรมชาติ (แพ็ก 12 ขวด)', note: 'พร้อมจัดส่งด่วนในพื้นที่', price: 120, hot: 'ขายดี', img: './images/hub/retail.jpg' },
+            { id: 'r2', name: 'ข้าวหอมมะลิอินทรีย์ 5 กก.', note: 'ข้าวใหม่ต้นฤดู หอมนุ่ม', price: 245, hot: '', img: './images/hub/retail.jpg' },
+            { id: 'r3', name: 'สบู่เหลวกลิ่นธรรมชาติ 500 มล.', note: 'สูตรอ่อนโยนสำหรับทุกคนในบ้าน', price: 165, hot: '', img: './images/hub/retail.jpg' }
+          ]
+        },
+        pharmacy: {
+          pill: 'ร้านขายยา',
+          badge: 'PHARMACY DEMO',
+          title: 'ร้านยาและเวชภัณฑ์ใกล้บ้าน (ตัวอย่าง)',
+          desc: 'ตัวอย่างระบบร้านขายยาออนไลน์ แนบภาพใบสั่งยา คุมวันหมดอายุล็อตยา พร้อมระบบไรเดอร์จัดส่งยาถึงบ้าน',
+          img: './images/hub/pharmacy.jpg',
+          tags: ['คุมวันหมดอายุยา', 'แนบใบสั่งยา', 'ไรเดอร์ส่งยา'],
+          items: [
+            { id: 'p1', name: 'วิตามินซี 1000 มก. (30 เม็ด)', note: 'เสริมภูมิคุ้มกัน ทานวันละ 1 เม็ด', price: 195, hot: 'แนะนำ', img: './images/hub/pharmacy.jpg' },
+            { id: 'p2', name: 'เจลแอลกอฮอล์ล้างมือ 75% (250 มล.)', note: 'สูตรถนอมผิว ไม่เหนียวเหนอะหนะ', price: 89, hot: '', img: './images/hub/pharmacy.jpg' },
+            { id: 'p3', name: 'ชุดทำแผลและพลาสเตอร์กันน้ำ', note: 'พกพาสะดวก ครบชุดปฐมพยาบาล', price: 110, hot: '', img: './images/hub/pharmacy.jpg' }
+          ]
+        },
+        stock: {
+          pill: 'คลังสินค้ากลาง',
+          badge: 'WAREHOUSE DEMO',
+          title: 'ระบบเบิกจ่ายคลังสินค้ากลาง (ตัวอย่าง)',
+          desc: 'ตัวอย่างระบบควบคุมสต็อก รับเข้า-เบิกออก แจ้งเตือนสินค้าใกล้หมด และสรุปความเคลื่อนไหวรายวัน',
+          img: './images/hub/stock.jpg',
+          tags: ['รับเข้า-เบิกออก', 'เตือนใกล้หมด', 'ตรวจนับสต็อก'],
+          items: [
+            { id: 's1', name: 'กล่องพัสดุมาตรฐาน Size C (แพ็ก 20 ใบ)', note: 'คงเหลือในคลัง 240 แพ็ก', price: 180, hot: 'เบิกบ่อย', img: './images/hub/stock.jpg' },
+            { id: 's2', name: 'เทปใสปิดกล่องอย่างหนา (แพ็ก 6 ม้วน)', note: 'คงเหลือในคลัง 95 แพ็ก', price: 150, hot: '', img: './images/hub/stock.jpg' },
+            { id: 's3', name: 'กระดาษสลิปความร้อน 80 มม. (แพ็ก 10 ม้วน)', note: 'ใช้กับเครื่องปริ้นใบเสร็จ POS', price: 290, hot: 'แนะนำ', img: './images/hub/stock.jpg' }
+          ]
+        },
+        court: {
+          pill: 'สนามแบดมินตัน',
+          badge: 'COURT BOOKING DEMO',
+          title: 'สนามแบดมินตัน อารีน่า (ตัวอย่าง)',
+          desc: 'ตัวอย่างระบบจองสนามกีฬาออนไลน์ เลือกคอร์ทและช่วงเวลาว่างแบบเรียลไทม์ พร้อมอุปกรณ์เสริมและเปิดตี้หาเพื่อนตี',
+          img: './images/hub/court.jpg',
+          tags: ['จองคอร์ทสด', 'เปิดตี้หาเพื่อน', 'เช่าอุปกรณ์เสริม'],
+          items: [
+            { id: 'c1', name: 'จองคอร์ทมาตรฐาน (1 ชั่วโมง • ช่วงเย็น)', note: 'พื้นยางมาตรฐานสากล แสงไฟไม่แยงตา', price: 220, hot: 'ยอดนิยม', img: './images/hub/court.jpg' },
+            { id: 'c2', name: 'ลูกแบดขนเป็ดเกรดแข่งขัน (หลอด 12 ลูก)', note: 'วิถีนิ่ง ทนทาน', price: 580, hot: '', img: './images/hub/court.jpg' },
+            { id: 'c3', name: 'บริการเช่าไม้แบดมินตัน (1 ไม้)', note: 'ขึ้นเอ็นพร้อมเล่นทันที', price: 60, hot: '', img: './images/hub/court.jpg' }
+          ]
+        },
+        tailor: {
+          pill: 'ร้านตัดชุด',
+          badge: 'BESPOKE TAILOR DEMO',
+          title: 'ห้องเสื้อตัดสูท & เช่าชุด (ตัวอย่าง)',
+          desc: 'ตัวอย่างระบบร้านตัดชุด จองคิววัดตัว บันทึกสัดส่วนลูกค้า แนบแบบชุด และติดตามสถานะงานตัด',
+          img: './images/hub/tailor.jpg',
+          tags: ['จองคิววัดตัว', 'เก็บสัดส่วนลูกค้า', 'ติดตามสถานะงาน'],
+          items: [
+            { id: 't1', name: 'แพ็กเกจตัดสูทลินินสั่งตัด (วัดตัวเฉพาะบุคคล)', note: 'เลือกผ้าและซับในได้กว่า 40 เฉดสี', price: 4900, hot: 'แนะนำ', img: './images/hub/tailor.jpg' },
+            { id: 't2', name: 'ตัดเชิ้ตผ้าฝ้ายอียิปต์เข้ารูป', note: 'ใช้เวลาตัดเย็บ 7 วันทำการ', price: 1450, hot: '', img: './images/hub/tailor.jpg' },
+            { id: 't3', name: 'จองคิววัดตัวและปรึกษาแบบชุด (มัดจำ)', note: 'หักคืนเต็มจำนวนเมื่อยืนยันสั่งตัด', price: 300, hot: '', img: './images/hub/tailor.jpg' }
+          ]
+        },
+        lotto: {
+          pill: 'แผงลอตเตอรี่',
+          badge: 'LOTTERY DEMO',
+          title: 'แผงสลากนำโชคออนไลน์ (ตัวอย่าง)',
+          desc: 'ตัวอย่างระบบแผงลอตเตอรี่ออนไลน์ ค้นหาเลขท้าย จองเลข แนบสลิป พร้อมลูกเล่นการ์ดขูดลุ้นโชค',
+          img: './images/hub/lotto.jpg',
+          tags: ['ค้นหาเลขท้าย', 'ตรวจสลิปอัตโนมัติ', 'การ์ดขูดลุ้นโชค'],
+          items: [
+            { id: 'l1', name: 'สลากชุด 2 ใบ (ตัวอย่างเลขนำโชค)', note: 'บันทึกภาพใบจริงให้ผู้จอง', price: 200, hot: 'ยอดนิยม', img: './images/hub/lotto.jpg' },
+            { id: 'l2', name: 'สลากใบเดี่ยว (ตัวอย่างคัดเลขสวย)', note: 'เลือกเลขท้าย 2–3 ตัวได้ทันที', price: 100, hot: '', img: './images/hub/lotto.jpg' },
+            { id: 'l3', name: 'สลากชุด 5 ใบ (ตัวอย่างชุดใหญ่)', note: 'จัดส่งหรือฝากเก็บปลอดภัย', price: 500, hot: '', img: './images/hub/lotto.jpg' }
+          ]
+        },
+        course: {
+          pill: 'คอร์สเรียนออนไลน์',
+          badge: 'E-LEARNING DEMO',
+          title: 'อะคาเดมีคอร์สเรียนออนไลน์ (ตัวอย่าง)',
+          desc: 'ตัวอย่างหน้าขายคอร์สเรียนออนไลน์ รองรับแพ็กเกจรวม คูปองส่วนลด และระบบเข้าห้องเรียนออนไลน์ทันทีหลังอนุมัติ',
+          img: './images/hub/course.jpg',
+          tags: ['ห้องเรียนออนไลน์', 'แพ็กเกจรวม', 'คูปองส่วนลด'],
+          items: [
+            { id: 'k1', name: 'คอร์สสร้างแบรนด์และยิงแอดสำหรับร้านค้า', note: 'วิดีโอ 18 บทเรียน + เอกสารประกอบ', price: 1990, hot: 'ขายดี', img: './images/hub/course.jpg' },
+            { id: 'k2', name: 'คอร์สบริหารต้นทุนและกำไรร้านอาหาร', note: 'แถมไฟล์คำนวณสูตรครบชุด', price: 1490, hot: 'แนะนำ', img: './images/hub/course.jpg' },
+            { id: 'k3', name: 'แพ็กเกจเหมาเรียนทุกคอร์ส (VIP ตลอดชีพ)', note: 'อัปเดตบทเรียนใหม่ฟรีไม่มีวันหมดอายุ', price: 3900, hot: '', img: './images/hub/course.jpg' }
+          ]
+        },
+        dorm: {
+          pill: 'หอพัก & อพาร์ตเมนต์',
+          badge: 'RESIDENCE DEMO',
+          title: 'เดอะ ลินิน เรสซิเดนซ์ (ตัวอย่าง)',
+          desc: 'ตัวอย่างระบบบริหารหอพัก จดมิเตอร์น้ำ-ไฟ ออกบิลรายเดือน ผู้เช่าเช็คยอด แนบสลิป และแจ้งซ่อมผ่านมือถือได้ทันที',
+          img: './images/hub/dorm.jpg',
+          tags: ['บิลค่าน้ำ-ไฟอัตโนมัติ', 'แนบสลิปค่าเช่า', 'ระบบแจ้งซ่อม'],
+          items: [
+            { id: 'm1', name: 'จองห้องสตูดิโอ เฟอร์นิเจอร์ครบ (มัดจำ)', note: 'ขนาด 28 ตร.ม. แสงธรรมชาติโปร่งสบาย', price: 3000, hot: 'ว่างพร้อมอยู่', img: './images/hub/dorm.jpg' },
+            { id: 'm2', name: 'ค่าเช่ารายเดือน + น้ำไฟ (ตัวอย่างชำระบิล)', note: 'แนบสลิปพร้อมเพย์แล้วระบบอัปเดตสถานะทันที', price: 5850, hot: '', img: './images/hub/dorm.jpg' },
+            { id: 'm3', name: 'บริการล้างแอร์ประจำรอบ (สำหรับผู้เช่า)', note: 'นัดช่างเข้าทำความสะอาดผ่านหน้าเว็บได้เลย', price: 450, hot: '', img: './images/hub/dorm.jpg' }
+          ]
+        }
+      };
+
+      const params = new URLSearchParams(location.search);
+      let curBiz = DEMOS[params.get('biz')] ? params.get('biz') : 'food';
+      let cart = [];
+
+      function renderPills() {
+        const box = document.getElementById('biz-pills');
+        box.innerHTML = Object.entries(DEMOS).map(([k, d]) =>
+          `<button type="button" class="biz-pill ${k === curBiz ? 'active' : ''}" onclick="switchDemoBiz('${k}')">${d.pill}</button>`
+        ).join('');
+      }
+
+      function renderDemo() {
+        const d = DEMOS[curBiz];
+        document.getElementById('demo-nav-title').textContent = d.title;
+        document.getElementById('hero-img').src = d.img;
+        document.getElementById('hero-badge').textContent = d.badge;
+        document.getElementById('hero-title').textContent = d.title;
+        document.getElementById('hero-desc').textContent = d.desc;
+        document.getElementById('hero-tags').innerHTML = d.tags.map(t => `<span class="store-tag">${t}</span>`).join('');
+        document.getElementById('catalog-grid').innerHTML = d.items.map(it => `
+          <article class="item-card">
+            <div>
+              <div class="item-pic">
+                <img src="${it.img}" alt="${it.name}" loading="lazy">
+                ${it.hot ? `<span class="item-hot">${it.hot}</span>` : ''}
+              </div>
+              <div class="item-body">
+                <h3 class="item-name">${it.name}</h3>
+                <p class="item-note">${it.note}</p>
+                <div class="item-foot">
+                  <span class="item-price">฿${it.price.toLocaleString()}</span>
+                  <button type="button" class="item-add" onclick="addDemoItem('${it.id}')">+ เพิ่มลงตะกร้า</button>
+                </div>
+              </div>
+            </div>
+          </article>
+        `).join('');
+        renderPills();
+        updateCartUI();
+      }
+
+      window.switchDemoBiz = function (key) {
+        if (!DEMOS[key]) return;
+        curBiz = key;
+        cart = [];
+        const url = new URL(location.href);
+        url.searchParams.set('biz', key);
+        history.replaceState(null, '', url.toString());
+        renderDemo();
+      };
+
+      window.addDemoItem = function (id) {
+        const item = DEMOS[curBiz].items.find(x => x.id === id);
+        if (!item) return;
+        const ex = cart.find(x => x.id === id);
+        if (ex) ex.qty++;
+        else cart.push({ ...item, qty: 1 });
+        updateCartUI();
+      };
+
+      window.changeDemoQty = function (id, delta) {
+        const idx = cart.findIndex(x => x.id === id);
+        if (idx < 0) return;
+        cart[idx].qty += delta;
+        if (cart[idx].qty <= 0) cart.splice(idx, 1);
+        updateCartUI();
+        renderCartModal();
+      };
+
+      function updateCartUI() {
+        const cnt = cart.reduce((s, x) => s + x.qty, 0);
+        const total = cart.reduce((s, x) => s + x.price * x.qty, 0);
+        document.getElementById('top-cart-cnt').textContent = cnt;
+        document.getElementById('bar-cnt').textContent = cnt;
+        document.getElementById('bar-total').textContent = total.toLocaleString();
+        document.getElementById('modal-total').textContent = total.toLocaleString();
+        document.getElementById('cart-bar').classList.toggle('show', cnt > 0);
+      }
+
+      function renderCartModal() {
+        const box = document.getElementById('cart-items-box');
+        if (!cart.length) {
+          box.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px;">ยังไม่มีสินค้าในตะกร้าทดลอง</div>';
+          return;
+        }
+        box.innerHTML = cart.map(it => `
+          <div class="cart-row">
+            <div style="min-width:0;flex:1;">
+              <div style="font-weight:600;">${it.name}</div>
+              <div style="font-size:12px;color:var(--muted);">฿${it.price.toLocaleString()} × ${it.qty}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" class="qty-btn" onclick="changeDemoQty('${it.id}', -1)">−</button>
+              <span style="min-width:18px;text-align:center;font-weight:700;">${it.qty}</span>
+              <button type="button" class="qty-btn" onclick="changeDemoQty('${it.id}', 1)">+</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      window.openDemoCart = function () {
+        document.getElementById('demo-receipt').style.display = 'none';
+        renderCartModal();
+        updateCartUI();
+        document.getElementById('cart-modal').classList.add('open');
+      };
+      window.closeDemoCart = function () {
+        document.getElementById('cart-modal').classList.remove('open');
+      };
+      window.submitDemoOrder = function () {
+        if (!cart.length) return;
+        document.getElementById('demo-receipt').style.display = 'block';
+        if (window.SapsongFX && typeof window.SapsongFX.celebrateOrder === 'function') {
+          window.SapsongFX.celebrateOrder('ทดลองสั่งซื้อสำเร็จ');
+        }
+        cart = [];
+        updateCartUI();
+        renderCartModal();
+      };
+
+      let lineQrBuilt = false;
+      window.openLineQrModal = function () {
+        document.getElementById('line-qr-modal').classList.add('open');
+        if (!lineQrBuilt && typeof window.QRCode === 'function') {
+          lineQrBuilt = true;
+          const box = document.getElementById('line-qr-canvas');
+          box.innerHTML = '';
+          new window.QRCode(box, {
+            text: 'https://line.me/ti/p/~igenoza',
+            width: 210,
+            height: 210,
+            colorDark: '#11100e',
+            colorLight: '#ffffff'
+          });
+        }
+      };
+      window.closeLineQrModal = function () {
+        document.getElementById('line-qr-modal').classList.remove('open');
+      };
+
+      renderDemo();
+    })();
+  </script>
+</body>
+</html>

@@ -115,9 +115,13 @@
         return;
       }
 
-      // Instant SAPSONG HUB Landing Page short route: /hub, /home, /start
+      // Instant SAPSONG HUB Landing Page & Demo short routes
       if (first === 'hub' || first === 'home' || first === 'start') {
         location.replace(baseOriginDir + '/hub.html' + location.search);
+        return;
+      }
+      if (first === 'demo') {
+        location.replace(baseOriginDir + '/demo.html' + location.search);
         return;
       }
 
