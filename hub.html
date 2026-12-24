@@ -4,329 +4,1257 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>SAPSONG HUB — ระบบร้านค้าออนไลน์ &amp; POS ครบวงจร ในลิงก์เดียว</title>
-  <meta name="description" content="เปิดร้านค้าออนไลน์ รับออเดอร์ คิดเงิน POS จอครัว ไรเดอร์ และบัญชีครบ 12 ธุรกิจ ไม่หัก GP 0% ลูกค้าสั่งได้ทันทีไม่ต้องโหลดแอป">
-  <meta name="theme-color" content="#FBFBF9">
+  <meta name="description" content="ให้การเปิดร้านออนไลน์และบริหาร POS เป็นเรื่องง่าย ด้วย SAPSONG HUB ครบ 12 ธุรกิจ ไม่หัก GP 0% ลิงก์สั้นจำง่าย ไม่ต้องโหลดแอป">
+  <meta name="theme-color" content="#fdfcf8">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <script src="./pwa-register.js" defer></script>
-  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Inter:wght@400;500;600&family=Kanit:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --cream: #f4f1ea;
+      --paper: #fffefa;
+      --white: #ffffff;
+      --hdr-bg: #fdfcf8;
+      --olive: #3a4534;
+      --olive-hover: #2c3528;
+      --charcoal: #1e201b;
+      --hero-base: #2b2a26;
+      --obsidian: #11100e;
+      --ink: #141311;
+      --ink-body: #3b3730;
+      --muted: #6b6353;
+      --gold: #cdbb8c;
+      --gold-hover: #d8c89d;
+      --gold-muted: #9c8a57;
+      --border: #e6e1d6;
+      --border-strong: #d8d2c4;
+      --footer-text: #e4d9c4;
+      --font-editorial: "Playfair Display", "Kanit", Georgia, serif;
+      --font-body: "Inter", "IBM Plex Sans Thai", "Kanit", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
-      font-family: 'Prompt', 'Plus Jakarta Sans', system-ui, sans-serif;
-      background: #FBFBF9;
-      color: #111111;
+      margin: 0;
+      background: var(--cream);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.6;
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
     }
-    .tnum { font-family: 'Plus Jakarta Sans', 'Prompt', sans-serif; font-variant-numeric: tabular-nums; }
-    .hairline { border: 1px solid rgba(0, 0, 0, 0.08); }
-    .glass-nav {
-      background: rgba(251, 251, 249, 0.88);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 clamp(18px, 4vw, 40px);
     }
-    .cat-btn {
-      padding: 7px 15px;
-      border-radius: 9999px;
-      font-size: 12.5px;
+
+    /* ================= 1. Sticky Editorial Header ================= */
+    .site-hdr {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: var(--hdr-bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .hdr-inner {
+      min-height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .brand-mark img {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: var(--white);
+    }
+    .brand-wordmark {
+      font-family: "Playfair Display", Georgia, serif;
       font-weight: 600;
-      border: 1px solid rgba(0, 0, 0, 0.1);
-      background: #FFFFFF;
-      color: #4B5563;
-      cursor: pointer;
-      transition: all 0.16s ease;
+      font-size: 19px;
+      letter-spacing: 0.12em;
+      color: var(--ink);
+    }
+    .hdr-nav {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-body);
+    }
+    .hdr-nav a {
+      padding: 18px 0;
+      border-bottom: 2px solid transparent;
+      transition: opacity 0.18s ease, border-color 0.18s ease;
+    }
+    .hdr-nav a:hover { opacity: 0.72; }
+    .hdr-nav a.active {
+      color: var(--ink);
+      border-bottom-color: var(--ink);
+    }
+    .hdr-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .hdr-ghost {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-body);
+      padding: 9px 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: var(--paper);
+      transition: border-color 0.18s ease, opacity 0.18s ease;
+    }
+    .hdr-ghost:hover { border-color: var(--olive); }
+    .hdr-cta {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--paper);
+      background: var(--olive);
+      border: 1px solid var(--olive);
+      border-radius: 6px;
+      padding: 9px 18px;
+      transition: background 0.18s ease;
+    }
+    .hdr-cta:hover { background: var(--olive-hover); }
+
+    @media (max-width: 960px) {
+      .hdr-nav, .hdr-ghost { display: none; }
+    }
+
+    /* ================= 2. Full-Bleed Architectural Olive Hero ================= */
+    .hero {
+      position: relative;
+      min-height: clamp(460px, 58vh, 560px);
+      background:
+        radial-gradient(circle at 82% 28%, rgba(205, 187, 140, 0.18), transparent 46%),
+        linear-gradient(135deg, #252d21 0%, #3a4534 52%, #1e201b 100%);
+      color: var(--paper);
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+    }
+    /* Curved champagne-gold architectural arcs inspired by LOCA Reserve hero */
+    .hero::before,
+    .hero::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      border: 1px solid rgba(205, 187, 140, 0.24);
+    }
+    .hero::before {
+      width: 680px;
+      height: 680px;
+      right: -140px;
+      top: -180px;
+    }
+    .hero::after {
+      width: 440px;
+      height: 440px;
+      right: 40px;
+      top: -60px;
+      border-color: rgba(205, 187, 140, 0.14);
+    }
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(0deg, rgba(17, 16, 14, 0.62), rgba(17, 16, 14, 0.22) 48%, rgba(17, 16, 14, 0.08) 80%),
+        linear-gradient(90deg, rgba(17, 16, 14, 0.34), rgba(17, 16, 14, 0) 60%);
+      pointer-events: none;
+    }
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      padding-top: 64px;
+      padding-bottom: 112px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.85fr);
+      gap: 40px;
+      align-items: end;
+    }
+    .eyebrow {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 13px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      margin-bottom: 14px;
+    }
+    .hero h1 {
+      margin: 0 0 14px;
+      font-family: var(--font-editorial);
+      font-weight: 500;
+      font-size: clamp(30px, 3.6vw, 44px);
+      line-height: 1.18;
+      letter-spacing: -0.015em;
+      color: var(--paper);
+    }
+    .hero-sub {
+      margin: 0 0 26px;
+      font-size: clamp(14.5px, 1.3vw, 16.5px);
+      color: rgba(244, 241, 234, 0.84);
+      max-width: 580px;
+      line-height: 1.65;
+    }
+    .hero-kpis {
+      display: inline-flex;
+      align-items: stretch;
+      gap: 28px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(244, 241, 234, 0.18);
+    }
+    .hero-kpi-num {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: clamp(28px, 2.8vw, 38px);
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--paper);
+    }
+    .hero-kpi-num.gold { color: var(--gold); }
+    .hero-kpi-lbl {
+      font-size: 12.5px;
+      color: rgba(244, 241, 234, 0.74);
+      margin-top: 6px;
+    }
+    .hero-kpi-div {
+      width: 1px;
+      background: rgba(244, 241, 234, 0.2);
+    }
+
+    /* Right editorial inset preview card on Hero */
+    .hero-inset {
+      background: rgba(17, 16, 14, 0.56);
+      border: 1px solid rgba(205, 187, 140, 0.32);
+      border-radius: 12px;
+      padding: 22px 24px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .hero-inset-kicker {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+    .hero-url-box {
+      background: rgba(255, 254, 250, 0.08);
+      border: 1px solid rgba(244, 241, 234, 0.18);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--paper);
+      margin-bottom: 14px;
+      word-break: break-all;
+    }
+    .hero-url-box span { color: var(--gold); font-weight: 600; }
+    .hero-inset-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      font-size: 12.5px;
+      color: rgba(244, 241, 234, 0.85);
+      margin-bottom: 16px;
+    }
+    .hero-inset-cta {
+      display: block;
+      width: 100%;
+      text-align: center;
+      padding: 11px 16px;
+      border-radius: 6px;
+      background: var(--gold);
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 13.5px;
+      transition: background 0.18s ease;
+    }
+    .hero-inset-cta:hover { background: var(--gold-hover); }
+
+    @media (max-width: 900px) {
+      .hero-inner {
+        grid-template-columns: 1fr;
+        padding-top: 44px;
+        padding-bottom: 96px;
+        gap: 24px;
+      }
+    }
+
+    /* ================= 3. Overlapping Search Card + Frosted Quick-Nav ================= */
+    .search-overlap {
+      position: relative;
+      z-index: 10;
+      margin-top: -70px;
+    }
+    .search-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 22px 20px;
+      box-shadow: 0 20px 50px rgba(20, 19, 17, 0.14);
+    }
+    .search-tabs {
+      display: flex;
+      gap: 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+      overflow-x: auto;
+    }
+    .search-tab {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 6px 0 11px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
       white-space: nowrap;
+      transition: color 0.16s ease, border-color 0.16s ease;
     }
-    .cat-btn.active {
-      background: #111111;
-      color: #FFFFFF;
-      border-color: #111111;
+    .search-tab.active {
+      color: var(--ink);
+      border-bottom-color: var(--olive);
+      font-weight: 600;
     }
-    .biz-card {
-      background: #FFFFFF;
-      border: 1px solid rgba(0, 0, 0, 0.08);
-      border-radius: 24px;
-      padding: 20px;
-      transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    .search-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
     }
-    .biz-card:hover {
-      border-color: rgba(180, 83, 9, 0.35);
-      transform: translateY(-2px);
-      box-shadow: 0 12px 30px rgba(17, 17, 17, 0.05);
+    .search-input-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 5px 5px 5px 14px;
+      background: var(--paper);
     }
-    details summary { list-style: none; cursor: pointer; }
-    details summary::-webkit-details-marker { display: none; }
+    .search-input-wrap:focus-within { border-color: var(--olive); background: var(--white); }
+    .search-input-wrap input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--ink);
+      padding: 8px 6px;
+      min-width: 0;
+    }
+    .search-btn {
+      background: var(--olive);
+      color: var(--paper);
+      border: none;
+      border-radius: 8px;
+      padding: 10px 22px;
+      font-size: 13.5px;
+      font-weight: 500;
+      flex-shrink: 0;
+      transition: background 0.18s ease;
+    }
+    .search-btn:hover { background: var(--olive-hover); }
+
+    /* Frosted Glass Quick-Nav Strip */
+    .quick-strip {
+      margin-top: 14px;
+      padding: 12px 16px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.45));
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid rgba(230, 225, 214, 0.9);
+      box-shadow: inset 0 1px rgba(255, 255, 255, 0.95), 0 14px 32px rgba(14, 14, 13, 0.08);
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .quick-strip::-webkit-scrollbar { display: none; }
+    .quick-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--white);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink);
+      white-space: nowrap;
+      transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+    .quick-pill:hover { border-color: var(--olive); transform: translateY(-1px); }
+    .quick-pill.dark {
+      background: var(--obsidian);
+      color: var(--gold);
+      border-color: var(--obsidian);
+    }
+
+    /* ================= 4. Editorial Sections & Systems Grid ================= */
+    .sec {
+      padding: clamp(54px, 6.5vw, 84px) 0;
+    }
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .sec-h2 {
+      margin: 0;
+      font-family: var(--font-editorial);
+      font-weight: 500;
+      font-size: clamp(24px, 2.7vw, 30px);
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+    .sec-sub {
+      margin: 6px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .sec-link {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--olive);
+      border-bottom: 1px solid var(--olive);
+      padding-bottom: 2px;
+      transition: opacity 0.18s ease;
+    }
+    .sec-link:hover { opacity: 0.7; }
+
+    .sys-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+    @media (max-width: 1024px) { .sys-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .sys-grid { grid-template-columns: 1fr; } }
+
+    .sys-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .sys-card:hover {
+      border-color: var(--olive);
+      box-shadow: 0 10px 26px rgba(20, 19, 17, 0.09);
+    }
+    .sys-card-body { padding: 20px 20px 16px; }
+    .sys-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .sys-num {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .sys-tag {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      color: var(--ink-body);
+      background: var(--paper);
+    }
+    .sys-title {
+      margin: 0 0 8px;
+      font-family: var(--font-editorial);
+      font-size: 19px;
+      font-weight: 500;
+      line-height: 1.3;
+      color: var(--ink);
+    }
+    .sys-desc {
+      margin: 0 0 14px;
+      font-size: 13.5px;
+      color: var(--ink-body);
+      line-height: 1.55;
+    }
+    .sys-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .sys-chip {
+      font-size: 11.5px;
+      color: var(--muted);
+      background: var(--cream);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .sys-foot {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-top: 1px solid var(--border);
+    }
+    .sys-foot a {
+      text-align: center;
+      padding: 12px 10px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+      transition: background 0.16s ease, opacity 0.16s ease;
+    }
+    .sys-foot a:first-child { border-right: 1px solid var(--border); color: var(--muted); }
+    .sys-foot a:hover { background: var(--cream); }
+
+    /* Dark Luxury "SAPSONG Reserve / Pro" Card Treatment inside Grid */
+    .sys-card.reserve {
+      background: var(--obsidian);
+      border-color: #2c2924;
+      color: var(--paper);
+    }
+    .sys-card.reserve:hover { border-color: var(--gold); }
+    .sys-card.reserve .sys-num { color: var(--gold); }
+    .sys-card.reserve .sys-tag {
+      background: rgba(205, 187, 140, 0.14);
+      border-color: rgba(205, 187, 140, 0.4);
+      color: var(--gold);
+      font-family: "Playfair Display", Georgia, serif;
+      letter-spacing: 0.08em;
+    }
+    .sys-card.reserve .sys-title { color: var(--paper); }
+    .sys-card.reserve .sys-desc { color: rgba(244, 241, 234, 0.78); }
+    .sys-card.reserve .sys-chip {
+      background: rgba(255, 254, 250, 0.08);
+      color: var(--gold);
+    }
+    .sys-card.reserve .sys-foot {
+      display: block;
+      border-top: 1px solid rgba(205, 187, 140, 0.22);
+    }
+    .sys-card.reserve .sys-foot a {
+      display: block;
+      border-right: none;
+      background: linear-gradient(90deg, #d8c89d, #cdbb8c 55%, #b7a372);
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .sys-card.reserve .sys-foot a:hover { opacity: 0.92; background: linear-gradient(90deg, #e2d4ad, #d8c89d); }
+
+    /* ================= 5. Deep Forest Olive Band (#3a4534) — Packages ================= */
+    .olive-band {
+      background: var(--olive);
+      color: var(--paper);
+      padding: clamp(58px, 7vw, 88px) 0;
+    }
+    .olive-grid {
+      display: grid;
+      grid-template-columns: 4fr 8fr;
+      gap: 44px;
+      align-items: start;
+    }
+    @media (max-width: 960px) { .olive-grid { grid-template-columns: 1fr; gap: 28px; } }
+    .olive-band .sec-h2 { color: var(--paper); }
+    .olive-lead {
+      font-size: 14.5px;
+      color: rgba(244, 241, 234, 0.82);
+      margin: 14px 0 24px;
+      line-height: 1.65;
+    }
+    .olive-btn {
+      display: inline-block;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 11px 22px;
+      border-radius: 6px;
+      transition: opacity 0.18s ease;
+    }
+    .olive-btn:hover { opacity: 0.88; }
+
+    /* Sharp-cornered (0px radius) Architectural Print-Magazine Package Cards */
+    .pkg-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 680px) { .pkg-pair { grid-template-columns: 1fr; } }
+    .pkg-card {
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 0;
+      padding: 26px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid rgba(255, 254, 250, 0.16);
+    }
+    .pkg-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .pkg-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--olive);
+    }
+    .pkg-dot.gold { background: var(--gold-muted); }
+    .pkg-name {
+      font-family: var(--font-editorial);
+      font-size: 23px;
+      font-weight: 500;
+      margin: 0 0 6px;
+      color: var(--ink);
+    }
+    .pkg-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 18px;
+    }
+    .pkg-list {
+      list-style: none;
+      margin: 0 0 22px;
+      padding: 16px 0 0;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 13.5px;
+      color: var(--ink-body);
+    }
+    .pkg-cta {
+      display: block;
+      text-align: center;
+      padding: 11px 14px;
+      border-radius: 6px;
+      font-size: 13.5px;
+      font-weight: 500;
+      border: 1px solid var(--olive);
+      color: var(--olive);
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    .pkg-cta:hover { background: var(--olive); color: var(--paper); }
+    .pkg-cta.solid {
+      background: var(--olive);
+      color: var(--paper);
+    }
+    .pkg-cta.solid:hover { background: var(--olive-hover); }
+
+    /* ================= 6. Articles / Highlights & FAQ 2-Column Split ================= */
+    .split-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(32px, 5vw, 72px);
+      align-items: start;
+    }
+    @media (max-width: 860px) { .split-2col { grid-template-columns: 1fr; } }
+
+    .ed-list {
+      border-top: 1px solid var(--border);
+    }
+    .ed-row {
+      display: grid;
+      grid-template-columns: 56px 1fr;
+      gap: 16px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border);
+      align-items: start;
+    }
+    .ed-num-box {
+      width: 56px;
+      height: 56px;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--olive);
+    }
+    .ed-cat {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .ed-title {
+      margin: 0 0 4px;
+      font-family: var(--font-editorial);
+      font-size: 17px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .ed-desc {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-body);
+    }
+
+    /* Hairline FAQ Accordion */
+    .faq-list { border-top: 1px solid var(--border); }
+    .faq-item { border-bottom: 1px solid var(--border); }
+    .faq-btn {
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 18px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .faq-icon {
+      font-size: 20px;
+      line-height: 1;
+      color: var(--olive);
+      font-weight: 400;
+      flex-shrink: 0;
+    }
+    .faq-ans {
+      display: none;
+      padding: 0 0 18px;
+      font-size: 13.5px;
+      color: var(--ink-body);
+      line-height: 1.65;
+    }
+    .faq-item.open .faq-ans { display: block; }
+
+    /* ================= 7. Dark Charcoal-Olive Timeline Band (Why SAPSONG HUB) ================= */
+    .why-band {
+      background: var(--charcoal);
+      color: var(--paper);
+      padding: clamp(58px, 7vw, 88px) 0;
+    }
+    .why-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 44px;
+    }
+    .why-head .sec-h2 { color: var(--paper); }
+    .timeline {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 32px;
+    }
+    .timeline::before {
+      content: "";
+      position: absolute;
+      top: 7px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: rgba(244, 241, 234, 0.22);
+    }
+    @media (max-width: 780px) {
+      .timeline { grid-template-columns: 1fr; gap: 28px; }
+      .timeline::before { display: none; }
+    }
+    .tl-step { position: relative; padding-top: 28px; }
+    .tl-node {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--charcoal);
+      border: 1.5px solid rgba(244, 241, 234, 0.65);
+    }
+    .tl-node.gold {
+      background: var(--gold);
+      border-color: var(--gold);
+    }
+    .tl-kicker {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+    .tl-title {
+      margin: 0 0 8px;
+      font-family: var(--font-editorial);
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--paper);
+    }
+    .tl-desc {
+      margin: 0;
+      font-size: 13.5px;
+      color: rgba(244, 241, 234, 0.76);
+      line-height: 1.65;
+    }
+    .why-foot {
+      margin-top: 34px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+    }
+    .gold-link {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--gold);
+      border-bottom: 1px solid var(--gold);
+      padding-bottom: 2px;
+      transition: opacity 0.18s ease;
+    }
+    .gold-link:hover { opacity: 0.78; }
+
+    /* ================= 8. Obsidian Footer (#11100e) ================= */
+    .site-ftr {
+      background: var(--obsidian);
+      color: var(--footer-text);
+      padding: 58px 0 32px;
+    }
+    .ftr-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr 1fr;
+      gap: 32px;
+      padding-bottom: 40px;
+      border-bottom: 1px solid rgba(228, 217, 196, 0.14);
+    }
+    @media (max-width: 820px) { .ftr-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 520px) { .ftr-grid { grid-template-columns: 1fr; } }
+    .ftr-wordmark {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 21px;
+      letter-spacing: 0.14em;
+      color: var(--paper);
+      margin-bottom: 10px;
+    }
+    .ftr-about {
+      font-size: 13px;
+      color: rgba(228, 217, 196, 0.72);
+      max-width: 300px;
+      line-height: 1.65;
+      margin: 0;
+    }
+    .ftr-col-title {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin: 0 0 14px;
+    }
+    .ftr-links {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 13.5px;
+    }
+    .ftr-links a { color: rgba(228, 217, 196, 0.82); transition: opacity 0.16s ease; }
+    .ftr-links a:hover { opacity: 0.65; }
+    .ftr-legal {
+      padding-top: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: rgba(228, 217, 196, 0.6);
+    }
+    .copy-toast {
+      display: none;
+      color: var(--gold);
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .copy-toast.show { display: inline; }
   </style>
 </head>
-<body class="min-h-screen antialiased">
+<body>
 
-  <!-- Sticky Glass Top Bar -->
-  <nav class="glass-nav sticky top-0 z-40">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <a href="#top" class="flex items-center gap-2.5 min-w-0">
-        <img id="hdr-logo" src="./icons/icon-192.png" alt="SAPSONG HUB" class="w-9 h-9 rounded-xl object-cover border hairline bg-white shrink-0">
-        <div class="leading-tight">
-          <div class="font-extrabold text-sm sm:text-base tracking-tight text-[#111111]">SAPSONG HUB</div>
-          <div class="text-[10px] font-medium text-[#6B7280] hidden sm:block">All-in-One Commerce &amp; POS</div>
-        </div>
+  <!-- 1. Sticky Editorial Header -->
+  <header class="site-hdr">
+    <div class="container hdr-inner">
+      <a href="#top" class="brand-mark">
+        <img id="hdr-logo" src="./icons/icon-192.png" alt="SAPSONG HUB">
+        <span class="brand-wordmark">SAPSONG HUB</span>
       </a>
-      <div class="hidden md:flex items-center gap-6 text-xs font-semibold text-[#4B5563]">
-        <a href="#systems" class="hover:text-[#111111] transition">12 ระบบธุรกิจ</a>
-        <a href="#benefits" class="hover:text-[#111111] transition">จุดเด่น</a>
-        <a href="#pricing" class="hover:text-[#111111] transition">แพ็กเกจ</a>
-        <a href="#faq" class="hover:text-[#111111] transition">คำถามที่พบบ่อย</a>
-      </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <a href="./index.html" class="hidden sm:inline-flex items-center px-3.5 py-2 rounded-full bg-white border hairline text-xs font-semibold text-[#111111] hover:bg-black/[0.03] transition">👀 ดูตัวอย่างร้าน</a>
-        <a href="#contact" class="inline-flex items-center px-4 py-2 rounded-full bg-[#111111] hover:bg-neutral-800 text-white text-xs font-bold transition">🚀 เปิดร้านเลย</a>
+      <nav class="hdr-nav" aria-label="Main navigation">
+        <a href="#top" class="active">หน้าแรก</a>
+        <a href="#systems">12 ระบบธุรกิจ</a>
+        <a href="#packages">แพ็กเกจ</a>
+        <a href="#faq">คำถามที่พบบ่อย</a>
+        <a href="#why">ขั้นตอนเปิดร้าน</a>
+      </nav>
+      <div class="hdr-actions">
+        <a href="./index.html" class="hdr-ghost">ดูตัวอย่างหน้าร้าน</a>
+        <a href="#contact" class="hdr-cta">เปิดร้านกับเรา</a>
       </div>
     </div>
-  </nav>
+  </header>
 
-  <main id="top" class="max-w-6xl mx-auto px-4 sm:px-6">
-
-    <!-- Hero Section -->
-    <section class="pt-12 sm:pt-18 pb-12 sm:pb-16 text-center max-w-3xl mx-auto space-y-6">
-      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-200/80 text-[#B45309] text-xs font-bold">
-        <span>✨</span>
-        <span>ไม่หัก GP 0% • ลูกค้าสั่งได้เลยไม่ต้องลงแอป • รองรับทุกอุปกรณ์</span>
-      </div>
-
-      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#111111] leading-[1.2]">
-        ระบบหน้าร้านออนไลน์ &amp; POS<br>
-        <span class="text-[#B45309]">ครบจบในลิงก์เดียว</span> ใช้ง่าย สบายตา
-      </h1>
-
-      <p class="text-sm sm:text-base text-[#4B5563] leading-relaxed max-w-2xl mx-auto">
-        เปลี่ยนมือถือ แท็บเล็ต หรือคอมที่มีอยู่แล้ว ให้กลายเป็นระบบรับออเดอร์ออนไลน์ คิดเงินหน้าร้าน จอครัว ไรเดอร์ สต็อก และสรุปยอดขายแบบเรียลไทม์ — พร้อมลิงก์สั้นจำง่ายของร้านคุณเอง
-      </p>
-
-      <!-- Short Link Preview Pill -->
-      <div class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-white border hairline text-xs sm:text-sm font-semibold text-[#111111] shadow-sm">
-        <span class="text-emerald-600">🔗</span>
-        <span class="tnum text-[#6B7280]">sapsonghub.web.app/</span><span class="text-[#B45309] font-extrabold">ชื่อร้านของคุณ</span>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-        <a href="#contact" class="px-6 py-3.5 rounded-full bg-[#111111] hover:bg-neutral-800 text-white text-sm font-bold shadow-lg transition">🚀 สมัครเปิดร้าน / ขอทดลองใช้</a>
-        <a href="#systems" class="px-6 py-3.5 rounded-full bg-white hover:bg-black/[0.03] border hairline text-[#111111] text-sm font-bold transition">📂 ดูระบบทั้ง 12 ธุรกิจ</a>
-      </div>
-
-      <!-- Trust Stats -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-6 max-w-2xl mx-auto">
-        <div class="bg-white border hairline rounded-2xl p-3.5">
-          <div class="tnum text-xl font-extrabold text-[#111111]">0%</div>
-          <div class="text-[11px] text-[#6B7280] font-medium">ไม่หัก GP ทุกออเดอร์</div>
-        </div>
-        <div class="bg-white border hairline rounded-2xl p-3.5">
-          <div class="tnum text-xl font-extrabold text-[#111111]">12</div>
-          <div class="text-[11px] text-[#6B7280] font-medium">ระบบเฉพาะทางธุรกิจ</div>
-        </div>
-        <div class="bg-white border hairline rounded-2xl p-3.5">
-          <div class="tnum text-xl font-extrabold text-[#111111]">5 นาที</div>
-          <div class="text-[11px] text-[#6B7280] font-medium">เปิดร้านพร้อมขายทันที</div>
-        </div>
-        <div class="bg-white border hairline rounded-2xl p-3.5">
-          <div class="tnum text-xl font-extrabold text-[#111111]">100%</div>
-          <div class="text-[11px] text-[#6B7280] font-medium">เงินโอนเข้าบัญชีร้านตรง</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Benefits Section -->
-    <section id="benefits" class="py-10 sm:py-14 border-t hairline">
-      <div class="text-center max-w-xl mx-auto mb-8 space-y-2">
-        <span class="text-xs font-bold uppercase tracking-widest text-[#B45309]">Why SAPSONG HUB</span>
-        <h2 class="text-2xl sm:text-3xl font-extrabold text-[#111111]">ออกแบบมาให้เจ้าของร้านใช้ได้จริงทุกวัน</h2>
-        <p class="text-xs sm:text-sm text-[#6B7280]">ไม่ต้องซื้อเครื่อง POS ราคาแพง ไม่ต้องปวดหัวกับระบบซับซ้อน</p>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white border hairline rounded-3xl p-5 space-y-2.5">
-          <div class="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200/70 flex items-center justify-center text-xl">💰</div>
-          <h3 class="font-bold text-sm text-[#111111]">เงินเข้าบัญชีร้านตรง ไม่หัก GP</h3>
-          <p class="text-xs text-[#6B7280] leading-relaxed">สร้าง QR พร้อมเพย์ตรงเข้าบัญชีร้าน พร้อมระบบตรวจ QR สลิปธนาคารและกันสลิปซ้ำอัตโนมัติ</p>
-        </div>
-        <div class="bg-white border hairline rounded-3xl p-5 space-y-2.5">
-          <div class="w-11 h-11 rounded-2xl bg-sky-50 border border-sky-200/70 flex items-center justify-center text-xl">🔔</div>
-          <h3 class="font-bold text-sm text-[#111111]">แจ้งเตือนทะลุหน้าจอล็อก</h3>
-          <p class="text-xs text-[#6B7280] leading-relaxed">ออเดอร์เข้าเมื่อไหร่เด้งเตือนถึงมือเจ้าของร้านและไรเดอร์ทันที แม้ปิดแอปหรือล็อกจอมือถือ</p>
-        </div>
-        <div class="bg-white border hairline rounded-3xl p-5 space-y-2.5">
-          <div class="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200/70 flex items-center justify-center text-xl">🖼️</div>
-          <h3 class="font-bold text-sm text-[#111111]">สร้างโปสเตอร์ QR หน้าร้านใน 1 คลิก</h3>
-          <p class="text-xs text-[#6B7280] leading-relaxed">มีปุ่มสร้างโปสเตอร์ QR Code พร้อมโลโก้ร้านและลิงก์สั้น เซฟเป็นภาพหรือสั่งปริ้นแปะโต๊ะได้ทันที</p>
-        </div>
-        <div class="bg-white border hairline rounded-3xl p-5 space-y-2.5">
-          <div class="w-11 h-11 rounded-2xl bg-purple-50 border border-purple-200/70 flex items-center justify-center text-xl">☁️</div>
-          <h3 class="font-bold text-sm text-[#111111]">สำรองข้อมูลปลอดภัย 2 ชั้น</h3>
-          <p class="text-xs text-[#6B7280] leading-relaxed">ข้อมูลยอดขาย ออเดอร์ และเมนูสำรองบนคลาวด์อัตโนมัติ พร้อมระบบกู้คืนและประวัติการลบ</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 12 Business Systems Showcase -->
-    <section id="systems" class="py-10 sm:py-14 border-t hairline">
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-        <div class="space-y-1.5">
-          <span class="text-xs font-bold uppercase tracking-widest text-[#B45309]">12 Business Solutions</span>
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-[#111111]">เลือกระบบที่ตรงกับธุรกิจของคุณ</h2>
-          <p class="text-xs sm:text-sm text-[#6B7280]">ทุกธุรกิจมีทั้งหน้าร้านลูกค้า + หลังบ้านจัดการครบ + ปุ่มลงแอปหน้าจอ</p>
-        </div>
-        <div class="flex gap-2 overflow-x-auto pb-1" id="biz-filter-bar">
-          <button type="button" class="cat-btn active" onclick="filterBiz('all', this)">ทั้งหมด (12)</button>
-          <button type="button" class="cat-btn" onclick="filterBiz('food', this)">🍜 อาหาร &amp; เครื่องดื่ม</button>
-          <button type="button" class="cat-btn" onclick="filterBiz('commerce', this)">📦 ค้าปลีก &amp; คลังสินค้า</button>
-          <button type="button" class="cat-btn" onclick="filterBiz('service', this)">✨ บริการ &amp; จองคิว</button>
-        </div>
-      </div>
-
-      <div id="biz-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-    </section>
-
-    <!-- Pricing Comparison -->
-    <section id="pricing" class="py-10 sm:py-14 border-t hairline">
-      <div class="text-center max-w-xl mx-auto mb-8 space-y-2">
-        <span class="text-xs font-bold uppercase tracking-widest text-[#B45309]">Simple Pricing</span>
-        <h2 class="text-2xl sm:text-3xl font-extrabold text-[#111111]">แพ็กเกจชัดเจน ไม่มีค่าแอบแฝง</h2>
-        <p class="text-xs sm:text-sm text-[#6B7280]">เริ่มต้นเบาๆ กับ Starter หรือปลดล็อกเครื่องมือมืออาชีพครบชุดกับ Pro</p>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-4xl mx-auto">
-        <!-- Starter -->
-        <div class="bg-white border hairline rounded-3xl p-6 sm:p-7 flex flex-col justify-between space-y-6">
-          <div class="space-y-4">
-            <div class="inline-block px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">🌱 STARTER</div>
-            <div>
-              <h3 class="text-xl font-extrabold text-[#111111]">แพ็กเกจเริ่มต้นสำหรับร้านค้า</h3>
-              <p class="text-xs text-[#6B7280] mt-1">เหมาะสำหรับร้านเปิดใหม่ที่ต้องการหน้าร้านออนไลน์ &amp; รับออเดอร์ทันที</p>
-            </div>
-            <ul class="space-y-2.5 text-xs sm:text-sm text-[#374151]">
-              <li>✅ หน้าร้านออนไลน์ + ลิงก์สั้น <span class="tnum font-semibold">sapsonghub.web.app/ชื่อร้าน</span></li>
-              <li>✅ ระบบรับออเดอร์ &amp; ตรวจ QR สลิปโอนเงิน</li>
-              <li>✅ โปสเตอร์ QR หน้าร้าน 1 คลิก + ปริ้นบิล</li>
-              <li>✅ แจ้งเตือนปิดหน้าจอ (Push Notification)</li>
-              <li>✅ สรุปยอดขายรายวัน / รายเดือน</li>
-            </ul>
-          </div>
-          <a href="#contact" class="block w-full text-center py-3 rounded-full bg-white hover:bg-black/[0.04] border border-black/15 text-sm font-bold text-[#111111] transition">สอบถามราคา Starter</a>
-        </div>
-
-        <!-- Pro -->
-        <div class="bg-[#111111] text-white rounded-3xl p-6 sm:p-7 flex flex-col justify-between space-y-6 shadow-xl relative overflow-hidden">
-          <div class="space-y-4">
-            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400 text-stone-950 text-xs font-extrabold">👑 PRO — แนะนำคุ้มสุด</div>
-            <div>
-              <h3 class="text-xl font-extrabold text-white">ครบทุกเครื่องมือบริหารธุรกิจมืออาชีพ</h3>
-              <p class="text-xs text-stone-300 mt-1">ได้ครบทุกอย่างใน Starter + เครื่องมือเพิ่มกำไรและคุมร้านระดับโปร</p>
-            </div>
-            <ul class="space-y-2.5 text-xs sm:text-sm text-stone-200">
-              <li>✨ <b>จอครัว KDS + จอลูกค้า (Dual Display)</b></li>
-              <li>✨ <b>คำนวณต้นทุนสูตร &amp; กำไรต่อเมนู</b> อัตโนมัติ</li>
-              <li>✨ <b>ตัดสต็อกวัตถุดิบ (BOM/FIFO) + บัญชี &amp; ภาษีไทย (VAT / 50 ทวิ)</b></li>
-              <li>✨ <b>ระบบสมาชิกสะสมแต้ม CRM + คูปอง + เกมวงล้อ/ขูดการ์ด</b></li>
-              <li>✨ <b>ระบบไรเดอร์จัดส่ง + ปิดกะกันทุจริต + ลงเวลาพนักงาน</b></li>
-            </ul>
-          </div>
-          <a href="#contact" class="block w-full text-center py-3 rounded-full bg-amber-400 hover:bg-amber-300 text-stone-950 text-sm font-extrabold transition">🚀 สมัครแพ็กเกจ Pro</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4-Step Quick Start -->
-    <section class="py-10 sm:py-14 border-t hairline">
-      <div class="text-center max-w-xl mx-auto mb-8 space-y-2">
-        <span class="text-xs font-bold uppercase tracking-widest text-[#B45309]">How It Works</span>
-        <h2 class="text-2xl sm:text-3xl font-extrabold text-[#111111]">เปิดร้านง่ายๆ แค่ 4 ขั้นตอน</h2>
-      </div>
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white border hairline rounded-3xl p-5 space-y-2">
-          <div class="tnum w-8 h-8 rounded-full bg-[#111111] text-white text-xs font-extrabold flex items-center justify-center">1</div>
-          <div class="font-bold text-sm">แจ้งชื่อร้าน &amp; ประเภทธุรกิจ</div>
-          <p class="text-xs text-[#6B7280]">ทีมงานสร้างห้องร้านและตั้งชื่อลิงก์สั้นให้พร้อมใช้งาน</p>
-        </div>
-        <div class="bg-white border hairline rounded-3xl p-5 space-y-2">
-          <div class="tnum w-8 h-8 rounded-full bg-[#111111] text-white text-xs font-extrabold flex items-center justify-center">2</div>
-          <div class="font-bold text-sm">เพิ่มเมนู &amp; เบอร์พร้อมเพย์</div>
-          <p class="text-xs text-[#6B7280]">ลงรูปสินค้า ตั้งราคา ใส่พร้อมเพย์ร้านได้เองจากมือถือ</p>
-        </div>
-        <div class="bg-white border hairline rounded-3xl p-5 space-y-2">
-          <div class="tnum w-8 h-8 rounded-full bg-[#111111] text-white text-xs font-extrabold flex items-center justify-center">3</div>
-          <div class="font-bold text-sm">ปริ้นโปสเตอร์ QR หน้าร้าน</div>
-          <p class="text-xs text-[#6B7280]">กดสร้างโปสเตอร์ QR 1 คลิก แชร์ลงเพจหรือแปะหน้าร้าน</p>
-        </div>
-        <div class="bg-white border hairline rounded-3xl p-5 space-y-2">
-          <div class="tnum w-8 h-8 rounded-full bg-[#B45309] text-white text-xs font-extrabold flex items-center justify-center">4</div>
-          <div class="font-bold text-sm">รับออเดอร์ &amp; ดูยอดขายสด</div>
-          <p class="text-xs text-[#6B7280]">แจ้งเตือนเด้งทันทีที่ลูกค้าสั่ง ปิดบิลและสรุปกำไรได้เลย</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- FAQ -->
-    <section id="faq" class="py-10 sm:py-14 border-t hairline max-w-3xl mx-auto">
-      <div class="text-center mb-8 space-y-2">
-        <span class="text-xs font-bold uppercase tracking-widest text-[#B45309]">FAQ</span>
-        <h2 class="text-2xl sm:text-3xl font-extrabold text-[#111111]">คำถามที่พบบ่อย</h2>
-      </div>
-      <div class="space-y-3">
-        <details class="bg-white border hairline rounded-2xl p-4 sm:p-5">
-          <summary class="font-bold text-sm text-[#111111] flex items-center justify-between gap-2">
-            <span>ลูกค้าต้องโหลดแอปก่อนสั่งซื้อไหม?</span>
-            <span class="text-[#6B7280] text-lg leading-none">+</span>
-          </summary>
-          <p class="text-xs sm:text-sm text-[#4B5563] mt-3 leading-relaxed">ไม่ต้องเลยครับ ลูกค้าแค่กดลิงก์สั้นหรือสแกน QR Code ก็เปิดสั่งผ่านเบราว์เซอร์ได้ทันที (หรือจะกด "ลงโปรแกรมหน้าจอ" ไว้เป็นไอคอนแอปก็ได้ครับ)</p>
-        </details>
-        <details class="bg-white border hairline rounded-2xl p-4 sm:p-5">
-          <summary class="font-bold text-sm text-[#111111] flex items-center justify-between gap-2">
-            <span>ใช้งานบนเครื่องอะไรได้บ้าง ต้องซื้อเครื่อง POS ใหม่ไหม?</span>
-            <span class="text-[#6B7280] text-lg leading-none">+</span>
-          </summary>
-          <p class="text-xs sm:text-sm text-[#4B5563] mt-3 leading-relaxed">ใช้ได้ทั้งมือถือ iPhone / Android, iPad, แท็บเล็ต และคอม Windows / Mac ที่มีอยู่แล้วเลยครับ รองรับเครื่องปริ้นใบเสร็จความร้อน Bluetooth ด้วย</p>
-        </details>
-        <details class="bg-white border hairline rounded-2xl p-4 sm:p-5">
-          <summary class="font-bold text-sm text-[#111111] flex items-center justify-between gap-2">
-            <span>ปิดหน้าจอมือถืออยู่ ออเดอร์เข้าจะรู้ได้ยังไง?</span>
-            <span class="text-[#6B7280] text-lg leading-none">+</span>
-          </summary>
-          <p class="text-xs sm:text-sm text-[#4B5563] mt-3 leading-relaxed">มีระบบแจ้งเตือนปิดหน้าจอ (Push Notification) ในหน้าตั้งค่าครับ กดเปิดครั้งเดียว ออเดอร์ใหม่จะเด้งแจ้งเตือนทะลุหน้าจอล็อกทันที</p>
-        </details>
-        <details class="bg-white border hairline rounded-2xl p-4 sm:p-5">
-          <summary class="font-bold text-sm text-[#111111] flex items-center justify-between gap-2">
-            <span>เงินที่ลูกค้าโอนเข้าที่ใคร มีหักเปอร์เซ็นต์ไหม?</span>
-            <span class="text-[#6B7280] text-lg leading-none">+</span>
-          </summary>
-          <p class="text-xs sm:text-sm text-[#4B5563] mt-3 leading-relaxed">เงินโอนเข้าบัญชีพร้อมเพย์ของร้านโดยตรง 100% ไม่ผ่านตัวกลางและไม่หัก GP แม้แต่บาทเดียวครับ</p>
-        </details>
-      </div>
-    </section>
-
-    <!-- Contact / CTA Footer Card -->
-    <section id="contact" class="py-10 sm:py-14">
-      <div class="bg-white border hairline rounded-[2rem] p-7 sm:p-10 text-center space-y-5 shadow-sm">
-        <div class="text-3xl">🚀</div>
-        <h2 class="text-2xl sm:text-3xl font-extrabold text-[#111111]">พร้อมยกระดับร้านของคุณหรือยัง?</h2>
-        <p class="text-xs sm:text-sm text-[#6B7280] max-w-xl mx-auto">
-          ทักสอบถามรายละเอียด ขอทดลองใช้งาน หรือเปิดร้านใหม่กับทีมงาน SAPSONG HUB ได้เลยครับ ดูแลและตั้งค่าเริ่มต้นให้พร้อมขาย
+  <!-- 2. Full-Bleed Deep Olive Editorial Hero -->
+  <section id="top" class="hero">
+    <div class="hero-scrim"></div>
+    <div class="container hero-inner">
+      <div>
+        <div class="eyebrow">SAPSONG HUB | ALL-IN-ONE COMMERCE</div>
+        <h1>ให้การเปิดร้านออนไลน์และ POS<br>เป็นเรื่องง่าย ด้วย SAPSONG HUB</h1>
+        <p class="hero-sub">
+          ระบบจัดการหน้าร้านออนไลน์ คิดเงิน POS จอครัว ไรเดอร์ สต็อก และบัญชีครบ 12 ประเภทธุรกิจ — ลูกค้าสั่งได้ทันทีผ่านลิงก์สั้น ไม่ต้องโหลดแอป และไม่หัก GP แม้แต่บาทเดียว
         </p>
-        <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
-          <a id="hub-call-btn" href="tel:0855750995" class="px-6 py-3 rounded-full bg-[#111111] hover:bg-neutral-800 text-white text-sm font-bold transition">📞 โทรติดต่อ <span id="hub-phone-txt" class="tnum">085-575-0995</span></a>
-          <button type="button" onclick="copyHubLink()" class="px-6 py-3 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-[#B45309] text-sm font-bold transition">📋 คัดลอกลิงก์หน้านี้</button>
-          <a href="./superadmin.html" class="px-5 py-3 rounded-full bg-white hover:bg-black/[0.03] border hairline text-[#6B7280] text-xs font-semibold transition">🔐 สำหรับผู้ดูแลระบบ</a>
+        <div class="hero-kpis">
+          <div>
+            <div class="hero-kpi-num">12</div>
+            <div class="hero-kpi-lbl">ระบบเฉพาะทางธุรกิจ</div>
+          </div>
+          <div class="hero-kpi-div"></div>
+          <div>
+            <div class="hero-kpi-num gold">0%</div>
+            <div class="hero-kpi-lbl">ไม่หัก GP ทุกออเดอร์</div>
+          </div>
+          <div class="hero-kpi-div"></div>
+          <div>
+            <div class="hero-kpi-num">5 นาที</div>
+            <div class="hero-kpi-lbl">เปิดร้านพร้อมรับออเดอร์</div>
+          </div>
         </div>
-        <p id="hub-copy-msg" class="hidden text-xs font-bold text-emerald-700">✅ คัดลอกลิงก์เรียบร้อยแล้ว!</p>
       </div>
-    </section>
 
-    <footer class="py-8 text-center text-xs text-[#6B7280] border-t hairline">
-      © <span id="yr">2026</span> <strong class="text-[#111111]">SAPSONG HUB</strong> — ระบบจัดการร้านค้าออนไลน์และ POS ครบวงจร
-    </footer>
-  </main>
+      <div class="hero-inset">
+        <div class="hero-inset-kicker">YOUR SHORT STOREFRONT LINK</div>
+        <div class="hero-url-box">sapsonghub.web.app/<span>ชื่อร้านของคุณ</span></div>
+        <div class="hero-inset-list">
+          <div>• โอนเข้าบัญชีร้านตรง 100%</div>
+          <div>• แจ้งเตือนทะลุหน้าจอล็อก</div>
+          <div>• โปสเตอร์ QR หน้าร้าน 1 คลิก</div>
+          <div>• สำรองข้อมูลคลาวด์อัตโนมัติ</div>
+        </div>
+        <a href="#contact" class="hero-inset-cta">เริ่มต้นเปิดร้าน / ขอทดลองใช้</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Overlapping Search Card + Frosted Glass Quick-Nav Strip -->
+  <div class="container search-overlap">
+    <div class="search-card">
+      <div class="search-tabs" role="tablist">
+        <button type="button" class="search-tab active" onclick="setCatFilter('all', this)">ระบบทั้งหมด (12)</button>
+        <button type="button" class="search-tab" onclick="setCatFilter('food', this)">อาหาร &amp; เครื่องดื่ม</button>
+        <button type="button" class="search-tab" onclick="setCatFilter('commerce', this)">ค้าปลีก ฟาร์ม &amp; คลังสินค้า</button>
+        <button type="button" class="search-tab" onclick="setCatFilter('service', this)">บริการ &amp; จองคิว</button>
+      </div>
+      <div class="search-row">
+        <div class="search-input-wrap">
+          <input type="search" id="biz-search" oninput="renderSystems()" placeholder="ค้นหาประเภทธุรกิจ เช่น ร้านอาหาร ฟาร์มไข่ แฟรนไชส์ ร้านยา หอพัก...">
+          <button type="button" class="search-btn" onclick="document.getElementById('systems').scrollIntoView({behavior:'smooth'})">ค้นหา</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="quick-strip" aria-label="Quick links">
+      <a href="./index.html" class="quick-pill">ร้านอาหาร &amp; คาเฟ่</a>
+      <a href="./dimsum.html" class="quick-pill">ร้านติ่มซำ</a>
+      <a href="./egg.html" class="quick-pill dark">SAPSONG Pro • ฟาร์มไข่ FIFO</a>
+      <a href="./franchise.html" class="quick-pill dark">SAPSONG Pro • คลังแฟรนไชส์ B2B</a>
+      <a href="./retail.html" class="quick-pill">ร้านค้าปลีก POS</a>
+      <a href="./pharmacy.html" class="quick-pill">ร้านขายยา</a>
+      <a href="./court.html" class="quick-pill">สนามแบดมินตัน</a>
+      <a href="./dorm.html" class="quick-pill">หอพัก &amp; อพาร์ตเมนต์</a>
+    </div>
+  </div>
+
+  <!-- 4. Featured Systems Grid (Standard Editorial + Dark Reserve/Pro Cards) -->
+  <section id="systems" class="sec">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-h2">ระบบธุรกิจคัดมาให้ครบ</h2>
+          <p class="sec-sub">ออกแบบเฉพาะทางตามการทำงานจริงของแต่ละธุรกิจ มีทั้งหน้าร้านลูกค้า หลังบ้าน และหน้าไรเดอร์</p>
+        </div>
+        <a href="#packages" class="sec-link">ดูรายละเอียดแพ็กเกจทั้งหมด</a>
+      </div>
+
+      <div id="sys-grid" class="sys-grid"></div>
+    </div>
+  </section>
+
+  <!-- 5. Deep Forest Olive Band (#3a4534) — Starter & Pro Packages -->
+  <section id="packages" class="olive-band">
+    <div class="container olive-grid">
+      <div>
+        <div class="eyebrow">SAPSONG | COLLECTIONS</div>
+        <h2 class="sec-h2">แพ็กเกจชัดเจน<br>ไม่มีค่าแอบแฝง</h2>
+        <p class="olive-lead">
+          เริ่มต้นง่ายๆ ด้วย Starter สำหรับรับออเดอร์หน้าร้าน หรือเลือก Pro เพื่อปลดล็อกจอครัว ต้นทุนสูตร ตัดสต็อก บัญชีภาษีไทย และระบบไรเดอร์ครบชุด
+        </p>
+        <a href="#contact" class="olive-btn">สอบถามแพ็กเกจและราคา</a>
+      </div>
+
+      <div class="pkg-pair">
+        <div class="pkg-card">
+          <div>
+            <div class="pkg-status"><span class="pkg-dot"></span> พร้อมเปิดใช้งานทันที</div>
+            <h3 class="pkg-name">Starter</h3>
+            <p class="pkg-sub">สำหรับร้านเปิดใหม่ที่ต้องการรับออเดอร์ออนไลน์ทันที</p>
+            <ul class="pkg-list">
+              <li>• หน้าร้านออนไลน์ + ลิงก์สั้น sapsonghub.web.app/ชื่อร้าน</li>
+              <li>• ระบบรับออเดอร์ &amp; ตรวจ QR สลิปโอนเงินกันซ้ำ</li>
+              <li>• ปุ่มสร้างโปสเตอร์ QR หน้าร้าน 1 คลิก + ปริ้นบิล</li>
+              <li>• แจ้งเตือนปิดหน้าจอ (Push Notification)</li>
+              <li>• สรุปยอดขายรายวัน รายเดือน และสำรองข้อมูลคลาวด์</li>
+            </ul>
+          </div>
+          <a href="#contact" class="pkg-cta">เลือกแพ็กเกจ Starter</a>
+        </div>
+
+        <div class="pkg-card">
+          <div>
+            <div class="pkg-status"><span class="pkg-dot gold"></span> แนะนำสำหรับธุรกิจเติบโต</div>
+            <h3 class="pkg-name">Pro Suite</h3>
+            <p class="pkg-sub">ครบทุกเครื่องมือบริหารต้นทุน สต็อก และทีมงานระดับมืออาชีพ</p>
+            <ul class="pkg-list">
+              <li>• ครบทุกฟีเจอร์ของ Starter + จอครัว KDS &amp; จอลูกค้า</li>
+              <li>• คำนวณต้นทุนสูตร &amp; กำไรสุทธิรายเมนูอัตโนมัติ</li>
+              <li>• ตัดสต็อก BOM / FIFO + คลังสินค้า WMS ครบวงจร</li>
+              <li>• บัญชีและภาษีไทย (ภ.พ.30, ใบกำกับภาษี, 50 ทวิ)</li>
+              <li>• ระบบสมาชิก CRM คูปอง ไรเดอร์ ปิดกะ และลงเวลาลูกจ้าง</li>
+            </ul>
+          </div>
+          <a href="#contact" class="pkg-cta solid">สมัครแพ็กเกจ Pro</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. 2-Column Editorial Split: Highlights & FAQ -->
+  <section id="faq" class="sec">
+    <div class="container split-2col">
+      <div>
+        <div class="sec-head" style="margin-bottom:18px;">
+          <h2 class="sec-h2">จุดเด่นของ SAPSONG HUB</h2>
+        </div>
+        <div class="ed-list">
+          <div class="ed-row">
+            <div class="ed-num-box">01</div>
+            <div>
+              <div class="ed-cat">ZERO COMMISSION</div>
+              <h3 class="ed-title">เงินเข้าบัญชีร้านโดยตรง ไม่หัก GP 0%</h3>
+              <p class="ed-desc">สร้าง QR พร้อมเพย์ตรงเข้าบัญชีร้าน พร้อมตรวจ QR สลิปธนาคารไทยและป้องกันสลิปซ้ำอัตโนมัติ</p>
+            </div>
+          </div>
+          <div class="ed-row">
+            <div class="ed-num-box">02</div>
+            <div>
+              <div class="ed-cat">REALTIME ALERT</div>
+              <h3 class="ed-title">แจ้งเตือนทะลุหน้าจอล็อกทั้งร้านและไรเดอร์</h3>
+              <p class="ed-desc">เปิดใช้งานครั้งเดียวในหน้าตั้งค่า ออเดอร์ใหม่และงานจัดส่งเด้งเตือนทันทีแม้ปิดหน้าจอมือถือ</p>
+            </div>
+          </div>
+          <div class="ed-row">
+            <div class="ed-num-box">03</div>
+            <div>
+              <div class="ed-cat">INSTANT POSTER</div>
+              <h3 class="ed-title">สร้างโปสเตอร์ QR หน้าร้านได้ใน 1 คลิก</h3>
+              <p class="ed-desc">เลือกธีม ใส่เลขโต๊ะหรือข้อความร้าน แล้วบันทึกเป็นภาพ PNG คมชัดหรือสั่งปริ้นแปะหน้าร้านได้ทันที</p>
+            </div>
+          </div>
+          <div class="ed-row">
+            <div class="ed-num-box">04</div>
+            <div>
+              <div class="ed-cat">CLOUD BACKUP</div>
+              <h3 class="ed-title">สำรองข้อมูลปลอดภัย 2 ชั้น พร้อมกู้คืนทันที</h3>
+              <p class="ed-desc">เก็บประวัติยอดขายและประวัติการลบย้อนหลัง พร้อมระบบสำรองอัตโนมัติลง Google Drive</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-head" style="margin-bottom:18px;">
+          <h2 class="sec-h2">คำถามที่พบบ่อย</h2>
+        </div>
+        <div class="faq-list" id="faq-list">
+          <div class="faq-item open">
+            <button type="button" class="faq-btn" onclick="toggleFaq(this)">
+              <span>ลูกค้าต้องดาวน์โหลดแอปก่อนสั่งซื้อหรือไม่?</span>
+              <span class="faq-icon">−</span>
+            </button>
+            <div class="faq-ans">ไม่ต้องดาวน์โหลดแอปเลยครับ ลูกค้าสามารถสแกน QR Code หรือกดลิงก์สั้นของร้านแล้วสั่งผ่านเบราว์เซอร์ได้ทันที หรือเลือกติดตั้งลงหน้าจอหลักเป็นแอป PWA ได้ในปุ่มเดียว</div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-btn" onclick="toggleFaq(this)">
+              <span>ต้องซื้อเครื่อง POS ใหม่หรือใช้อุปกรณ์เดิมที่มีอยู่ได้?</span>
+              <span class="faq-icon">+</span>
+            </button>
+            <div class="faq-ans">ใช้งานได้ทันทีบนมือถือ iPhone, Android, iPad, แท็บเล็ต และคอมพิวเตอร์ Windows / Mac ที่มีอยู่แล้ว รองรับการเชื่อมต่อเครื่องปริ้นใบเสร็จความร้อน Bluetooth ด้วยครับ</div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-btn" onclick="toggleFaq(this)">
+              <span>เงินที่ลูกค้าโอนชำระเข้าบัญชีใคร และมีการหัก GP ไหม?</span>
+              <span class="faq-icon">+</span>
+            </button>
+            <div class="faq-ans">เงินโอนเข้าบัญชีพร้อมเพย์ของร้านค้าโดยตรง 100% ไม่ผ่านตัวกลางและไม่มีการหักเปอร์เซ็นต์ GP จากยอดขายครับ</div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-btn" onclick="toggleFaq(this)">
+              <span>หากปิดหน้าจอมือถือไว้ จะรู้ได้อย่างไรว่ามีออเดอร์เข้า?</span>
+              <span class="faq-icon">+</span>
+            </button>
+            <div class="faq-ans">ระบบมีฟังก์ชันแจ้งเตือนปิดหน้าจอ (Push Notification) ในหน้าตั้งค่าของทุกหลังบ้านและหน้าไรเดอร์ เมื่อเปิดอนุญาตแล้ว ออเดอร์ใหม่จะเด้งแจ้งเตือนพร้อมเสียงทันที</div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-btn" onclick="toggleFaq(this)">
+              <span>เริ่มต้นเปิดร้านใช้เวลานานแค่ไหน?</span>
+              <span class="faq-icon">+</span>
+            </button>
+            <div class="faq-ans">ใช้เวลาประมาณ 5 นาทีครับ ทีมงานตั้งค่าห้องร้านและลิงก์สั้นให้พร้อมใช้งาน จากนั้นเจ้าของร้านสามารถเพิ่มเมนูและเบอร์พร้อมเพย์ผ่านมือถือได้ทันที</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Dark Charcoal-Olive Timeline Band (How to Start) -->
+  <section id="why" class="why-band">
+    <div class="container">
+      <div class="why-head">
+        <div>
+          <div class="eyebrow">HOW IT WORKS</div>
+          <h2 class="sec-h2">เปิดร้านกับ SAPSONG HUB ใน 3 ขั้นตอน</h2>
+        </div>
+        <a href="#contact" class="olive-btn">ให้เราช่วยเปิดร้าน</a>
+      </div>
+
+      <div class="timeline">
+        <div class="tl-step">
+          <div class="tl-node"></div>
+          <div class="tl-kicker">STEP 01 • SETUP</div>
+          <h3 class="tl-title">เลือกระบบ &amp; รับลิงก์สั้น</h3>
+          <p class="tl-desc">เลือกประเภทธุรกิจจาก 12 ระบบเฉพาะทาง ทีมงานเปิดห้องร้านพร้อมลิงก์สั้นจำง่าย sapsonghub.web.app/ชื่อร้าน ให้ทันที</p>
+        </div>
+        <div class="tl-step">
+          <div class="tl-node"></div>
+          <div class="tl-kicker">STEP 02 • LAUNCH</div>
+          <h3 class="tl-title">ลงสินค้า &amp; ปริ้นโปสเตอร์ QR</h3>
+          <p class="tl-desc">เพิ่มรายการสินค้า ตั้งราคา ใส่พร้อมเพย์ร้าน และกดสร้างโปสเตอร์ QR หน้าร้าน 1 คลิก เพื่อแชร์ลงเพจหรือวางบนโต๊ะ</p>
+        </div>
+        <div class="tl-step">
+          <div class="tl-node gold"></div>
+          <div class="tl-kicker">STEP 03 • GROW</div>
+          <h3 class="tl-title">รับออเดอร์ &amp; บริหารกำไรสด</h3>
+          <p class="tl-desc">แจ้งเตือนเข้าทันทีทุกออเดอร์ จัดส่งผ่านหน้าไรเดอร์ ติดตามสต็อก คำนวณต้นทุน และสรุปบัญชีภาษีครบจบในที่เดียว</p>
+        </div>
+      </div>
+
+      <div class="why-foot" id="contact">
+        <a id="hub-call-btn" href="tel:0855750995" class="olive-btn">โทรติดต่อทีมงาน <span id="hub-phone-txt">085-575-0995</span></a>
+        <button type="button" onclick="copyHubLink()" class="gold-link" style="background:none;border:none;border-bottom:1px solid var(--gold);padding:0 0 2px;">คัดลอกลิงก์หน้าเว็บนี้</button>
+        <a href="./superadmin.html" class="gold-link" style="opacity:0.75;">เข้าสู่ระบบผู้ดูแล (SuperAdmin)</a>
+        <span id="hub-copy-msg" class="copy-toast">คัดลอกลิงก์เรียบร้อยแล้ว</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. Obsidian Footer (#11100e) -->
+  <footer class="site-ftr">
+    <div class="container">
+      <div class="ftr-grid">
+        <div>
+          <div class="ftr-wordmark">SAPSONG HUB</div>
+          <p class="ftr-about">แพลตฟอร์มระบบหน้าร้านออนไลน์ POS คลังสินค้า และบัญชีครบวงจร 12 ประเภทธุรกิจ ออกแบบให้ใช้งานง่าย รวดเร็ว และไม่มีค่า GP</p>
+        </div>
+        <div>
+          <h4 class="ftr-col-title">อาหาร &amp; ค้าปลีก</h4>
+          <ul class="ftr-links">
+            <li><a href="./index.html">ร้านอาหาร &amp; คาเฟ่</a></li>
+            <li><a href="./dimsum.html">ร้านติ่มซำ &amp; แยกครัว</a></li>
+            <li><a href="./retail.html">ร้านค้าปลีก POS</a></li>
+            <li><a href="./pharmacy.html">ร้านขายยาออนไลน์</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="ftr-col-title">B2B &amp; คลังสินค้า</h4>
+          <ul class="ftr-links">
+            <li><a href="./franchise.html">คลังกลางแฟรนไชส์ B2B</a></li>
+            <li><a href="./egg.html">ฟาร์มไข่ &amp; ค้าส่ง FIFO</a></li>
+            <li><a href="./stock-admin.html">ระบบคลังสินค้ากลาง</a></li>
+            <li><a href="./dorm.html">หอพัก &amp; อพาร์ตเมนต์</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="ftr-col-title">บริการ &amp; จองคิว</h4>
+          <ul class="ftr-links">
+            <li><a href="./court.html">สนามแบดมินตัน &amp; กีฬา</a></li>
+            <li><a href="./tailor.html">ร้านตัดชุด &amp; เช่าชุด</a></li>
+            <li><a href="./course.html">คอร์สเรียนออนไลน์</a></li>
+            <li><a href="./lotto.html">แผงลอตเตอรี่ออนไลน์</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ftr-legal">
+        <div>© <span id="yr">2026</span> SAPSONG HUB. สงวนลิขสิทธิ์</div>
+        <div>sapsonghub.web.app/hub</div>
+      </div>
+    </div>
+  </footer>
 
   <script>
     (function () {
@@ -334,43 +1262,142 @@
       document.getElementById('yr').textContent = new Date().getFullYear();
 
       const SYSTEMS = [
-        { cat: 'food', icon: '🍜', title: 'ร้านอาหาร & คาเฟ่', desc: 'รับออเดอร์หน้าร้าน/เดลิเวอรี/สแกนสั่งที่โต๊ะ + จอครัว KDS + ไรเดอร์ + คำนวณต้นทุน', demo: './index.html' },
-        { cat: 'food', icon: '🥟', title: 'ร้านติ่มซำ & แยกครัว', desc: 'สั่งจากโต๊ะ แยกสถานีนึ่ง/ทอด/น้ำ โปรโมชันแถมเข่ง และสรุปยอดเรียลไทม์', demo: './dimsum.html' },
-        { cat: 'commerce', icon: '🥚', title: 'ฟาร์มไข่ & ค้าส่งไข่ไก่', desc: 'ตัดสต็อก FIFO แยกเบอร์ไข่ จัดสายรถส่งไข่ กราฟลูกค้า ลงเวลาลูกจ้างครบ', demo: './egg.html' },
-        { cat: 'commerce', icon: '🏢', title: 'คลังกลางแฟรนไชส์ (B2B)', desc: 'ราคาส่งรายสาขา เครดิตวางบิล คลังสินค้า WMS + บัญชี & ภาษีไทย (ภ.พ.30 / 50 ทวิ)', demo: './franchise.html' },
-        { cat: 'commerce', icon: '🏪', title: 'ร้านค้าปลีก & มินิมาร์ท', desc: 'คิดเงิน POS สแกนบาร์โค้ด ตัดสต็อกอัตโนมัติ พร้อมสั่งออนไลน์และไรเดอร์ส่งของ', demo: './retail.html' },
-        { cat: 'commerce', icon: '💊', title: 'ร้านขายยา (Pharmacy)', desc: 'คุมวันหมดอายุล็อตยา แนบใบสั่งยา คิดเงิน POS พร้อมไรเดอร์จัดส่งยาถึงบ้าน', demo: './pharmacy.html' },
-        { cat: 'commerce', icon: '📦', title: 'คลังสินค้า & สต็อกกลาง', desc: 'รับเข้า-เบิกออก แจ้งเตือนของใกล้หมด ตรวจนับสต็อก และรายงานความเคลื่อนไหว', demo: './stock-admin.html' },
-        { cat: 'service', icon: '🏸', title: 'สนามแบดมินตัน & กีฬา', desc: 'จองคอร์ทออนไลน์เลือกเวลาแบบเรียลไทม์ + ระบบเปิดตี้หาเพื่อนตี + อุปกรณ์เสริม', demo: './court.html' },
-        { cat: 'service', icon: '👗', title: 'ร้านตัดชุด & เช่าชุด', desc: 'จองคิววัดตัว เก็บสัดส่วนลูกค้า ติดตามงานตัด และจัดการคิวรับชุด', demo: './tailor.html' },
-        { cat: 'service', icon: '🎟️', title: 'แผงลอตเตอรี่ออนไลน์', desc: 'ค้นหาเลขเด็ด สั่งจองแนบสลิป พร้อมลูกเล่นการ์ดขูดลุ้นโชค', demo: './lotto.html' },
-        { cat: 'service', icon: '🎓', title: 'คอร์สเรียนออนไลน์', desc: 'ขายคอร์สเรียน คูปองส่วนลด แพ็กเกจรวม และห้องเรียนออนไลน์ในตัว', demo: './course.html' },
-        { cat: 'service', icon: '🏠', title: 'หอพัก & อพาร์ตเมนต์', desc: 'จดมิเตอร์น้ำ-ไฟ ออกบิลรายเดือน แนบสลิปจ่ายค่าเช่า และระบบแจ้งซ่อม', demo: './dorm.html' }
+        {
+          no: '01', cat: 'food', tag: 'Food & Cafe', reserve: false,
+          title: 'ร้านอาหาร & คาเฟ่',
+          desc: 'รับออเดอร์หน้าร้าน เดลิเวอรี และสแกนสั่งจากโต๊ะ พร้อมจอครัว KDS ไรเดอร์ และคำนวณต้นทุนสูตร',
+          chips: ['จอครัว KDS', 'ไรเดอร์', 'ต้นทุนต่อจาน'],
+          demo: './index.html'
+        },
+        {
+          no: '02', cat: 'commerce', tag: 'SAPSONG PRO', reserve: true,
+          title: 'คลังกลางแฟรนไชส์ (B2B)',
+          desc: 'ระบบสั่งของสาขา ราคาส่งเฉพาะสาขา เครดิตวางบิล คลังสินค้า WMS ครบวงจร พร้อมบัญชีและภาษีไทย (ภ.พ.30 / 50 ทวิ)',
+          chips: ['WMS คลังสินค้า', 'บัญชี & ภาษีไทย', 'ราคาส่งรายสาขา'],
+          demo: './franchise.html'
+        },
+        {
+          no: '03', cat: 'commerce', tag: 'SAPSONG PRO', reserve: true,
+          title: 'ฟาร์มไข่ & ค้าส่งไข่ไก่',
+          desc: 'ตัดสต็อก FIFO แยกเบอร์ไข่ จัดสายรถส่งไข่ กราฟวิเคราะห์ลูกค้า และระบบลงเวลาลูกจ้างครบในตัว',
+          chips: ['FIFO เบอร์ไข่', 'สายรถส่งไข่', 'กราฟลูกค้า & HR'],
+          demo: './egg.html'
+        },
+        {
+          no: '04', cat: 'food', tag: 'Dim Sum POS', reserve: false,
+          title: 'ร้านติ่มซำ & แยกครัว',
+          desc: 'ลูกค้าสแกนสั่งจากโต๊ะ แยกสถานีนึ่ง ทอด น้ำ อัตโนมัติ พร้อมโปรโมชันแถมเข่งและสรุปยอดสด',
+          chips: ['แยกครัว 3 จุด', 'โปรแถมเข่ง', 'สั่งจากโต๊ะ'],
+          demo: './dimsum.html'
+        },
+        {
+          no: '05', cat: 'commerce', tag: 'Retail POS', reserve: false,
+          title: 'ร้านค้าปลีก & มินิมาร์ท',
+          desc: 'คิดเงินหน้าร้านสแกนบาร์โค้ด ตัดสต็อกเรียลไทม์ พร้อมหน้าร้านออนไลน์และระบบไรเดอร์จัดส่ง',
+          chips: ['สแกนบาร์โค้ด', 'ตัดสต็อกสด', 'ไรเดอร์ส่งของ'],
+          demo: './retail.html'
+        },
+        {
+          no: '06', cat: 'commerce', tag: 'Pharmacy', reserve: false,
+          title: 'ร้านขายยาออนไลน์',
+          desc: 'คุมวันหมดอายุล็อตยา แนบใบสั่งยา คิดเงิน POS พร้อมหน้าไรเดอร์จัดส่งยาถึงบ้านลูกค้า',
+          chips: ['คุมวันหมดอายุ', 'แนบใบสั่งยา', 'ไรเดอร์ส่งยา'],
+          demo: './pharmacy.html'
+        },
+        {
+          no: '07', cat: 'commerce', tag: 'Warehouse', reserve: false,
+          title: 'คลังสินค้า & สต็อกกลาง',
+          desc: 'บันทึกรับเข้า เบิกออก แจ้งเตือนสินค้าใกล้หมด ตรวจนับสต็อก และดูรายงานความเคลื่อนไหว',
+          chips: ['รับเข้า-เบิกออก', 'เตือนของใกล้หมด', 'ตรวจนับสต็อก'],
+          demo: './stock-admin.html'
+        },
+        {
+          no: '08', cat: 'service', tag: 'Booking', reserve: false,
+          title: 'สนามแบดมินตัน & กีฬา',
+          desc: 'จองคอร์ทออนไลน์เลือกชั่วโมงว่างแบบเรียลไทม์ พร้อมระบบเปิดก๊วนหาเพื่อนตีและขายอุปกรณ์เสริม',
+          chips: ['ตารางจองสด', 'เปิดตี้หาเพื่อน', 'คูปองส่วนลด'],
+          demo: './court.html'
+        },
+        {
+          no: '09', cat: 'service', tag: 'Bespoke', reserve: false,
+          title: 'ร้านตัดชุด & เช่าชุด',
+          desc: 'จองคิววัดตัว บันทึกสัดส่วนลูกค้า แนบแบบชุด ติดตามสถานะงานตัด และนัดวันรับชุด',
+          chips: ['เก็บสัดส่วน', 'คิววัดตัว', 'ติดตามงานตัด'],
+          demo: './tailor.html'
+        },
+        {
+          no: '10', cat: 'service', tag: 'Lottery', reserve: false,
+          title: 'แผงลอตเตอรี่ออนไลน์',
+          desc: 'ค้นหาเลขท้าย สั่งจองพร้อมแนบสลิป และลูกเล่นการ์ดขูดลุ้นโชคเพิ่มความสนุกให้ลูกค้า',
+          chips: ['ค้นหาเลขเด็ด', 'ตรวจสลิป', 'การ์ดขูดลุ้นโชค'],
+          demo: './lotto.html'
+        },
+        {
+          no: '11', cat: 'service', tag: 'E-Learning', reserve: false,
+          title: 'คอร์สเรียนออนไลน์',
+          desc: 'ขายคอร์สเรียน แพ็กเกจรวม คูปองส่วนลด และระบบห้องเรียนออนไลน์สำหรับนักเรียนในลิงก์เดียว',
+          chips: ['ห้องเรียนออนไลน์', 'แพ็กเกจรวม', 'จัดการผู้เรียน'],
+          demo: './course.html'
+        },
+        {
+          no: '12', cat: 'service', tag: 'Property', reserve: false,
+          title: 'หอพัก & อพาร์ตเมนต์',
+          desc: 'จดมิเตอร์น้ำ-ไฟ ออกบิลรายเดือนอัตโนมัติ ผู้เช่าแนบสลิปและแจ้งซ่อมผ่านมือถือได้ทันที',
+          chips: ['บิลค่าน้ำไฟ', 'แนบสลิปค่าเช่า', 'ระบบแจ้งซ่อม'],
+          demo: './dorm.html'
+        }
       ];
 
-      function renderSystems(filter) {
-        const grid = document.getElementById('biz-grid');
-        if (!grid) return;
-        const list = filter === 'all' ? SYSTEMS : SYSTEMS.filter(s => s.cat === filter);
-        grid.innerHTML = list.map(s => `
-          <div class="biz-card flex flex-col justify-between gap-4">
-            <div class="space-y-2.5">
-              <div class="w-12 h-12 rounded-2xl bg-[#FBFBF9] border hairline flex items-center justify-center text-2xl">${s.icon}</div>
-              <h3 class="font-extrabold text-base text-[#111111]">${s.title}</h3>
-              <p class="text-xs text-[#4B5563] leading-relaxed">${s.desc}</p>
-            </div>
-            <div class="flex items-center justify-between pt-2 border-t hairline">
-              <span class="text-[11px] font-semibold text-[#B45309]">พร้อมใช้งานทันที</span>
-              <a href="${s.demo}" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#111111] hover:bg-neutral-800 text-white text-xs font-bold transition">ทดลองดู →</a>
-            </div>
-          </div>
-        `).join('');
-      }
+      let activeCat = 'all';
 
-      window.filterBiz = function (cat, btn) {
-        document.querySelectorAll('#biz-filter-bar .cat-btn').forEach(b => b.classList.remove('active'));
+      window.setCatFilter = function (cat, btn) {
+        activeCat = cat;
+        document.querySelectorAll('.search-tab').forEach(b => b.classList.remove('active'));
         if (btn) btn.classList.add('active');
-        renderSystems(cat);
+        window.renderSystems();
+      };
+
+      window.renderSystems = function () {
+        const grid = document.getElementById('sys-grid');
+        if (!grid) return;
+        const q = String((document.getElementById('biz-search') && document.getElementById('biz-search').value) || '').trim().toLowerCase();
+        const list = SYSTEMS.filter(s => {
+          if (activeCat !== 'all' && s.cat !== activeCat) return false;
+          if (!q) return true;
+          return (s.title + ' ' + s.desc + ' ' + s.tag + ' ' + s.chips.join(' ')).toLowerCase().includes(q);
+        });
+
+        if (!list.length) {
+          grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:36px;background:#fffefa;border:1px solid #e6e1d6;border-radius:12px;color:#6b6353;">ไม่พบประเภทธุรกิจที่ค้นหา ลองพิมพ์คำอื่นหรือเลือกแท็บ "ระบบทั้งหมด" ครับ</div>';
+          return;
+        }
+
+        grid.innerHTML = list.map(s => `
+          <article class="sys-card ${s.reserve ? 'reserve' : ''}">
+            <div class="sys-card-body">
+              <div class="sys-meta-row">
+                <span class="sys-num">${s.no}</span>
+                <span class="sys-tag">${s.tag}</span>
+              </div>
+              <h3 class="sys-title">${s.title}</h3>
+              <p class="sys-desc">${s.desc}</p>
+              <div class="sys-chips">${s.chips.map(c => `<span class="sys-chip">${c}</span>`).join('')}</div>
+            </div>
+            <div class="sys-foot">
+              ${s.reserve
+                ? `<a href="${s.demo}">ทดลองระบบ ${s.title} →</a>`
+                : `<a href="#contact">สอบถามระบบ</a><a href="${s.demo}">ทดลองหน้าร้าน →</a>`}
+            </div>
+          </article>
+        `).join('');
+      };
+
+      window.toggleFaq = function (btn) {
+        const item = btn.closest('.faq-item');
+        if (!item) return;
+        const isOpen = item.classList.toggle('open');
+        const ic = btn.querySelector('.faq-icon');
+        if (ic) ic.textContent = isOpen ? '−' : '+';
       };
 
       window.copyHubLink = function () {
@@ -378,12 +1405,11 @@
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(url).then(() => {
             const m = document.getElementById('hub-copy-msg');
-            if (m) { m.classList.remove('hidden'); setTimeout(() => m.classList.add('hidden'), 2500); }
+            if (m) { m.classList.add('show'); setTimeout(() => m.classList.remove('show'), 2500); }
           }).catch(() => {});
         }
       };
 
-      // Load contact phone from hub config if configured
       fetch('https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app/sapsong_hub_config/promptpayId.json')
         .then(r => r.ok ? r.json() : '')
         .then(p => {
@@ -397,7 +1423,7 @@
           }
         }).catch(() => {});
 
-      renderSystems('all');
+      window.renderSystems();
     })();
   </script>
 </body>
