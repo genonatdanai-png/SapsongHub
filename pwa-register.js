@@ -839,31 +839,6 @@
         btn.style.background = 'linear-gradient(135deg, #f59e0b, #ea580c)';
       }
     }
-    const sbBtn = document.getElementById('sapsong-btn-push-sidebar');
-    if (sbBtn) {
-      sbBtn.textContent = isOn ? '✅ แจ้งเตือนปิดจอ: เปิด' : '🔔 เปิดแจ้งเตือนปิดจอ';
-    }
-  }
-
-  function mountSidebarPushButton() {
-    if (!isAdminOrRiderPage()) return;
-    if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
-    const shopId = getCurrentShopIdForPush();
-    if (!shopId) return;
-    const tools = document.getElementById('ss-nav-tools');
-    if (!tools || document.getElementById('sapsong-btn-push-sidebar')) return;
-    const btn = document.createElement('button');
-    btn.id = 'sapsong-btn-push-sidebar';
-    btn.type = 'button';
-    const alreadyOn = ('Notification' in window && Notification.permission === 'granted' && localStorage.getItem(`sapsong_push_on_${shopId}`) === '1');
-    btn.textContent = alreadyOn ? '✅ แจ้งเตือนปิดจอ: เปิด' : '🔔 เปิดแจ้งเตือนปิดจอ';
-    btn.addEventListener('click', () => subscribeBackgroundPush());
-    const installBtn = document.getElementById('sapsong-btn-install-app');
-    if (installBtn && installBtn.parentNode === tools) {
-      tools.insertBefore(btn, installBtn);
-    } else {
-      tools.appendChild(btn);
-    }
   }
 
   function mountAdminPushPill() {
@@ -887,18 +862,26 @@
       return;
     }
 
-    // Place cleanly inside Settings tab or portal main container — NO floating button to avoid screen scale issues!
-    const riderList = document.getElementById('rider-orders-list');
-    const container =
+    // Place strictly inside Settings tab on all admin & SuperAdmin pages;
+    // fallback to portal main container only for rider/staff pages (which have no Settings tab).
+    const file = (location.pathname.split('/').pop() || '').toLowerCase();
+    const isSettingsPage = file.includes('-admin.html') || file === 'admin.html' || file === 'superadmin.html';
+    const settingsContainer =
       document.getElementById('view-settings') ||
-      document.getElementById('tab-settings') ||
-      document.querySelector('#main-app main') ||
-      document.getElementById('main-app') ||
-      document.querySelector('#personal-app main') ||
-      document.getElementById('personal-app') ||
-      document.getElementById('mainDashboard') ||
-      (riderList && riderList.parentNode) ||
-      document.querySelector('main');
+      document.querySelector('section#tab-settings, div#tab-settings') ||
+      document.getElementById('sec-settings');
+    const riderList = document.getElementById('rider-orders-list');
+    const container = isSettingsPage
+      ? settingsContainer
+      : (
+          settingsContainer ||
+          document.querySelector('#main-app main') ||
+          document.getElementById('main-app') ||
+          document.querySelector('#personal-app main') ||
+          document.getElementById('personal-app') ||
+          (riderList && riderList.parentNode) ||
+          document.querySelector('main')
+        );
     if (!container) return;
 
     const isSuper = (shopId === 'superadmin');
@@ -1272,12 +1255,10 @@
   window.addEventListener('load', () => {
     setTimeout(() => {
       mountAdminPushPill();
-      mountSidebarPushButton();
       mountShopBackupCard();
     }, 800);
     setTimeout(() => {
       mountAdminPushPill();
-      mountSidebarPushButton();
     }, 1900);
   });
 
