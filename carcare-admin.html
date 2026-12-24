@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>หลังร้านคาร์แคร์ &amp; อู่ซ่อมรถ • SAPSONG HUB</title>
+    <meta name="theme-color" content="#0F172A">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="./pwa-register.js" defer></script>
+    <style>
+        :root {
+            --bg: #F4F5F7; --card: #FFFFFF; --ink: #0F172A; --muted: #64748B;
+            --border: #E2E8F0; --sidebar: #0F172A; --accent: #0284C7; --ok: #059669; --danger: #DC2626;
+        }
+        * { box-sizing: border-box; font-family: 'Kanit', sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--ink); }
+        .login-wrap {
+            min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+            background: linear-gradient(135deg, #0F172A, #0369A1);
+        }
+        .login-card {
+            width: 100%; max-width: 400px; background: #FFF; border-radius: 22px; padding: 28px;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.28);
+        }
+        .login-card h1 { margin: 0 0 6px; font-size: 1.4rem; }
+        .login-card p { margin: 0 0 18px; color: var(--muted); font-size: 0.88rem; }
+        .inp {
+            width: 100%; padding: 11px 13px; border: 1.5px solid var(--border); border-radius: 12px;
+            font-size: 0.94rem; margin-bottom: 12px; outline: none;
+        }
+        .inp:focus { border-color: var(--accent); }
+        .btn {
+            border: none; border-radius: 12px; padding: 10px 16px; font-weight: 600; cursor: pointer;
+            font-size: 0.9rem; transition: 0.18s;
+        }
+        .btn-primary { background: var(--accent); color: #FFF; }
+        .btn-dark { background: #0F172A; color: #FFF; }
+        .btn-ok { background: var(--ok); color: #FFF; }
+        .btn-danger { background: #FEE2E2; color: var(--danger); }
+        .btn-ghost { background: #F1F5F9; color: var(--ink); }
+        .app { display: flex; min-height: 100vh; }
+        .sidebar {
+            width: 248px; background: var(--sidebar); color: #E2E8F0; padding: 20px 14px;
+            display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
+        }
+        .brand { padding: 6px 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 8px; }
+        .brand h2 { margin: 0; font-size: 1.1rem; color: #FFF; }
+        .brand small { color: #94A3B8; font-size: 0.78rem; }
+        .nav-btn {
+            width: 100%; text-align: left; border: none; background: transparent; color: #CBD5E1;
+            padding: 11px 13px; border-radius: 12px; font-size: 0.9rem; font-weight: 500; cursor: pointer;
+        }
+        .nav-btn.active, .nav-btn:hover { background: rgba(255,255,255,0.12); color: #FFF; }
+        .main { flex: 1; padding: 22px; overflow-x: hidden; }
+        .topbar {
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
+            flex-wrap: wrap; margin-bottom: 18px;
+        }
+        .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+        .kpi {
+            background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px;
+        }
+        .kpi small { color: var(--muted); font-size: 0.8rem; }
+        .kpi strong { display: block; font-size: 1.45rem; margin-top: 4px; }
+        .card {
+            background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+            padding: 16px; margin-bottom: 14px;
+        }
+        .job-row {
+            border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 10px;
+            display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+        }
+        .plate {
+            display: inline-block; background: #FEF3C7; border: 1.5px solid #F59E0B; color: #92400E;
+            padding: 2px 9px; border-radius: 7px; font-weight: 800; font-size: 0.9rem;
+        }
+        .badge {
+            display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
+        }
+        .b-waiting { background: #FEF3C7; color: #92400E; }
+        .b-washing { background: #DBEAFE; color: #1D4ED8; }
+        .b-finishing { background: #EDE9FE; color: #6D28D9; }
+        .b-ready { background: #D1FAE5; color: #047857; }
+        .b-completed { background: #E2E8F0; color: #334155; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .hidden { display: none !important; }
+        .super-bar {
+            background: #FEF3C7; border: 1px solid #F59E0B; color: #92400E; padding: 9px 14px;
+            border-radius: 12px; margin-bottom: 14px; font-size: 0.85rem; font-weight: 600;
+        }
+        @media (max-width: 900px) {
+            .app { flex-direction: column; }
+            .sidebar { width: 100%; flex-direction: row; overflow-x: auto; padding: 10px; }
+            .brand { display: none; }
+            .nav-btn { width: auto; white-space: nowrap; }
+            .kpis { grid-template-columns: repeat(2, 1fr); }
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-wrap" id="loginScreen">
+        <div class="login-card">
+            <h1>🚗 หลังร้านคาร์แคร์ &amp; อู่ซ่อมรถ</h1>
+            <p>เข้าสู่ระบบจัดการคิวรถ ประวัติทะเบียน และบริการ</p>
+            <input class="inp" id="loginEmail" type="email" placeholder="อีเมลร้านค้า (หรือ SuperAdmin)">
+            <input class="inp" id="loginPass" type="password" placeholder="รหัสผ่าน">
+            <button type="button" class="btn btn-primary" style="width:100%" onclick="doLogin()">เข้าสู่ระบบ</button>
+        </div>
+    </div>
+
+    <div class="app hidden" id="adminApp">
+        <aside class="sidebar">
+            <div class="brand">
+                <h2 id="sideShopName">SAPSONG Car Care</h2>
+                <small id="sideShopId">shop</small>
+            </div>
+            <button type="button" class="nav-btn active" onclick="showView('jobs', this)">🚦 คิวรถวันนี้</button>
+            <button type="button" class="nav-btn" onclick="showView('services', this)">🧽 แพ็กเกจ &amp; ราคา</button>
+            <button type="button" class="nav-btn" onclick="showView('history', this)">📋 ประวัติทะเบียนรถ</button>
+            <button type="button" class="nav-btn" onclick="showView('settings', this)">⚙️ ตั้งค่าร้าน &amp; แจ้งเตือน</button>
+            <div style="margin-top:auto;padding-top:12px;display:flex;flex-direction:column;gap:6px">
+                <a class="nav-btn" id="openFrontLink" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:block">🌐 เปิดหน้าร้าน</a>
+                <button type="button" class="nav-btn" onclick="doLogout()" style="color:#FCA5A5">🚪 ออกจากระบบ</button>
+            </div>
+        </aside>
+
+        <main class="main">
+            <div class="super-bar hidden" id="superBanner">🛡️ โหมด SuperAdmin ตรวจสอบระบบ — กำลังดูข้อมูลร้าน <span id="superShopLabel"></span></div>
+
+            <div class="topbar">
+                <h1 style="margin:0;font-size:1.35rem" id="pageTitle">🚦 คิวรถวันนี้</h1>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button type="button" class="btn btn-dark" onclick="openWalkInModal()">+ รับรถ Walk-in</button>
+                    <button type="button" class="btn btn-ghost" onclick="if(window.SapsongQRPoster) window.SapsongQRPoster.open()">🖼️ โปสเตอร์ QR</button>
+                </div>
+            </div>
+
+            <div class="kpis">
+                <div class="kpi"><small>คิวทั้งหมดวันนี้</small><strong id="kpiToday">0</strong></div>
+                <div class="kpi"><small>กำลังให้บริการ</small><strong id="kpiActive" style="color:var(--accent)">0</strong></div>
+                <div class="kpi"><small>เสร็จพร้อมรับรถ</small><strong id="kpiReady" style="color:var(--ok)">0</strong></div>
+                <div class="kpi"><small>ยอดขายรวม (฿)</small><strong id="kpiRevenue">฿0</strong></div>
+            </div>
+
+            <section id="view-jobs">
+                <div class="card">
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+                        <input class="inp" id="jobSearch" style="margin:0;max-width:280px" placeholder="ค้นหาทะเบียน / ชื่อ / เบอร์โทร" oninput="renderJobs()">
+                        <select class="inp" id="jobFilter" style="margin:0;max-width:190px" onchange="renderJobs()">
+                            <option value="active">คิวที่ยังไม่ปิดงาน</option>
+                            <option value="all">ทั้งหมด</option>
+                            <option value="completed">ปิดงานแล้ว</option>
+                        </select>
+                    </div>
+                    <div id="jobsList"></div>
+                </div>
+            </section>
+
+            <section id="view-services" class="hidden">
+                <div class="card">
+                    <h3 style="margin:0 0 12px">เพิ่ม / แก้ไขแพ็กเกจบริการ (ตั้งราคาแยกตามขนาดรถ)</h3>
+                    <div class="grid-2">
+                        <input class="inp" id="svcName" placeholder="ชื่อแพ็กเกจ เช่น ล้างสีดูดฝุ่น + เคลือบแว็กซ์">
+                        <input class="inp" id="svcDesc" placeholder="รายละเอียดสั้นๆ">
+                    </div>
+                    <div class="grid-3">
+                        <input class="inp" id="svcPriceSedan" type="number" placeholder="ราคารถเก๋ง (฿)">
+                        <input class="inp" id="svcPriceSuv" type="number" placeholder="ราคา SUV/กระบะ (฿)">
+                        <input class="inp" id="svcPriceMoto" type="number" placeholder="ราคามอเตอร์ไซค์ (฿)">
+                    </div>
+                    <div class="grid-2">
+                        <input class="inp" id="svcDuration" type="number" placeholder="เวลาโดยประมาณ (นาที)" value="45">
+                        <input class="inp" id="svcIcon" placeholder="ไอคอนอีโมจิ เช่น 🫧 ✨ 🔧" value="🫧">
+                    </div>
+                    <button type="button" class="btn btn-primary" onclick="addService()">+ เพิ่มแพ็กเกจ</button>
+                </div>
+                <div class="card">
+                    <h3 style="margin:0 0 12px">รายการแพ็กเกจทั้งหมด</h3>
+                    <div id="servicesAdminList"></div>
+                </div>
+            </section>
+
+            <section id="view-history" class="hidden">
+                <div class="card">
+                    <h3 style="margin:0 0 10px">📋 ประวัติรถตามเลขทะเบียน &amp; รอบเช็คระยะ</h3>
+                    <input class="inp" id="histSearch" placeholder="พิมพ์เลขทะเบียนรถเพื่อดูประวัติทั้งหมด..." oninput="renderHistory()">
+                    <div id="historyList"></div>
+                </div>
+            </section>
+
+            <section id="view-settings" class="hidden">
+                <div class="card">
+                    <h3 style="margin:0 0 12px">⚙️ ตั้งค่าร้านคาร์แคร์</h3>
+                    <div class="grid-2">
+                        <div>
+                            <label style="font-size:0.82rem;color:var(--muted)">ชื่อร้าน</label>
+                            <input class="inp" id="cfgName" placeholder="ชื่อร้านคาร์แคร์">
+                        </div>
+                        <div>
+                            <label style="font-size:0.82rem;color:var(--muted)">คำโปรยใต้ชื่อร้าน</label>
+                            <input class="inp" id="cfgTagline" placeholder="ล้างสี ดูดฝุ่น เคลือบแก้ว ซ่อมบำรุง">
+                        </div>
+                    </div>
+                    <div class="grid-3">
+                        <div>
+                            <label style="font-size:0.82rem;color:var(--muted)">จำนวนช่องล้าง (Bay) ต่อรอบ</label>
+                            <input class="inp" id="cfgBays" type="number" value="2">
+                        </div>
+                        <div>
+                            <label style="font-size:0.82rem;color:var(--muted)">มัดจำจองคิว (0 = ไม่เก็บ)</label>
+                            <input class="inp" id="cfgDeposit" type="number" value="0">
+                        </div>
+                        <div>
+                            <label style="font-size:0.82rem;color:var(--muted)">พร้อมเพย์รับมัดจำ</label>
+                            <input class="inp" id="cfgPromptpay" placeholder="08X-XXX-XXXX">
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-primary" onclick="saveSettings()">💾 บันทึกการตั้งค่า</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+            authDomain: "sapsonghub.firebaseapp.com",
+            databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "sapsonghub",
+            storageBucket: "sapsonghub.firebasestorage.app",
+            messagingSenderId: "448301529212",
+            appId: "1:448301529212:web:7366898a663dcbd556f1f9"
+        };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const SUPER_ADMIN_EMAIL = 'admingeno@ss.com';
+        const urlParams = new URLSearchParams(window.location.search);
+        const shopId = (urlParams.get('shop') || 'sapsong-demo').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'sapsong-demo';
+        const db = firebase.database();
+        const auth = firebase.auth();
+        const shopRef = db.ref('carcares_data/' + shopId);
+
+        let jobsMap = {};
+        let servicesMap = {};
+        let configData = {};
+
+        const STATUS_LABEL = {
+            waiting: '⏳ รอคิว',
+            washing: '🫧 กำลังทำ',
+            finishing: '✨ ตรวจงาน',
+            ready: '✅ พร้อมรับรถ',
+            completed: '🏁 รับรถแล้ว',
+            cancelled: '❌ ยกเลิก'
+        };
+        const NEXT_STATUS = {
+            waiting: { next: 'washing', btn: 'เริ่มล้าง/ซ่อม 🫧' },
+            washing: { next: 'finishing', btn: 'เข้าตรวจงาน ✨' },
+            finishing: { next: 'ready', btn: 'เสร็จพร้อมรับรถ ✅' },
+            ready: { next: 'completed', btn: 'ปิดงาน/รับรถแล้ว 🏁' }
+        };
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+        function todayStr() {
+            const d = new Date();
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+
+        document.getElementById('sideShopId').textContent = 'ID: ' + shopId;
+        document.getElementById('openFrontLink').href = 'carcare.html?shop=' + encodeURIComponent(shopId);
+
+        async function doLogin() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const pass = document.getElementById('loginPass').value;
+            if (!email || !pass) return Swal.fire('กรอกข้อมูลให้ครบ', '', 'warning');
+            try {
+                await auth.signInWithEmailAndPassword(email, pass);
+            } catch (err) {
+                Swal.fire('เข้าสู่ระบบไม่สำเร็จ', err.message, 'error');
+            }
+        }
+
+        function doLogout() { auth.signOut(); }
+
+        auth.onAuthStateChanged(async user => {
+            if (!user) {
+                document.getElementById('loginScreen').classList.remove('hidden');
+                document.getElementById('adminApp').classList.add('hidden');
+                return;
+            }
+            const isSuper = (user.email || '').toLowerCase() === SUPER_ADMIN_EMAIL;
+            const isShopOwner = (user.email || '').toLowerCase() === (shopId + '@ss.com');
+            if (!isSuper && !isShopOwner) {
+                await auth.signOut();
+                return Swal.fire('ไม่มีสิทธิ์เข้าถึงร้านนี้', 'กรุณาใช้อีเมลเจ้าของร้านที่ถูกต้อง', 'error');
+            }
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('adminApp').classList.remove('hidden');
+            if (isSuper) {
+                document.getElementById('superBanner').classList.remove('hidden');
+                document.getElementById('superShopLabel').textContent = shopId;
+            }
+            initData();
+        });
+
+        function showView(view, btn) {
+            ['jobs', 'services', 'history', 'settings'].forEach(v => {
+                document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
+            });
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            const titles = {
+                jobs: '🚦 คิวรถวันนี้',
+                services: '🧽 แพ็กเกจ & ราคา',
+                history: '📋 ประวัติทะเบียนรถ',
+                settings: '⚙️ ตั้งค่าร้าน & แจ้งเตือน'
+            };
+            document.getElementById('pageTitle').textContent = titles[view] || '';
+            if (view === 'history') renderHistory();
+        }
+
+        function initData() {
+            shopRef.child('config').on('value', snap => {
+                configData = snap.val() || {};
+                document.getElementById('sideShopName').textContent = configData.shopName || 'SAPSONG Car Care';
+                document.getElementById('cfgName').value = configData.shopName || '';
+                document.getElementById('cfgTagline').value = configData.tagline || '';
+                document.getElementById('cfgBays').value = configData.maxBays || 2;
+                document.getElementById('cfgDeposit').value = configData.depositAmount || 0;
+                document.getElementById('cfgPromptpay').value = configData.promptpay || '';
+            });
+            shopRef.child('services').on('value', snap => {
+                servicesMap = snap.val() || {};
+                renderServicesAdmin();
+            });
+            shopRef.child('jobs').on('value', snap => {
+                jobsMap = snap.val() || {};
+                renderJobs();
+                renderHistory();
+            });
+        }
+
+        function renderJobs() {
+            const q = (document.getElementById('jobSearch').value || '').trim().toLowerCase();
+            const filter = document.getElementById('jobFilter').value;
+            const entries = Object.entries(jobsMap)
+                .filter(([, j]) => j && j.status !== 'cancelled')
+                .sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+
+            const td = todayStr();
+            const todayJobs = entries.filter(([, j]) => j.date === td);
+            document.getElementById('kpiToday').textContent = todayJobs.length;
+            document.getElementById('kpiActive').textContent = entries.filter(([, j]) => ['waiting', 'washing', 'finishing'].includes(j.status)).length;
+            document.getElementById('kpiReady').textContent = entries.filter(([, j]) => j.status === 'ready').length;
+            const rev = entries.filter(([, j]) => j.status === 'completed' || j.status === 'ready').reduce((s, [, j]) => s + Number(j.total || 0), 0);
+            document.getElementById('kpiRevenue').textContent = '฿' + rev.toLocaleString();
+
+            const filtered = entries.filter(([, j]) => {
+                if (filter === 'active' && j.status === 'completed') return false;
+                if (filter === 'completed' && j.status !== 'completed') return false;
+                if (!q) return true;
+                return (j.plate || '').toLowerCase().includes(q) || (j.customerName || '').toLowerCase().includes(q) || (j.phone || '').includes(q);
+            });
+
+            const box = document.getElementById('jobsList');
+            if (!filtered.length) {
+                box.innerHTML = '<div style="text-align:center;color:var(--muted);padding:24px">ยังไม่มีคิวรถในรายการนี้</div>';
+                return;
+            }
+            box.innerHTML = filtered.map(([id, j]) => {
+                const nxt = NEXT_STATUS[j.status];
+                const itemsStr = (j.items || []).map(i => i.name).join(', ');
+                return `
+                    <div class="job-row">
+                        <div>
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                                <span class="plate">${esc(j.plate)}</span>
+                                <span class="badge b-${esc(j.status)}">${STATUS_LABEL[j.status] || esc(j.status)}</span>
+                                <span style="font-size:0.82rem;color:var(--muted)">${esc(j.date || '')} ${esc(j.time || '')}</span>
+                            </div>
+                            <div style="margin-top:6px;font-weight:600">${esc(itemsStr || 'บริการคาร์แคร์')} — ฿${Number(j.total || 0).toLocaleString()}</div>
+                            <div style="font-size:0.82rem;color:var(--muted)">คุณ ${esc(j.customerName)} (${esc(j.phone)}) • ${esc(j.model || '')}${j.note ? ' • หมายเหตุ: ' + esc(j.note) : ''}</div>
+                        </div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap">
+                            ${nxt ? `<button type="button" class="btn btn-primary" onclick="advanceJob('${esc(id)}','${nxt.next}')">${nxt.btn}</button>` : ''}
+                            <button type="button" class="btn btn-danger" onclick="cancelJob('${esc(id)}')">ยกเลิก</button>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        async function advanceJob(id, nextStatus) {
+            await shopRef.child('jobs/' + id).update({ status: nextStatus, updatedAt: Date.now() });
+        }
+
+        async function cancelJob(id) {
+            const ok = await Swal.fire({ title: 'ยืนยันยกเลิกคิวนี้?', icon: 'warning', showCancelButton: true, confirmButtonText: 'ยกเลิกคิว' });
+            if (ok.isConfirmed) await shopRef.child('jobs/' + id).update({ status: 'cancelled' });
+        }
+
+        async function openWalkInModal() {
+            const { value: form } = await Swal.fire({
+                title: '🚗 รับรถ Walk-in',
+                html: `
+                    <input id="wiPlate" class="swal2-input" placeholder="ทะเบียนรถ เช่น 1กข 8899">
+                    <input id="wiModel" class="swal2-input" placeholder="รุ่นรถ / สี">
+                    <input id="wiName" class="swal2-input" placeholder="ชื่อลูกค้า">
+                    <input id="wiPhone" class="swal2-input" placeholder="เบอร์โทร">
+                    <input id="wiTotal" type="number" class="swal2-input" placeholder="ยอดบริการ (บาท)" value="350">`,
+                focusConfirm: false,
+                showCancelButton: true,
+                preConfirm: () => ({
+                    plate: document.getElementById('wiPlate').value.trim(),
+                    model: document.getElementById('wiModel').value.trim(),
+                    customerName: document.getElementById('wiName').value.trim() || 'ลูกค้า Walk-in',
+                    phone: document.getElementById('wiPhone').value.trim() || '-',
+                    total: Number(document.getElementById('wiTotal').value || 0)
+                })
+            });
+            if (!form || !form.plate) return;
+            await shopRef.child('jobs').push({
+                refCode: 'WI' + String(Date.now()).slice(-4),
+                plate: form.plate,
+                model: form.model || 'Walk-in',
+                customerName: form.customerName,
+                phone: form.phone,
+                date: todayStr(),
+                time: new Date().toTimeString().slice(0, 5),
+                items: [{ id: 'walkin', name: 'บริการหน้าร้าน Walk-in', price: form.total }],
+                total: form.total,
+                status: 'washing',
+                createdAt: Date.now()
+            });
+        }
+
+        async function addService() {
+            const name = document.getElementById('svcName').value.trim();
+            const desc = document.getElementById('svcDesc').value.trim();
+            const priceSedan = Number(document.getElementById('svcPriceSedan').value || 0);
+            const priceSuv = Number(document.getElementById('svcPriceSuv').value || priceSedan);
+            const priceMoto = Number(document.getElementById('svcPriceMoto').value || Math.round(priceSedan * 0.5));
+            const duration = Number(document.getElementById('svcDuration').value || 45);
+            const icon = document.getElementById('svcIcon').value.trim() || '🫧';
+            if (!name || priceSedan <= 0) return Swal.fire('กรอกชื่อและราคาให้ครบ', '', 'warning');
+            await shopRef.child('services').push({ name, desc, priceSedan, priceSuv, priceMoto, price: priceSedan, duration, icon, active: true });
+            document.getElementById('svcName').value = '';
+            document.getElementById('svcDesc').value = '';
+            document.getElementById('svcPriceSedan').value = '';
+            document.getElementById('svcPriceSuv').value = '';
+            document.getElementById('svcPriceMoto').value = '';
+            Swal.fire('เพิ่มแพ็กเกจแล้ว', '', 'success');
+        }
+
+        function renderServicesAdmin() {
+            const box = document.getElementById('servicesAdminList');
+            const list = Object.entries(servicesMap);
+            if (!list.length) {
+                box.innerHTML = '<div style="color:var(--muted)">ยังไม่มีแพ็กเกจบริการ</div>';
+                return;
+            }
+            box.innerHTML = list.map(([id, s]) => `
+                <div class="job-row">
+                    <div>
+                        <strong>${esc(s.icon || '✨')} ${esc(s.name)}</strong>
+                        <div style="font-size:0.82rem;color:var(--muted)">เก๋ง ฿${Number(s.priceSedan || s.price || 0).toLocaleString()} • SUV ฿${Number(s.priceSuv || s.price || 0).toLocaleString()} • มอเตอร์ไซค์ ฿${Number(s.priceMoto || 0).toLocaleString()} (${Number(s.duration || 45)} นาที)</div>
+                    </div>
+                    <button type="button" class="btn btn-danger" onclick="deleteService('${esc(id)}')">ลบ</button>
+                </div>`).join('');
+        }
+
+        async function deleteService(id) {
+            await shopRef.child('services/' + id).remove();
+        }
+
+        function renderHistory() {
+            const q = (document.getElementById('histSearch').value || '').trim().toLowerCase();
+            const grouped = {};
+            Object.values(jobsMap).filter(j => j && j.status !== 'cancelled').forEach(j => {
+                const key = (j.plate || 'ไม่ระบุทะเบียน').trim();
+                if (q && !key.toLowerCase().includes(q) && !(j.customerName || '').toLowerCase().includes(q)) return;
+                if (!grouped[key]) grouped[key] = { plate: key, model: j.model, customerName: j.customerName, phone: j.phone, visits: [] };
+                grouped[key].visits.push(j);
+            });
+            const list = Object.values(grouped).sort((a, b) => b.visits.length - a.visits.length);
+            const box = document.getElementById('historyList');
+            if (!list.length) {
+                box.innerHTML = '<div style="color:var(--muted);padding:16px;text-align:center">ไม่พบประวัติทะเบียนรถ</div>';
+                return;
+            }
+            box.innerHTML = list.map(g => {
+                const spent = g.visits.reduce((s, v) => s + Number(v.total || 0), 0);
+                const last = g.visits.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
+                return `
+                    <div class="job-row">
+                        <div>
+                            <span class="plate">${esc(g.plate)}</span>
+                            <strong style="margin-left:8px">${esc(g.model || '')}</strong>
+                            <div style="font-size:0.82rem;color:var(--muted);margin-top:4px">คุณ ${esc(g.customerName)} (${esc(g.phone)}) • เข้าใช้บริการ <b>${g.visits.length} ครั้ง</b> • ยอดสะสม ฿${spent.toLocaleString()}</div>
+                            <div style="font-size:0.78rem;color:var(--muted)">ล่าสุด: ${esc(last.date || '')} — ${(last.items || []).map(i => esc(i.name)).join(', ')}</div>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        async function saveSettings() {
+            await shopRef.child('config').update({
+                shopName: document.getElementById('cfgName').value.trim(),
+                tagline: document.getElementById('cfgTagline').value.trim(),
+                maxBays: Number(document.getElementById('cfgBays').value || 2),
+                depositAmount: Number(document.getElementById('cfgDeposit').value || 0),
+                promptpay: document.getElementById('cfgPromptpay').value.trim()
+            });
+            Swal.fire('บันทึกการตั้งค่าแล้ว', '', 'success');
+        }
+    </script>
+</body>
+</html>

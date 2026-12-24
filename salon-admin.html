@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>หลังบ้านร้านเสริมสวย ทำเล็บ &amp; คลินิก — SAPSONG HUB</title>
+  <meta name="theme-color" content="#111111">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script src="./pwa-register.js" defer></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <style>
+    body { font-family: 'Prompt', sans-serif; background: #F7F7F5; color: #111111; }
+    .card { background: #fff; border: 1px solid rgba(0,0,0,0.08); border-radius: 22px; padding: 16px; }
+    .inp { width: 100%; padding: 9px 12px; background: #F7F7F5; border: 1px solid rgba(0,0,0,0.1); border-radius: 12px; font-size: 13px; outline: none; box-sizing: border-box; }
+    .tab-btn { padding: 8px 13px; border-radius: 12px; font-size: 12.5px; font-weight: 600; color: #4B5563; background: transparent; border: none; cursor: pointer; }
+    .tab-btn.active { background: #111111; color: #fff; font-weight: 700; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Login Screen -->
+  <div id="login-screen" class="fixed inset-0 bg-gradient-to-br from-stone-950 via-zinc-900 to-stone-900 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-[2rem] max-w-sm w-full p-7 shadow-2xl space-y-5 text-center">
+      <div id="login-logo-box" class="w-16 h-16 bg-amber-50 text-amber-700 rounded-2xl flex items-center justify-center text-3xl mx-auto border border-amber-200">💈</div>
+      <div>
+        <h1 class="text-xl font-extrabold">หลังบ้านเสริมสวย &amp; คลินิก</h1>
+        <p class="text-xs text-stone-500 mt-1">เข้าสู่ระบบด้วยบัญชีร้านหรือ SuperAdmin</p>
+      </div>
+      <form onsubmit="handleLogin(event)" class="space-y-3 text-left">
+        <input type="email" id="login-email" required placeholder="อีเมลร้าน" class="inp font-semibold">
+        <input type="password" id="login-pass" required placeholder="รหัสผ่าน" class="inp font-semibold">
+        <p id="login-err" class="hidden text-xs text-rose-600 font-bold text-center"></p>
+        <button type="submit" class="w-full bg-[#111111] text-white font-extrabold py-3 rounded-full text-sm">เข้าสู่ระบบ</button>
+      </form>
+      <a id="login-front-link" href="./salon.html" class="inline-block text-xs font-semibold text-stone-500 hover:text-stone-900">✨ ไปหน้าจองคิวลูกค้า</a>
+    </div>
+  </div>
+
+  <!-- Main App (Sidebar Layout auto-applied by sidebar-layout.js) -->
+  <div id="main-app" class="hidden">
+    <nav>
+      <img id="nav-logo" src="./icons/icon-192.png" alt="Logo" class="w-10 h-10 rounded-xl object-cover">
+      <h1 id="nav-title">เสริมสวย &amp; คลินิก</h1>
+      <p id="nav-expire">กำลังเชื่อมต่อ...</p>
+      <button type="button" id="tab-bookings" onclick="switchTab('bookings')" class="tab-btn active">📅 คิวจอง (<span id="badge-pending">0</span>)</button>
+      <button type="button" id="tab-services" onclick="switchTab('services')" class="tab-btn">✂️ บริการ &amp; ราคา</button>
+      <button type="button" id="tab-staff" onclick="switchTab('staff')" class="tab-btn">👩‍🎨 ช่าง / แพทย์</button>
+      <button type="button" id="tab-courses" onclick="switchTab('courses')" class="tab-btn">🎟️ คอร์สลูกค้า</button>
+      <button type="button" id="tab-sales" onclick="switchTab('sales')" class="tab-btn">💰 ยอดขาย</button>
+      <button type="button" id="tab-settings" onclick="switchTab('settings')" class="tab-btn">⚙️ ตั้งค่าร้าน</button>
+      <a id="nav-front-btn" href="./salon.html" target="_blank">✨ เปิดหน้าจองคิว</a>
+      <button type="button" onclick="logout()">🚪 ออกจากระบบ</button>
+    </nav>
+
+    <main class="max-w-6xl mx-auto p-4 space-y-5">
+      <!-- Bookings Tab -->
+      <section id="view-bookings" class="space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="card"><div class="text-[11px] text-stone-500 font-semibold">รอยืนยัน</div><div id="kpi-pending" class="text-2xl font-extrabold">0</div></div>
+          <div class="card"><div class="text-[11px] text-stone-500 font-semibold">คิววันนี้</div><div id="kpi-today" class="text-2xl font-extrabold text-amber-700">0</div></div>
+          <div class="card"><div class="text-[11px] text-stone-500 font-semibold">เสร็จสิ้นวันนี้</div><div id="kpi-done" class="text-2xl font-extrabold text-emerald-700">0</div></div>
+          <div class="card"><div class="text-[11px] text-stone-500 font-semibold">ยอดวันนี้</div><div id="kpi-rev" class="text-2xl font-extrabold">฿0</div></div>
+        </div>
+        <div id="bookings-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- Services Tab -->
+      <section id="view-services" class="hidden space-y-4">
+        <div class="card space-y-3">
+          <h3 class="font-extrabold text-sm">➕ เพิ่มบริการใหม่</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input type="text" id="svc-name" placeholder="ชื่อบริการ เช่น ทำสีผม / ทาเจล" class="inp">
+            <input type="text" id="svc-cat" placeholder="หมวดหมู่ เช่น ทำผม / ทำเล็บ / สปา" class="inp">
+            <input type="number" id="svc-price" placeholder="ราคา (บาท)" class="inp">
+            <input type="number" id="svc-dep" placeholder="มัดจำ (บาท, 0=ไม่เก็บ)" class="inp">
+            <input type="number" id="svc-dur" placeholder="เวลา (นาที) เช่น 60" value="60" class="inp">
+            <input type="text" id="svc-img" placeholder="ลิงก์รูปภาพ (ไม่ใส่ก็ได้)" class="inp">
+          </div>
+          <button type="button" onclick="addService()" class="px-5 py-2.5 rounded-xl bg-[#111111] text-white text-xs font-extrabold">💾 บันทึกบริการ</button>
+        </div>
+        <div id="services-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- Staff Tab -->
+      <section id="view-staff" class="hidden space-y-4">
+        <div class="card space-y-3">
+          <h3 class="font-extrabold text-sm">➕ เพิ่มช่าง / แพทย์</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input type="text" id="stf-name" placeholder="ชื่อช่าง เช่น ช่างเมย์ / คุณหมอฟ้า" class="inp">
+            <input type="text" id="stf-role" placeholder="ความถนัด เช่น ช่างทำสีผม / ช่างเล็บเจล" class="inp">
+            <button type="button" onclick="addStaff()" class="px-5 py-2.5 rounded-xl bg-[#111111] text-white text-xs font-extrabold">💾 เพิ่มช่าง</button>
+          </div>
+        </div>
+        <div id="staff-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- Customer Courses Tab -->
+      <section id="view-courses" class="hidden space-y-4">
+        <div class="card space-y-3">
+          <h3 class="font-extrabold text-sm">🎟️ เปิดคอร์สให้ลูกค้า (ระบบตัดครั้ง)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input type="text" id="crs-cust" placeholder="ชื่อลูกค้า" class="inp">
+            <input type="tel" id="crs-phone" placeholder="เบอร์โทรลูกค้า" class="inp">
+            <input type="text" id="crs-name" placeholder="ชื่อคอร์ส เช่น นวดหน้า 5 ครั้ง" class="inp">
+            <input type="number" id="crs-total" placeholder="จำนวนครั้ง เช่น 5" value="5" class="inp">
+          </div>
+          <button type="button" onclick="addCustomerCourse()" class="px-5 py-2.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold">🎟️ บันทึกคอร์สลูกค้า</button>
+        </div>
+        <div id="courses-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- Sales Tab -->
+      <section id="view-sales" class="hidden space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="card"><div class="text-xs text-stone-500">ยอดขายวันนี้</div><div id="sale-today" class="text-2xl font-extrabold text-emerald-700">฿0</div></div>
+          <div class="card"><div class="text-xs text-stone-500">ยอดขายเดือนนี้</div><div id="sale-month" class="text-2xl font-extrabold">฿0</div></div>
+          <div class="card"><div class="text-xs text-stone-500">จำนวนคิวที่ให้บริการแล้ว</div><div id="sale-cnt" class="text-2xl font-extrabold">0 คิว</div></div>
+        </div>
+      </section>
+
+      <!-- Settings Tab (#view-settings for Push Notification, QR Poster & Cloud Backup) -->
+      <section id="view-settings" class="hidden space-y-4">
+        <div class="card space-y-3 max-w-2xl">
+          <h3 class="font-extrabold text-sm">⚙️ ตั้งค่าข้อมูลร้าน &amp; พร้อมเพย์</h3>
+          <input type="text" id="cfg-name" placeholder="ชื่อร้าน" class="inp">
+          <input type="text" id="cfg-tag" placeholder="สโลแกนร้าน" class="inp">
+          <input type="text" id="cfg-logo" placeholder="ลิงก์โลโก้ร้าน" class="inp">
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="cfg-pp" placeholder="เบอร์พร้อมเพย์รับมัดจำ" class="inp">
+            <input type="text" id="cfg-acc" placeholder="ชื่อบัญชีรับเงิน" class="inp">
+          </div>
+          <button type="button" onclick="saveSettings()" class="px-5 py-2.5 rounded-xl bg-[#111111] text-white text-xs font-extrabold">💾 บันทึกการตั้งค่า</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+    authDomain: "sapsonghub.firebaseapp.com",
+    databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "sapsonghub",
+    storageBucket: "sapsonghub.firebasestorage.app",
+    messagingSenderId: "448301529212",
+    appId: "1:448301529212:web:7366898a663dcbd556f1f9"
+  };
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.database();
+
+  const params = new URLSearchParams(location.search);
+  const SHOP_ID = (params.get('shop') || 'demo').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'demo';
+  const salonRef = db.ref('salons_data/' + SHOP_ID);
+  const esc = s => (window.escapeHtml ? window.escapeHtml(s) : String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
+
+  document.getElementById('login-email').value = SHOP_ID + '@ss.com';
+  document.getElementById('login-front-link').href = './salon.html?shop=' + encodeURIComponent(SHOP_ID);
+  document.getElementById('nav-front-btn').href = './salon.html?shop=' + encodeURIComponent(SHOP_ID);
+
+  let bookings = [], services = [], staffList = [], courses = [];
+
+  function handleLogin(e) {
+    e.preventDefault();
+    const em = document.getElementById('login-email').value.trim().toLowerCase();
+    const pw = document.getElementById('login-pass').value;
+    const err = document.getElementById('login-err');
+    err.classList.add('hidden');
+    if (em !== 'admingeno@ss.com' && em !== SHOP_ID + '@ss.com') {
+      err.textContent = 'อีเมลไม่ตรงกับรหัสร้านนี้ครับ'; err.classList.remove('hidden'); return;
+    }
+    auth.signInWithEmailAndPassword(em, pw).catch(ex => {
+      err.textContent = 'เข้าสู่ระบบไม่สำเร็จ: ' + ex.message; err.classList.remove('hidden');
+    });
+  }
+
+  function logout() { auth.signOut(); }
+
+  let loaded = false;
+  auth.onAuthStateChanged(user => {
+    const ok = Boolean(user && (user.email === 'admingeno@ss.com' || user.email === SHOP_ID + '@ss.com'));
+    document.getElementById('login-screen').classList.toggle('hidden', ok);
+    document.getElementById('main-app').classList.toggle('hidden', !ok);
+    if (ok && !loaded) { loaded = true; startListeners(); }
+  });
+
+  function switchTab(t) {
+    ['bookings','services','staff','courses','sales','settings'].forEach(k => {
+      document.getElementById('view-' + k).classList.toggle('hidden', k !== t);
+      document.getElementById('tab-' + k).classList.toggle('active', k === t);
+    });
+  }
+
+  function startListeners() {
+    db.ref('sapsong_hub_shops/' + SHOP_ID).on('value', s => {
+      const sh = s.val() || {};
+      document.getElementById('nav-expire').textContent = sh.expireDate === '9999-12-31' ? '∞ ตลอดชีพ' : ('หมดอายุ: ' + (sh.expireDate || '-'));
+    });
+    salonRef.child('config').on('value', s => {
+      const c = s.val() || {};
+      document.getElementById('nav-title').textContent = c.shopName || SHOP_ID;
+      document.getElementById('cfg-name').value = c.shopName || '';
+      document.getElementById('cfg-tag').value = c.tagline || '';
+      document.getElementById('cfg-logo').value = c.shopLogo || '';
+      document.getElementById('cfg-pp').value = c.promptpayId || '';
+      document.getElementById('cfg-acc').value = c.accountName || '';
+      const logo = window.safeImgUrl ? window.safeImgUrl(c.shopLogo) : '';
+      if (logo) document.getElementById('nav-logo').src = logo;
+    });
+    salonRef.child('bookings').on('value', s => {
+      const v = s.val() || {};
+      bookings = Object.entries(v).map(([k, x]) => ({ key: k, ...x })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      renderBookings();
+    });
+    salonRef.child('services').on('value', s => {
+      const v = s.val() || {};
+      services = Object.entries(v).map(([k, x]) => ({ key: k, ...x }));
+      renderServices();
+    });
+    salonRef.child('staff').on('value', s => {
+      const v = s.val() || {};
+      staffList = Object.entries(v).map(([k, x]) => ({ key: k, ...x }));
+      renderStaff();
+    });
+    salonRef.child('courses').on('value', s => {
+      const v = s.val() || {};
+      courses = Object.entries(v).map(([k, x]) => ({ key: k, ...x })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      renderCourses();
+    });
+  }
+
+  function renderBookings() {
+    const today = new Date().toISOString().slice(0, 10);
+    const month = today.slice(0, 7);
+    const pend = bookings.filter(b => b.status === 'pending' || b.status === 'pending_review');
+    const todayList = bookings.filter(b => b.date === today && b.status !== 'cancelled');
+    const doneToday = bookings.filter(b => b.date === today && b.status === 'completed');
+    const doneMonth = bookings.filter(b => String(b.date || '').startsWith(month) && b.status === 'completed');
+    const revToday = doneToday.reduce((s, b) => s + Number(b.price || 0), 0);
+    const revMonth = doneMonth.reduce((s, b) => s + Number(b.price || 0), 0);
+
+    document.getElementById('badge-pending').textContent = pend.length;
+    document.getElementById('kpi-pending').textContent = pend.length;
+    document.getElementById('kpi-today').textContent = todayList.length;
+    document.getElementById('kpi-done').textContent = doneToday.length;
+    document.getElementById('kpi-rev').textContent = '฿' + revToday.toLocaleString();
+    document.getElementById('sale-today').textContent = '฿' + revToday.toLocaleString();
+    document.getElementById('sale-month').textContent = '฿' + revMonth.toLocaleString();
+    document.getElementById('sale-cnt').textContent = bookings.filter(b => b.status === 'completed').length + ' คิว';
+
+    const box = document.getElementById('bookings-list');
+    if (!bookings.length) { box.innerHTML = '<div class="card text-center text-xs text-stone-400 py-10">ยังไม่มีคิวจองเข้ามา</div>'; return; }
+    const stLbl = { pending: '⏳ รอยืนยัน', pending_review: '🔍 ตรวจสลิปมัดจำ', confirmed: '✅ ยืนยันคิวแล้ว', completed: '🎉 เสร็จสิ้น', cancelled: '❌ ยกเลิก' };
+    box.innerHTML = bookings.map(b => {
+      const slip = window.safeImgUrl ? window.safeImgUrl(b.slipImage) : '';
+      return `
+        <div class="card space-y-2 text-xs">
+          <div class="flex flex-wrap justify-between items-start gap-2">
+            <div>
+              <div class="font-extrabold text-sm">${esc(b.serviceName)} • ฿${Number(b.price || 0).toLocaleString()}</div>
+              <div class="text-stone-500">👤 ${esc(b.customerName)} (${esc(b.customerPhone)}) • 📅 ${esc(b.date)} เวลา ${esc(b.timeSlot)} • 👩‍🎨 ${esc(b.staffName || '-')}</div>
+              ${b.note ? `<div class="text-amber-800 font-semibold mt-0.5">📝 ${esc(b.note)}</div>` : ''}
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-stone-100 font-bold">${stLbl[b.status] || esc(b.status)}</span>
+          </div>
+          ${slip ? `<a href="${esc(slip)}" target="_blank" rel="noopener"><img src="${esc(slip)}" class="max-h-28 rounded-xl border"></a>` : ''}
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            ${b.status !== 'confirmed' && b.status !== 'completed' ? `<button type="button" onclick="setBookingStatus('${b.key}','confirmed')" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white font-bold">✅ ยืนยันคิว</button>` : ''}
+            ${b.status !== 'completed' ? `<button type="button" onclick="setBookingStatus('${b.key}','completed')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold">🎉 ปิดงาน &amp; นับยอด</button>` : ''}
+            ${b.status !== 'cancelled' ? `<button type="button" onclick="setBookingStatus('${b.key}','cancelled')" class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 font-bold">❌ ยกเลิก</button>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function setBookingStatus(k, st) { salonRef.child('bookings/' + k + '/status').set(st); }
+
+  function addService() {
+    const name = document.getElementById('svc-name').value.trim();
+    const price = Number(document.getElementById('svc-price').value || 0);
+    if (!name || price <= 0) return alert('กรุณากรอกชื่อบริการและราคาครับ');
+    salonRef.child('services').push({
+      name,
+      category: document.getElementById('svc-cat').value.trim() || 'บริการทั่วไป',
+      price,
+      deposit: Number(document.getElementById('svc-dep').value || 0),
+      durationMin: Number(document.getElementById('svc-dur').value || 60),
+      image: document.getElementById('svc-img').value.trim(),
+      active: true
+    });
+    ['svc-name','svc-price','svc-dep','svc-img'].forEach(id => document.getElementById(id).value = '');
+  }
+
+  function renderServices() {
+    const box = document.getElementById('services-list');
+    box.innerHTML = services.map(s => `
+      <div class="card flex justify-between items-center gap-2 text-xs">
+        <div>
+          <div class="font-extrabold text-sm">${esc(s.name)}</div>
+          <div class="text-stone-500">${esc(s.category)} • ฿${Number(s.price || 0).toLocaleString()} (${s.durationMin || 60} นาที)</div>
+        </div>
+        <button type="button" onclick="if(confirm('ลบบริการนี้?'))salonRef.child('services/${s.key}').remove()" class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 font-bold">ลบ</button>
+      </div>
+    `).join('') || '<div class="col-span-full text-center text-xs text-stone-400 py-8">ยังไม่มีรายการบริการ</div>';
+  }
+
+  function addStaff() {
+    const name = document.getElementById('stf-name').value.trim();
+    if (!name) return alert('กรุณากรอกชื่อช่างครับ');
+    salonRef.child('staff').push({ name, role: document.getElementById('stf-role').value.trim() || 'ผู้เชี่ยวชาญ', active: true });
+    document.getElementById('stf-name').value = '';
+    document.getElementById('stf-role').value = '';
+  }
+
+  function renderStaff() {
+    document.getElementById('staff-list').innerHTML = staffList.map(st => `
+      <div class="card flex justify-between items-center text-xs">
+        <div><div class="font-extrabold text-sm">👩‍🎨 ${esc(st.name)}</div><div class="text-stone-500">${esc(st.role)}</div></div>
+        <button type="button" onclick="if(confirm('ลบช่างนี้?'))salonRef.child('staff/${st.key}').remove()" class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 font-bold">ลบ</button>
+      </div>
+    `).join('') || '<div class="col-span-full text-center text-xs text-stone-400 py-8">ยังไม่มีรายชื่อช่าง</div>';
+  }
+
+  function addCustomerCourse() {
+    const customerName = document.getElementById('crs-cust').value.trim();
+    const customerPhone = document.getElementById('crs-phone').value.trim().replace(/[^0-9]/g, '');
+    const courseName = document.getElementById('crs-name').value.trim();
+    const totalSessions = Math.max(1, Number(document.getElementById('crs-total').value || 1));
+    if (!customerName || !customerPhone || !courseName) return alert('กรุณากรอกข้อมูลคอร์สให้ครบครับ');
+    salonRef.child('courses').push({ customerName, customerPhone, courseName, totalSessions, remainingSessions: totalSessions, createdAt: Date.now() });
+    ['crs-cust','crs-phone','crs-name'].forEach(id => document.getElementById(id).value = '');
+  }
+
+  function cutCourse(key, rem) {
+    if (rem <= 0) return alert('คอร์สนี้ใช้ครบแล้วครับ');
+    if (!confirm('ยืนยันตัดคอร์ส -1 ครั้ง?')) return;
+    salonRef.child('courses/' + key).update({ remainingSessions: rem - 1, lastUsedAt: Date.now() });
+  }
+
+  function renderCourses() {
+    document.getElementById('courses-list').innerHTML = courses.map(c => `
+      <div class="card flex flex-wrap justify-between items-center gap-2 text-xs">
+        <div>
+          <div class="font-extrabold text-sm">🎟️ ${esc(c.courseName)}</div>
+          <div class="text-stone-500">👤 ${esc(c.customerName)} (${esc(c.customerPhone)}) • เหลือ <b class="text-amber-700">${Number(c.remainingSessions || 0)}/${c.totalSessions}</b> ครั้ง</div>
+        </div>
+        <div class="flex gap-1.5">
+          <button type="button" onclick="cutCourse('${c.key}', ${Number(c.remainingSessions || 0)})" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white font-bold">✂️ ตัดคอร์ส -1 ครั้ง</button>
+          <button type="button" onclick="if(confirm('ลบคอร์สนี้?'))salonRef.child('courses/${c.key}').remove()" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-700 font-bold">ลบ</button>
+        </div>
+      </div>
+    `).join('') || '<div class="card text-center text-xs text-stone-400 py-8">ยังไม่มีคอร์สลูกค้า</div>';
+  }
+
+  function saveSettings() {
+    salonRef.child('config').update({
+      shopName: document.getElementById('cfg-name').value.trim(),
+      tagline: document.getElementById('cfg-tag').value.trim(),
+      shopLogo: document.getElementById('cfg-logo').value.trim(),
+      promptpayId: document.getElementById('cfg-pp').value.trim(),
+      accountName: document.getElementById('cfg-acc').value.trim(),
+      updatedAt: Date.now()
+    }).then(() => alert('✅ บันทึกตั้งค่าร้านเรียบร้อยแล้ว!'));
+  }
+</script>
+</body>
+</html>

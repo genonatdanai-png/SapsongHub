@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>คาร์แคร์ &amp; อู่ซ่อมรถออนไลน์ • SAPSONG HUB</title>
+    <meta name="theme-color" content="#0F172A">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="./demo-sandbox.js?v=121"></script>
+    <script src="./pwa-register.js" defer></script>
+    <style>
+        :root {
+            --bg: #F4F5F7;
+            --card: #FFFFFF;
+            --ink: #0F172A;
+            --muted: #64748B;
+            --border: #E2E8F0;
+            --accent: #0F172A;
+            --accent-2: #0284C7;
+            --gold: #D97706;
+            --ok: #059669;
+            --warn: #EA580C;
+        }
+        * { box-sizing: border-box; font-family: 'Kanit', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; background: var(--bg); color: var(--ink); padding-bottom: 92px; }
+        .hero {
+            background: linear-gradient(135deg, #0F172A 0%, #1E293B 55%, #0369A1 100%);
+            color: #FFF; padding: 24px 18px 28px; position: relative; overflow: hidden;
+        }
+        .hero-inner { max-width: 720px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
+        .shop-logo {
+            width: 64px; height: 64px; border-radius: 18px; background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.22); display: flex; align-items: center; justify-content: center;
+            font-size: 2rem; flex-shrink: 0; overflow: hidden;
+        }
+        .shop-logo img { width: 100%; height: 100%; object-fit: cover; }
+        .hero h1 { margin: 0; font-size: 1.35rem; font-weight: 700; line-height: 1.25; }
+        .hero p { margin: 4px 0 0; font-size: 0.85rem; color: rgba(255,255,255,0.78); }
+        .status-pill {
+            display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
+            background: rgba(16,185,129,0.2); border: 1px solid rgba(16,185,129,0.45);
+            color: #A7F3D0; padding: 3px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 600;
+        }
+        .wrap { max-width: 720px; margin: -14px auto 0; padding: 0 14px; position: relative; z-index: 2; }
+        .tabs {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: var(--card);
+            padding: 6px; border-radius: 16px; border: 1px solid var(--border);
+            box-shadow: 0 8px 24px rgba(15,23,42,0.06); margin-bottom: 14px;
+        }
+        .tab-btn {
+            border: none; background: transparent; padding: 11px 10px; border-radius: 12px;
+            font-size: 0.9rem; font-weight: 600; color: var(--muted); cursor: pointer; transition: 0.2s;
+        }
+        .tab-btn.active { background: var(--accent); color: #FFF; }
+        .card {
+            background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+            padding: 16px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(15,23,42,0.04);
+        }
+        .sec-title { font-size: 0.96rem; font-weight: 700; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+        .size-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .size-btn {
+            border: 1.5px solid var(--border); background: #F8FAFC; border-radius: 14px;
+            padding: 12px 8px; text-align: center; cursor: pointer; transition: 0.2s;
+        }
+        .size-btn.active { border-color: var(--accent-2); background: #F0F9FF; box-shadow: 0 0 0 3px rgba(2,132,199,0.12); }
+        .size-btn .ic { font-size: 1.5rem; display: block; margin-bottom: 4px; }
+        .size-btn .lb { font-size: 0.85rem; font-weight: 700; color: var(--ink); display: block; }
+        .size-btn .sub { font-size: 0.72rem; color: var(--muted); }
+        .svc-list { display: flex; flex-direction: column; gap: 10px; }
+        .svc-card {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 13px; border-radius: 14px; border: 1.5px solid var(--border);
+            background: #FFF; cursor: pointer; transition: 0.18s;
+        }
+        .svc-card.selected { border-color: var(--accent-2); background: #F0F9FF; }
+        .svc-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+        .svc-icon {
+            width: 44px; height: 44px; border-radius: 12px; background: #F1F5F9;
+            display: flex; align-items: center; justify-content: center; font-size: 1.35rem; flex-shrink: 0;
+        }
+        .svc-name { font-weight: 700; font-size: 0.94rem; color: var(--ink); }
+        .svc-desc { font-size: 0.78rem; color: var(--muted); }
+        .svc-price { text-align: right; flex-shrink: 0; }
+        .svc-price strong { display: block; font-size: 1rem; color: var(--accent-2); }
+        .svc-price small { font-size: 0.72rem; color: var(--muted); }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .field { margin-bottom: 11px; }
+        .field label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+        .field input, .field select, .field textarea {
+            width: 100%; padding: 11px 12px; border: 1.5px solid var(--border); border-radius: 12px;
+            font-size: 0.92rem; background: #F8FAFC; color: var(--ink); outline: none;
+        }
+        .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent-2); background: #FFF; }
+        .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .slot-btn {
+            border: 1.5px solid var(--border); background: #FFF; padding: 9px 4px; border-radius: 10px;
+            font-size: 0.84rem; font-weight: 600; color: var(--ink); cursor: pointer;
+        }
+        .slot-btn.active { background: var(--accent); border-color: var(--accent); color: #FFF; }
+        .slot-btn:disabled { opacity: 0.4; cursor: not-allowed; background: #F1F5F9; text-decoration: line-through; }
+        .sticky-bar {
+            position: fixed; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.96);
+            backdrop-filter: blur(10px); border-top: 1px solid var(--border); padding: 12px 16px;
+            z-index: 40;
+        }
+        .sticky-inner { max-width: 720px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .btn-primary {
+            border: none; background: linear-gradient(135deg, #0F172A, #0284C7); color: #FFF;
+            padding: 13px 22px; border-radius: 14px; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+            box-shadow: 0 8px 20px rgba(2,132,199,0.25);
+        }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+        .status-card {
+            border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 12px; background: #FFF;
+        }
+        .plate-badge {
+            display: inline-block; background: #FEF3C7; border: 1.5px solid #F59E0B; color: #92400E;
+            padding: 3px 10px; border-radius: 8px; font-weight: 800; font-size: 0.92rem; letter-spacing: 0.03em;
+        }
+        .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+        .step {
+            text-align: center; padding: 8px 4px; border-radius: 10px; background: #F1F5F9;
+            font-size: 0.72rem; color: var(--muted); font-weight: 600;
+        }
+        .step.done { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+        .step.now { background: #EFF6FF; color: #0369A1; border: 1.5px solid #38BDF8; }
+        .qr-box { text-align: center; padding: 14px; background: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 14px; margin-top: 10px; }
+        .qr-box img { width: 170px; height: 170px; border-radius: 12px; border: 1px solid var(--border); background: #FFF; }
+        .hidden { display: none !important; }
+        @media (max-width: 520px) {
+            .grid-2 { grid-template-columns: 1fr; }
+            .slots { grid-template-columns: repeat(3, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <header class="hero">
+        <div class="hero-inner">
+            <div class="shop-logo" id="shopLogo">🚗</div>
+            <div>
+                <h1 id="shopName">SAPSONG Auto Detailing &amp; Service</h1>
+                <p id="shopSub">จองคิวล้างรถ เคลือบแก้ว ซ่อมบำรุง และเช็คสถานะรถเรียลไทม์</p>
+                <span class="status-pill" id="shopStatusPill">● เปิดให้บริการ • รับคิวออนไลน์</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="wrap">
+        <div class="tabs">
+            <button type="button" class="tab-btn active" id="tabBook" onclick="switchTab('book')">📅 จองคิวล้างรถ / ซ่อม</button>
+            <button type="button" class="tab-btn" id="tabTrack" onclick="switchTab('track')">🚦 เช็คสถานะรถ</button>
+        </div>
+
+        <section id="secBook">
+            <div class="card">
+                <h2 class="sec-title">1. เลือกขนาดรถของคุณ</h2>
+                <div class="size-grid">
+                    <button type="button" class="size-btn active" data-size="sedan" onclick="selectSize('sedan')">
+                        <span class="ic">🚗</span>
+                        <span class="lb">รถเก๋ง / Eco</span>
+                        <span class="sub">Size S–M</span>
+                    </button>
+                    <button type="button" class="size-btn" data-size="suv" onclick="selectSize('suv')">
+                        <span class="ic">🚙</span>
+                        <span class="lb">SUV / กระบะ</span>
+                        <span class="sub">Size L–XL</span>
+                    </button>
+                    <button type="button" class="size-btn" data-size="moto" onclick="selectSize('moto')">
+                        <span class="ic">🏍️</span>
+                        <span class="lb">มอเตอร์ไซค์</span>
+                        <span class="sub">BigBike / Auto</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="sec-title">2. เลือกแพ็กเกจบริการ (เลือกได้มากกว่า 1 รายการ)</h2>
+                <div class="svc-list" id="serviceList"></div>
+            </div>
+
+            <div class="card">
+                <h2 class="sec-title">3. ข้อมูลรถ &amp; วันเวลานัดหมาย</h2>
+                <div class="grid-2">
+                    <div class="field">
+                        <label>เลขทะเบียนรถ *</label>
+                        <input id="inpPlate" placeholder="เช่น 1กข 8899 กทม." maxlength="30">
+                    </div>
+                    <div class="field">
+                        <label>รุ่นรถ / สีรถ</label>
+                        <input id="inpModel" placeholder="เช่น Civic สีขาว / Fortuner ดำ" maxlength="50">
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="field">
+                        <label>ชื่อเจ้าของรถ *</label>
+                        <input id="inpName" placeholder="ชื่อ-ชื่อเล่น" maxlength="50">
+                    </div>
+                    <div class="field">
+                        <label>เบอร์โทรศัพท์ *</label>
+                        <input id="inpPhone" type="tel" placeholder="08X-XXX-XXXX" maxlength="15">
+                    </div>
+                </div>
+                <div class="field">
+                    <label>วันที่นัดหมาย *</label>
+                    <input id="inpDate" type="date" onchange="renderSlots()">
+                </div>
+                <div class="field">
+                    <label>เลือกเวลาเข้าบริการ *</label>
+                    <div class="slots" id="slotGrid"></div>
+                </div>
+                <div class="field" style="margin-bottom:0">
+                    <label>หมายเหตุเพิ่มเติม (เช่น อาการรถ / จุดที่อยากเน้นทำความสะอาด)</label>
+                    <textarea id="inpNote" rows="2" placeholder="ระบุเพิ่มเติม (ถ้ามี)..."></textarea>
+                </div>
+            </div>
+
+            <div class="card hidden" id="depositBox">
+                <h2 class="sec-title">4. มัดจำจองคิว (พร้อมเพย์)</h2>
+                <p style="margin:0 0 8px;font-size:0.84rem;color:var(--muted)" id="depositInfo"></p>
+                <div class="qr-box">
+                    <img id="promptpayQr" alt="PromptPay QR">
+                    <div style="font-size:0.8rem;color:var(--muted);margin-top:6px" id="bankLabel"></div>
+                </div>
+                <div class="field" style="margin-top:10px;margin-bottom:0">
+                    <label>แนบสลิปมัดจำ (ถ้ามี)</label>
+                    <input id="inpSlip" type="file" accept="image/*" onchange="handleSlip(this)">
+                    <div id="slipPreview" style="margin-top:8px;font-size:0.8rem;color:var(--ok)"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="secTrack" class="hidden">
+            <div class="card">
+                <h2 class="sec-title">🔍 ค้นหาสถานะรถแบบเรียลไทม์</h2>
+                <div style="display:flex;gap:8px">
+                    <input id="trackQuery" style="flex:1;padding:11px 12px;border:1.5px solid var(--border);border-radius:12px;font-size:0.92rem" placeholder="กรอกทะเบียนรถ หรือ เบอร์โทร (เว้นว่างเพื่อดูคิววันนี้)">
+                    <button type="button" class="btn-primary" style="padding:11px 16px" onclick="renderLiveBoard()">ค้นหา</button>
+                </div>
+            </div>
+            <div id="liveBoard"></div>
+        </section>
+    </main>
+
+    <div class="sticky-bar" id="stickyBar">
+        <div class="sticky-inner">
+            <div>
+                <div style="font-size:0.78rem;color:var(--muted)" id="summaryCount">ยังไม่ได้เลือกบริการ</div>
+                <div style="font-size:1.15rem;font-weight:800;color:var(--ink)" id="summaryTotal">฿0</div>
+            </div>
+            <button type="button" class="btn-primary" id="btnSubmit" onclick="submitBooking()">ยืนยันจองคิว →</button>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+            authDomain: "sapsonghub.firebaseapp.com",
+            databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "sapsonghub",
+            storageBucket: "sapsonghub.firebasestorage.app",
+            messagingSenderId: "448301529212",
+            appId: "1:448301529212:web:7366898a663dcbd556f1f9"
+        };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const urlParams = new URLSearchParams(window.location.search);
+        const shopId = (urlParams.get('shop') || 'sapsong-demo').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'sapsong-demo';
+        const db = firebase.database();
+        const shopRef = db.ref('carcares_data/' + shopId);
+
+        let shopConfig = {};
+        let servicesMap = {};
+        let jobsMap = {};
+        let selectedSize = 'sedan';
+        let selectedServices = new Set();
+        let selectedTime = '';
+        let slipBase64 = '';
+
+        const TIME_SLOTS = ['09:00', '10:00', '11:00', '12:00', '13:30', '14:30', '15:30', '16:30', '17:30'];
+        const SIZE_LABEL = { sedan: 'รถเก๋ง/Eco', suv: 'SUV/กระบะ', moto: 'มอเตอร์ไซค์' };
+        const STAGES = [
+            { key: 'waiting', label: '⏳ รอคิว' },
+            { key: 'washing', label: '🫧 กำลังทำ' },
+            { key: 'finishing', label: '✨ ตรวจงาน' },
+            { key: 'ready', label: '✅ พร้อมรับรถ' }
+        ];
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+        function todayStr() {
+            const d = new Date();
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+
+        document.getElementById('inpDate').value = todayStr();
+        document.getElementById('inpDate').min = todayStr();
+
+        function switchTab(tab) {
+            const isBook = tab === 'book';
+            document.getElementById('secBook').classList.toggle('hidden', !isBook);
+            document.getElementById('secTrack').classList.toggle('hidden', isBook);
+            document.getElementById('stickyBar').classList.toggle('hidden', !isBook);
+            document.getElementById('tabBook').classList.toggle('active', isBook);
+            document.getElementById('tabTrack').classList.toggle('active', !isBook);
+            if (!isBook) renderLiveBoard();
+        }
+
+        function selectSize(sz) {
+            selectedSize = sz;
+            document.querySelectorAll('.size-btn').forEach(b => b.classList.toggle('active', b.dataset.size === sz));
+            renderServices();
+            updateSummary();
+        }
+
+        function getServicePrice(svc) {
+            if (!svc) return 0;
+            if (selectedSize === 'suv') return Number(svc.priceSuv || svc.price || 0);
+            if (selectedSize === 'moto') return Number(svc.priceMoto || Math.round((svc.price || 0) * 0.5));
+            return Number(svc.priceSedan || svc.price || 0);
+        }
+
+        function toggleService(id) {
+            if (selectedServices.has(id)) selectedServices.delete(id);
+            else selectedServices.add(id);
+            renderServices();
+            updateSummary();
+        }
+
+        function renderServices() {
+            const box = document.getElementById('serviceList');
+            const items = Object.entries(servicesMap).filter(([, s]) => s && s.active !== false);
+            if (!items.length) {
+                box.innerHTML = '<div style="text-align:center;color:var(--muted);padding:18px">กำลังโหลดแพ็กเกจบริการ...</div>';
+                return;
+            }
+            box.innerHTML = items.map(([id, s]) => {
+                const price = getServicePrice(s);
+                const sel = selectedServices.has(id);
+                return `
+                    <div class="svc-card ${sel ? 'selected' : ''}" onclick="toggleService('${esc(id)}')">
+                        <div class="svc-left">
+                            <div class="svc-icon">${esc(s.icon || '✨')}</div>
+                            <div>
+                                <div class="svc-name">${esc(s.name)}</div>
+                                <div class="svc-desc">${esc(s.desc || '')} • ประมาณ ${Number(s.duration || 45)} นาที</div>
+                            </div>
+                        </div>
+                        <div class="svc-price">
+                            <strong>฿${price.toLocaleString()}</strong>
+                            <small>${sel ? '✓ เลือกแล้ว' : '+ เลือก'}</small>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function updateSummary() {
+            let total = 0;
+            selectedServices.forEach(id => { total += getServicePrice(servicesMap[id]); });
+            document.getElementById('summaryCount').textContent = selectedServices.size
+                ? `เลือก ${selectedServices.size} บริการ (${SIZE_LABEL[selectedSize]})`
+                : 'ยังไม่ได้เลือกบริการ';
+            document.getElementById('summaryTotal').textContent = '฿' + total.toLocaleString();
+
+            const deposit = Number(shopConfig.depositAmount || 0);
+            const pp = (shopConfig.promptpay || '').trim();
+            const depBox = document.getElementById('depositBox');
+            if (deposit > 0 && pp) {
+                depBox.classList.remove('hidden');
+                document.getElementById('depositInfo').textContent = `มัดจำจองคิว ฿${deposit.toLocaleString()} (หักออกจากยอดจริงหน้างาน)`;
+                document.getElementById('promptpayQr').src = `https://promptpay.io/${encodeURIComponent(pp)}/${deposit}.png`;
+                document.getElementById('bankLabel').textContent = `พร้อมเพย์: ${pp}` + (shopConfig.bankName ? ` • ${shopConfig.bankName}` : '');
+            } else {
+                depBox.classList.add('hidden');
+            }
+        }
+
+        function renderSlots() {
+            const dateVal = document.getElementById('inpDate').value;
+            const maxBay = Number(shopConfig.maxBays || 2);
+            const countBySlot = {};
+            Object.values(jobsMap).forEach(j => {
+                if (j && j.date === dateVal && j.status !== 'cancelled' && j.time) {
+                    countBySlot[j.time] = (countBySlot[j.time] || 0) + 1;
+                }
+            });
+            document.getElementById('slotGrid').innerHTML = TIME_SLOTS.map(t => {
+                const full = (countBySlot[t] || 0) >= maxBay;
+                const active = selectedTime === t && !full;
+                return `<button type="button" class="slot-btn ${active ? 'active' : ''}" ${full ? 'disabled' : ''} onclick="pickSlot('${t}')">${t}${full ? ' เต็ม' : ''}</button>`;
+            }).join('');
+        }
+
+        function pickSlot(t) {
+            selectedTime = t;
+            renderSlots();
+        }
+
+        async function handleSlip(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async e => {
+                slipBase64 = e.target.result;
+                document.getElementById('slipPreview').textContent = '✅ แนบสลิปเรียบร้อยแล้ว';
+                if (window.SapsongSlipCheck && typeof window.SapsongSlipCheck.verify === 'function') {
+                    try { await window.SapsongSlipCheck.verify(slipBase64, shopConfig.depositAmount || 0); } catch (_) {}
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function submitBooking() {
+            if (!selectedServices.size) return Swal.fire('เลือกบริการก่อน', 'กรุณาเลือกแพ็กเกจอย่างน้อย 1 รายการ', 'warning');
+            const plate = document.getElementById('inpPlate').value.trim();
+            const model = document.getElementById('inpModel').value.trim();
+            const name = document.getElementById('inpName').value.trim();
+            const phone = document.getElementById('inpPhone').value.trim();
+            const date = document.getElementById('inpDate').value;
+            const note = document.getElementById('inpNote').value.trim();
+
+            if (!plate || !name || !phone || !date || !selectedTime) {
+                return Swal.fire('กรอกข้อมูลให้ครบ', 'กรุณาระบุทะเบียนรถ ชื่อ เบอร์โทร วันที่ และเวลาเข้าบริการ', 'warning');
+            }
+
+            const items = Array.from(selectedServices).map(id => ({
+                id,
+                name: servicesMap[id]?.name || id,
+                price: getServicePrice(servicesMap[id])
+            }));
+            const total = items.reduce((sum, x) => sum + x.price, 0);
+            const refCode = 'CC' + String(Date.now()).slice(-5);
+
+            const payload = {
+                refCode,
+                plate,
+                model: model || SIZE_LABEL[selectedSize],
+                carSize: selectedSize,
+                customerName: name,
+                phone,
+                date,
+                time: selectedTime,
+                items,
+                total,
+                deposit: Number(shopConfig.depositAmount || 0),
+                slipImage: slipBase64 || '',
+                note,
+                status: 'waiting',
+                createdAt: Date.now()
+            };
+
+            const btn = document.getElementById('btnSubmit');
+            btn.disabled = true;
+            try {
+                await shopRef.child('jobs').push(payload);
+                if (window.SapsongPWA && typeof window.SapsongPWA.triggerShopPush === 'function') {
+                    window.SapsongPWA.triggerShopPush('carcares_data', shopId, {
+                        title: `🚗 คิวรถใหม่ ${plate}`,
+                        body: `${name} • ${items.map(i => i.name).join(', ')} (${date} ${selectedTime})`
+                    });
+                }
+                await Swal.fire({
+                    icon: 'success',
+                    title: 'จองคิวรถสำเร็จ!',
+                    html: `<div style="font-size:0.95rem">รหัสคิว <b>${esc(refCode)}</b><br>ทะเบียน <b>${esc(plate)}</b> • ${esc(date)} เวลา ${esc(selectedTime)}<br>ยอดประมาณ <b>฿${total.toLocaleString()}</b></div>`,
+                    confirmButtonText: 'ดูสถานะรถเลย'
+                });
+                selectedServices.clear();
+                selectedTime = '';
+                slipBase64 = '';
+                document.getElementById('trackQuery').value = plate;
+                renderServices();
+                updateSummary();
+                renderSlots();
+                switchTab('track');
+            } catch (err) {
+                Swal.fire('บันทึกไม่สำเร็จ', err.message || 'กรุณาลองใหม่', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function stageIndex(st) {
+            const map = { waiting: 0, washing: 1, finishing: 2, ready: 3, completed: 3 };
+            return map[st] != null ? map[st] : 0;
+        }
+
+        function renderLiveBoard() {
+            const q = (document.getElementById('trackQuery').value || '').trim().toLowerCase();
+            const list = Object.values(jobsMap)
+                .filter(j => j && j.status !== 'cancelled')
+                .filter(j => !q || (j.plate || '').toLowerCase().includes(q) || (j.phone || '').includes(q) || (j.refCode || '').toLowerCase().includes(q))
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+                .slice(0, 12);
+
+            const box = document.getElementById('liveBoard');
+            if (!list.length) {
+                box.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);padding:26px">ไม่พบรายการรถที่ค้นหา</div>';
+                return;
+            }
+            box.innerHTML = list.map(j => {
+                const idx = stageIndex(j.status);
+                const svcNames = (j.items || []).map(i => i.name).join(', ');
+                return `
+                    <div class="status-card">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                            <div>
+                                <span class="plate-badge">${esc(j.plate)}</span>
+                                <span style="font-size:0.84rem;color:var(--muted);margin-left:6px">${esc(j.model || '')}</span>
+                            </div>
+                            <span style="font-size:0.8rem;color:var(--muted)">${esc(j.date || '')} ${esc(j.time || '')}</span>
+                        </div>
+                        <div style="margin-top:8px;font-size:0.88rem;font-weight:600">${esc(svcNames || 'บริการคาร์แคร์')}</div>
+                        <div style="font-size:0.8rem;color:var(--muted)">คุณ ${esc(j.customerName)} • ยอด ฿${Number(j.total || 0).toLocaleString()}</div>
+                        <div class="steps">
+                            ${STAGES.map((st, i) => `<div class="step ${i < idx ? 'done' : i === idx ? 'now' : ''}">${st.label}</div>`).join('')}
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        shopRef.child('config').on('value', snap => {
+            shopConfig = snap.val() || {};
+            if (shopConfig.shopName) {
+                document.getElementById('shopName').textContent = shopConfig.shopName;
+                document.title = shopConfig.shopName + ' • คาร์แคร์ออนไลน์';
+            }
+            if (shopConfig.tagline) document.getElementById('shopSub').textContent = shopConfig.tagline;
+            if (shopConfig.logoUrl) {
+                document.getElementById('shopLogo').innerHTML = `<img src="${esc(shopConfig.logoUrl)}" alt="Logo">`;
+            }
+            updateSummary();
+            renderSlots();
+        });
+
+        shopRef.child('services').on('value', snap => {
+            servicesMap = snap.val() || {};
+            renderServices();
+            updateSummary();
+        });
+
+        shopRef.child('jobs').on('value', snap => {
+            jobsMap = snap.val() || {};
+            renderSlots();
+            if (!document.getElementById('secTrack').classList.contains('hidden')) renderLiveBoard();
+        });
+    </script>
+</body>
+</html>

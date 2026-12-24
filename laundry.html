@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>ร้านซักอบรีด &amp; รับ-ส่งผ้าถึงบ้าน — SAPSONG HUB</title>
+  <meta name="theme-color" content="#FBFBF9">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script src="./pwa-register.js" defer></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <script src="./demo-sandbox.js?v=121"></script>
+  <style>
+    body { font-family: 'Prompt', sans-serif; background: #FBFBF9; color: #111111; }
+    .hairline { border: 1px solid rgba(0,0,0,0.08); }
+  </style>
+</head>
+<body class="min-h-screen pb-28 antialiased">
+
+  <div id="sapsong-lock-overlay" class="hidden fixed inset-0 bg-stone-950/95 backdrop-blur text-white z-[99999] flex flex-col justify-center items-center text-center p-6">
+    <div class="bg-stone-900 border border-stone-700 max-w-sm w-full p-7 rounded-3xl space-y-3">
+      <div class="text-4xl">🔒</div>
+      <h2 class="text-lg font-bold">ร้านปิดให้บริการชั่วคราว</h2>
+      <p class="text-xs text-stone-400">กรุณาติดต่อร้านโดยตรงครับ</p>
+    </div>
+  </div>
+
+  <header class="sticky top-0 z-30 bg-[#FBFBF9]/90 backdrop-blur border-b hairline">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="relative w-11 h-11 rounded-2xl bg-white border hairline flex items-center justify-center text-2xl overflow-hidden shrink-0">
+          <span id="hdr-logo-fb">🧺</span>
+          <img id="hdr-logo" src="" alt="Logo" class="hidden absolute inset-0 w-full h-full object-cover">
+        </div>
+        <div class="min-w-0">
+          <h1 id="hdr-title" class="font-extrabold text-sm sm:text-base truncate">ร้านซักอบรีด &amp; รับ-ส่งผ้า</h1>
+          <p id="hdr-sub" class="text-[11px] text-stone-500 truncate">เรียกไรเดอร์รับ-ส่งถึงคอนโด/บ้าน • เช็คสถานะผ้าสด</p>
+        </div>
+      </div>
+      <button type="button" onclick="openTrackModal()" class="px-3 py-1.5 rounded-full bg-white border hairline text-xs font-bold shrink-0">📦 ติดตามผ้า</button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 pt-5 space-y-6">
+    <section class="bg-white rounded-3xl border hairline overflow-hidden grid grid-cols-1 md:grid-cols-12">
+      <div class="md:col-span-5 bg-stone-200 min-h-[170px] relative">
+        <img id="hero-cover" src="./images/hub/laundry.jpg" alt="Laundry" class="w-full h-full object-cover">
+        <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/75 text-sky-200 text-[10px] font-bold">🛵 มีไรเดอร์รับ-ส่งถึงที่</span>
+      </div>
+      <div class="md:col-span-7 p-5 sm:p-6 flex flex-col justify-center gap-2">
+        <h2 id="hero-name" class="text-xl sm:text-2xl font-extrabold">ซักสะอาด หอมนุ่ม ส่งคืนถึงหน้าบ้าน</h2>
+        <p id="hero-desc" class="text-xs sm:text-sm text-stone-600">กดเลือกแพ็กเกจซักอบรีด เรียกไรเดอร์ไปรับผ้าถึงคอนโด/บ้าน แล้วติดตามสถานะการซักได้ทุกขั้นตอน</p>
+        <div class="flex flex-wrap gap-2 pt-1 text-[11px] font-semibold text-stone-700">
+          <span class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-800">🛵 รับ-ส่งถึงหน้าบ้าน</span>
+          <span class="px-2.5 py-1 rounded-full bg-stone-100">✨ ซักพับ / ซักรีด / ซักแห้ง</span>
+          <span class="px-2.5 py-1 rounded-full bg-stone-100">📲 แจ้งเตือนเมื่อผ้าเสร็จ</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="space-y-3">
+      <h3 class="font-extrabold text-sm sm:text-base">🧺 เลือกบริการซักอบรีด</h3>
+      <div id="services-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <div class="col-span-full bg-white rounded-3xl border hairline p-8 text-center text-xs text-stone-400">กำลังโหลดรายการบริการ...</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Cart Bar -->
+  <div id="cart-bar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 w-[min(480px,calc(100vw-24px))] z-40">
+    <button type="button" onclick="openCheckout()" class="w-full bg-[#111111] text-white rounded-full px-5 py-3.5 shadow-2xl flex items-center justify-between gap-3">
+      <div class="text-left">
+        <div class="text-[11px] text-stone-300"><span id="bar-qty">0</span> รายการในตะกร้าผ้า</div>
+        <div class="font-extrabold text-sm text-amber-300">฿<span id="bar-total">0</span></div>
+      </div>
+      <span class="px-4 py-1.5 rounded-full bg-white text-[#111111] text-xs font-extrabold">เรียกไรเดอร์ / สั่งซัก →</span>
+    </button>
+  </div>
+
+  <!-- Checkout Modal -->
+  <div id="co-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-md w-full max-h-[92vh] overflow-y-auto p-5 space-y-4 shadow-2xl text-xs">
+      <div class="flex justify-between items-center">
+        <h3 class="font-extrabold text-base">🧺 ยืนยันส่งซัก &amp; นัดรับผ้า</h3>
+        <button type="button" onclick="document.getElementById('co-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-stone-100 font-bold">✕</button>
+      </div>
+      <div id="co-items" class="space-y-2 border-b pb-3"></div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="mode-pickup" onclick="setMode('delivery')" class="py-2.5 rounded-xl font-bold border-2 border-[#111111] bg-[#111111] text-white">🛵 ไรเดอร์รับ-ส่งถึงที่</button>
+        <button type="button" id="mode-dropoff" onclick="setMode('dropoff')" class="py-2.5 rounded-xl font-bold border-2 border-stone-200 bg-white text-stone-700">🏪 นำผ้ามาส่งเอง</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <input type="text" id="co-name" placeholder="ชื่อลูกค้า *" class="px-3 py-2 rounded-xl border bg-stone-50">
+        <input type="tel" id="co-phone" placeholder="เบอร์โทร *" class="px-3 py-2 rounded-xl border bg-stone-50">
+      </div>
+      <div id="co-addr-wrap" class="space-y-2">
+        <input type="text" id="co-addr" placeholder="ที่อยู่ / ชื่อคอนโด / เลขห้อง *" class="w-full px-3 py-2 rounded-xl border bg-stone-50">
+        <select id="co-slot" class="w-full px-3 py-2 rounded-xl border bg-stone-50 font-semibold">
+          <option value="รับด่วนภายใน 1 ชม.">⚡ รับผ้าด่วนภายใน 1 ชม.</option>
+          <option value="รอบเช้า (09:00–12:00)">🌅 รอบเช้า (09:00–12:00)</option>
+          <option value="รอบบ่าย (13:00–17:00)">☀️ รอบบ่าย (13:00–17:00)</option>
+          <option value="รอบเย็น (17:00–20:00)">🌇 รอบเย็น (17:00–20:00)</option>
+        </select>
+      </div>
+      <input type="text" id="co-note" placeholder="หมายเหตุ เช่น ใช้น้ำยาปรับผ้านุ่มอ่อนๆ / แยกผ้าขาว" class="w-full px-3 py-2 rounded-xl border bg-stone-50">
+      <div class="p-3 rounded-2xl bg-stone-50 border flex justify-between font-extrabold text-sm">
+        <span>ยอดรวม (รวมค่าบริการรับ-ส่ง)</span>
+        <span class="text-sky-700">฿<span id="co-total">0</span></span>
+      </div>
+      <button type="button" id="co-submit" onclick="submitLaundryOrder()" class="w-full py-3 rounded-2xl bg-[#111111] text-white font-extrabold text-sm">✅ ยืนยันส่งซัก</button>
+    </div>
+  </div>
+
+  <!-- Live 5-Stage Laundry Tracker Modal -->
+  <div id="track-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-md w-full max-h-[88vh] overflow-y-auto p-5 space-y-4 shadow-2xl text-xs">
+      <div class="flex justify-between items-center">
+        <h3 class="font-extrabold text-base">📦 ติดตามสถานะผ้าของคุณ</h3>
+        <button type="button" onclick="document.getElementById('track-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-stone-100 font-bold">✕</button>
+      </div>
+      <div class="flex gap-2">
+        <input type="tel" id="tr-phone" placeholder="กรอกเบอร์โทรที่ใช้ส่งซัก" class="flex-1 px-3 py-2 rounded-xl border bg-stone-50 font-semibold">
+        <button type="button" onclick="renderTracker()" class="px-4 py-2 rounded-xl bg-[#111111] text-white font-bold">ค้นหา</button>
+      </div>
+      <div id="tr-list" class="space-y-3"></div>
+    </div>
+  </div>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+    authDomain: "sapsonghub.firebaseapp.com",
+    databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "sapsonghub",
+    storageBucket: "sapsonghub.firebasestorage.app",
+    messagingSenderId: "448301529212",
+    appId: "1:448301529212:web:7366898a663dcbd556f1f9"
+  };
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  const params = new URLSearchParams(location.search);
+  const SHOP_ID = (params.get('shop') || 'sapsong-demo').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'sapsong-demo';
+  const lRef = db.ref('laundrys_data/' + SHOP_ID);
+  const esc = s => (window.escapeHtml ? window.escapeHtml(s) : String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
+
+  let config = {}, services = [], orders = [], cart = [], deliveryMode = 'delivery';
+
+  db.ref('sapsong_hub_shops/' + SHOP_ID).on('value', s => {
+    const sh = s.val();
+    if (sh && sh.isSuspended) document.getElementById('sapsong-lock-overlay').classList.remove('hidden');
+  });
+
+  lRef.child('config').on('value', s => {
+    config = s.val() || {};
+    const name = config.shopName || ('ร้านซักอบรีด • ' + SHOP_ID);
+    document.getElementById('hdr-title').textContent = name;
+    document.getElementById('hero-name').textContent = name;
+    document.title = name + ' — SAPSONG HUB';
+    const logo = window.safeImgUrl ? window.safeImgUrl(config.shopLogo) : '';
+    if (logo) {
+      const img = document.getElementById('hdr-logo');
+      img.src = logo; img.classList.remove('hidden');
+      document.getElementById('hdr-logo-fb').classList.add('hidden');
+      document.getElementById('hero-cover').src = logo;
+    }
+  });
+
+  lRef.child('services').on('value', s => {
+    const v = s.val() || {};
+    services = (Array.isArray(v) ? v : Object.entries(v).map(([k, x]) => ({ id: k, ...x }))).filter(x => x && x.active !== false);
+    renderServices();
+  });
+
+  lRef.child('orders').on('value', s => {
+    const v = s.val() || {};
+    orders = Object.entries(v).map(([k, x]) => ({ key: k, ...x })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  });
+
+  function renderServices() {
+    const grid = document.getElementById('services-grid');
+    if (!services.length) { grid.innerHTML = '<div class="col-span-full bg-white rounded-3xl border p-8 text-center text-xs text-stone-400">ยังไม่มีรายการบริการ</div>'; return; }
+    grid.innerHTML = services.map(s => {
+      const img = window.safeImgUrl ? window.safeImgUrl(s.image) : '';
+      return `
+        <article class="bg-white rounded-3xl border hairline overflow-hidden flex flex-col justify-between">
+          <div>
+            <div class="aspect-[16/10] bg-stone-100 overflow-hidden">
+              ${img ? `<img src="${esc(img)}" alt="${esc(s.name)}" class="w-full h-full object-cover" loading="lazy">` : `<div class="w-full h-full flex items-center justify-center text-4xl">🧺</div>`}
+            </div>
+            <div class="p-4 space-y-1">
+              <div class="font-extrabold text-sm">${esc(s.name)}</div>
+              <div class="text-[11.5px] text-stone-500">${esc(s.description || '')}</div>
+              <div class="text-[11px] text-sky-700 font-semibold">หน่วย: ${esc(s.unit || 'ตะกร้า')}</div>
+            </div>
+          </div>
+          <div class="px-4 pb-4 flex items-center justify-between">
+            <div class="font-extrabold text-base text-sky-700">฿${Number(s.price || 0).toLocaleString()}</div>
+            <button type="button" onclick="addCart('${esc(s.id)}')" class="px-4 py-2 rounded-xl bg-[#111111] text-white text-xs font-bold">+ เพิ่ม</button>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function addCart(id) {
+    const s = services.find(x => String(x.id) === String(id));
+    if (!s) return;
+    const ex = cart.find(x => x.id === id);
+    if (ex) ex.qty++; else cart.push({ id, name: s.name, price: Number(s.price || 0), unit: s.unit || 'ตะกร้า', qty: 1 });
+    updateCartBar();
+  }
+
+  function changeQty(id, d) {
+    const idx = cart.findIndex(x => x.id === id);
+    if (idx < 0) return;
+    cart[idx].qty += d;
+    if (cart[idx].qty <= 0) cart.splice(idx, 1);
+    updateCartBar();
+    renderCheckoutItems();
+  }
+
+  function getDeliveryFee() {
+    if (deliveryMode !== 'delivery') return 0;
+    const sub = cart.reduce((s, x) => s + x.price * x.qty, 0);
+    const freeMin = Number(config.freeDeliveryMin || 300);
+    return sub >= freeMin ? 0 : Number(config.deliveryFee || 30);
+  }
+
+  function updateCartBar() {
+    const qty = cart.reduce((s, x) => s + x.qty, 0);
+    const total = cart.reduce((s, x) => s + x.price * x.qty, 0) + getDeliveryFee();
+    document.getElementById('bar-qty').textContent = qty;
+    document.getElementById('bar-total').textContent = total.toLocaleString();
+    document.getElementById('co-total').textContent = total.toLocaleString();
+    document.getElementById('cart-bar').classList.toggle('hidden', qty === 0);
+  }
+
+  function setMode(m) {
+    deliveryMode = m;
+    document.getElementById('mode-pickup').className = m === 'delivery' ? 'py-2.5 rounded-xl font-bold border-2 border-[#111111] bg-[#111111] text-white' : 'py-2.5 rounded-xl font-bold border-2 border-stone-200 bg-white text-stone-700';
+    document.getElementById('mode-dropoff').className = m === 'dropoff' ? 'py-2.5 rounded-xl font-bold border-2 border-[#111111] bg-[#111111] text-white' : 'py-2.5 rounded-xl font-bold border-2 border-stone-200 bg-white text-stone-700';
+    document.getElementById('co-addr-wrap').classList.toggle('hidden', m !== 'delivery');
+    updateCartBar();
+  }
+
+  function renderCheckoutItems() {
+    document.getElementById('co-items').innerHTML = cart.map(it => `
+      <div class="flex justify-between items-center">
+        <div><div class="font-bold">${esc(it.name)}</div><div class="text-[11px] text-stone-500">฿${it.price} × ${it.qty} ${esc(it.unit)}</div></div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="changeQty('${esc(it.id)}',-1)" class="w-6 h-6 rounded bg-stone-100 font-bold">−</button>
+          <span class="font-bold">${it.qty}</span>
+          <button type="button" onclick="changeQty('${esc(it.id)}',1)" class="w-6 h-6 rounded bg-stone-100 font-bold">+</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function openCheckout() {
+    const saved = JSON.parse(localStorage.getItem('sapsong_laundry_cust') || '{}');
+    if (saved.name) document.getElementById('co-name').value = saved.name;
+    if (saved.phone) document.getElementById('co-phone').value = saved.phone;
+    if (saved.addr) document.getElementById('co-addr').value = saved.addr;
+    renderCheckoutItems();
+    updateCartBar();
+    document.getElementById('co-modal').classList.remove('hidden');
+  }
+
+  async function submitLaundryOrder() {
+    if (!cart.length) return;
+    const name = document.getElementById('co-name').value.trim();
+    const phone = document.getElementById('co-phone').value.trim().replace(/[^0-9]/g, '');
+    const address = document.getElementById('co-addr').value.trim();
+    const pickupSlot = document.getElementById('co-slot').value;
+    const note = document.getElementById('co-note').value.trim();
+    if (!name || phone.length < 9) return alert('กรุณากรอกชื่อและเบอร์โทรครับ');
+    if (deliveryMode === 'delivery' && !address) return alert('กรุณากรอกที่อยู่รับ-ส่งผ้าครับ');
+
+    localStorage.setItem('sapsong_laundry_cust', JSON.stringify({ name, phone, addr: address }));
+    const subTotal = cart.reduce((s, x) => s + x.price * x.qty, 0);
+    const deliveryFee = getDeliveryFee();
+    const totalAmount = subTotal + deliveryFee;
+    const orderNo = 'LD' + String(Date.now()).slice(-5);
+
+    const btn = document.getElementById('co-submit');
+    btn.disabled = true; btn.textContent = '⏳ กำลังส่งคำสั่งซัก...';
+    try {
+      await lRef.child('orders').push({
+        orderNo,
+        items: cart,
+        deliveryType: deliveryMode,
+        customerName: name,
+        customerPhone: phone,
+        address,
+        pickupSlot: deliveryMode === 'delivery' ? pickupSlot : 'นำผ้ามาส่งหน้าร้าน',
+        note,
+        deliveryFee,
+        totalAmount,
+        status: 'pending', // pending -> picked_up -> washing -> ready_return -> completed
+        createdAt: Date.now()
+      });
+      if (window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+        window.SapsongPWA.triggerShopPush(
+          SHOP_ID,
+          `🧺 ออเดอร์ซักผ้าใหม่ #${orderNo}`,
+          `${name} (${deliveryMode === 'delivery' ? '🛵 รับ-ส่ง' : '🏪 หน้าร้าน'}) • ยอด ฿${totalAmount.toLocaleString()}`,
+          `./laundry-admin.html?shop=${encodeURIComponent(SHOP_ID)}`
+        );
+      }
+      cart = [];
+      updateCartBar();
+      document.getElementById('co-modal').classList.add('hidden');
+      alert(`✅ ส่งคำสั่งซักผ้าสำเร็จ! เลขที่ #${orderNo}`);
+    } catch (e) {
+      alert('บันทึกไม่สำเร็จ: ' + e.message);
+    } finally {
+      btn.disabled = false; btn.textContent = '✅ ยืนยันส่งซัก';
+    }
+  }
+
+  function openTrackModal() {
+    const saved = JSON.parse(localStorage.getItem('sapsong_laundry_cust') || '{}');
+    if (saved.phone) document.getElementById('tr-phone').value = saved.phone;
+    document.getElementById('track-modal').classList.remove('hidden');
+    if (saved.phone) renderTracker();
+  }
+
+  function renderTracker() {
+    const ph = document.getElementById('tr-phone').value.trim().replace(/[^0-9]/g, '');
+    const list = orders.filter(o => String(o.customerPhone || '').replace(/[^0-9]/g, '') === ph);
+    const ST = { pending: '⏳ รอรับผ้า', picked_up: '🛵 รับผ้าแล้ว', washing: '🫧 กำลังซัก/อบ/รีด', ready_return: '📦 เสร็จแล้ว กำลังส่งคืน', completed: '✅ ส่งผ้าคืนเรียบร้อย', cancelled: '❌ ยกเลิก' };
+    document.getElementById('tr-list').innerHTML = list.length ? list.slice(0, 8).map(o => `
+      <div class="p-3.5 rounded-2xl bg-stone-50 border space-y-1.5">
+        <div class="flex justify-between font-extrabold"><span>#${esc(o.orderNo)}</span><span class="text-sky-700">${ST[o.status] || esc(o.status)}</span></div>
+        <div class="text-[11px] text-stone-500">${(o.items || []).map(i => `${esc(i.name)} ×${i.qty}`).join(', ')}</div>
+        <div class="font-bold">ยอดรวม ฿${Number(o.totalAmount || 0).toLocaleString()}</div>
+      </div>
+    `).join('') : '<div class="text-center py-6 text-stone-400">ไม่พบรายการซักผ้าของเบอร์นี้</div>';
+  }
+</script>
+</body>
+</html>

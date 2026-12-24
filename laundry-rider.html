@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ไรเดอร์รับ-ส่งผ้า — SAPSONG HUB</title>
+  <meta name="theme-color" content="#0369a1">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script src="./pwa-register.js" defer></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <style>body { font-family: 'Prompt', sans-serif; background: #f0f9ff; }</style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen pb-12">
+
+  <header class="sticky top-0 z-30 bg-gradient-to-r from-slate-900 via-sky-900 to-slate-900 text-white shadow-lg">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-sky-500/25 flex items-center justify-center text-xl shrink-0">🛵</div>
+        <div class="min-w-0">
+          <h1 id="shop-title" class="font-extrabold text-sm sm:text-base truncate">ไรเดอร์รับ-ส่งผ้า</h1>
+          <p class="text-[11px] text-sky-300 truncate">รับผ้าจากลูกค้า • ส่งผ้าคืนถึงบ้าน</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="btn-sa-login" onclick="promptSuperAdminLogin()" class="px-2.5 py-1.5 rounded-full bg-amber-400/20 text-amber-200 font-bold text-xs border border-amber-300/30">🛡️ SuperAdmin</button>
+        <button type="button" onclick="window.SapsongPWA && window.SapsongPWA.install()" class="px-3 py-1.5 rounded-full bg-white/15 text-white font-bold text-xs border border-white/20">📲 ลงแอป</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto p-3 sm:p-4 space-y-4">
+    <div id="sa-inspect-bar" class="hidden bg-indigo-50 border-2 border-indigo-200 text-indigo-950 px-4 py-2.5 rounded-2xl text-xs flex flex-wrap items-center justify-between gap-2">
+      <span class="font-extrabold">🛡️ โหมดตรวจสอบ SuperAdmin (admingeno@ss.com) • ร้าน: <span id="sa-shop-id"></span></span>
+      <div class="flex gap-1.5">
+        <a href="./superadmin.html" class="px-2.5 py-1 rounded-xl bg-indigo-600 text-white font-bold">กลับ SuperAdmin</a>
+        <button type="button" onclick="firebase.auth().signOut()" class="px-2.5 py-1 rounded-xl bg-white border border-indigo-200 text-indigo-700 font-bold">ออก</button>
+      </div>
+    </div>
+
+    <div id="rider-orders-list" class="space-y-3">
+      <div class="bg-white rounded-3xl border p-8 text-center text-xs text-slate-400">กำลังโหลดงานรับ-ส่งผ้า...</div>
+    </div>
+  </main>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+    authDomain: "sapsonghub.firebaseapp.com",
+    databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "sapsonghub",
+    storageBucket: "sapsonghub.firebasestorage.app",
+    messagingSenderId: "448301529212",
+    appId: "1:448301529212:web:7366898a663dcbd556f1f9"
+  };
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.database();
+
+  const params = new URLSearchParams(location.search);
+  const SHOP_ID = (params.get('shop') || 'demo').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'demo';
+  const lRef = db.ref('laundrys_data/' + SHOP_ID);
+  const esc = s => (window.escapeHtml ? window.escapeHtml(s) : String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
+
+  function promptSuperAdminLogin() {
+    const pass = prompt('เข้าสู่ระบบโหมดตรวจสอบ SuperAdmin (admingeno@ss.com)\nกรุณากรอกรหัสผ่าน:');
+    if (!pass) return;
+    auth.signInWithEmailAndPassword('admingeno@ss.com', pass).catch(e => alert(e.message));
+  }
+  auth.onAuthStateChanged(u => {
+    const isSA = Boolean(u && u.email === 'admingeno@ss.com');
+    document.getElementById('sa-shop-id').textContent = SHOP_ID;
+    document.getElementById('sa-inspect-bar').classList.toggle('hidden', !isSA);
+    document.getElementById('btn-sa-login').classList.toggle('hidden', isSA);
+  });
+
+  lRef.child('config').on('value', s => {
+    const c = s.val() || {};
+    document.getElementById('shop-title').textContent = '🛵 ไรเดอร์ซักรีด • ' + (c.shopName || SHOP_ID);
+  });
+
+  lRef.child('orders').on('value', s => {
+    const v = s.val() || {};
+    const list = Object.entries(v).map(([k, x]) => ({ key: k, ...x }))
+      .filter(o => o && o.deliveryType === 'delivery' && (o.status === 'pending' || o.status === 'ready_return'))
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    const box = document.getElementById('rider-orders-list');
+    if (!list.length) {
+      box.innerHTML = '<div class="bg-white rounded-3xl border p-10 text-center text-xs text-slate-400">ยังไม่มีงานรับผ้าหรือส่งผ้าคืนในตอนนี้</div>';
+      return;
+    }
+    box.innerHTML = list.map(o => {
+      const isPickup = o.status === 'pending';
+      const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address || '')}`;
+      return `
+        <div class="bg-white rounded-3xl border ${isPickup ? 'border-amber-300' : 'border-sky-300'} p-4 shadow-sm space-y-2.5 text-xs">
+          <div class="flex justify-between items-center">
+            <span class="font-extrabold text-sm">${isPickup ? '📥 งานไปรับผ้า' : '📤 งานส่งผ้าคืน'} #${esc(o.orderNo)}</span>
+            <span class="px-2.5 py-0.5 rounded-full font-bold ${isPickup ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'}">${isPickup ? 'รอไปรับ' : 'พร้อมส่งคืน'}</span>
+          </div>
+          <div>👤 <b>${esc(o.customerName)}</b> • 📞 <a href="tel:${esc(o.customerPhone)}" class="text-sky-700 underline font-bold">${esc(o.customerPhone)}</a></div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border">📍 ${esc(o.address)} (${esc(o.pickupSlot || '')})</div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <a href="${mapUrl}" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-slate-800 text-white font-bold">🗺️ นำทาง</a>
+            ${isPickup
+              ? `<button type="button" onclick="lRef.child('orders/${o.key}/status').set('picked_up')" class="flex-1 py-2 rounded-xl bg-amber-600 text-white font-extrabold">✅ รับผ้าจากลูกค้าแล้ว</button>`
+              : `<button type="button" onclick="lRef.child('orders/${o.key}/status').set('completed')" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white font-extrabold">✅ ส่งผ้าคืนสำเร็จ</button>`}
+          </div>
+        </div>
+      `;
+    }).join('');
+  });
+</script>
+</body>
+</html>

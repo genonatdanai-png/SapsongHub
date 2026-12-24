@@ -24,7 +24,10 @@
     'lotto-admin.html':     { front: 'lotto.html',     label: 'แผงลอตเตอรี่ออนไลน์',    icon: '🎟️' },
     'course-admin.html':    { front: 'course.html',    label: 'คอร์สเรียนออนไลน์',      icon: '🎓' },
     'dorm-admin.html':      { front: 'dorm.html',      label: 'หอพัก & อพาร์ตเมนต์',    icon: '🏠' },
-    'stock-admin.html':     { front: 'stock-admin.html', label: 'คลังสินค้า & สต็อก',   icon: '📦' }
+    'stock-admin.html':     { front: 'stock-admin.html', label: 'คลังสินค้า & สต็อก',   icon: '📦' },
+    'salon-admin.html':     { front: 'salon.html',     label: 'เสริมสวย ทำเล็บ & คลินิก', icon: '💈' },
+    'laundry-admin.html':   { front: 'laundry.html',   label: 'ซักอบรีด & รับ-ส่งผ้า',  icon: '🧺' },
+    'carcare-admin.html':   { front: 'carcare.html',   label: 'คาร์แคร์ & อู่ซ่อมรถ',   icon: '🚗' }
   };
 
   const file = (location.pathname.split('/').pop() || '').toLowerCase();

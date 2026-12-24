@@ -4,7 +4,7 @@
  * - superadmin.html uses manifest-superadmin.json (keeps SAPSONG HUB logo & start_url)
  * - Network-First for HTML & JS so updates always apply immediately
  */
-const CACHE_NAME = 'sapsong-hub-pwa-v120';
+const CACHE_NAME = 'sapsong-hub-pwa-v121';
 const PUSH_META_CACHE = 'sapsong-push-meta-v1';
 const DB_BASE = 'https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app';
 
@@ -57,7 +57,14 @@ const SHOP_ROUTE_MAP = {
   'egg-receipt.html':    { root: 'eggs_data',      node: 'config',        suffix: 'ใบเสร็จ' },
   'franchise.html':       { root: 'franchises_data', node: 'config',      suffix: 'สั่งของแฟรนไชส์' },
   'franchise-admin.html': { root: 'franchises_data', node: 'config',      suffix: 'คลังกลาง' },
-  'franchise-rider.html': { root: 'franchises_data', node: 'config',      suffix: 'ไรเดอร์คลัง' }
+  'franchise-rider.html': { root: 'franchises_data', node: 'config',      suffix: 'ไรเดอร์คลัง' },
+  'salon.html':           { root: 'salons_data',     node: 'config',      suffix: 'จองคิวเสริมสวย' },
+  'salon-admin.html':     { root: 'salons_data',     node: 'config',      suffix: 'หลังบ้านเสริมสวย' },
+  'laundry.html':         { root: 'laundrys_data',   node: 'config',      suffix: 'ซักอบรีด' },
+  'laundry-admin.html':   { root: 'laundrys_data',   node: 'config',      suffix: 'หลังบ้านซักอบรีด' },
+  'laundry-rider.html':   { root: 'laundrys_data',   node: 'config',      suffix: 'ไรเดอร์รับส่งผ้า' },
+  'carcare.html':         { root: 'carcares_data',   node: 'config',      suffix: 'คาร์แคร์' },
+  'carcare-admin.html':   { root: 'carcares_data',   node: 'config',      suffix: 'หลังบ้านคาร์แคร์' }
 };
 
 function decodeDataUrlToResponse(dataUrl) {

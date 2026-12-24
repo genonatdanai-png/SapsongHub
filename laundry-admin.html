@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>หลังบ้านร้านซักอบรีด — SAPSONG HUB</title>
+  <meta name="theme-color" content="#111111">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script src="./pwa-register.js" defer></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <style>
+    body { font-family: 'Prompt', sans-serif; background: #F7F7F5; color: #111111; }
+    .card { background: #fff; border: 1px solid rgba(0,0,0,0.08); border-radius: 22px; padding: 16px; }
+    .inp { width: 100%; padding: 9px 12px; background: #F7F7F5; border: 1px solid rgba(0,0,0,0.1); border-radius: 12px; font-size: 13px; outline: none; box-sizing: border-box; }
+    .tab-btn { padding: 8px 13px; border-radius: 12px; font-size: 12.5px; font-weight: 600; color: #4B5563; background: transparent; border: none; cursor: pointer; }
+    .tab-btn.active { background: #111111; color: #fff; font-weight: 700; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <div id="login-screen" class="fixed inset-0 bg-gradient-to-br from-sky-950 via-slate-900 to-stone-900 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-[2rem] max-w-sm w-full p-7 shadow-2xl space-y-5 text-center">
+      <div id="login-logo-box" class="w-16 h-16 bg-sky-50 text-sky-700 rounded-2xl flex items-center justify-center text-3xl mx-auto border border-sky-200">🧺</div>
+      <div>
+        <h1 class="text-xl font-extrabold">หลังบ้านร้านซักอบรีด</h1>
+        <p class="text-xs text-stone-500 mt-1">เข้าสู่ระบบด้วยบัญชีร้านหรือ SuperAdmin</p>
+      </div>
+      <form onsubmit="handleLogin(event)" class="space-y-3 text-left">
+        <input type="email" id="login-email" required class="inp font-semibold">
+        <input type="password" id="login-pass" required placeholder="รหัสผ่าน" class="inp font-semibold">
+        <p id="login-err" class="hidden text-xs text-rose-600 font-bold text-center"></p>
+        <button type="submit" class="w-full bg-[#111111] text-white font-extrabold py-3 rounded-full text-sm">เข้าสู่ระบบ</button>
+      </form>
+      <div class="flex justify-center gap-4 text-xs font-semibold text-stone-500">
+        <a id="login-front-link" href="./laundry.html">🧺 หน้าลูกค้าส่งซัก</a>
+        <a id="login-rider-link" href="./laundry-rider.html">🛵 หน้าไรเดอร์รับ-ส่งผ้า</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="main-app" class="hidden">
+    <nav>
+      <img id="nav-logo" src="./icons/icon-192.png" alt="Logo" class="w-10 h-10 rounded-xl object-cover">
+      <h1 id="nav-title">ร้านซักอบรีด</h1>
+      <p id="nav-expire">กำลังเชื่อมต่อ...</p>
+      <button type="button" id="tab-orders" onclick="switchTab('orders')" class="tab-btn active">🧺 ออเดอร์ผ้า (<span id="badge-pending">0</span>)</button>
+      <button type="button" id="tab-services" onclick="switchTab('services')" class="tab-btn">🏷️ บริการ &amp; ราคา</button>
+      <button type="button" id="tab-sales" onclick="switchTab('sales')" class="tab-btn">💰 ยอดขาย</button>
+      <button type="button" id="tab-settings" onclick="switchTab('settings')" class="tab-btn">⚙️ ตั้งค่าร้าน</button>
+      <a id="nav-front-btn" href="./laundry.html" target="_blank">🧺 เปิดหน้าร้าน</a>
+      <a id="nav-rider-btn" href="./laundry-rider.html" target="_blank">🛵 หน้าไรเดอร์</a>
+      <button type="button" onclick="logout()">🚪 ออกจากระบบ</button>
+    </nav>
+
+    <main class="max-w-6xl mx-auto p-4 space-y-5">
+      <section id="view-orders" class="space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="card"><div class="text-[11px] text-stone-500 font-semibold">รอรับผ้า</div><div id="kpi-pending" class="text-2xl font-extrabold text-amber-700">0</div></div>
+          <div class="card"><div class="text-[11px] text-stone-500 font-semibold">กำลังซัก/รีด</div><div id="kpi-washing" class="text-2xl font-extrabold text-sky-700">0</div></div>
+          <div class="card"><div class="text-[11px] text-stone-500 font-semibold">พร้อมส่งคืน</div><div id="kpi-ready" class="text-2xl font-extrabold text-indigo-700">0</div></div>
+          <div class="card"><div class="text-[11px] text-stone-500 font-semibold">ยอดวันนี้</div><div id="kpi-rev" class="text-2xl font-extrabold text-emerald-700">฿0</div></div>
+        </div>
+        <div id="orders-list" class="space-y-2.5"></div>
+      </section>
+
+      <section id="view-services" class="hidden space-y-4">
+        <div class="card space-y-3">
+          <h3 class="font-extrabold text-sm">➕ เพิ่มแพ็กเกจซักอบรีด</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input type="text" id="svc-name" placeholder="ชื่อบริการ เช่น ซักอบพับ 1 ตะกร้า" class="inp">
+            <input type="number" id="svc-price" placeholder="ราคา (บาท)" class="inp">
+            <input type="text" id="svc-unit" placeholder="หน่วย เช่น ตะกร้า / ชิ้น / กก." value="ตะกร้า" class="inp">
+            <input type="text" id="svc-desc" placeholder="รายละเอียดสั้นๆ" class="inp">
+          </div>
+          <button type="button" onclick="addService()" class="px-5 py-2.5 rounded-xl bg-[#111111] text-white text-xs font-extrabold">💾 บันทึกบริการ</button>
+        </div>
+        <div id="services-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </section>
+
+      <section id="view-sales" class="hidden space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="card"><div class="text-xs text-stone-500">ยอดวันนี้</div><div id="sale-today" class="text-2xl font-extrabold text-emerald-700">฿0</div></div>
+          <div class="card"><div class="text-xs text-stone-500">ยอดรวมทั้งหมด</div><div id="sale-all" class="text-2xl font-extrabold">฿0</div></div>
+          <div class="card"><div class="text-xs text-stone-500">ส่งคืนสำเร็จ</div><div id="sale-cnt" class="text-2xl font-extrabold">0 บิล</div></div>
+        </div>
+      </section>
+
+      <section id="view-settings" class="hidden space-y-4">
+        <div class="card space-y-3 max-w-2xl">
+          <h3 class="font-extrabold text-sm">⚙️ ตั้งค่าร้านซักอบรีด</h3>
+          <input type="text" id="cfg-name" placeholder="ชื่อร้าน" class="inp">
+          <input type="text" id="cfg-logo" placeholder="ลิงก์โลโก้ร้าน" class="inp">
+          <div class="grid grid-cols-2 gap-2">
+            <input type="number" id="cfg-fee" placeholder="ค่าบริการรับ-ส่ง (บาท)" value="30" class="inp">
+            <input type="number" id="cfg-free" placeholder="ส่งฟรีเมื่อครบ (บาท)" value="300" class="inp">
+          </div>
+          <button type="button" onclick="saveSettings()" class="px-5 py-2.5 rounded-xl bg-[#111111] text-white text-xs font-extrabold">💾 บันทึกการตั้งค่า</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+    authDomain: "sapsonghub.firebaseapp.com",
+    databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "sapsonghub",
+    storageBucket: "sapsonghub.firebasestorage.app",
+    messagingSenderId: "448301529212",
+    appId: "1:448301529212:web:7366898a663dcbd556f1f9"
+  };
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.database();
+
+  const params = new URLSearchParams(location.search);
+  const SHOP_ID = (params.get('shop') || 'demo').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'demo';
+  const lRef = db.ref('laundrys_data/' + SHOP_ID);
+  const esc = s => (window.escapeHtml ? window.escapeHtml(s) : String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
+
+  document.getElementById('login-email').value = SHOP_ID + '@ss.com';
+  document.getElementById('login-front-link').href = './laundry.html?shop=' + encodeURIComponent(SHOP_ID);
+  document.getElementById('login-rider-link').href = './laundry-rider.html?shop=' + encodeURIComponent(SHOP_ID);
+  document.getElementById('nav-front-btn').href = './laundry.html?shop=' + encodeURIComponent(SHOP_ID);
+  document.getElementById('nav-rider-btn').href = './laundry-rider.html?shop=' + encodeURIComponent(SHOP_ID);
+
+  let orders = [], services = [];
+
+  function handleLogin(e) {
+    e.preventDefault();
+    const em = document.getElementById('login-email').value.trim().toLowerCase();
+    const pw = document.getElementById('login-pass').value;
+    const err = document.getElementById('login-err');
+    err.classList.add('hidden');
+    if (em !== 'admingeno@ss.com' && em !== SHOP_ID + '@ss.com') { err.textContent = 'อีเมลไม่ตรงกับร้านนี้'; err.classList.remove('hidden'); return; }
+    auth.signInWithEmailAndPassword(em, pw).catch(ex => { err.textContent = ex.message; err.classList.remove('hidden'); });
+  }
+  function logout() { auth.signOut(); }
+
+  let loaded = false;
+  auth.onAuthStateChanged(u => {
+    const ok = Boolean(u && (u.email === 'admingeno@ss.com' || u.email === SHOP_ID + '@ss.com'));
+    document.getElementById('login-screen').classList.toggle('hidden', ok);
+    document.getElementById('main-app').classList.toggle('hidden', !ok);
+    if (ok && !loaded) { loaded = true; startListeners(); }
+  });
+
+  function switchTab(t) {
+    ['orders','services','sales','settings'].forEach(k => {
+      document.getElementById('view-' + k).classList.toggle('hidden', k !== t);
+      document.getElementById('tab-' + k).classList.toggle('active', k === t);
+    });
+  }
+
+  function startListeners() {
+    db.ref('sapsong_hub_shops/' + SHOP_ID).on('value', s => {
+      const sh = s.val() || {};
+      document.getElementById('nav-expire').textContent = sh.expireDate === '9999-12-31' ? '∞ ตลอดชีพ' : ('หมดอายุ: ' + (sh.expireDate || '-'));
+    });
+    lRef.child('config').on('value', s => {
+      const c = s.val() || {};
+      document.getElementById('nav-title').textContent = c.shopName || SHOP_ID;
+      document.getElementById('cfg-name').value = c.shopName || '';
+      document.getElementById('cfg-logo').value = c.shopLogo || '';
+      document.getElementById('cfg-fee').value = c.deliveryFee || 30;
+      document.getElementById('cfg-free').value = c.freeDeliveryMin || 300;
+    });
+    lRef.child('orders').on('value', s => {
+      const v = s.val() || {};
+      orders = Object.entries(v).map(([k, x]) => ({ key: k, ...x })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      renderOrders();
+    });
+    lRef.child('services').on('value', s => {
+      const v = s.val() || {};
+      services = Object.entries(v).map(([k, x]) => ({ key: k, ...x }));
+      renderServices();
+    });
+  }
+
+  function renderOrders() {
+    const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+    const pend = orders.filter(o => o.status === 'pending');
+    const wash = orders.filter(o => o.status === 'picked_up' || o.status === 'washing');
+    const ready = orders.filter(o => o.status === 'ready_return');
+    const done = orders.filter(o => o.status === 'completed');
+    const revToday = done.filter(o => (o.createdAt || 0) >= todayStart.getTime()).reduce((s, o) => s + Number(o.totalAmount || 0), 0);
+    const revAll = done.reduce((s, o) => s + Number(o.totalAmount || 0), 0);
+
+    document.getElementById('badge-pending').textContent = pend.length;
+    document.getElementById('kpi-pending').textContent = pend.length;
+    document.getElementById('kpi-washing').textContent = wash.length;
+    document.getElementById('kpi-ready').textContent = ready.length;
+    document.getElementById('kpi-rev').textContent = '฿' + revToday.toLocaleString();
+    document.getElementById('sale-today').textContent = '฿' + revToday.toLocaleString();
+    document.getElementById('sale-all').textContent = '฿' + revAll.toLocaleString();
+    document.getElementById('sale-cnt').textContent = done.length + ' บิล';
+
+    const ST = { pending: '⏳ รอรับผ้า', picked_up: '🛵 รับผ้าแล้ว', washing: '🫧 กำลังซัก/รีด', ready_return: '📦 พร้อมส่งคืน', completed: '✅ ส่งคืนแล้ว', cancelled: '❌ ยกเลิก' };
+    document.getElementById('orders-list').innerHTML = orders.length ? orders.map(o => `
+      <div class="card space-y-2 text-xs">
+        <div class="flex flex-wrap justify-between items-start gap-2">
+          <div>
+            <div class="font-extrabold text-sm">🧺 #${esc(o.orderNo)} • ${esc(o.customerName)} (${esc(o.customerPhone)})</div>
+            <div class="text-stone-500">${(o.items || []).map(i => `${esc(i.name)} ×${i.qty}`).join(', ')} • ยอด <b>฿${Number(o.totalAmount || 0).toLocaleString()}</b></div>
+            ${o.address ? `<div class="text-sky-800">📍 ${esc(o.address)} (${esc(o.pickupSlot || '')})</div>` : ''}
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-stone-100 font-bold">${ST[o.status] || esc(o.status)}</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5 pt-1">
+          ${o.status === 'pending' ? `<button type="button" onclick="setOrderStatus('${o.key}','picked_up')" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white font-bold">🛵 รับผ้าแล้ว</button>` : ''}
+          ${(o.status === 'pending' || o.status === 'picked_up') ? `<button type="button" onclick="setOrderStatus('${o.key}','washing')" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white font-bold">🫧 กำลังซัก/รีด</button>` : ''}
+          ${o.status !== 'ready_return' && o.status !== 'completed' ? `<button type="button" onclick="setOrderStatus('${o.key}','ready_return')" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold">📦 เสร็จพร้อมส่งคืน (เรียกไรเดอร์)</button>` : ''}
+          ${o.status !== 'completed' ? `<button type="button" onclick="setOrderStatus('${o.key}','completed')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold">✅ ปิดบิลสำเร็จ</button>` : ''}
+        </div>
+      </div>
+    `).join('') : '<div class="card text-center text-xs text-stone-400 py-10">ยังไม่มีออเดอร์ซักผ้า</div>';
+  }
+
+  function setOrderStatus(k, st) {
+    lRef.child('orders/' + k + '/status').set(st);
+    if (st === 'ready_return' && window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+      const o = orders.find(x => x.key === k);
+      if (o && o.deliveryType === 'delivery') {
+        window.SapsongPWA.triggerShopPush(SHOP_ID, `🛵 งานส่งผ้าคืน #${o.orderNo}`, `${o.customerName} • ${o.address || ''}`, `./laundry-rider.html?shop=${encodeURIComponent(SHOP_ID)}`);
+      }
+    }
+  }
+
+  function addService() {
+    const name = document.getElementById('svc-name').value.trim();
+    const price = Number(document.getElementById('svc-price').value || 0);
+    if (!name || price <= 0) return alert('กรุณากรอกชื่อบริการและราคา');
+    lRef.child('services').push({ name, price, unit: document.getElementById('svc-unit').value.trim() || 'ตะกร้า', description: document.getElementById('svc-desc').value.trim(), active: true });
+    ['svc-name','svc-price','svc-desc'].forEach(id => document.getElementById(id).value = '');
+  }
+
+  function renderServices() {
+    document.getElementById('services-list').innerHTML = services.map(s => `
+      <div class="card flex justify-between items-center text-xs">
+        <div><div class="font-extrabold text-sm">${esc(s.name)}</div><div class="text-stone-500">฿${Number(s.price || 0).toLocaleString()} / ${esc(s.unit || 'ตะกร้า')}</div></div>
+        <button type="button" onclick="if(confirm('ลบ?'))lRef.child('services/${s.key}').remove()" class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 font-bold">ลบ</button>
+      </div>
+    `).join('');
+  }
+
+  function saveSettings() {
+    lRef.child('config').update({
+      shopName: document.getElementById('cfg-name').value.trim(),
+      shopLogo: document.getElementById('cfg-logo').value.trim(),
+      deliveryFee: Number(document.getElementById('cfg-fee').value || 0),
+      freeDeliveryMin: Number(document.getElementById('cfg-free').value || 0),
+      updatedAt: Date.now()
+    }).then(() => alert('✅ บันทึกตั้งค่าเรียบร้อยแล้ว!'));
+  }
+</script>
+</body>
+</html>

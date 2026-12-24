@@ -520,6 +520,9 @@
         <option value="pharmacy">💊 ระบบร้านขายยา & เภสัชกรรม POS + ไรเดอร์ + ภาษี (pharmacy.html / pharmacy-admin.html)</option>
         <option value="egg">🥚 ระบบฟาร์ม & ร้านขายไข่ไก่ POS + ฟาร์ม + สายส่ง + ลูกจ้าง + บัญชีภาษี (egg.html / egg-admin.html)</option>
         <option value="franchise">🏢 ระบบแฟรนไชส์ / คลังกลาง B2B สั่งของ + ราคาเฉพาะสาขา + โอนพร้อมเพย์ตรวจสลิป + ไรเดอร์/พัสดุ (franchise.html / franchise-admin.html)</option>
+        <option value="salon">💈 ระบบจองคิวร้านเสริมสวย ทำเล็บ &amp; คลินิกความงาม + เลือกช่าง + ตัดคอร์ส (salon.html / salon-admin.html)</option>
+        <option value="laundry">🧺 ระบบร้านซักอบรีด &amp; รับ-ส่งผ้า + พอร์ทัลไรเดอร์รับส่งผ้า (laundry.html / laundry-admin.html / laundry-rider.html)</option>
+        <option value="carcare">🚗 ระบบคาร์แคร์ &amp; อู่ซ่อมรถ + เรทราคาตามขนาดรถ + บอร์ดสถานะ + ประวัติทะเบียน (carcare.html / carcare-admin.html)</option>
       </select>
     </div>
     <div class="form-group">
@@ -591,6 +594,9 @@
         <option value="pharmacy">💊 ระบบร้านขายยา & เภสัชกรรม POS + ไรเดอร์</option>
         <option value="egg">🥚 ระบบฟาร์ม & ร้านขายไข่ไก่ (Egg Suite)</option>
         <option value="franchise">🏢 ระบบแฟรนไชส์ / คลังกลาง B2B (Franchise Suite)</option>
+        <option value="salon">💈 ระบบจองคิวร้านเสริมสวย ทำเล็บ &amp; คลินิกความงาม</option>
+        <option value="laundry">🧺 ระบบร้านซักอบรีด &amp; รับ-ส่งผ้าถึงบ้าน</option>
+        <option value="carcare">🚗 ระบบคาร์แคร์ &amp; อู่ซ่อมรถ</option>
       </select>
     </div>
     <div class="form-group">
@@ -898,6 +904,9 @@
     if (bizType === 'pharmacy') return 'pharmacys_data';
     if (bizType === 'egg') return 'eggs_data';
     if (bizType === 'franchise') return 'franchises_data';
+    if (bizType === 'salon') return 'salons_data';
+    if (bizType === 'laundry') return 'laundrys_data';
+    if (bizType === 'carcare') return 'carcares_data';
     return 'shops_data';
   }
 
@@ -1125,6 +1134,42 @@
         backLabel: '🏢 หลังบ้านคลังกลาง',
         bizBadge: `<span class="biz-stock" style="background:#f3f4f6;color:#111111;border:1px solid #d1d5db;">🏢 แฟรนไชส์ B2B</span>`,
         bizText: 'ระบบสั่งสินค้าแฟรนไชส์ / คลังกลาง B2B (รหัสสาขาแยก + ราคาส่งเฉพาะสาขา + สั่งซ้ำ + โอนพร้อมเพย์ตรวจสลิปจริง/ซ้ำ + จัดส่ง/เลขพัสดุ/ไรเดอร์)'
+      };
+    }
+    if (bizType === 'salon') {
+      return {
+        frontUrl: `${baseDir}/salon.html?shop=${id}`,
+        backUrl: `${baseDir}/salon-admin.html?shop=${id}`,
+        riderUrl: '',
+        receiptUrl: '',
+        frontLabel: '💈 หน้าจองคิวลูกค้า',
+        backLabel: '✂️ หลังบ้านเสริมสวย',
+        bizBadge: `<span class="biz-stock" style="background:#fef3c7;color:#92400e;">💈 เสริมสวย & คลินิก</span>`,
+        bizText: 'ระบบจองคิวร้านเสริมสวย ทำเล็บ & คลินิกความงาม (เลือกช่าง + ล็อกเวลาไม่ซ้อน + มัดจำพร้อมเพย์ + ตัดคอร์สลูกค้า)'
+      };
+    }
+    if (bizType === 'laundry') {
+      return {
+        frontUrl: `${baseDir}/laundry.html?shop=${id}`,
+        backUrl: `${baseDir}/laundry-admin.html?shop=${id}`,
+        riderUrl: `${baseDir}/laundry-rider.html?shop=${id}`,
+        receiptUrl: '',
+        frontLabel: '🧺 หน้าสั่งซักผ้า',
+        backLabel: '⚙️ หลังบ้านซักอบรีด',
+        bizBadge: `<span class="biz-stock" style="background:#e0f2fe;color:#0369a1;">🧺 ซักอบรีด & รับส่ง</span>`,
+        bizText: 'ระบบร้านซักอบรีด & รับ-ส่งผ้าถึงบ้าน (สั่งซักออนไลน์ + ไรเดอร์รับส่งผ้า + สถานะ 5 ขั้นตอนเรียลไทม์)'
+      };
+    }
+    if (bizType === 'carcare') {
+      return {
+        frontUrl: `${baseDir}/carcare.html?shop=${id}`,
+        backUrl: `${baseDir}/carcare-admin.html?shop=${id}`,
+        riderUrl: '',
+        receiptUrl: '',
+        frontLabel: '🚗 หน้าจองคิวคาร์แคร์',
+        backLabel: '⚙️ หลังบ้านคาร์แคร์',
+        bizBadge: `<span class="biz-stock" style="background:#e0e7ff;color:#1e40af;">🚗 คาร์แคร์ & อู่รถ</span>`,
+        bizText: 'ระบบคาร์แคร์ & อู่ซ่อมรถ (ราคาแยกตามขนาดรถ + จองคิว + บอร์ดสถานะรถ 4 ขั้นตอน + ประวัติทะเบียนรถ)'
       };
     }
     if (bizType === 'retail') {

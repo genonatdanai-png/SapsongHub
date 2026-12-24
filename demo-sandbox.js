@@ -408,6 +408,85 @@
         },
         repairs: {}
       }
+    },
+
+    // 12. Salon & Beauty Clinic (salon.html)
+    salons_data: {
+      [SID]: {
+        config: {
+          shopName: 'ลูน่า ซาลอน & บิวตี้คลินิก (ตัวอย่าง)',
+          tagline: 'ตัดผม ทำสี ทำเล็บเจล และทรีตเมนต์ผิว • จองคิวเลือกช่างได้ทันที',
+          shopLogo: './images/hub/salon.jpg',
+          promptpayId: '0855750995',
+          accountName: 'ลูน่า ซาลอน (ร้านตัวอย่าง)'
+        },
+        staff: {
+          st1: { id: 'st1', name: 'ช่างเมย์ (Master Stylist)', role: 'ทำสีบาลายาจ & ดัดดิจิทัล', avatar: '👩‍🎨' },
+          st2: { id: 'st2', name: 'ช่างฟ้า (Nail Artist)', role: 'เล็บเจล & ต่อขนตา', avatar: '💅' },
+          st3: { id: 'st3', name: 'คุณหมอน้ำ (Aesthetic)', role: 'เลเซอร์หน้าใส & ทรีตเมนต์', avatar: '👩‍⚕️' }
+        },
+        services: {
+          sv1: { id: 'sv1', name: 'ตัดผมดีไซน์ + สระไดร์พรีเมียม', category: 'ทำผม', price: 590, deposit: 100, durationMin: 60, image: './images/hub/salon.jpg', description: 'วิเคราะห์รูปหน้าพร้อมบำรุงทรีตเมนต์เคราตินสูตรอ่อนโยน' },
+          sv2: { id: 'sv2', name: 'ทำสีผมแฟชั่นออร์แกนิก + บำรุง Olaplex', category: 'ทำผม', price: 2490, deposit: 300, durationMin: 120, image: './images/hub/salon.jpg', description: 'สีชัดติดทน ไม่แสบหนังศีรษะ พร้อมทรีตเมนต์เชื่อมแกนผม' },
+          sv3: { id: 'sv3', name: 'ทาสีเจลพรีเมียม + ตัดหนังสปามือ', category: 'ทำเล็บ', price: 650, deposit: 100, durationMin: 60, image: './images/hub/salon.jpg', description: 'สีเจลนำเข้าจากญี่ปุ่น เงาสวยทนนาน 3-4 สัปดาห์' },
+          sv4: { id: 'sv4', name: 'คอร์สเลเซอร์หน้าใส + มาสก์ทองคำ (1 ครั้ง)', category: 'คลินิกผิว', price: 1590, deposit: 200, durationMin: 45, image: './images/hub/salon.jpg', description: 'ลดรอยแดง รอยดำ กระชับรูขุมขน เห็นผลตั้งแต่ครั้งแรก' }
+        },
+        bookings: {
+          bk1: { refCode: 'SL8801', serviceName: 'ตัดผมดีไซน์ + สระไดร์พรีเมียม', staffName: 'ช่างเมย์ (Master Stylist)', date: TODAY, time: '11:00', customerName: 'คุณพลอย (ตัวอย่าง)', customerPhone: '0891112233', price: 590, deposit: 100, status: 'confirmed', createdAt: NOW - 3600000 }
+        },
+        courses: {
+          cr1: { customerName: 'คุณพลอย (ตัวอย่าง)', customerPhone: '0891112233', courseName: 'คอร์สเลเซอร์หน้าใส 5 ครั้ง', totalSessions: 5, remainingSessions: 3, createdAt: NOW - 864000000 }
+        }
+      }
+    },
+
+    // 13. Laundry & Delivery Studio (laundry.html)
+    laundrys_data: {
+      [SID]: {
+        config: {
+          shopName: 'คลีนคลาวด์ ซักอบรีด & รับ-ส่งผ้า (ตัวอย่าง)',
+          tagline: 'เรียกไรเดอร์รับผ้าถึงคอนโด/บ้าน • ซักสะอาด หอมนุ่ม ส่งคืนตรงเวลา',
+          shopLogo: './images/hub/laundry.jpg',
+          deliveryFee: 30,
+          freeDeliveryMin: 250,
+          promptpayId: '0855750995',
+          accountName: 'คลีนคลาวด์ ซักอบรีด (ตัวอย่าง)'
+        },
+        services: {
+          ld1: { id: 'ld1', name: 'ซัก-อบ-พับ (ถุงเล็ก ≤ 5 กก.)', unit: 'ถุง', price: 120, image: './images/hub/laundry.jpg', description: 'แยกผ้าสี-ผ้าขาว ใช้น้ำยาสูตรอ่อนโยน อบแห้งพร้อมพับเรียบร้อย' },
+          ld2: { id: 'ld2', name: 'ซัก-อบ-รีด รายชิ้น (เสื้อเชิ้ต / กางเกง)', unit: 'ชิ้น', price: 25, image: './images/hub/laundry.jpg', description: 'รีดไอน้ำเนี๊ยบพร้อมไม้แขวนและถุงคลุมกันฝุ่น' },
+          ld3: { id: 'ld3', name: 'ซักผ้านวม / ผ้าปูที่นอน (ขนาด 6 ฟุต)', unit: 'ผืน', price: 180, image: './images/hub/laundry.jpg', description: 'ซักฆ่าไรฝุ่นด้วยน้ำอุ่น อบหอมนุ่มฟู' },
+          ld4: { id: 'ld4', name: 'ซักแห้งชุดสูท / เดรสออกงาน', unit: 'ชุด', price: 290, image: './images/hub/laundry.jpg', description: 'ดูแลผ้าพิเศษแบบถนอมใยผ้า ไม่เสียทรง' }
+        },
+        orders: {
+          lo1: { orderNo: 'LD9021', customerName: 'คุณกานต์ (ตัวอย่าง)', customerPhone: '0891112233', deliveryType: 'delivery', address: 'คอนโดลุมพินี อาคาร B ห้อง 512', pickupSlot: '10:00 - 12:00', items: [{ id: 'ld1', name: 'ซัก-อบ-พับ (ถุงเล็ก ≤ 5 กก.)', price: 120, qty: 2, unit: 'ถุง' }], deliveryFee: 30, totalAmount: 270, status: 'washing', createdAt: NOW - 5400000 }
+        }
+      }
+    },
+
+    // 14. Car Care & Auto Detailing (carcare.html)
+    carcares_data: {
+      [SID]: {
+        config: {
+          shopName: 'ออโต้กลอส คาร์แคร์ & อู่บริการ (ตัวอย่าง)',
+          tagline: 'ล้างสี ดูดฝุ่น เคลือบแก้ว ซ่อมบำรุง • เช็คสถานะรถได้แบบเรียลไทม์',
+          logoUrl: './images/hub/carcare.jpg',
+          maxBays: 3,
+          depositAmount: 100,
+          promptpay: '0855750995',
+          bankName: 'ออโต้กลอส คาร์แคร์ (ตัวอย่าง)'
+        },
+        services: {
+          cc1: { id: 'cc1', icon: '🫧', name: 'ล้างสี ดูดฝุ่น + เคลือบแว็กซ์เงาฉ่ำ', desc: 'โฟมล้างรถ pH Neutral ดูดฝุ่นละเอียด เคลือบยางดำ', priceSedan: 280, priceSuv: 350, priceMoto: 150, price: 280, duration: 45, active: true },
+          cc2: { id: 'cc2', icon: '✨', name: 'ขัดเคลือบสี + เคลือบเซรามิก 9H', desc: 'ลบรอยขนแมว คืนความเงาลึก ป้องกันคราบน้ำและรังสี UV', priceSedan: 2900, priceSuv: 3500, priceMoto: 990, price: 2900, duration: 150, active: true },
+          cc3: { id: 'cc3', icon: '🛋️', name: 'ซักเบาะ พรม + อบโอโซนฆ่าเชื้อภายใน', desc: 'ขจัดคราบฝังลึกและกลิ่นอับ ปลอดภัยต่อเด็กและสัตว์เลี้ยง', priceSedan: 1200, priceSuv: 1500, priceMoto: 350, price: 1200, duration: 90, active: true },
+          cc4: { id: 'cc4', icon: '🔧', name: 'เช็คระยะ เปลี่ยนถ่ายน้ำมันเครื่องสังเคราะห์แท้', desc: 'รวมตรวจเช็ค 25 รายการ ลมยาง เบรก และระบบไฟ', priceSedan: 1690, priceSuv: 2190, priceMoto: 450, price: 1690, duration: 60, active: true }
+        },
+        jobs: {
+          jb1: { refCode: 'CC7741', plate: '1กข 8899 กทม.', model: 'Honda Civic สีขาว', carSize: 'sedan', customerName: 'คุณต้น (ตัวอย่าง)', phone: '0891112233', date: TODAY, time: '10:00', items: [{ id: 'cc1', name: 'ล้างสี ดูดฝุ่น + เคลือบแว็กซ์เงาฉ่ำ', price: 280 }], total: 280, status: 'washing', createdAt: NOW - 2400000 },
+          jb2: { refCode: 'CC7742', plate: '9ขค 4521 กทม.', model: 'Toyota Fortuner ดำ', carSize: 'suv', customerName: 'คุณบอย (ตัวอย่าง)', phone: '0812223344', date: TODAY, time: '11:00', items: [{ id: 'cc3', name: 'ซักเบาะ พรม + อบโอโซนฆ่าเชื้อภายใน', price: 1500 }], total: 1500, status: 'ready', createdAt: NOW - 4800000 }
+        }
+      }
     }
   };
 
@@ -562,6 +641,9 @@
   // ================= 3. Sleek Floating Demo Switcher Bar =================
   const DEMO_PAGES = [
     { file: 'index.html',     label: '🍜 ร้านอาหาร & คาเฟ่' },
+    { file: 'salon.html',     label: '💈 เสริมสวย ทำเล็บ & คลินิก' },
+    { file: 'laundry.html',   label: '🧺 ซักอบรีด & รับ-ส่งผ้า' },
+    { file: 'carcare.html',   label: '🚗 คาร์แคร์ & อู่ซ่อมรถ' },
     { file: 'franchise.html', label: '🏢 คลังกลางแฟรนไชส์ B2B' },
     { file: 'egg.html',       label: '🥚 ฟาร์มไข่ FIFO' },
     { file: 'dimsum.html',    label: '🥟 ร้านติ่มซำ' },
