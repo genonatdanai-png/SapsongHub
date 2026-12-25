@@ -499,7 +499,7 @@ function getFirebaseIdToken_() {
   if (!email || !password) throw new Error('กรุณาตั้งค่า SUPERADMIN_EMAIL และ SUPERADMIN_PASSWORD ใน Script Properties ก่อนครับ');
   const res = UrlFetchApp.fetch(
     'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + FIREBASE_API_KEY,
-    { method: 'post', contentType: 'application/json', payload: JSON.stringify({ email, password, returnSecureToken: true }) }
+    { method: 'post', contentType: 'application/json', headers: { 'Referer': 'https://sapsonghub.web.app/' }, payload: JSON.stringify({ email, password, returnSecureToken: true }), muteHttpExceptions: true }
   );
   const data = JSON.parse(res.getContentText());
   if (!data.idToken) throw new Error('ล็อกอิน Firebase ไม่สำเร็จ');
