@@ -10,6 +10,7 @@
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <script src="./demo-sandbox.js?v=121"></script>
@@ -405,11 +406,17 @@
             const file = input.files && input.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = async e => {
+            reader.onload = e => {
                 slipBase64 = e.target.result;
-                document.getElementById('slipPreview').textContent = '✅ แนบสลิปเรียบร้อยแล้ว';
-                if (window.SapsongSlipCheck && typeof window.SapsongSlipCheck.verify === 'function') {
-                    try { await window.SapsongSlipCheck.verify(slipBase64, shopConfig.depositAmount || 0); } catch (_) {}
+                const prev = document.getElementById('slipPreview');
+                prev.textContent = '✅ แนบสลิปเรียบร้อยแล้ว';
+                if (window.SapsongSlipCheck && typeof window.SapsongSlipCheck.inspectImage === 'function') {
+                    const img = new Image();
+                    img.onload = () => {
+                        const res = window.SapsongSlipCheck.inspectImage(img, Object.values(jobsMap));
+                        if (res && res.customerMessage) prev.textContent = res.customerMessage;
+                    };
+                    img.src = slipBase64;
                 }
             };
             reader.readAsDataURL(file);
@@ -459,10 +466,12 @@
             try {
                 await shopRef.child('jobs').push(payload);
                 if (window.SapsongPWA && typeof window.SapsongPWA.triggerShopPush === 'function') {
-                    window.SapsongPWA.triggerShopPush('carcares_data', shopId, {
-                        title: `🚗 คิวรถใหม่ ${plate}`,
-                        body: `${name} • ${items.map(i => i.name).join(', ')} (${date} ${selectedTime})`
-                    });
+                    window.SapsongPWA.triggerShopPush(
+                        shopId,
+                        `🚗 คิวรถใหม่ ${plate}`,
+                        `${name} • ${items.map(i => i.name).join(', ')} (${date} ${selectedTime})`,
+                        `./carcare-admin.html?shop=${encodeURIComponent(shopId)}`
+                    );
                 }
                 await Swal.fire({
                     icon: 'success',
