@@ -36,6 +36,7 @@
     'shops_data',
     'courses_data',
     'dorms_data',
+    'stocks_data',
     'courts_data',
     'tailors_data',
     'lottos_data',
@@ -43,7 +44,10 @@
     'retails_data',
     'pharmacys_data',
     'eggs_data',
-    'franchises_data'
+    'franchises_data',
+    'salons_data',
+    'laundrys_data',
+    'carcares_data'
   ];
 
   const st = {
@@ -471,9 +475,9 @@ const MAX_FULL_FILES   = 8;
 
 const BACKUP_NODES = [
   'sapsong_hub_shops','sapsong_hub_config','sapsong_hub_agents','sapsong_hub_ledger',
-  'sapsong_hub_renewals','sapsong_hub_tickets','shops_data','courses_data','dorms_data',
+  'sapsong_hub_renewals','sapsong_hub_tickets','shops_data','courses_data','dorms_data','stocks_data',
   'courts_data','tailors_data','lottos_data','dimsums_data','retails_data',
-  'pharmacys_data','eggs_data','franchises_data'
+  'pharmacys_data','eggs_data','franchises_data','salons_data','laundrys_data','carcares_data'
 ];
 
 function setupTriggers() {
@@ -482,6 +486,8 @@ function setupTriggers() {
   ScriptApp.newTrigger('runWeeklyFullBackup').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(3).create();
   Logger.log('✅ ตั้งเวลาแบ็คอัพอัตโนมัติเรียบร้อย (Fast ทุกวัน 02:00 + Full ทุกวันอาทิตย์ 03:00)');
 }
+
+function testBackupNow()       { executeBackup('fast'); }
 
 function runDailyFastBackup()  { executeBackup('fast'); }
 function runWeeklyFullBackup() { executeBackup('full'); }
