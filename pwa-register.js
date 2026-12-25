@@ -1746,6 +1746,13 @@
     document.head.appendChild(qrScript);
   }
 
+  // Load Universal IP Ban & Security Guard on all 15 systems + SuperAdmin manager
+  if (!window.SapsongIPBan && !document.querySelector('script[src*="ip-ban.js"]')) {
+    const ipScript = document.createElement('script');
+    ipScript.src = './ip-ban.js?v=125';
+    document.head.appendChild(ipScript);
+  }
+
   // Load Universal Aura Bistro Storefront Theme on all customer storefronts
   if (!window.__sapsongAuraStorefrontLoaded && !document.querySelector('script[src*="aura-storefront.js"]')) {
     const auraScript = document.createElement('script');
