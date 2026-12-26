@@ -523,6 +523,11 @@
         <option value="salon">💈 ระบบจองคิวร้านเสริมสวย ทำเล็บ &amp; คลินิกความงาม + เลือกช่าง + ตัดคอร์ส (salon.html / salon-admin.html)</option>
         <option value="laundry">🧺 ระบบร้านซักอบรีด &amp; รับ-ส่งผ้า + พอร์ทัลไรเดอร์รับส่งผ้า (laundry.html / laundry-admin.html / laundry-rider.html)</option>
         <option value="carcare">🚗 ระบบคาร์แคร์ &amp; อู่ซ่อมรถ + เรทราคาตามขนาดรถ + บอร์ดสถานะ + ประวัติทะเบียน (carcare.html / carcare-admin.html)</option>
+        <option value="pet">🐾 ระบบอาบน้ำ-ตัดขน &amp; โรงแรมสัตว์เลี้ยง แยกน้ำหนัก S/M/L + ประวัติวัคซีน (pet.html / pet-admin.html)</option>
+        <option value="resort">🏡 ระบบรีสอร์ต พูลวิลล่า &amp; โฮมสเตย์ เช็ควันว่าง + ราคาวันหยุด + มัดจำ (resort.html / resort-admin.html)</option>
+        <option value="repair">🔧 ระบบศูนย์ซ่อมมือถือ คอมฯ &amp; ล้างแอร์ + อนุมัติราคาออนไลน์ + ประกัน (repair.html / repair-admin.html)</option>
+        <option value="gift">💐 ระบบร้านดอกไม้ เค้กสั่งทำ &amp; ของขวัญ + การ์ดอวยพร + ไรเดอร์ส่งมอบ (gift.html / gift-admin.html / gift-rider.html)</option>
+        <option value="fitness">🏋️ ระบบฟิตเนส โยคะ พิลาทิส &amp; ค่ายมวย + จองคลาส + เช็คอินตัดสิทธิ์ (fitness.html / fitness-admin.html)</option>
       </select>
     </div>
     <div class="form-group">
@@ -597,6 +602,11 @@
         <option value="salon">💈 ระบบจองคิวร้านเสริมสวย ทำเล็บ &amp; คลินิกความงาม</option>
         <option value="laundry">🧺 ระบบร้านซักอบรีด &amp; รับ-ส่งผ้าถึงบ้าน</option>
         <option value="carcare">🚗 ระบบคาร์แคร์ &amp; อู่ซ่อมรถ</option>
+        <option value="pet">🐾 ระบบอาบน้ำ-ตัดขน &amp; โรงแรมสัตว์เลี้ยง</option>
+        <option value="resort">🏡 ระบบรีสอร์ต พูลวิลล่า &amp; โฮมสเตย์</option>
+        <option value="repair">🔧 ระบบศูนย์ซ่อมมือถือ คอมฯ &amp; ล้างแอร์</option>
+        <option value="gift">💐 ระบบร้านดอกไม้ เค้กสั่งทำ &amp; ของขวัญ</option>
+        <option value="fitness">🏋️ ระบบฟิตเนส โยคะ พิลาทิส &amp; ค่ายมวย</option>
       </select>
     </div>
     <div class="form-group">
@@ -907,6 +917,11 @@
     if (bizType === 'salon') return 'salons_data';
     if (bizType === 'laundry') return 'laundrys_data';
     if (bizType === 'carcare') return 'carcares_data';
+    if (bizType === 'pet') return 'pets_data';
+    if (bizType === 'resort') return 'resorts_data';
+    if (bizType === 'repair') return 'repairs_data';
+    if (bizType === 'gift') return 'gifts_data';
+    if (bizType === 'fitness') return 'fitness_data';
     return 'shops_data';
   }
 
@@ -1170,6 +1185,66 @@
         backLabel: '⚙️ หลังบ้านคาร์แคร์',
         bizBadge: `<span class="biz-stock" style="background:#e0e7ff;color:#1e40af;">🚗 คาร์แคร์ & อู่รถ</span>`,
         bizText: 'ระบบคาร์แคร์ & อู่ซ่อมรถ (ราคาแยกตามขนาดรถ + จองคิว + บอร์ดสถานะรถ 4 ขั้นตอน + ประวัติทะเบียนรถ)'
+      };
+    }
+    if (bizType === 'pet') {
+      return {
+        frontUrl: `${baseDir}/pet.html?shop=${id}`,
+        backUrl: `${baseDir}/pet-admin.html?shop=${id}`,
+        riderUrl: '',
+        receiptUrl: '',
+        frontLabel: '🐾 หน้าจองคิวน้อง',
+        backLabel: '⚙️ หลังบ้าน Pet Spa',
+        bizBadge: `<span class="biz-stock" style="background:#fef3c7;color:#92400e;">🐾 Pet Spa & Hotel</span>`,
+        bizText: 'ระบบอาบน้ำ-ตัดขน & โรงแรมสัตว์เลี้ยง (แยกน้ำหนัก S/M/L + ประวัติวัคซีน-แพ้ + บอร์ดสถานะน้อง)'
+      };
+    }
+    if (bizType === 'resort') {
+      return {
+        frontUrl: `${baseDir}/resort.html?shop=${id}`,
+        backUrl: `${baseDir}/resort-admin.html?shop=${id}`,
+        riderUrl: '',
+        receiptUrl: '',
+        frontLabel: '🏡 หน้าจองห้องพัก',
+        backLabel: '⚙️ หลังบ้านรีสอร์ต',
+        bizBadge: `<span class="biz-stock" style="background:#dcfce7;color:#166534;">🏡 รีสอร์ต & พูลวิลล่า</span>`,
+        bizText: 'ระบบจองห้องพัก รีสอร์ต & พูลวิลล่า (เช็ควันว่างสด + ราคาวันธรรมดา/ศ-ส + รับมัดจำตรวจสลิป)'
+      };
+    }
+    if (bizType === 'repair') {
+      return {
+        frontUrl: `${baseDir}/repair.html?shop=${id}`,
+        backUrl: `${baseDir}/repair-admin.html?shop=${id}`,
+        riderUrl: '',
+        receiptUrl: '',
+        frontLabel: '🔧 หน้าแจ้งซ่อม/เช็คสถานะ',
+        backLabel: '⚙️ หลังบ้านศูนย์ซ่อม',
+        bizBadge: `<span class="biz-stock" style="background:#e0f2fe;color:#0369a1;">🔧 ศูนย์ซ่อม & แอร์</span>`,
+        bizText: 'ระบบศูนย์ซ่อมมือถือ คอมฯ & ล้างแอร์ (ใบรับซ่อมดิจิทัล + อนุมัติราคาผ่านมือถือ + ประกันอะไหล่)'
+      };
+    }
+    if (bizType === 'gift') {
+      return {
+        frontUrl: `${baseDir}/gift.html?shop=${id}`,
+        backUrl: `${baseDir}/gift-admin.html?shop=${id}`,
+        riderUrl: `${baseDir}/gift-rider.html?shop=${id}`,
+        receiptUrl: '',
+        frontLabel: '💐 หน้าสั่งดอกไม้/ของขวัญ',
+        backLabel: '⚙️ หลังบ้านของขวัญ',
+        bizBadge: `<span class="biz-stock" style="background:#ffe4e6;color:#9f1239;">💐 ดอกไม้ & ของขวัญ</span>`,
+        bizText: 'ระบบร้านดอกไม้ เค้กสั่งทำ & ของขวัญ (เลือกโทนสี + การ์ดอวยพร + พอร์ทัลไรเดอร์ส่งมอบ)'
+      };
+    }
+    if (bizType === 'fitness') {
+      return {
+        frontUrl: `${baseDir}/fitness.html?shop=${id}`,
+        backUrl: `${baseDir}/fitness-admin.html?shop=${id}`,
+        riderUrl: '',
+        receiptUrl: '',
+        frontLabel: '🏋️ หน้าจองคลาส/สมัครสมาชิก',
+        backLabel: '⚙️ หลังบ้านฟิตเนส',
+        bizBadge: `<span class="biz-stock" style="background:#fef9c3;color:#854d0e;">🏋️ ฟิตเนส & โยคะ</span>`,
+        bizText: 'ระบบฟิตเนส โยคะ พิลาทิส & ค่ายมวย (ตารางจองคลาสจำกัดที่นั่ง + แพ็กเกจ + เช็คอินตัดสิทธิ์)'
       };
     }
     if (bizType === 'retail') {

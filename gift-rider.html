@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ไรเดอร์ส่งดอกไม้ &amp; ของขวัญ • SAPSONG HUB</title>
+  <meta name="theme-color" content="#111111">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <script src="./pwa-register.js" defer></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <style>body { font-family: 'Prompt', sans-serif; background: #F7F7F5; color: #111; }</style>
+</head>
+<body class="min-h-screen pb-12 antialiased">
+  <header class="bg-stone-900 text-white px-4 py-3.5 sticky top-0 z-30 flex justify-between items-center">
+    <div><h1 class="font-extrabold text-sm">🛵 ไรเดอร์ส่งดอกไม้ &amp; ของขวัญ</h1><p id="shop-lbl" class="text-[11px] text-stone-400"></p></div>
+    <button type="button" onclick="superLogin()" class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 text-[11px] font-bold">🛡️ SuperAdmin</button>
+  </header>
+  <main id="main-app" class="max-w-2xl mx-auto p-4 space-y-3">
+    <div id="super-bar" class="hidden p-2.5 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold">🛡️ โหมดตรวจสอบ SuperAdmin (admingeno@ss.com)</div>
+    <div id="rider-orders-list" class="space-y-3"></div>
+  </main>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+      authDomain: "sapsonghub.firebaseapp.com",
+      databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "sapsonghub",
+      storageBucket: "sapsonghub.firebasestorage.app",
+      messagingSenderId: "448301529212",
+      appId: "1:448301529212:web:7366898a663dcbd556f1f9"
+    };
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const db = firebase.database(), auth = firebase.auth();
+    const SHOP_ID = (new URLSearchParams(location.search).get('shop') || 'sapsong-demo').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'sapsong-demo';
+    document.getElementById('shop-lbl').textContent = 'รหัสร้าน: ' + SHOP_ID;
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function superLogin() {
+      const pw = prompt('รหัสผ่าน SuperAdmin (admingeno@ss.com):');
+      if (pw) auth.signInWithEmailAndPassword('admingeno@ss.com', pw).catch(e => alert(e.message));
+    }
+    auth.onAuthStateChanged(u => {
+      document.getElementById('super-bar').classList.toggle('hidden', !(u && u.email === 'admingeno@ss.com'));
+    });
+
+    const gRef = db.ref('gifts_data/' + SHOP_ID + '/orders');
+    gRef.on('value', s => {
+      const list = Object.entries(s.val() || {}).map(([k, v]) => ({ key: k, ...v })).filter(o => o.status === 'delivering').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      document.getElementById('rider-orders-list').innerHTML = list.map(o => `<div class="bg-white rounded-3xl border p-4 space-y-2.5 text-xs">
+        <div class="flex justify-between items-center"><strong class="text-sm">💐 ${esc(o.orderNo)} — ${esc(o.productName)}</strong><span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold">${esc(o.deliverySlot || '')}</span></div>
+        <div class="p-2.5 rounded-xl bg-rose-50 text-rose-800">💌 การ์ดอวยพร: "${esc(o.cardMessage || '-')}"</div>
+        <div><b>ผู้รับ:</b> ${esc(o.recipientName)} (${esc(o.recipientPhone || '-')})<br><b>ที่อยู่:</b> ${esc(o.address)}</div>
+        <div class="flex gap-2 flex-wrap">
+          <a href="tel:${esc(o.recipientPhone || '')}" class="px-3.5 py-2 rounded-xl bg-stone-100 font-bold">📞 โทรผู้รับ</a>
+          <a href="https://maps.google.com/?q=${encodeURIComponent(o.address || '')}" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl bg-sky-50 text-sky-800 font-bold">🗺️ นำทาง</a>
+          <button type="button" onclick="gRef.child('${esc(o.key)}').update({status:'delivered',deliveredAt:Date.now()})" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white font-extrabold">✅ ส่งถึงมือผู้รับแล้ว</button>
+        </div>
+      </div>`).join('') || '<div class="bg-white rounded-3xl border p-8 text-center text-xs text-stone-400">ยังไม่มีงานจัดส่งของขวัญตอนนี้</div>';
+    });
+  </script>
+</body>
+</html>

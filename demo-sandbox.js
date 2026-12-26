@@ -487,6 +487,84 @@
           jb2: { refCode: 'CC7742', plate: '9ขค 4521 กทม.', model: 'Toyota Fortuner ดำ', carSize: 'suv', customerName: 'คุณบอย (ตัวอย่าง)', phone: '0812223344', date: TODAY, time: '11:00', items: [{ id: 'cc3', name: 'ซักเบาะ พรม + อบโอโซนฆ่าเชื้อภายใน', price: 1500 }], total: 1500, status: 'ready', createdAt: NOW - 4800000 }
         }
       }
+    },
+
+    // 15. Pet Spa & Hotel (pet.html)
+    pets_data: {
+      [SID]: {
+        config: { shopName: 'พาวว์วิลล่า เพ็ทสปา & โฮเทล (ตัวอย่าง)', tagline: 'อาบน้ำ-ตัดขน & โรงแรมสัตว์เลี้ยง • แยกเรทน้ำหนัก S/M/L', shopLogo: './images/hub/pet.jpg', depositAmount: 100, promptpayId: '0855750995', accountName: 'พาวว์วิลล่า (ตัวอย่าง)', maxPerSlot: 2 },
+        services: {
+          ps1: { id: 'ps1', icon: '🫧', name: 'อาบน้ำ + เป่าขน + ตัดเล็บ-เช็ดหู', desc: 'แชมพูออร์แกนิกอ่อนโยนไม่ระคายเคืองผิว', priceS: 350, priceM: 490, priceL: 690, active: true },
+          ps2: { id: 'ps2', icon: '✂️', name: 'อาบน้ำ-ตัดขนดีไซน์ครบชุด', desc: 'ตัดแต่งทรงสวยตามสายพันธุ์ พร้อมสปาขนเงา', priceS: 590, priceM: 790, priceL: 1090, active: true },
+          ps3: { id: 'ps3', icon: '🏨', name: 'ฝากเลี้ยงห้องแอร์ส่วนตัว (ต่อคืน)', desc: 'ห้องกว้างมีกล้องดูน้อง พาเดินเล่นวันละ 3 รอบ', priceS: 450, priceM: 550, priceL: 750, active: true },
+          ps4: { id: 'ps4', icon: '🌿', name: 'สปาโอโซนบำรุงผิวหนัง & ลดขนร่วง', desc: 'เหมาะสำหรับน้องผิวแพ้ง่ายและขนพันกัน', priceS: 290, priceM: 390, priceL: 490, active: true }
+        },
+        bookings: {
+          pb1: { refCode: 'PT5512', petName: 'น้องโมจิ', petType: 'dog', petSize: 's', breed: 'ปอมเมอเรเนียน', ownerName: 'คุณเมย์ (ตัวอย่าง)', phone: '0891112233', date: TODAY, time: '11:00', vaccine: 'ฉีดวัคซีนครบแล้ว', items: [{ id: 'ps2', name: 'อาบน้ำ-ตัดขนดีไซน์ครบชุด', price: 590 }], total: 590, status: 'grooming', createdAt: NOW - 1800000 }
+        }
+      }
+    },
+
+    // 16. Resort & Pool Villa (resort.html)
+    resorts_data: {
+      [SID]: {
+        config: { shopName: 'คีรีลิน พูลวิลล่า & รีสอร์ต (ตัวอย่าง)', tagline: 'จองห้องพักตรงไม่ผ่านนายหน้า • เช็ควันว่างเรียลไทม์', promptpayId: '0855750995', accountName: 'คีรีลิน รีสอร์ต (ตัวอย่าง)', depositPercent: 50 },
+        rooms: {
+          rm1: { id: 'rm1', name: 'Forest View Pool Villa (2 ห้องนอน)', desc: 'สระว่ายน้ำส่วนตัววิวภูเขา อ่างจากุซซี่ พร้อมอาหารเช้า', maxGuests: 4, priceWeekday: 4900, priceWeekend: 6500, image: './images/hub/resort.jpg', active: true },
+          rm2: { id: 'rm2', name: 'Garden Deluxe Suite (1 ห้องนอน)', desc: 'ระเบียงชมสวนเงียบสงบ เตียงคิงไซส์ อ่างอาบน้ำ', maxGuests: 2, priceWeekday: 2400, priceWeekend: 3200, image: './images/hub/resort.jpg', active: true },
+          rm3: { id: 'rm3', name: 'Grand Family Pool Villa (4 ห้องนอน)', desc: 'รองรับกลุ่มเพื่อน/ครอบครัว มีครัว คาราโอเกะ เตาปิ้งย่าง', maxGuests: 10, priceWeekday: 8900, priceWeekend: 11900, image: './images/hub/resort.jpg', active: true }
+        },
+        bookings: {}
+      }
+    },
+
+    // 17. Repair Center (repair.html)
+    repairs_data: {
+      [SID]: {
+        config: { shopName: 'โปรฟิกซ์ ศูนย์ซ่อมมือถือ คอมฯ & แอร์ (ตัวอย่าง)', tagline: 'ใบรับซ่อมดิจิทัล • อนุมัติราคาออนไลน์ • รับประกันอะไหล่ทุกชิ้น' },
+        tickets: {
+          tk1: { ticketNo: 'RP8801', category: 'มือถือ / แท็บเล็ต', model: 'iPhone 15 Pro Max', serial: 'SN-IP15-8821', serviceMode: 'drop_off', customerName: 'คุณก้อง (ตัวอย่าง)', phone: '0891112233', symptom: 'หน้าจอแตก สัมผัสไม่ได้บางจุด', quotedPrice: 3900, quoteApproved: false, warrantyDays: 90, techNote: 'เปลี่ยนจอแท้ OLED + ซีลกันน้ำใหม่', status: 'quoted', createdAt: NOW - 3600000 },
+          tk2: { ticketNo: 'RP8802', category: 'ล้างแอร์ / ซ่อมแอร์บ้าน', model: 'Daikin Inverter 18,000 BTU', serial: '', serviceMode: 'onsite', customerName: 'คุณแพรว (ตัวอย่าง)', phone: '0812223344', symptom: 'แอร์ไม่ค่อยเย็น มีน้ำหยด', quotedPrice: 800, quoteApproved: true, warrantyDays: 30, techNote: 'ล้างใหญ่ + เช็คน้ำยาแอร์เรียบร้อย', status: 'ready', createdAt: NOW - 7200000 }
+        }
+      }
+    },
+
+    // 18. Florist, Custom Cake & Gift (gift.html)
+    gifts_data: {
+      [SID]: {
+        config: { shopName: 'เบลล่า ฟลอริสต์ & เค้กสั่งทำ (ตัวอย่าง)', tagline: 'จัดช่อดอกไม้ เค้กวันเกิด & กระเช้าของขวัญ • ส่งด่วนพร้อมการ์ดอวยพร', promptpayId: '0855750995', deliveryFee: 80 },
+        products: {
+          gf1: { id: 'gf1', name: 'ช่อกุหลาบเอกวาดอร์ 20 ดอก (Signature)', category: 'ช่อดอกไม้', price: 1890, desc: 'กุหลาบนำเข้าดอกใหญ่ ห่อกระดาษสไตล์เกาหลีพร้อมโบว์ผ้าซาติน', image: './images/hub/gift.jpg', active: true },
+          gf2: { id: 'gf2', name: 'เค้กมินิมอลวานิลลาสตรอว์เบอร์รี 1 ปอนด์', category: 'เค้กสั่งทำ', price: 890, desc: 'ครีมสดหวานน้อย เขียนข้อความหน้าเค้กฟรี พร้อมเทียนวันเกิด', image: './images/hub/gift.jpg', active: true },
+          gf3: { id: 'gf3', name: 'กระเช้าของขวัญเยี่ยมไข้ / แสดงความยินดี', category: 'กระเช้าของขวัญ', price: 1590, desc: 'จัดดอกไม้สดคู่รังนกและผลไม้พรีเมียม พร้อมการ์ดอวยพร', image: './images/hub/gift.jpg', active: true }
+        },
+        orders: {
+          go1: { orderNo: 'GF3011', productName: 'ช่อกุหลาบเอกวาดอร์ 20 ดอก (Signature)', colorTone: 'โทนพาสเทลครีม-ชมพู', total: 1970, deliveryDate: TODAY, deliverySlot: '13:00 - 16:00', cardMessage: 'Happy Anniversary นะครับ', senderName: 'คุณนนท์', senderPhone: '0891112233', recipientName: 'คุณมายด์', recipientPhone: '0894445566', address: 'อาคารเอ็มไพร์ ทาวเวอร์ ชั้น 18', status: 'delivering', createdAt: NOW - 2400000 }
+        }
+      }
+    },
+
+    // 19. Fitness, Yoga & Muay Thai Studio (fitness.html)
+    fitness_data: {
+      [SID]: {
+        config: { shopName: 'ออรา ฟิตเนส โยคะ & พิลาทิส (ตัวอย่าง)', tagline: 'จองคลาสจำกัดที่นั่ง • แพ็กเกจรายเดือน/รายครั้ง • เช็คอินไว', promptpayId: '0855750995', accountName: 'ออรา สตูดิโอ (ตัวอย่าง)' },
+        classes: {
+          cl1: { id: 'cl1', name: 'Reformer Pilates (Core & Posture)', schedule: 'จ / พ / ศ • 18:30 น.', trainer: 'ครูแอน', capacity: 8, duration: 60, active: true },
+          cl2: { id: 'cl2', name: 'Vinyasa Flow Yoga', schedule: 'อ / พฤ • 19:00 น.', trainer: 'ครูมินท์', capacity: 12, duration: 60, active: true },
+          cl3: { id: 'cl3', name: 'Muay Thai Cardio Burn', schedule: 'ทุกวันเสาร์-อาทิตย์ • 10:00 น.', trainer: 'ครูบอย', capacity: 10, duration: 60, active: true }
+        },
+        packages: {
+          pk1: { id: 'pk1', name: 'คอร์ส 10 ครั้ง (ใช้ได้ทุกคลาส)', desc: 'เหมาะสำหรับคนทำงาน เลือกจองคลาสที่สะดวกได้เอง', price: 3900, sessions: 10, validDays: 60, active: true },
+          pk2: { id: 'pk2', name: 'สมาชิกรายเดือน Unlimited', desc: 'เข้าได้ไม่จำกัดคลาสตลอด 30 วัน + ฟรีผ้าขนหนู', price: 2490, sessions: 0, validDays: 30, active: true },
+          pk3: { id: 'pk3', name: 'ทดลองเล่นรายครั้ง (Drop-in)', desc: 'ลองเข้าคลาสแรกก่อนตัดสินใจสมัครสมาชิก', price: 450, sessions: 1, validDays: 7, active: true }
+        },
+        bookings: {
+          fb1: { classId: 'cl1', className: 'Reformer Pilates (Core & Posture)', memberName: 'คุณจอย (ตัวอย่าง)', phone: '0891112233', status: 'booked', createdAt: NOW - 3600000 }
+        },
+        members: {
+          mb1: { memberName: 'คุณจอย (ตัวอย่าง)', phone: '0891112233', packageName: 'คอร์ส 10 ครั้ง (ใช้ได้ทุกคลาส)', price: 3900, totalSessions: 10, remainingSessions: 7, expireAt: NOW + 45 * 86400000, status: 'active', createdAt: NOW - 15 * 86400000 }
+        }
+      }
     }
   };
 
@@ -644,6 +722,11 @@
     { file: 'salon.html',     label: '💈 เสริมสวย ทำเล็บ & คลินิก' },
     { file: 'laundry.html',   label: '🧺 ซักอบรีด & รับ-ส่งผ้า' },
     { file: 'carcare.html',   label: '🚗 คาร์แคร์ & อู่ซ่อมรถ' },
+    { file: 'pet.html',       label: '🐾 อาบน้ำ-ตัดขน & โรงแรมสัตว์' },
+    { file: 'resort.html',    label: '🏡 รีสอร์ต & พูลวิลล่า' },
+    { file: 'repair.html',    label: '🔧 ศูนย์ซ่อมมือถือ คอมฯ & แอร์' },
+    { file: 'gift.html',      label: '💐 ร้านดอกไม้ เค้ก & ของขวัญ' },
+    { file: 'fitness.html',   label: '🏋️ ฟิตเนส โยคะ & ค่ายมวย' },
     { file: 'franchise.html', label: '🏢 คลังกลางแฟรนไชส์ B2B' },
     { file: 'egg.html',       label: '🥚 ฟาร์มไข่ FIFO' },
     { file: 'dimsum.html',    label: '🥟 ร้านติ่มซำ' },

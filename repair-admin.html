@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>หลังบ้านศูนย์ซ่อมมือถือ คอมฯ &amp; แอร์ • SAPSONG HUB</title>
+  <meta name="theme-color" content="#111111">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script src="./pwa-register.js" defer></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <style>
+    body { font-family: 'Prompt', sans-serif; background: #F7F7F5; color: #111111; }
+    .card { background: #fff; border: 1px solid rgba(0,0,0,0.08); border-radius: 22px; padding: 16px; }
+    .inp { width: 100%; padding: 9px 12px; background: #F7F7F5; border: 1px solid rgba(0,0,0,0.1); border-radius: 12px; font-size: 13px; outline: none; box-sizing: border-box; }
+    .tab-btn { padding: 8px 13px; border-radius: 12px; font-size: 12.5px; font-weight: 600; color: #4B5563; background: transparent; border: none; cursor: pointer; }
+    .tab-btn.active { background: #111111; color: #fff; font-weight: 700; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <div id="login-screen" class="fixed inset-0 bg-gradient-to-br from-slate-950 via-slate-900 to-sky-950 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-[2rem] max-w-sm w-full p-7 shadow-2xl space-y-5 text-center">
+      <div class="w-16 h-16 bg-sky-50 text-sky-700 rounded-2xl flex items-center justify-center text-3xl mx-auto border border-sky-200">🔧</div>
+      <div><h1 class="text-xl font-extrabold">หลังบ้านศูนย์ซ่อม &amp; ล้างแอร์</h1><p class="text-xs text-stone-500 mt-1">เข้าสู่ระบบด้วยบัญชีร้านหรือ SuperAdmin</p></div>
+      <form onsubmit="handleLogin(event)" class="space-y-3 text-left">
+        <input type="email" id="login-email" required class="inp font-semibold">
+        <input type="password" id="login-pass" required placeholder="รหัสผ่าน" class="inp font-semibold">
+        <p id="login-err" class="hidden text-xs text-rose-600 font-bold text-center"></p>
+        <button type="submit" class="w-full bg-[#111111] text-white font-extrabold py-3 rounded-full text-sm">เข้าสู่ระบบ</button>
+      </form>
+      <a id="login-front-link" href="./repair.html" class="inline-block text-xs font-semibold text-stone-500">🔧 ไปหน้าแจ้งซ่อม</a>
+    </div>
+  </div>
+
+  <div id="main-app" class="hidden">
+    <nav>
+      <img id="nav-logo" src="./icons/icon-192.png" alt="Logo" class="w-10 h-10 rounded-xl object-cover">
+      <h1 id="nav-title">ศูนย์ซ่อม &amp; ล้างแอร์</h1>
+      <p id="nav-expire">กำลังเชื่อมต่อ...</p>
+      <button type="button" id="tab-tickets" onclick="switchTab('tickets')" class="tab-btn active">🔧 ใบงานซ่อม (<span id="badge-open">0</span>)</button>
+      <button type="button" id="tab-warranty" onclick="switchTab('warranty')" class="tab-btn">🛡️ เช็คประกันงานซ่อม</button>
+      <button type="button" id="tab-settings" onclick="switchTab('settings')" class="tab-btn">⚙️ ตั้งค่าร้าน</button>
+      <a id="nav-front-btn" href="./repair.html" target="_blank">🔧 เปิดหน้าแจ้งซ่อม</a>
+      <button type="button" onclick="auth.signOut()">🚪 ออกจากระบบ</button>
+    </nav>
+
+    <main class="max-w-6xl mx-auto p-4 space-y-5">
+      <section id="view-tickets" class="space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="card"><div class="text-[11px] text-stone-500">รับงานใหม่</div><div id="kpi-new" class="text-2xl font-extrabold">0</div></div>
+          <div class="card"><div class="text-[11px] text-stone-500">กำลังซ่อม</div><div id="kpi-rep" class="text-2xl font-extrabold text-sky-700">0</div></div>
+          <div class="card"><div class="text-[11px] text-stone-500">เสร็จพร้อมรับ</div><div id="kpi-rdy" class="text-2xl font-extrabold text-emerald-700">0</div></div>
+          <div class="card"><div class="text-[11px] text-stone-500">รายได้ซ่อมรวม</div><div id="kpi-rev" class="text-2xl font-extrabold">฿0</div></div>
+        </div>
+        <div id="tickets-list" class="space-y-2.5"></div>
+      </section>
+
+      <section id="view-warranty" class="hidden space-y-3">
+        <div class="card">
+          <h3 class="font-extrabold text-sm mb-2">🛡️ ค้นหาประวัติรับประกันงานซ่อม (IMEI / Serial / เบอร์โทร)</h3>
+          <input id="w-q" oninput="renderWarranty()" placeholder="พิมพ์เลขใบซ่อม / Serial / เบอร์โทร..." class="inp mb-3">
+          <div id="warranty-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <section id="view-settings" class="hidden space-y-4">
+        <div class="card space-y-3">
+          <h3 class="font-extrabold text-sm">⚙️ ตั้งค่าศูนย์ซ่อม</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input id="cfg-name" placeholder="ชื่อร้านซ่อม" class="inp">
+            <input id="cfg-tag" placeholder="คำโปรย" class="inp">
+          </div>
+          <button type="button" onclick="saveCfg()" class="px-5 py-2.5 rounded-xl bg-[#111111] text-white text-xs font-extrabold">💾 บันทึกการตั้งค่า</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+      authDomain: "sapsonghub.firebaseapp.com",
+      databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "sapsonghub",
+      storageBucket: "sapsonghub.firebasestorage.app",
+      messagingSenderId: "448301529212",
+      appId: "1:448301529212:web:7366898a663dcbd556f1f9"
+    };
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth(), db = firebase.database();
+    const SHOP_ID = (new URLSearchParams(location.search).get('shop') || 'demo').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'demo';
+    const repRef = db.ref('repairs_data/' + SHOP_ID);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    document.getElementById('login-email').value = SHOP_ID + '@ss.com';
+    document.getElementById('login-front-link').href = './repair.html?shop=' + encodeURIComponent(SHOP_ID);
+    document.getElementById('nav-front-btn').href = './repair.html?shop=' + encodeURIComponent(SHOP_ID);
+
+    let tickets = [], loaded = false;
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const em = document.getElementById('login-email').value.trim().toLowerCase();
+      const pw = document.getElementById('login-pass').value;
+      const err = document.getElementById('login-err'); err.classList.add('hidden');
+      if (em !== 'admingeno@ss.com' && em !== SHOP_ID + '@ss.com') { err.textContent = 'อีเมลไม่ตรงกับรหัสร้านนี้ครับ'; err.classList.remove('hidden'); return; }
+      auth.signInWithEmailAndPassword(em, pw).catch(ex => { err.textContent = ex.message; err.classList.remove('hidden'); });
+    }
+
+    auth.onAuthStateChanged(u => {
+      const ok = Boolean(u && (u.email === 'admingeno@ss.com' || u.email === SHOP_ID + '@ss.com'));
+      document.getElementById('login-screen').classList.toggle('hidden', ok);
+      document.getElementById('main-app').classList.toggle('hidden', !ok);
+      if (ok && !loaded) { loaded = true; start(); }
+    });
+
+    function switchTab(t) {
+      ['tickets', 'warranty', 'settings'].forEach(k => {
+        document.getElementById('view-' + k).classList.toggle('hidden', k !== t);
+        document.getElementById('tab-' + k).classList.toggle('active', k === t);
+      });
+    }
+
+    function start() {
+      db.ref('sapsong_hub_shops/' + SHOP_ID).on('value', s => {
+        const sh = s.val() || {};
+        document.getElementById('nav-expire').textContent = sh.expireDate === '9999-12-31' ? '∞ ตลอดชีพ' : ('หมดอายุ: ' + (sh.expireDate || '-'));
+      });
+      repRef.child('config').on('value', s => {
+        const c = s.val() || {};
+        document.getElementById('nav-title').textContent = c.shopName || SHOP_ID;
+        document.getElementById('cfg-name').value = c.shopName || '';
+        document.getElementById('cfg-tag').value = c.tagline || '';
+      });
+      repRef.child('tickets').on('value', s => {
+        tickets = Object.entries(s.val() || {}).map(([k, v]) => ({ key: k, ...v })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        renderTickets(); renderWarranty();
+      });
+    }
+
+    function sendQuote(key) {
+      const price = Number(prompt('ระบุราคาเสนอซ่อม (บาท):', '1200') || 0);
+      if (price <= 0) return;
+      const wDays = Number(prompt('รับประกันงานซ่อมกี่วัน? (เช่น 30, 90, 0=ไม่มี):', '90') || 0);
+      const note = prompt('หมายเหตุช่าง (เช่น เปลี่ยนจอแท้ + ซีลกันน้ำ):', '') || '';
+      repRef.child('tickets/' + key).update({ quotedPrice: price, warrantyDays: wDays, techNote: note, status: 'quoted' });
+    }
+
+    function renderTickets() {
+      const act = tickets.filter(t => t.status !== 'cancelled');
+      const nw = act.filter(t => t.status === 'received').length;
+      document.getElementById('badge-open').textContent = act.filter(t => t.status !== 'delivered').length;
+      document.getElementById('kpi-new').textContent = nw;
+      document.getElementById('kpi-rep').textContent = act.filter(t => t.status === 'repairing' || t.status === 'quoted').length;
+      document.getElementById('kpi-rdy').textContent = act.filter(t => t.status === 'ready').length;
+      document.getElementById('kpi-rev').textContent = '฿' + act.filter(t => t.status === 'ready' || t.status === 'delivered').reduce((s, x) => s + Number(x.quotedPrice || 0), 0).toLocaleString();
+      document.getElementById('tickets-list').innerHTML = act.map(t => `<div class="card flex flex-wrap justify-between items-center gap-3 text-xs">
+        <div>
+          <div class="font-extrabold text-sm">🔧 ${esc(t.ticketNo)} — ${esc(t.model)} <span class="text-stone-500 font-normal">(${esc(t.category || '')})</span></div>
+          <div class="text-stone-600">อาการ: ${esc(t.symptom)} • ลูกค้า: ${esc(t.customerName)} (${esc(t.phone)})</div>
+          <div class="text-stone-500">สถานะ: <b>${esc(t.status)}</b> ${t.quotedPrice ? `• เสนอราคา ฿${Number(t.quotedPrice).toLocaleString()} (ประกัน ${t.warrantyDays || 0} วัน)` : ''} ${t.quoteApproved ? '• ✅ ลูกค้าอนุมัติแล้ว' : ''}</div>
+        </div>
+        <div class="flex gap-1.5 flex-wrap">
+          <button type="button" onclick="sendQuote('${esc(t.key)}')" class="px-3 py-2 rounded-xl bg-sky-600 text-white font-bold">💬 เสนอราคา</button>
+          <button type="button" onclick="repRef.child('tickets/${esc(t.key)}').update({status:'repairing'})" class="px-3 py-2 rounded-xl bg-amber-600 text-white font-bold">🔧 ซ่อม</button>
+          <button type="button" onclick="repRef.child('tickets/${esc(t.key)}').update({status:'ready'})" class="px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold">✅ เสร็จแล้ว</button>
+          <button type="button" onclick="repRef.child('tickets/${esc(t.key)}').update({status:'delivered',deliveredAt:Date.now()})" class="px-3 py-2 rounded-xl bg-stone-900 text-white font-bold">🏁 ส่งมอบ</button>
+        </div>
+      </div>`).join('') || '<div class="card text-center text-xs text-stone-400">ยังไม่มีใบงานซ่อม</div>';
+    }
+
+    function renderWarranty() {
+      const q = (document.getElementById('w-q').value || '').trim().toLowerCase();
+      const list = tickets.filter(t => t.warrantyDays > 0 && (!q || (t.ticketNo || '').toLowerCase().includes(q) || (t.serial || '').toLowerCase().includes(q) || (t.phone || '').includes(q)));
+      document.getElementById('warranty-list').innerHTML = list.map(t => {
+        const exp = new Date((t.deliveredAt || t.createdAt || Date.now()) + t.warrantyDays * 86400000);
+        const valid = exp.getTime() > Date.now();
+        return `<div class="p-3 rounded-2xl bg-stone-50 border text-xs flex justify-between items-center gap-2">
+          <div><b>${esc(t.ticketNo)}</b> — ${esc(t.model)} (${esc(t.serial || 'ไม่มี Serial')})<div class="text-stone-500">${esc(t.customerName)} (${esc(t.phone)}) • ประกัน ${t.warrantyDays} วัน</div></div>
+          <span class="px-2.5 py-1 rounded-full font-bold ${valid ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${valid ? '🛡️ ในประกันถึง ' + exp.toLocaleDateString('th-TH') : 'หมดประกันแล้ว'}</span>
+        </div>`;
+      }).join('') || '<div class="text-xs text-stone-400">ยังไม่มีรายการประกัน</div>';
+    }
+
+    function saveCfg() {
+      repRef.child('config').update({ shopName: document.getElementById('cfg-name').value.trim(), tagline: document.getElementById('cfg-tag').value.trim() });
+      alert('บันทึกการตั้งค่าแล้ว');
+    }
+  </script>
+</body>
+</html>

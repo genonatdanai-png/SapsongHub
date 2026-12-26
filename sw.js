@@ -4,7 +4,7 @@
  * - superadmin.html uses manifest-superadmin.json (keeps SAPSONG HUB logo & start_url)
  * - Network-First for HTML & JS so updates always apply immediately
  */
-const CACHE_NAME = 'sapsong-hub-pwa-v125';
+const CACHE_NAME = 'sapsong-hub-pwa-v126';
 const PUSH_META_CACHE = 'sapsong-push-meta-v1';
 const DB_BASE = 'https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app';
 
@@ -65,7 +65,18 @@ const SHOP_ROUTE_MAP = {
   'laundry-admin.html':   { root: 'laundrys_data',   node: 'config',      suffix: 'หลังบ้านซักอบรีด' },
   'laundry-rider.html':   { root: 'laundrys_data',   node: 'config',      suffix: 'ไรเดอร์รับส่งผ้า' },
   'carcare.html':         { root: 'carcares_data',   node: 'config',      suffix: 'คาร์แคร์' },
-  'carcare-admin.html':   { root: 'carcares_data',   node: 'config',      suffix: 'หลังบ้านคาร์แคร์' }
+  'carcare-admin.html':   { root: 'carcares_data',   node: 'config',      suffix: 'หลังบ้านคาร์แคร์' },
+  'pet.html':             { root: 'pets_data',       node: 'config',      suffix: 'Pet Spa' },
+  'pet-admin.html':       { root: 'pets_data',       node: 'config',      suffix: 'หลังบ้าน Pet Spa' },
+  'resort.html':          { root: 'resorts_data',    node: 'config',      suffix: 'จองรีสอร์ต' },
+  'resort-admin.html':    { root: 'resorts_data',    node: 'config',      suffix: 'หลังบ้านรีสอร์ต' },
+  'repair.html':          { root: 'repairs_data',    node: 'config',      suffix: 'แจ้งซ่อม' },
+  'repair-admin.html':    { root: 'repairs_data',    node: 'config',      suffix: 'หลังบ้านศูนย์ซ่อม' },
+  'gift.html':            { root: 'gifts_data',      node: 'config',      suffix: 'ร้านดอกไม้ของขวัญ' },
+  'gift-admin.html':      { root: 'gifts_data',      node: 'config',      suffix: 'หลังบ้านของขวัญ' },
+  'gift-rider.html':      { root: 'gifts_data',      node: 'config',      suffix: 'ไรเดอร์ส่งของขวัญ' },
+  'fitness.html':         { root: 'fitness_data',    node: 'config',      suffix: 'ฟิตเนส & โยคะ' },
+  'fitness-admin.html':   { root: 'fitness_data',    node: 'config',      suffix: 'หลังบ้านฟิตเนส' }
 };
 
 function decodeDataUrlToResponse(dataUrl) {

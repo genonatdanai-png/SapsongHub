@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>อาบน้ำ-ตัดขน &amp; โรงแรมสัตว์เลี้ยง • SAPSONG HUB</title>
+  <meta name="theme-color" content="#FBFBF9">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script src="./pwa-register.js" defer></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <script src="./demo-sandbox.js?v=126"></script>
+  <style>
+    body { font-family: 'Prompt', sans-serif; background: #FBF9F5; color: #1C1917; }
+    .hairline { border: 1px solid rgba(28,25,23,0.08); }
+  </style>
+</head>
+<body class="min-h-screen pb-28 antialiased">
+
+  <header class="sticky top-0 z-30 bg-[#FBF9F5]/92 backdrop-blur border-b hairline">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="relative w-11 h-11 rounded-2xl bg-amber-50 border hairline flex items-center justify-center text-2xl overflow-hidden shrink-0">
+          <span id="hdr-logo-fb">🐾</span>
+          <img id="hdr-logo" src="" alt="Logo" class="hidden absolute inset-0 w-full h-full object-cover">
+        </div>
+        <div class="min-w-0">
+          <h1 id="hdr-title" class="font-extrabold text-sm sm:text-base truncate">อาบน้ำ-ตัดขน &amp; โรงแรมสัตว์เลี้ยง</h1>
+          <p id="hdr-sub" class="text-[11px] text-stone-500 truncate">จองคิวแยกตามน้ำหนัก • เก็บประวัติวัคซีน • เช็คสถานะน้องสด</p>
+        </div>
+      </div>
+      <div class="flex gap-1.5 shrink-0">
+        <button type="button" id="btn-tab-book" onclick="switchTab('book')" class="px-3 py-1.5 rounded-full bg-stone-900 text-white text-xs font-bold">📅 จองคิว</button>
+        <button type="button" id="btn-tab-track" onclick="switchTab('track')" class="px-3 py-1.5 rounded-full bg-white border hairline text-xs font-bold">🐶 สถานะน้อง</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 pt-5 space-y-5">
+    <section id="sec-book" class="space-y-5">
+      <div class="bg-white rounded-3xl border hairline overflow-hidden grid grid-cols-1 md:grid-cols-12">
+        <div class="md:col-span-5 min-h-[160px] bg-stone-200 relative">
+          <img id="hero-img" src="./images/hub/pet.jpg" alt="Pet Spa" class="w-full h-full object-cover">
+          <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/75 text-amber-200 text-[10px] font-bold">🐾 รับดูแลสุนัข &amp; แมว</span>
+        </div>
+        <div class="md:col-span-7 p-5 flex flex-col justify-center gap-2">
+          <h2 id="hero-name" class="text-lg sm:text-xl font-extrabold">ดูแลน้องอย่างอ่อนโยน อาบน้ำ ตัดขน &amp; ฝากเลี้ยง</h2>
+          <p id="hero-desc" class="text-xs text-stone-600">เลือกประเภทและน้ำหนักน้อง ระบบคำนวณราคาทันที พร้อมบันทึกประวัติวัคซีนและจุดที่น้องแพ้</p>
+        </div>
+      </div>
+
+      <!-- Pet Type + Weight Size -->
+      <div class="bg-white rounded-3xl border hairline p-4 sm:p-5 space-y-3">
+        <h3 class="font-extrabold text-sm">1. เลือกประเภท &amp; น้ำหนักน้อง</h3>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="type-dog" onclick="setPetType('dog')" class="py-2.5 rounded-2xl border-2 border-stone-900 bg-stone-900 text-white text-xs font-extrabold">🐶 สุนัข (Dog)</button>
+          <button type="button" id="type-cat" onclick="setPetType('cat')" class="py-2.5 rounded-2xl border-2 border-stone-200 bg-white text-stone-700 text-xs font-extrabold">🐱 แมว (Cat)</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-sz="s" onclick="setPetSize('s')" class="sz-btn py-2.5 px-2 rounded-2xl border-2 border-amber-500 bg-amber-50 text-center">
+            <div class="font-extrabold text-xs">Size S</div>
+            <div class="text-[10.5px] text-stone-500">≤ 5 กก.</div>
+          </button>
+          <button type="button" data-sz="m" onclick="setPetSize('m')" class="sz-btn py-2.5 px-2 rounded-2xl border-2 border-stone-200 bg-white text-center">
+            <div class="font-extrabold text-xs">Size M</div>
+            <div class="text-[10.5px] text-stone-500">5 – 12 กก.</div>
+          </button>
+          <button type="button" data-sz="l" onclick="setPetSize('l')" class="sz-btn py-2.5 px-2 rounded-2xl border-2 border-stone-200 bg-white text-center">
+            <div class="font-extrabold text-xs">Size L</div>
+            <div class="text-[10.5px] text-stone-500">&gt; 12 กก.</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Services -->
+      <div class="bg-white rounded-3xl border hairline p-4 sm:p-5 space-y-3">
+        <h3 class="font-extrabold text-sm">2. เลือกแพ็กเกจอาบน้ำ-ตัดขน / ฝากเลี้ยง</h3>
+        <div id="services-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <!-- Pet Profile & Appointment -->
+      <div class="bg-white rounded-3xl border hairline p-4 sm:p-5 space-y-3 text-xs">
+        <h3 class="font-extrabold text-sm">3. ข้อมูลน้อง &amp; เวลานัดหมาย</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="inp-pet-name" placeholder="ชื่อน้อง เช่น โมจิ / บราวนี่ *" class="px-3 py-2.5 rounded-xl border bg-stone-50">
+          <input id="inp-breed" placeholder="สายพันธุ์ เช่น ปอม / สก็อตติชโฟลด์" class="px-3 py-2.5 rounded-xl border bg-stone-50">
+          <input id="inp-owner" placeholder="ชื่อเจ้าของ *" class="px-3 py-2.5 rounded-xl border bg-stone-50">
+          <input id="inp-phone" type="tel" placeholder="เบอร์โทรศัพท์ *" class="px-3 py-2.5 rounded-xl border bg-stone-50">
+          <input id="inp-date" type="date" onchange="renderSlots()" class="px-3 py-2.5 rounded-xl border bg-stone-50">
+          <select id="inp-vaccine" class="px-3 py-2.5 rounded-xl border bg-stone-50">
+            <option value="ฉีดวัคซีนครบแล้ว">✅ ฉีดวัคซีนครบแล้ว</option>
+            <option value="ยังฉีดไม่ครบ / ลูกสัตว์">⚠️ ยังฉีดไม่ครบ / ลูกสัตว์</option>
+          </select>
+        </div>
+        <div>
+          <div class="font-bold text-stone-600 mb-1.5">เลือกช่วงเวลานัด *</div>
+          <div id="slot-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-2"></div>
+        </div>
+        <textarea id="inp-allergy" rows="2" placeholder="ประวัติแพ้แชมพู / นิสัยน้อง / โรคประจำตัว (ถ้ามี)" class="w-full px-3 py-2 rounded-xl border bg-stone-50"></textarea>
+
+        <div id="deposit-box" class="hidden p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2 text-center">
+          <div class="font-extrabold text-amber-900" id="deposit-txt"></div>
+          <img id="pp-qr" alt="PromptPay QR" class="w-40 h-40 mx-auto rounded-xl border bg-white">
+          <input type="file" accept="image/*" onchange="handleSlip(this)" class="block mx-auto text-[11px]">
+          <div id="slip-msg" class="text-[11px] font-bold text-emerald-700"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sec-track" class="hidden space-y-4">
+      <div class="bg-white rounded-3xl border hairline p-4 flex gap-2">
+        <input id="track-q" placeholder="ค้นหาด้วยชื่อน้อง หรือ เบอร์โทรเจ้าของ (เว้นว่างดูคิววันนี้)" class="flex-1 px-3 py-2 rounded-xl border bg-stone-50 text-xs">
+        <button type="button" onclick="renderTracker()" class="px-4 py-2 rounded-xl bg-stone-900 text-white text-xs font-bold">ค้นหา</button>
+      </div>
+      <div id="track-list" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <div id="sticky-bar" class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t hairline px-4 py-3 z-40">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+      <div>
+        <div id="sum-sub" class="text-[11px] text-stone-500">ยังไม่ได้เลือกบริการ</div>
+        <div id="sum-total" class="text-lg font-extrabold text-stone-900">฿0</div>
+      </div>
+      <button type="button" id="btn-submit" onclick="submitPetBooking()" class="px-5 py-3 rounded-2xl bg-stone-900 text-white text-xs sm:text-sm font-extrabold">ยืนยันจองคิวน้อง →</button>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+      authDomain: "sapsonghub.firebaseapp.com",
+      databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "sapsonghub",
+      storageBucket: "sapsonghub.firebasestorage.app",
+      messagingSenderId: "448301529212",
+      appId: "1:448301529212:web:7366898a663dcbd556f1f9"
+    };
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const shopId = (new URLSearchParams(location.search).get('shop') || 'sapsong-demo').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'sapsong-demo';
+    const petRef = db.ref('pets_data/' + shopId);
+
+    const SLOTS = ['09:30', '11:00', '13:00', '14:30', '16:00'];
+    const STAGES = [
+      { k: 'waiting', l: '⏳ รอรับน้อง' },
+      { k: 'grooming', l: '🫧 อาบน้ำ/ตัดขน' },
+      { k: 'drying', l: '💨 เป่าขนแต่งสวย' },
+      { k: 'ready', l: '✅ พร้อมรับกลับ' }
+    ];
+    let config = {}, services = {}, bookings = {};
+    let petType = 'dog', petSize = 's', picked = new Set(), pickedTime = '', slipData = '';
+
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const today = () => new Date().toISOString().slice(0, 10);
+    document.getElementById('inp-date').value = today();
+    document.getElementById('inp-date').min = today();
+
+    function switchTab(t) {
+      const b = t === 'book';
+      document.getElementById('sec-book').classList.toggle('hidden', !b);
+      document.getElementById('sec-track').classList.toggle('hidden', b);
+      document.getElementById('sticky-bar').classList.toggle('hidden', !b);
+      document.getElementById('btn-tab-book').className = b ? 'px-3 py-1.5 rounded-full bg-stone-900 text-white text-xs font-bold' : 'px-3 py-1.5 rounded-full bg-white border hairline text-xs font-bold';
+      document.getElementById('btn-tab-track').className = !b ? 'px-3 py-1.5 rounded-full bg-stone-900 text-white text-xs font-bold' : 'px-3 py-1.5 rounded-full bg-white border hairline text-xs font-bold';
+      if (!b) renderTracker();
+    }
+
+    function setPetType(tp) {
+      petType = tp;
+      document.getElementById('type-dog').className = tp === 'dog' ? 'py-2.5 rounded-2xl border-2 border-stone-900 bg-stone-900 text-white text-xs font-extrabold' : 'py-2.5 rounded-2xl border-2 border-stone-200 bg-white text-stone-700 text-xs font-extrabold';
+      document.getElementById('type-cat').className = tp === 'cat' ? 'py-2.5 rounded-2xl border-2 border-stone-900 bg-stone-900 text-white text-xs font-extrabold' : 'py-2.5 rounded-2xl border-2 border-stone-200 bg-white text-stone-700 text-xs font-extrabold';
+    }
+
+    function setPetSize(sz) {
+      petSize = sz;
+      document.querySelectorAll('.sz-btn').forEach(b => {
+        const on = b.dataset.sz === sz;
+        b.className = on ? 'sz-btn py-2.5 px-2 rounded-2xl border-2 border-amber-500 bg-amber-50 text-center' : 'sz-btn py-2.5 px-2 rounded-2xl border-2 border-stone-200 bg-white text-center';
+      });
+      renderServices(); updateSum();
+    }
+
+    function priceOf(s) {
+      if (!s) return 0;
+      if (petSize === 'm') return Number(s.priceM || s.priceS || s.price || 0);
+      if (petSize === 'l') return Number(s.priceL || s.priceM || s.price || 0);
+      return Number(s.priceS || s.price || 0);
+    }
+
+    function toggleSvc(id) {
+      if (picked.has(id)) picked.delete(id); else picked.add(id);
+      renderServices(); updateSum();
+    }
+
+    function renderServices() {
+      const box = document.getElementById('services-list');
+      const arr = Object.entries(services).filter(([, s]) => s && s.active !== false);
+      if (!arr.length) { box.innerHTML = '<div class="col-span-full text-center text-xs text-stone-400 py-6">กำลังโหลดบริการ...</div>'; return; }
+      box.innerHTML = arr.map(([id, s]) => {
+        const on = picked.has(id);
+        return `<button type="button" onclick="toggleSvc('${esc(id)}')" class="text-left p-3.5 rounded-2xl border-2 transition ${on ? 'border-amber-500 bg-amber-50/70' : 'border-stone-200 bg-white'}">
+          <div class="flex justify-between items-start gap-2">
+            <div><div class="font-extrabold text-xs sm:text-sm">${esc(s.icon || '🐾')} ${esc(s.name)}</div><div class="text-[11px] text-stone-500 mt-0.5">${esc(s.desc || '')}</div></div>
+            <div class="text-right shrink-0"><div class="font-extrabold text-sm text-amber-700">฿${priceOf(s).toLocaleString()}</div><div class="text-[10px] text-stone-500">${on ? '✓ เลือกแล้ว' : '+ เลือก'}</div></div>
+          </div>
+        </button>`;
+      }).join('');
+    }
+
+    function updateSum() {
+      let tot = 0; picked.forEach(id => tot += priceOf(services[id]));
+      document.getElementById('sum-sub').textContent = picked.size ? `เลือก ${picked.size} บริการ (Size ${petSize.toUpperCase()})` : 'ยังไม่ได้เลือกบริการ';
+      document.getElementById('sum-total').textContent = '฿' + tot.toLocaleString();
+      const dep = Number(config.depositAmount || 0);
+      const pp = (config.promptpayId || '').trim();
+      const box = document.getElementById('deposit-box');
+      if (dep > 0 && pp) {
+        box.classList.remove('hidden');
+        document.getElementById('deposit-txt').textContent = `มัดจำจองคิว ฿${dep.toLocaleString()} (${config.accountName || pp})`;
+        document.getElementById('pp-qr').src = `https://promptpay.io/${encodeURIComponent(pp)}/${dep}.png`;
+      } else box.classList.add('hidden');
+    }
+
+    function renderSlots() {
+      const d = document.getElementById('inp-date').value;
+      const cap = Number(config.maxPerSlot || 2);
+      const cnt = {};
+      Object.values(bookings).forEach(b => { if (b && b.date === d && b.status !== 'cancelled' && b.time) cnt[b.time] = (cnt[b.time] || 0) + 1; });
+      document.getElementById('slot-grid').innerHTML = SLOTS.map(t => {
+        const full = (cnt[t] || 0) >= cap;
+        const on = pickedTime === t && !full;
+        return `<button type="button" ${full ? 'disabled' : ''} onclick="pickedTime='${t}';renderSlots()" class="py-2 rounded-xl border text-xs font-bold ${on ? 'bg-stone-900 text-white border-stone-900' : full ? 'bg-stone-100 text-stone-400 line-through' : 'bg-white border-stone-200'}">${t}</button>`;
+      }).join('');
+    }
+
+    function handleSlip(inp) {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = e => {
+        slipData = e.target.result;
+        const msg = document.getElementById('slip-msg');
+        msg.textContent = '✅ แนบสลิปเรียบร้อยแล้ว';
+        if (window.SapsongSlipCheck && window.SapsongSlipCheck.inspectImage) {
+          const img = new Image();
+          img.onload = () => {
+            const r = window.SapsongSlipCheck.inspectImage(img, Object.values(bookings));
+            if (r && r.customerMessage) msg.textContent = r.customerMessage;
+          };
+          img.src = slipData;
+        }
+      };
+      rd.readAsDataURL(f);
+    }
+
+    async function submitPetBooking() {
+      if (!picked.size) return Swal.fire('เลือกบริการก่อน', 'กรุณาเลือกแพ็กเกจอย่างน้อย 1 รายการ', 'warning');
+      const petName = document.getElementById('inp-pet-name').value.trim();
+      const breed = document.getElementById('inp-breed').value.trim();
+      const ownerName = document.getElementById('inp-owner').value.trim();
+      const phone = document.getElementById('inp-phone').value.trim();
+      const date = document.getElementById('inp-date').value;
+      const vaccine = document.getElementById('inp-vaccine').value;
+      const allergy = document.getElementById('inp-allergy').value.trim();
+      if (!petName || !ownerName || !phone || !date || !pickedTime) return Swal.fire('กรอกข้อมูลให้ครบ', 'ระบุชื่อน้อง ชื่อเจ้าของ เบอร์โทร วันที่ และเวลา', 'warning');
+
+      const items = Array.from(picked).map(id => ({ id, name: services[id]?.name || id, price: priceOf(services[id]) }));
+      const total = items.reduce((s, x) => s + x.price, 0);
+      const refCode = 'PT' + String(Date.now()).slice(-5);
+      await petRef.child('bookings').push({
+        refCode, petName, petType, petSize, breed, ownerName, phone, date, time: pickedTime,
+        vaccine, allergy, items, total, slipImage: slipData || '', status: 'waiting', createdAt: Date.now()
+      });
+      if (window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+        window.SapsongPWA.triggerShopPush(shopId, `🐾 คิวน้องใหม่: ${petName}`, `${ownerName} • ${items.map(i => i.name).join(', ')} (${date} ${pickedTime})`, `./pet-admin.html?shop=${encodeURIComponent(shopId)}`);
+      }
+      await Swal.fire('จองคิวน้องสำเร็จ!', `รหัสคิว ${refCode} • น้อง ${petName} (${date} ${pickedTime})`, 'success');
+      picked.clear(); pickedTime = ''; slipData = '';
+      document.getElementById('track-q').value = petName;
+      renderServices(); updateSum(); renderSlots(); switchTab('track');
+    }
+
+    function renderTracker() {
+      const q = (document.getElementById('track-q').value || '').trim().toLowerCase();
+      const list = Object.values(bookings).filter(b => b && b.status !== 'cancelled')
+        .filter(b => !q || (b.petName || '').toLowerCase().includes(q) || (b.phone || '').includes(q))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 12);
+      const box = document.getElementById('track-list');
+      if (!list.length) { box.innerHTML = '<div class="bg-white rounded-3xl border hairline p-8 text-center text-xs text-stone-400">ยังไม่มีรายการคิว</div>'; return; }
+      const idxOf = st => ({ waiting: 0, grooming: 1, drying: 2, ready: 3, completed: 3 }[st] ?? 0);
+      box.innerHTML = list.map(b => {
+        const ix = idxOf(b.status);
+        return `<div class="bg-white rounded-3xl border hairline p-4 space-y-2.5">
+          <div class="flex justify-between items-center gap-2">
+            <div class="font-extrabold text-sm">${b.petType === 'cat' ? '🐱' : '🐶'} น้อง ${esc(b.petName)} <span class="text-xs font-normal text-stone-500">(${esc(b.breed || 'Size ' + (b.petSize || 'S').toUpperCase())})</span></div>
+            <span class="text-[11px] text-stone-500">${esc(b.date)} ${esc(b.time)}</span>
+          </div>
+          <div class="text-xs text-stone-600">${(b.items || []).map(i => esc(i.name)).join(', ')} • ฿${Number(b.total || 0).toLocaleString()}</div>
+          <div class="grid grid-cols-4 gap-1.5 text-[10.5px] font-bold text-center">
+            ${STAGES.map((st, i) => `<div class="py-1.5 px-1 rounded-xl ${i < ix ? 'bg-emerald-50 text-emerald-700' : i === ix ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-stone-100 text-stone-400'}">${st.l}</div>`).join('')}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    petRef.child('config').on('value', s => {
+      config = s.val() || {};
+      if (config.shopName) { document.getElementById('hdr-title').textContent = config.shopName; document.title = config.shopName; }
+      if (config.tagline) document.getElementById('hdr-sub').textContent = config.tagline;
+      if (config.shopLogo) { const im = document.getElementById('hdr-logo'); im.src = config.shopLogo; im.classList.remove('hidden'); }
+      updateSum(); renderSlots();
+    });
+    petRef.child('services').on('value', s => { services = s.val() || {}; renderServices(); updateSum(); });
+    petRef.child('bookings').on('value', s => { bookings = s.val() || {}; renderSlots(); if (!document.getElementById('sec-track').classList.contains('hidden')) renderTracker(); });
+  </script>
+</body>
+</html>

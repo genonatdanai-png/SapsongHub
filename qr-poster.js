@@ -27,7 +27,12 @@
     'stock-admin.html':     { front: 'stock-admin.html', label: 'คลังสินค้า & สต็อก',   icon: '📦' },
     'salon-admin.html':     { front: 'salon.html',     label: 'เสริมสวย ทำเล็บ & คลินิก', icon: '💈' },
     'laundry-admin.html':   { front: 'laundry.html',   label: 'ซักอบรีด & รับ-ส่งผ้า',  icon: '🧺' },
-    'carcare-admin.html':   { front: 'carcare.html',   label: 'คาร์แคร์ & อู่ซ่อมรถ',   icon: '🚗' }
+    'carcare-admin.html':   { front: 'carcare.html',   label: 'คาร์แคร์ & อู่ซ่อมรถ',   icon: '🚗' },
+    'pet-admin.html':       { front: 'pet.html',       label: 'อาบน้ำ-ตัดขน & โรงแรมสัตว์', icon: '🐾' },
+    'resort-admin.html':    { front: 'resort.html',    label: 'รีสอร์ต & พูลวิลล่า',     icon: '🏡' },
+    'repair-admin.html':    { front: 'repair.html',    label: 'ศูนย์ซ่อมมือถือ คอมฯ แอร์', icon: '🔧' },
+    'gift-admin.html':      { front: 'gift.html',      label: 'ร้านดอกไม้ เค้ก & ของขวัญ', icon: '💐' },
+    'fitness-admin.html':   { front: 'fitness.html',   label: 'ฟิตเนส โยคะ & ค่ายมวย',   icon: '🏋️' }
   };
 
   const file = (location.pathname.split('/').pop() || '').toLowerCase();

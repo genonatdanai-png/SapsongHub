@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>หลังบ้านรีสอร์ต &amp; พูลวิลล่า • SAPSONG HUB</title>
+  <meta name="theme-color" content="#111111">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script src="./pwa-register.js" defer></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <style>
+    body { font-family: 'Prompt', sans-serif; background: #F7F7F5; color: #111111; }
+    .card { background: #fff; border: 1px solid rgba(0,0,0,0.08); border-radius: 22px; padding: 16px; }
+    .inp { width: 100%; padding: 9px 12px; background: #F7F7F5; border: 1px solid rgba(0,0,0,0.1); border-radius: 12px; font-size: 13px; outline: none; box-sizing: border-box; }
+    .tab-btn { padding: 8px 13px; border-radius: 12px; font-size: 12.5px; font-weight: 600; color: #4B5563; background: transparent; border: none; cursor: pointer; }
+    .tab-btn.active { background: #111111; color: #fff; font-weight: 700; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <div id="login-screen" class="fixed inset-0 bg-gradient-to-br from-stone-950 via-zinc-900 to-stone-900 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-[2rem] max-w-sm w-full p-7 shadow-2xl space-y-5 text-center">
+      <div class="w-16 h-16 bg-emerald-50 text-emerald-800 rounded-2xl flex items-center justify-center text-3xl mx-auto border border-emerald-200">🏡</div>
+      <div><h1 class="text-xl font-extrabold">หลังบ้านรีสอร์ต &amp; พูลวิลล่า</h1><p class="text-xs text-stone-500 mt-1">เข้าสู่ระบบด้วยบัญชีร้านหรือ SuperAdmin</p></div>
+      <form onsubmit="handleLogin(event)" class="space-y-3 text-left">
+        <input type="email" id="login-email" required class="inp font-semibold">
+        <input type="password" id="login-pass" required placeholder="รหัสผ่าน" class="inp font-semibold">
+        <p id="login-err" class="hidden text-xs text-rose-600 font-bold text-center"></p>
+        <button type="submit" class="w-full bg-[#111111] text-white font-extrabold py-3 rounded-full text-sm">เข้าสู่ระบบ</button>
+      </form>
+      <a id="login-front-link" href="./resort.html" class="inline-block text-xs font-semibold text-stone-500">🏡 ไปหน้าจองห้องพัก</a>
+    </div>
+  </div>
+
+  <div id="main-app" class="hidden">
+    <nav>
+      <img id="nav-logo" src="./icons/icon-192.png" alt="Logo" class="w-10 h-10 rounded-xl object-cover">
+      <h1 id="nav-title">รีสอร์ต &amp; พูลวิลล่า</h1>
+      <p id="nav-expire">กำลังเชื่อมต่อ...</p>
+      <button type="button" id="tab-bookings" onclick="switchTab('bookings')" class="tab-btn active">📅 รายการจอง (<span id="badge-pend">0</span>)</button>
+      <button type="button" id="tab-rooms" onclick="switchTab('rooms')" class="tab-btn">🏡 ห้องพัก &amp; ราคา</button>
+      <button type="button" id="tab-settings" onclick="switchTab('settings')" class="tab-btn">⚙️ ตั้งค่าร้าน</button>
+      <a id="nav-front-btn" href="./resort.html" target="_blank">🏡 เปิดหน้าจอง</a>
+      <button type="button" onclick="auth.signOut()">🚪 ออกจากระบบ</button>
+    </nav>
+
+    <main class="max-w-6xl mx-auto p-4 space-y-5">
+      <section id="view-bookings" class="space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="card"><div class="text-[11px] text-stone-500">รอยืนยันมัดจำ</div><div id="kpi-pend" class="text-2xl font-extrabold">0</div></div>
+          <div class="card"><div class="text-[11px] text-stone-500">ยืนยันแล้ว</div><div id="kpi-conf" class="text-2xl font-extrabold text-emerald-700">0</div></div>
+          <div class="card"><div class="text-[11px] text-stone-500">กำลังเข้าพัก</div><div id="kpi-in" class="text-2xl font-extrabold text-amber-700">0</div></div>
+          <div class="card"><div class="text-[11px] text-stone-500">ยอดจองรวม</div><div id="kpi-rev" class="text-2xl font-extrabold">฿0</div></div>
+        </div>
+        <div id="bookings-list" class="space-y-2.5"></div>
+      </section>
+
+      <section id="view-rooms" class="hidden space-y-4">
+        <div class="card space-y-3">
+          <h3 class="font-extrabold text-sm">➕ เพิ่มห้องพัก / พูลวิลล่า</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="rm-name" placeholder="ชื่อห้อง เช่น Pool Villa 2 ห้องนอน" class="inp">
+            <input id="rm-desc" placeholder="รายละเอียดสิ่งอำนวยความสะดวก" class="inp">
+            <input id="rm-guests" type="number" placeholder="จำนวนคนสูงสุด" value="4" class="inp">
+            <input id="rm-wkd" type="number" placeholder="ราคาวันธรรมดา (จ-พฤ)" class="inp">
+            <input id="rm-wke" type="number" placeholder="ราคาวันหยุด (ศ-ส)" class="inp">
+            <input id="rm-img" placeholder="ลิงก์รูปภาพ (ไม่ใส่ก็ได้)" class="inp">
+          </div>
+          <button type="button" onclick="addRoom()" class="px-5 py-2.5 rounded-xl bg-[#111111] text-white text-xs font-extrabold">💾 บันทึกห้องพัก</button>
+        </div>
+        <div id="rooms-list" class="space-y-2.5"></div>
+      </section>
+
+      <section id="view-settings" class="hidden space-y-4">
+        <div class="card space-y-3">
+          <h3 class="font-extrabold text-sm">⚙️ ตั้งค่ารีสอร์ต</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input id="cfg-name" placeholder="ชื่อรีสอร์ต" class="inp">
+            <input id="cfg-tag" placeholder="คำโปรย" class="inp">
+            <input id="cfg-pp" placeholder="เบอร์พร้อมเพย์" class="inp">
+            <input id="cfg-acc" placeholder="ชื่อบัญชี" class="inp">
+            <input id="cfg-dep" type="number" placeholder="% มัดจำ (เช่น 50)" value="50" class="inp">
+          </div>
+          <button type="button" onclick="saveCfg()" class="px-5 py-2.5 rounded-xl bg-[#111111] text-white text-xs font-extrabold">💾 บันทึกการตั้งค่า</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+      authDomain: "sapsonghub.firebaseapp.com",
+      databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "sapsonghub",
+      storageBucket: "sapsonghub.firebasestorage.app",
+      messagingSenderId: "448301529212",
+      appId: "1:448301529212:web:7366898a663dcbd556f1f9"
+    };
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth(), db = firebase.database();
+    const SHOP_ID = (new URLSearchParams(location.search).get('shop') || 'demo').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'demo';
+    const rRef = db.ref('resorts_data/' + SHOP_ID);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    document.getElementById('login-email').value = SHOP_ID + '@ss.com';
+    document.getElementById('login-front-link').href = './resort.html?shop=' + encodeURIComponent(SHOP_ID);
+    document.getElementById('nav-front-btn').href = './resort.html?shop=' + encodeURIComponent(SHOP_ID);
+
+    let bookings = [], rooms = [], loaded = false;
+    const NEXT = {
+      pending: { st: 'confirmed', lb: '✅ ยืนยันมัดจำ' },
+      confirmed: { st: 'checked_in', lb: '🔑 เช็คอินแล้ว' },
+      checked_in: { st: 'checked_out', lb: '🏁 เช็คเอาท์แล้ว' }
+    };
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const em = document.getElementById('login-email').value.trim().toLowerCase();
+      const pw = document.getElementById('login-pass').value;
+      const err = document.getElementById('login-err'); err.classList.add('hidden');
+      if (em !== 'admingeno@ss.com' && em !== SHOP_ID + '@ss.com') { err.textContent = 'อีเมลไม่ตรงกับรหัสร้านนี้ครับ'; err.classList.remove('hidden'); return; }
+      auth.signInWithEmailAndPassword(em, pw).catch(ex => { err.textContent = ex.message; err.classList.remove('hidden'); });
+    }
+
+    auth.onAuthStateChanged(u => {
+      const ok = Boolean(u && (u.email === 'admingeno@ss.com' || u.email === SHOP_ID + '@ss.com'));
+      document.getElementById('login-screen').classList.toggle('hidden', ok);
+      document.getElementById('main-app').classList.toggle('hidden', !ok);
+      if (ok && !loaded) { loaded = true; start(); }
+    });
+
+    function switchTab(t) {
+      ['bookings', 'rooms', 'settings'].forEach(k => {
+        document.getElementById('view-' + k).classList.toggle('hidden', k !== t);
+        document.getElementById('tab-' + k).classList.toggle('active', k === t);
+      });
+    }
+
+    function start() {
+      db.ref('sapsong_hub_shops/' + SHOP_ID).on('value', s => {
+        const sh = s.val() || {};
+        document.getElementById('nav-expire').textContent = sh.expireDate === '9999-12-31' ? '∞ ตลอดชีพ' : ('หมดอายุ: ' + (sh.expireDate || '-'));
+      });
+      rRef.child('config').on('value', s => {
+        const c = s.val() || {};
+        document.getElementById('nav-title').textContent = c.shopName || SHOP_ID;
+        document.getElementById('cfg-name').value = c.shopName || '';
+        document.getElementById('cfg-tag').value = c.tagline || '';
+        document.getElementById('cfg-pp').value = c.promptpayId || '';
+        document.getElementById('cfg-acc').value = c.accountName || '';
+        document.getElementById('cfg-dep').value = c.depositPercent || 50;
+      });
+      rRef.child('bookings').on('value', s => {
+        bookings = Object.entries(s.val() || {}).map(([k, v]) => ({ key: k, ...v })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        renderBookings();
+      });
+      rRef.child('rooms').on('value', s => {
+        rooms = Object.entries(s.val() || {}).map(([k, v]) => ({ key: k, ...v }));
+        renderRooms();
+      });
+    }
+
+    function renderBookings() {
+      const act = bookings.filter(b => b.status !== 'cancelled');
+      const p = act.filter(b => b.status === 'pending').length;
+      document.getElementById('badge-pend').textContent = p;
+      document.getElementById('kpi-pend').textContent = p;
+      document.getElementById('kpi-conf').textContent = act.filter(b => b.status === 'confirmed').length;
+      document.getElementById('kpi-in').textContent = act.filter(b => b.status === 'checked_in').length;
+      document.getElementById('kpi-rev').textContent = '฿' + act.reduce((s, x) => s + Number(x.total || 0), 0).toLocaleString();
+      document.getElementById('bookings-list').innerHTML = act.map(b => {
+        const nx = NEXT[b.status];
+        return `<div class="card flex flex-wrap justify-between items-center gap-3 text-xs">
+          <div>
+            <div class="font-extrabold text-sm">🏡 ${esc(b.roomName)} <span class="text-stone-500 font-normal">(${esc(b.refCode)})</span></div>
+            <div class="text-stone-600">${esc(b.checkIn)} ถึง ${esc(b.checkOut)} (${b.nights} คืน • ${b.guests} ท่าน) • ยอด <b>฿${Number(b.total || 0).toLocaleString()}</b> (มัดจำ ฿${Number(b.deposit || 0).toLocaleString()})</div>
+            <div class="text-stone-500">ผู้เข้าพัก: ${esc(b.guestName)} (${esc(b.phone)}) ${b.note ? '• ' + esc(b.note) : ''}</div>
+          </div>
+          <div class="flex gap-1.5 flex-wrap">
+            ${nx ? `<button type="button" onclick="rRef.child('bookings/${esc(b.key)}').update({status:'${nx.st}'})" class="px-3.5 py-2 rounded-xl bg-stone-900 text-white font-bold">${nx.lb}</button>` : '<span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold">🏁 เช็คเอาท์แล้ว</span>'}
+            <button type="button" onclick="if(confirm('ยกเลิกรายการจองนี้?'))rRef.child('bookings/${esc(b.key)}').update({status:'cancelled'})" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 font-bold">ยกเลิก</button>
+          </div>
+        </div>`;
+      }).join('') || '<div class="card text-center text-xs text-stone-400">ยังไม่มีรายการจอง</div>';
+    }
+
+    function addRoom() {
+      const name = document.getElementById('rm-name').value.trim();
+      const priceWeekday = Number(document.getElementById('rm-wkd').value || 0);
+      if (!name || priceWeekday <= 0) return alert('กรอกชื่อห้องและราคาวันธรรมดาก่อนครับ');
+      rRef.child('rooms').push({
+        name, desc: document.getElementById('rm-desc').value.trim(), maxGuests: Number(document.getElementById('rm-guests').value || 2),
+        priceWeekday, priceWeekend: Number(document.getElementById('rm-wke').value || priceWeekday),
+        image: document.getElementById('rm-img').value.trim(), active: true
+      });
+      document.getElementById('rm-name').value = '';
+    }
+
+    function renderRooms() {
+      document.getElementById('rooms-list').innerHTML = rooms.map(r => `<div class="card flex justify-between items-center gap-2 text-xs">
+        <div><div class="font-extrabold">🏡 ${esc(r.name)} (สูงสุด ${r.maxGuests} ท่าน)</div><div class="text-stone-500">จ-พฤ ฿${Number(r.priceWeekday || 0).toLocaleString()} • ศ-ส ฿${Number(r.priceWeekend || 0).toLocaleString()}</div></div>
+        <button type="button" onclick="rRef.child('rooms/${esc(r.key)}').remove()" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 font-bold">ลบ</button>
+      </div>`).join('') || '<div class="card text-xs text-stone-400">ยังไม่มีห้องพัก</div>';
+    }
+
+    function saveCfg() {
+      rRef.child('config').update({
+        shopName: document.getElementById('cfg-name').value.trim(),
+        tagline: document.getElementById('cfg-tag').value.trim(),
+        promptpayId: document.getElementById('cfg-pp').value.trim(),
+        accountName: document.getElementById('cfg-acc').value.trim(),
+        depositPercent: Number(document.getElementById('cfg-dep').value || 50)
+      });
+      alert('บันทึกการตั้งค่าแล้ว');
+    }
+  </script>
+</body>
+</html>

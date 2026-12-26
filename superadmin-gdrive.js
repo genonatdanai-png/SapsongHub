@@ -48,7 +48,12 @@
     'franchises_data',
     'salons_data',
     'laundrys_data',
-    'carcares_data'
+    'carcares_data',
+    'pets_data',
+    'resorts_data',
+    'repairs_data',
+    'gifts_data',
+    'fitness_data'
   ];
 
   const st = {
@@ -478,7 +483,8 @@ const BACKUP_NODES = [
   'sapsong_hub_shops','sapsong_hub_config','sapsong_hub_agents','sapsong_hub_ledger',
   'sapsong_hub_renewals','sapsong_hub_tickets','sapsong_hub_banned_ips','shops_data','courses_data','dorms_data','stocks_data',
   'courts_data','tailors_data','lottos_data','dimsums_data','retails_data',
-  'pharmacys_data','eggs_data','franchises_data','salons_data','laundrys_data','carcares_data'
+  'pharmacys_data','eggs_data','franchises_data','salons_data','laundrys_data','carcares_data',
+  'pets_data','resorts_data','repairs_data','gifts_data','fitness_data'
 ];
 
 function setupTriggers() {

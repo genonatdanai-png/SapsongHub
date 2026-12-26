@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>ฟิตเนส โยคะ พิลาทิส &amp; มวยไทย • SAPSONG HUB</title>
+  <meta name="theme-color" content="#141311">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script src="./pwa-register.js" defer></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <script src="./demo-sandbox.js?v=126"></script>
+  <style>body { font-family: 'Prompt', sans-serif; background: #F5F5F4; color: #141311; }</style>
+</head>
+<body class="min-h-screen pb-20 antialiased">
+
+  <header class="sticky top-0 z-30 bg-stone-950 text-white border-b border-stone-800">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-amber-400/20 border border-amber-300/30 flex items-center justify-center text-xl shrink-0">🏋️</div>
+        <div class="min-w-0">
+          <h1 id="hdr-title" class="font-extrabold text-sm sm:text-base truncate">ฟิตเนส โยคะ พิลาทิส &amp; ค่ายมวย</h1>
+          <p id="hdr-sub" class="text-[11px] text-stone-400 truncate">จองคลาสจำกัดที่นั่ง • ซื้อแพ็กเกจสมาชิก • เช็คสิทธิ์คงเหลือ</p>
+        </div>
+      </div>
+      <button type="button" onclick="openMyPass()" class="px-3.5 py-1.5 rounded-full bg-amber-400 text-stone-950 text-xs font-extrabold shrink-0">🎟️ บัตรสมาชิกฉัน</button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 pt-5 space-y-6">
+    <section class="bg-white rounded-3xl border overflow-hidden grid grid-cols-1 md:grid-cols-12">
+      <div class="md:col-span-5 min-h-[170px] bg-stone-900"><img src="./images/hub/fitness.jpg" alt="Fitness" class="w-full h-full object-cover"></div>
+      <div class="md:col-span-7 p-5 flex flex-col justify-center gap-2">
+        <h2 class="text-lg sm:text-xl font-extrabold">จองรอบคลาสออกกำลังกาย &amp; สมัครแพ็กเกจออนไลน์</h2>
+        <p class="text-xs text-stone-600">ดูจำนวนที่นั่งว่างแบบเรียลไทม์ กดจองคลาสได้ทันที หรือซื้อคอร์สรายครั้ง/รายเดือนพร้อมตรวจสลิป</p>
+      </div>
+    </section>
+
+    <section class="space-y-3">
+      <h3 class="font-extrabold text-sm sm:text-base">📅 ตารางคลาสที่เปิดจอง</h3>
+      <div id="classes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </section>
+
+    <section class="space-y-3">
+      <h3 class="font-extrabold text-sm sm:text-base">💳 แพ็กเกจสมาชิก &amp; คอร์สรายครั้ง</h3>
+      <div id="packs-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5"></div>
+    </section>
+  </main>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+      authDomain: "sapsonghub.firebaseapp.com",
+      databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "sapsonghub",
+      storageBucket: "sapsonghub.firebasestorage.app",
+      messagingSenderId: "448301529212",
+      appId: "1:448301529212:web:7366898a663dcbd556f1f9"
+    };
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const shopId = (new URLSearchParams(location.search).get('shop') || 'sapsong-demo').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'sapsong-demo';
+    const fRef = db.ref('fitness_data/' + shopId);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    let config = {}, classes = {}, packages = {}, bookings = {}, members = {};
+
+    function renderClasses() {
+      const box = document.getElementById('classes-grid');
+      const arr = Object.entries(classes).filter(([, c]) => c && c.active !== false);
+      if (!arr.length) { box.innerHTML = '<div class="col-span-full bg-white rounded-3xl p-6 text-center text-xs text-stone-400">ยังไม่มีตารางคลาส</div>'; return; }
+      box.innerHTML = arr.map(([id, c]) => {
+        const booked = Object.values(bookings).filter(b => b && b.classId === id && b.status !== 'cancelled').length;
+        const cap = Number(c.capacity || 12);
+        const left = Math.max(0, cap - booked);
+        return `<div class="bg-white rounded-3xl border p-4 flex flex-col justify-between gap-3 text-xs">
+          <div class="space-y-1">
+            <div class="flex justify-between items-center"><span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[10.5px]">${esc(c.schedule || 'ทุกวัน')}</span><span class="font-bold ${left ? 'text-emerald-700' : 'text-rose-600'}">ว่าง ${left}/${cap} ที่</span></div>
+            <h4 class="font-extrabold text-sm pt-1">${esc(c.name)}</h4>
+            <div class="text-stone-500">ครูผู้สอน: ${esc(c.trainer || '-')} • ⏱️ ${Number(c.duration || 60)} นาที</div>
+          </div>
+          <button type="button" ${left === 0 ? 'disabled' : ''} onclick="bookClass('${esc(id)}')" class="w-full py-2.5 rounded-xl font-extrabold ${left ? 'bg-stone-900 text-white' : 'bg-stone-200 text-stone-400'}">${left ? 'จองที่นั่งคลาสนี้' : 'เต็มแล้ว'}</button>
+        </div>`;
+      }).join('');
+    }
+
+    function renderPackages() {
+      const box = document.getElementById('packs-grid');
+      const arr = Object.entries(packages).filter(([, p]) => p && p.active !== false);
+      box.innerHTML = arr.map(([id, p]) => `<div class="bg-white rounded-3xl border p-4 flex flex-col justify-between gap-3 text-xs">
+        <div>
+          <div class="font-extrabold text-sm">${esc(p.name)}</div>
+          <div class="text-stone-500 mt-0.5">${esc(p.desc || '')}</div>
+          <div class="text-stone-600 mt-1">🎟️ ${Number(p.sessions || 0) > 0 ? p.sessions + ' ครั้ง' : 'ไม่จำกัดครั้ง'} • อายุ ${Number(p.validDays || 30)} วัน</div>
+        </div>
+        <div class="flex justify-between items-center">
+          <div class="font-extrabold text-lg text-amber-700">฿${Number(p.price || 0).toLocaleString()}</div>
+          <button type="button" onclick="buyPack('${esc(id)}')" class="px-4 py-2 rounded-xl bg-amber-400 text-stone-950 font-extrabold">สมัครเลย</button>
+        </div>
+      </div>`).join('') || '<div class="col-span-full bg-white rounded-3xl p-6 text-center text-xs text-stone-400">กำลังโหลดแพ็กเกจ...</div>';
+    }
+
+    async function bookClass(id) {
+      const c = classes[id];
+      const { value: form } = await Swal.fire({
+        title: `จองคลาส ${c.name}`,
+        html: `<input id="fb-name" class="swal2-input" placeholder="ชื่อสมาชิก *"><input id="fb-phone" class="swal2-input" placeholder="เบอร์โทรศัพท์ *">`,
+        showCancelButton: true,
+        preConfirm: () => ({ name: document.getElementById('fb-name').value.trim(), phone: document.getElementById('fb-phone').value.trim() })
+      });
+      if (!form || !form.name || !form.phone) return;
+      await fRef.child('bookings').push({ classId: id, className: c.name, schedule: c.schedule || '', memberName: form.name, phone: form.phone, status: 'booked', createdAt: Date.now() });
+      if (window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+        window.SapsongPWA.triggerShopPush(shopId, `🏋️ จองคลาสใหม่ ${c.name}`, `${form.name} (${form.phone})`, `./fitness-admin.html?shop=${encodeURIComponent(shopId)}`);
+      }
+      Swal.fire('จองที่นั่งสำเร็จ!', `คลาส ${c.name} (${c.schedule || ''})`, 'success');
+    }
+
+    async function buyPack(id) {
+      const p = packages[id], pp = (config.promptpayId || '0855750995').trim();
+      const { value: form } = await Swal.fire({
+        title: `สมัคร ${p.name}`,
+        html: `<img src="https://promptpay.io/${encodeURIComponent(pp)}/${p.price}.png" style="width:150px;height:150px;margin:0 auto 10px;border-radius:12px;border:1px solid #ddd"><div style="font-size:12px;margin-bottom:8px">ยอดโอน <b>฿${Number(p.price).toLocaleString()}</b> (${esc(config.accountName || pp)})</div><input id="mp-name" class="swal2-input" placeholder="ชื่อ-นามสกุล *"><input id="mp-phone" class="swal2-input" placeholder="เบอร์โทรศัพท์ *">`,
+        showCancelButton: true,
+        preConfirm: () => ({ name: document.getElementById('mp-name').value.trim(), phone: document.getElementById('mp-phone').value.trim() })
+      });
+      if (!form || !form.name || !form.phone) return;
+      await fRef.child('members').push({
+        memberName: form.name, phone: form.phone, packageName: p.name, price: Number(p.price || 0),
+        totalSessions: Number(p.sessions || 0), remainingSessions: Number(p.sessions || 0),
+        expireAt: Date.now() + Number(p.validDays || 30) * 86400000, status: 'pending', createdAt: Date.now()
+      });
+      if (window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+        window.SapsongPWA.triggerShopPush(shopId, `💳 สมัครแพ็กเกจใหม่`, `${form.name} • ${p.name} (฿${Number(p.price).toLocaleString()})`, `./fitness-admin.html?shop=${encodeURIComponent(shopId)}`);
+      }
+      Swal.fire('ส่งคำขอสมัครสมาชิกแล้ว!', 'แอดมินตรวจสอบยอดแล้วเปิดสิทธิ์ให้ทันทีครับ', 'success');
+    }
+
+    async function openMyPass() {
+      const { value: ph } = await Swal.fire({ title: '🎟️ เช็คบัตรสมาชิก & คลาสที่จอง', input: 'tel', inputPlaceholder: 'กรอกเบอร์โทรศัพท์' });
+      if (!ph) return;
+      const ms = Object.values(members).filter(m => m && (m.phone || '').includes(ph.trim()));
+      Swal.fire({
+        title: 'บัตรสมาชิกของคุณ',
+        html: ms.map(m => `<div style="text-align:left;padding:10px;border:1px solid #e5e7eb;border-radius:12px;margin-bottom:8px;font-size:12px"><b>${esc(m.packageName)}</b><br>คงเหลือ: <b>${m.totalSessions > 0 ? m.remainingSessions + '/' + m.totalSessions + ' ครั้ง' : 'ไม่จำกัดครั้ง'}</b><br>หมดอายุ: ${new Date(m.expireAt || Date.now()).toLocaleDateString('th-TH')} (${esc(m.status)})</div>`).join('') || 'ไม่พบข้อมูลสมาชิก'
+      });
+    }
+
+    fRef.child('config').on('value', s => {
+      config = s.val() || {};
+      if (config.shopName) { document.getElementById('hdr-title').textContent = config.shopName; document.title = config.shopName; }
+      if (config.tagline) document.getElementById('hdr-sub').textContent = config.tagline;
+    });
+    fRef.child('classes').on('value', s => { classes = s.val() || {}; renderClasses(); });
+    fRef.child('packages').on('value', s => { packages = s.val() || {}; renderPackages(); });
+    fRef.child('bookings').on('value', s => { bookings = s.val() || {}; renderClasses(); });
+    fRef.child('members').on('value', s => { members = s.val() || {}; });
+  </script>
+</body>
+</html>

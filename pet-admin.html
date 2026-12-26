@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>หลังบ้านอาบน้ำ-ตัดขน &amp; โรงแรมสัตว์เลี้ยง • SAPSONG HUB</title>
+  <meta name="theme-color" content="#111111">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script src="./pwa-register.js" defer></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <style>
+    body { font-family: 'Prompt', sans-serif; background: #F7F7F5; color: #111111; }
+    .card { background: #fff; border: 1px solid rgba(0,0,0,0.08); border-radius: 22px; padding: 16px; }
+    .inp { width: 100%; padding: 9px 12px; background: #F7F7F5; border: 1px solid rgba(0,0,0,0.1); border-radius: 12px; font-size: 13px; outline: none; box-sizing: border-box; }
+    .tab-btn { padding: 8px 13px; border-radius: 12px; font-size: 12.5px; font-weight: 600; color: #4B5563; background: transparent; border: none; cursor: pointer; }
+    .tab-btn.active { background: #111111; color: #fff; font-weight: 700; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <div id="login-screen" class="fixed inset-0 bg-gradient-to-br from-stone-950 via-zinc-900 to-stone-900 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-[2rem] max-w-sm w-full p-7 shadow-2xl space-y-5 text-center">
+      <div class="w-16 h-16 bg-amber-50 text-amber-700 rounded-2xl flex items-center justify-center text-3xl mx-auto border border-amber-200">🐾</div>
+      <div>
+        <h1 class="text-xl font-extrabold">หลังบ้าน Pet Spa &amp; Hotel</h1>
+        <p class="text-xs text-stone-500 mt-1">เข้าสู่ระบบด้วยบัญชีร้านหรือ SuperAdmin</p>
+      </div>
+      <form onsubmit="handleLogin(event)" class="space-y-3 text-left">
+        <input type="email" id="login-email" required placeholder="อีเมลร้าน" class="inp font-semibold">
+        <input type="password" id="login-pass" required placeholder="รหัสผ่าน" class="inp font-semibold">
+        <p id="login-err" class="hidden text-xs text-rose-600 font-bold text-center"></p>
+        <button type="submit" class="w-full bg-[#111111] text-white font-extrabold py-3 rounded-full text-sm">เข้าสู่ระบบ</button>
+      </form>
+      <a id="login-front-link" href="./pet.html" class="inline-block text-xs font-semibold text-stone-500">🐾 ไปหน้าจองคิวน้อง</a>
+    </div>
+  </div>
+
+  <div id="main-app" class="hidden">
+    <nav>
+      <img id="nav-logo" src="./icons/icon-192.png" alt="Logo" class="w-10 h-10 rounded-xl object-cover">
+      <h1 id="nav-title">Pet Spa &amp; Hotel</h1>
+      <p id="nav-expire">กำลังเชื่อมต่อ...</p>
+      <button type="button" id="tab-bookings" onclick="switchTab('bookings')" class="tab-btn active">🐾 คิววันนี้ (<span id="badge-wait">0</span>)</button>
+      <button type="button" id="tab-services" onclick="switchTab('services')" class="tab-btn">🫧 แพ็กเกจ S/M/L</button>
+      <button type="button" id="tab-pets" onclick="switchTab('pets')" class="tab-btn">📋 ประวัติน้อง &amp; วัคซีน</button>
+      <button type="button" id="tab-settings" onclick="switchTab('settings')" class="tab-btn">⚙️ ตั้งค่าร้าน</button>
+      <a id="nav-front-btn" href="./pet.html" target="_blank">🐾 เปิดหน้าร้าน</a>
+      <button type="button" onclick="auth.signOut()">🚪 ออกจากระบบ</button>
+    </nav>
+
+    <main class="max-w-6xl mx-auto p-4 space-y-5">
+      <section id="view-bookings" class="space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="card"><div class="text-[11px] text-stone-500">รอรับน้อง</div><div id="kpi-wait" class="text-2xl font-extrabold">0</div></div>
+          <div class="card"><div class="text-[11px] text-stone-500">กำลังอาบน้ำ/เป่าขน</div><div id="kpi-active" class="text-2xl font-extrabold text-amber-700">0</div></div>
+          <div class="card"><div class="text-[11px] text-stone-500">พร้อมรับกลับ</div><div id="kpi-ready" class="text-2xl font-extrabold text-emerald-700">0</div></div>
+          <div class="card"><div class="text-[11px] text-stone-500">ยอดรวม (฿)</div><div id="kpi-rev" class="text-2xl font-extrabold">฿0</div></div>
+        </div>
+        <div id="bookings-list" class="space-y-2.5"></div>
+      </section>
+
+      <section id="view-services" class="hidden space-y-4">
+        <div class="card space-y-3">
+          <h3 class="font-extrabold text-sm">➕ เพิ่มแพ็กเกจอาบน้ำ-ตัดขน / ฝากเลี้ยง</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="svc-name" placeholder="ชื่อบริการ เช่น อาบน้ำ-ตัดขนครบชุด" class="inp">
+            <input id="svc-desc" placeholder="รายละเอียดสั้นๆ" class="inp">
+            <input id="svc-icon" placeholder="อีโมจิ เช่น 🫧 ✂️ 🏨" value="🫧" class="inp">
+            <input id="svc-s" type="number" placeholder="ราคา Size S (≤5กก.)" class="inp">
+            <input id="svc-m" type="number" placeholder="ราคา Size M (5-12กก.)" class="inp">
+            <input id="svc-l" type="number" placeholder="ราคา Size L (>12กก.)" class="inp">
+          </div>
+          <button type="button" onclick="addService()" class="px-5 py-2.5 rounded-xl bg-[#111111] text-white text-xs font-extrabold">💾 บันทึกบริการ</button>
+        </div>
+        <div id="services-list" class="space-y-2.5"></div>
+      </section>
+
+      <section id="view-pets" class="hidden space-y-3">
+        <div class="card">
+          <h3 class="font-extrabold text-sm mb-2">📋 ประวัติน้อง วัคซีน &amp; อาการแพ้</h3>
+          <input id="pet-search" oninput="renderPetHistory()" placeholder="ค้นหาชื่อน้อง / เจ้าของ / เบอร์โทร..." class="inp mb-3">
+          <div id="pets-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <section id="view-settings" class="hidden space-y-4">
+        <div class="card space-y-3">
+          <h3 class="font-extrabold text-sm">⚙️ ตั้งค่าร้าน Pet Spa</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input id="cfg-name" placeholder="ชื่อร้าน" class="inp">
+            <input id="cfg-tag" placeholder="คำโปรยร้าน" class="inp">
+            <input id="cfg-pp" placeholder="เบอร์พร้อมเพย์มัดจำ" class="inp">
+            <input id="cfg-acc" placeholder="ชื่อบัญชี" class="inp">
+            <input id="cfg-dep" type="number" placeholder="ยอดมัดจำ (0 = ไม่เก็บ)" class="inp">
+            <input id="cfg-cap" type="number" placeholder="จำนวนคิวต่อรอบ (เช่น 2)" value="2" class="inp">
+          </div>
+          <button type="button" onclick="saveCfg()" class="px-5 py-2.5 rounded-xl bg-[#111111] text-white text-xs font-extrabold">💾 บันทึกการตั้งค่า</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+      authDomain: "sapsonghub.firebaseapp.com",
+      databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "sapsonghub",
+      storageBucket: "sapsonghub.firebasestorage.app",
+      messagingSenderId: "448301529212",
+      appId: "1:448301529212:web:7366898a663dcbd556f1f9"
+    };
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth(), db = firebase.database();
+    const SHOP_ID = (new URLSearchParams(location.search).get('shop') || 'demo').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'demo';
+    const petRef = db.ref('pets_data/' + SHOP_ID);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    document.getElementById('login-email').value = SHOP_ID + '@ss.com';
+    document.getElementById('login-front-link').href = './pet.html?shop=' + encodeURIComponent(SHOP_ID);
+    document.getElementById('nav-front-btn').href = './pet.html?shop=' + encodeURIComponent(SHOP_ID);
+
+    let bookings = [], services = [], loaded = false;
+    const NEXT = {
+      waiting: { st: 'grooming', lb: 'เริ่มอาบน้ำ/ตัดขน 🫧' },
+      grooming: { st: 'drying', lb: 'เข้าเป่าขนแต่งสวย 💨' },
+      drying: { st: 'ready', lb: 'เสร็จพร้อมรับกลับ ✅' },
+      ready: { st: 'completed', lb: 'ส่งมอบน้องแล้ว 🏁' }
+    };
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const em = document.getElementById('login-email').value.trim().toLowerCase();
+      const pw = document.getElementById('login-pass').value;
+      const err = document.getElementById('login-err'); err.classList.add('hidden');
+      if (em !== 'admingeno@ss.com' && em !== SHOP_ID + '@ss.com') { err.textContent = 'อีเมลไม่ตรงกับรหัสร้านนี้ครับ'; err.classList.remove('hidden'); return; }
+      auth.signInWithEmailAndPassword(em, pw).catch(ex => { err.textContent = ex.message; err.classList.remove('hidden'); });
+    }
+
+    auth.onAuthStateChanged(u => {
+      const ok = Boolean(u && (u.email === 'admingeno@ss.com' || u.email === SHOP_ID + '@ss.com'));
+      document.getElementById('login-screen').classList.toggle('hidden', ok);
+      document.getElementById('main-app').classList.toggle('hidden', !ok);
+      if (ok && !loaded) { loaded = true; start(); }
+    });
+
+    function switchTab(t) {
+      ['bookings', 'services', 'pets', 'settings'].forEach(k => {
+        document.getElementById('view-' + k).classList.toggle('hidden', k !== t);
+        document.getElementById('tab-' + k).classList.toggle('active', k === t);
+      });
+    }
+
+    function start() {
+      db.ref('sapsong_hub_shops/' + SHOP_ID).on('value', s => {
+        const sh = s.val() || {};
+        document.getElementById('nav-expire').textContent = sh.expireDate === '9999-12-31' ? '∞ ตลอดชีพ' : ('หมดอายุ: ' + (sh.expireDate || '-'));
+      });
+      petRef.child('config').on('value', s => {
+        const c = s.val() || {};
+        document.getElementById('nav-title').textContent = c.shopName || SHOP_ID;
+        document.getElementById('cfg-name').value = c.shopName || '';
+        document.getElementById('cfg-tag').value = c.tagline || '';
+        document.getElementById('cfg-pp').value = c.promptpayId || '';
+        document.getElementById('cfg-acc').value = c.accountName || '';
+        document.getElementById('cfg-dep').value = c.depositAmount || 0;
+        document.getElementById('cfg-cap').value = c.maxPerSlot || 2;
+      });
+      petRef.child('bookings').on('value', s => {
+        bookings = Object.entries(s.val() || {}).map(([k, v]) => ({ key: k, ...v })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        renderBookings(); renderPetHistory();
+      });
+      petRef.child('services').on('value', s => {
+        services = Object.entries(s.val() || {}).map(([k, v]) => ({ key: k, ...v }));
+        renderServices();
+      });
+    }
+
+    function renderBookings() {
+      const act = bookings.filter(b => b.status !== 'cancelled');
+      const w = act.filter(b => b.status === 'waiting').length;
+      document.getElementById('badge-wait').textContent = w;
+      document.getElementById('kpi-wait').textContent = w;
+      document.getElementById('kpi-active').textContent = act.filter(b => b.status === 'grooming' || b.status === 'drying').length;
+      document.getElementById('kpi-ready').textContent = act.filter(b => b.status === 'ready').length;
+      document.getElementById('kpi-rev').textContent = '฿' + act.filter(b => b.status === 'ready' || b.status === 'completed').reduce((s, x) => s + Number(x.total || 0), 0).toLocaleString();
+      document.getElementById('bookings-list').innerHTML = act.map(b => {
+        const nx = NEXT[b.status];
+        return `<div class="card flex flex-wrap justify-between items-center gap-3 text-xs">
+          <div>
+            <div class="font-extrabold text-sm">${b.petType === 'cat' ? '🐱' : '🐶'} น้อง ${esc(b.petName)} <span class="text-stone-500 font-normal">(${esc(b.breed || '')} • Size ${(b.petSize || 'S').toUpperCase()})</span></div>
+            <div class="text-stone-600 mt-0.5">${(b.items || []).map(i => esc(i.name)).join(', ')} • <b>฿${Number(b.total || 0).toLocaleString()}</b> • ${esc(b.date)} ${esc(b.time)}</div>
+            <div class="text-stone-500">เจ้าของ: ${esc(b.ownerName)} (${esc(b.phone)}) • ${esc(b.vaccine || '')} ${b.allergy ? '• ⚠️ ' + esc(b.allergy) : ''}</div>
+          </div>
+          <div class="flex gap-1.5 flex-wrap">
+            ${nx ? `<button type="button" onclick="petRef.child('bookings/${esc(b.key)}').update({status:'${nx.st}'})" class="px-3.5 py-2 rounded-xl bg-stone-900 text-white font-bold">${nx.lb}</button>` : '<span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold">🏁 เสร็จสิ้น</span>'}
+            <button type="button" onclick="if(confirm('ยกเลิกคิวนี้?'))petRef.child('bookings/${esc(b.key)}').update({status:'cancelled'})" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 font-bold">ยกเลิก</button>
+          </div>
+        </div>`;
+      }).join('') || '<div class="card text-center text-xs text-stone-400">ยังไม่มีคิว</div>';
+    }
+
+    function addService() {
+      const name = document.getElementById('svc-name').value.trim();
+      const priceS = Number(document.getElementById('svc-s').value || 0);
+      if (!name || priceS <= 0) return alert('กรอกชื่อและราคา Size S ก่อนครับ');
+      petRef.child('services').push({
+        name, desc: document.getElementById('svc-desc').value.trim(), icon: document.getElementById('svc-icon').value.trim() || '🫧',
+        priceS, priceM: Number(document.getElementById('svc-m').value || priceS + 100), priceL: Number(document.getElementById('svc-l').value || priceS + 250), active: true
+      });
+      document.getElementById('svc-name').value = '';
+    }
+
+    function renderServices() {
+      document.getElementById('services-list').innerHTML = services.map(s => `<div class="card flex justify-between items-center gap-2 text-xs">
+        <div><div class="font-extrabold">${esc(s.icon || '🐾')} ${esc(s.name)}</div><div class="text-stone-500">S ฿${s.priceS} • M ฿${s.priceM} • L ฿${s.priceL}</div></div>
+        <button type="button" onclick="petRef.child('services/${esc(s.key)}').remove()" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 font-bold">ลบ</button>
+      </div>`).join('') || '<div class="card text-xs text-stone-400">ยังไม่มีบริการ</div>';
+    }
+
+    function renderPetHistory() {
+      const q = (document.getElementById('pet-search').value || '').trim().toLowerCase();
+      const map = {};
+      bookings.filter(b => b.status !== 'cancelled').forEach(b => {
+        const k = (b.petName || '') + '|' + (b.phone || '');
+        if (q && !k.toLowerCase().includes(q) && !(b.ownerName || '').toLowerCase().includes(q)) return;
+        if (!map[k]) map[k] = { ...b, visits: 0 };
+        map[k].visits++;
+      });
+      document.getElementById('pets-list').innerHTML = Object.values(map).map(p => `<div class="p-3 rounded-2xl bg-stone-50 border text-xs">
+        <div class="font-extrabold">${p.petType === 'cat' ? '🐱' : '🐶'} ${esc(p.petName)} (${esc(p.breed || '-')}) — มาใช้บริการ ${p.visits} ครั้ง</div>
+        <div class="text-stone-600">เจ้าของ: ${esc(p.ownerName)} (${esc(p.phone)}) • ${esc(p.vaccine || '')}</div>
+        ${p.allergy ? `<div class="text-rose-700 font-bold mt-0.5">⚠️ หมายเหตุ/แพ้: ${esc(p.allergy)}</div>` : ''}
+      </div>`).join('') || '<div class="text-xs text-stone-400">ยังไม่มีประวัติ</div>';
+    }
+
+    function saveCfg() {
+      petRef.child('config').update({
+        shopName: document.getElementById('cfg-name').value.trim(),
+        tagline: document.getElementById('cfg-tag').value.trim(),
+        promptpayId: document.getElementById('cfg-pp').value.trim(),
+        accountName: document.getElementById('cfg-acc').value.trim(),
+        depositAmount: Number(document.getElementById('cfg-dep').value || 0),
+        maxPerSlot: Number(document.getElementById('cfg-cap').value || 2)
+      });
+      alert('บันทึกการตั้งค่าเรียบร้อยแล้ว');
+    }
+  </script>
+</body>
+</html>

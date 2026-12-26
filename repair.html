@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>ศูนย์ซ่อมมือถือ คอมพิวเตอร์ &amp; แอร์บ้าน • SAPSONG HUB</title>
+  <meta name="theme-color" content="#0F172A">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script src="./pwa-register.js" defer></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <script src="./demo-sandbox.js?v=126"></script>
+  <style>body { font-family: 'Prompt', sans-serif; background: #F1F5F9; color: #0F172A; }</style>
+</head>
+<body class="min-h-screen pb-16 antialiased">
+
+  <header class="sticky top-0 z-30 bg-slate-900 text-white border-b border-slate-800">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-xl shrink-0">🔧</div>
+        <div class="min-w-0">
+          <h1 id="hdr-title" class="font-extrabold text-sm sm:text-base truncate">ศูนย์ซ่อมมือถือ คอมฯ &amp; ล้างแอร์</h1>
+          <p id="hdr-sub" class="text-[11px] text-slate-300 truncate">แจ้งซ่อมออนไลน์ • อนุมัติราคาผ่านมือถือ • เช็คประกันงานซ่อม</p>
+        </div>
+      </div>
+      <div class="flex gap-1.5 shrink-0">
+        <button type="button" id="tb-new" onclick="switchTab('new')" class="px-3 py-1.5 rounded-full bg-sky-500 text-white text-xs font-bold">📝 แจ้งซ่อม</button>
+        <button type="button" id="tb-trk" onclick="switchTab('trk')" class="px-3 py-1.5 rounded-full bg-slate-800 text-slate-200 text-xs font-bold">🔍 เช็คสถานะ</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 pt-5 space-y-5">
+    <section id="sec-new" class="space-y-4">
+      <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden grid grid-cols-1 md:grid-cols-12">
+        <div class="md:col-span-5 min-h-[160px] bg-slate-900"><img src="./images/hub/repair.jpg" alt="Repair" class="w-full h-full object-cover"></div>
+        <div class="md:col-span-7 p-5 flex flex-col justify-center gap-1.5">
+          <h2 class="text-lg font-extrabold">ส่งซ่อม / เรียกช่างล้างแอร์ เช็คสถานะสด 5 ขั้นตอน</h2>
+          <p class="text-xs text-slate-600">ไม่ต้องโทรตามงาน ช่างประเมินราคาให้กดอนุมัติผ่านหน้าเว็บได้เลย พร้อมเก็บใบรับประกันดิจิทัล</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-3 text-xs">
+        <h3 class="font-extrabold text-sm">📝 เปิดใบแจ้งซ่อมใหม่</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <select id="r-cat" class="px-3 py-2.5 rounded-xl border bg-slate-50 font-semibold">
+            <option value="มือถือ / แท็บเล็ต">📱 มือถือ / แท็บเล็ต</option>
+            <option value="คอมพิวเตอร์ / โน้ตบุ๊ก">💻 คอมพิวเตอร์ / โน้ตบุ๊ก</option>
+            <option value="ล้างแอร์ / ซ่อมแอร์บ้าน">❄️ ล้างแอร์ / ซ่อมแอร์บ้าน</option>
+            <option value="เครื่องใช้ไฟฟ้าอื่นๆ">⚡ เครื่องใช้ไฟฟ้าอื่นๆ</option>
+          </select>
+          <input id="r-model" placeholder="ยี่ห้อ / รุ่น เช่น iPhone 15 Pro / แอร์ Daikin 12000BTU *" class="px-3 py-2.5 rounded-xl border bg-slate-50">
+          <input id="r-serial" placeholder="Serial / IMEI (ถ้ามี)" class="px-3 py-2.5 rounded-xl border bg-slate-50">
+          <select id="r-mode" class="px-3 py-2.5 rounded-xl border bg-slate-50 font-semibold">
+            <option value="drop_off">🏪 นำเครื่องมาส่งที่ร้าน</option>
+            <option value="onsite">🛵 นัดช่างไปบริการถึงบ้าน</option>
+          </select>
+          <input id="r-name" placeholder="ชื่อลูกค้า *" class="px-3 py-2.5 rounded-xl border bg-slate-50">
+          <input id="r-phone" type="tel" placeholder="เบอร์โทรศัพท์ *" class="px-3 py-2.5 rounded-xl border bg-slate-50">
+        </div>
+        <textarea id="r-symptom" rows="3" placeholder="อาการเสีย / สิ่งที่ต้องการให้ช่างตรวจเช็ค * (เช่น จอแตก, แบตเสื่อม, แอร์ไม่เย็นน้ำหยด)" class="w-full px-3 py-2.5 rounded-xl border bg-slate-50"></textarea>
+        <input id="r-addr" placeholder="ที่อยู่ (กรณีนัดช่างไปหน้างาน)" class="w-full px-3 py-2.5 rounded-xl border bg-slate-50">
+        <button type="button" onclick="submitTicket()" class="w-full py-3 rounded-2xl bg-slate-900 text-white font-extrabold text-sm">ส่งใบแจ้งซ่อม →</button>
+      </div>
+    </section>
+
+    <section id="sec-trk" class="hidden space-y-4">
+      <div class="bg-white rounded-3xl border border-slate-200 p-4 flex gap-2">
+        <input id="q-trk" placeholder="กรอกเลขใบซ่อม (RP...) หรือ เบอร์โทร (เว้นว่างดูรายการล่าสุด)" class="flex-1 px-3 py-2 rounded-xl border bg-slate-50 text-xs">
+        <button type="button" onclick="renderTickets()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">ค้นหา</button>
+      </div>
+      <div id="trk-list" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+      authDomain: "sapsonghub.firebaseapp.com",
+      databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "sapsonghub",
+      storageBucket: "sapsonghub.firebasestorage.app",
+      messagingSenderId: "448301529212",
+      appId: "1:448301529212:web:7366898a663dcbd556f1f9"
+    };
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const shopId = (new URLSearchParams(location.search).get('shop') || 'sapsong-demo').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'sapsong-demo';
+    const repRef = db.ref('repairs_data/' + shopId);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    const STAGES = [
+      { k: 'received', l: '📥 รับงาน' },
+      { k: 'quoted', l: '💬 เสนอราคา' },
+      { k: 'repairing', l: '🔧 กำลังซ่อม' },
+      { k: 'ready', l: '✅ พร้อมรับ' },
+      { k: 'delivered', l: '🏁 ส่งมอบ' }
+    ];
+    let tickets = {};
+
+    function switchTab(t) {
+      const n = t === 'new';
+      document.getElementById('sec-new').classList.toggle('hidden', !n);
+      document.getElementById('sec-trk').classList.toggle('hidden', n);
+      document.getElementById('tb-new').className = n ? 'px-3 py-1.5 rounded-full bg-sky-500 text-white text-xs font-bold' : 'px-3 py-1.5 rounded-full bg-slate-800 text-slate-200 text-xs font-bold';
+      document.getElementById('tb-trk').className = !n ? 'px-3 py-1.5 rounded-full bg-sky-500 text-white text-xs font-bold' : 'px-3 py-1.5 rounded-full bg-slate-800 text-slate-200 text-xs font-bold';
+      if (!n) renderTickets();
+    }
+
+    async function submitTicket() {
+      const model = document.getElementById('r-model').value.trim();
+      const name = document.getElementById('r-name').value.trim();
+      const phone = document.getElementById('r-phone').value.trim();
+      const symptom = document.getElementById('r-symptom').value.trim();
+      if (!model || !name || !phone || !symptom) return Swal.fire('กรอกข้อมูลให้ครบ', 'ระบุรุ่น อาการ ชื่อ และเบอร์โทรครับ', 'warning');
+      const ticketNo = 'RP' + String(Date.now()).slice(-5);
+      await repRef.child('tickets').push({
+        ticketNo, category: document.getElementById('r-cat').value, model,
+        serial: document.getElementById('r-serial').value.trim(),
+        serviceMode: document.getElementById('r-mode').value,
+        customerName: name, phone, symptom, address: document.getElementById('r-addr').value.trim(),
+        quotedPrice: 0, quoteApproved: false, warrantyDays: 0, status: 'received', createdAt: Date.now()
+      });
+      if (window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+        window.SapsongPWA.triggerShopPush(shopId, `🔧 ใบแจ้งซ่อมใหม่ ${ticketNo}`, `${model} (${name}) — ${symptom}`, `./repair-admin.html?shop=${encodeURIComponent(shopId)}`);
+      }
+      await Swal.fire('เปิดใบรับซ่อมสำเร็จ!', `เลขใบซ่อม <b>${ticketNo}</b><br>ติดตามสถานะและอนุมัติราคาได้ทันที`, 'success');
+      document.getElementById('q-trk').value = ticketNo;
+      switchTab('trk');
+    }
+
+    async function approveQuote(key) {
+      await repRef.child('tickets/' + key).update({ quoteApproved: true, status: 'repairing' });
+      Swal.fire('อนุมัติราคาซ่อมแล้ว', 'ช่างจะเริ่มดำเนินการซ่อมทันทีครับ', 'success');
+    }
+
+    function renderTickets() {
+      const q = (document.getElementById('q-trk').value || '').trim().toLowerCase();
+      const list = Object.entries(tickets).filter(([, t]) => t && t.status !== 'cancelled')
+        .filter(([, t]) => !q || (t.ticketNo || '').toLowerCase().includes(q) || (t.phone || '').includes(q) || (t.model || '').toLowerCase().includes(q))
+        .sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0)).slice(0, 12);
+      const box = document.getElementById('trk-list');
+      if (!list.length) { box.innerHTML = '<div class="bg-white rounded-3xl p-8 text-center text-xs text-slate-400">ไม่พบใบงานซ่อม</div>'; return; }
+      const ixMap = { received: 0, quoted: 1, repairing: 2, ready: 3, delivered: 4 };
+      box.innerHTML = list.map(([key, t]) => {
+        const ix = ixMap[t.status] ?? 0;
+        return `<div class="bg-white rounded-3xl border border-slate-200 p-4 space-y-2.5 text-xs">
+          <div class="flex justify-between items-center gap-2 flex-wrap">
+            <div><span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white font-extrabold">${esc(t.ticketNo)}</span> <strong class="ml-1 text-sm">${esc(t.model)}</strong></div>
+            <span class="text-slate-500">${esc(t.category || '')}</span>
+          </div>
+          <div class="text-slate-600">อาการ: ${esc(t.symptom)} • ลูกค้า: ${esc(t.customerName)}</div>
+          ${Number(t.quotedPrice || 0) > 0 ? `<div class="p-3 rounded-2xl bg-sky-50 border border-sky-200 flex flex-wrap justify-between items-center gap-2">
+            <div><b>ราคาประเมินซ่อม: ฿${Number(t.quotedPrice).toLocaleString()}</b> ${t.warrantyDays ? `• 🛡️ ประกัน ${t.warrantyDays} วัน` : ''} ${t.techNote ? `<div class="text-slate-600">${esc(t.techNote)}</div>` : ''}</div>
+            ${t.status === 'quoted' && !t.quoteApproved ? `<button type="button" onclick="approveQuote('${esc(key)}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-extrabold">✅ อนุมัติซ่อมเลย</button>` : (t.quoteApproved ? '<span class="text-emerald-700 font-bold">✅ อนุมัติแล้ว</span>' : '')}
+          </div>` : ''}
+          <div class="grid grid-cols-5 gap-1 text-[10px] font-bold text-center">
+            ${STAGES.map((st, i) => `<div class="py-1.5 px-1 rounded-xl ${i < ix ? 'bg-emerald-50 text-emerald-700' : i === ix ? 'bg-sky-100 text-sky-900 border border-sky-300' : 'bg-slate-100 text-slate-400'}">${st.l}</div>`).join('')}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    repRef.child('config').on('value', s => {
+      const c = s.val() || {};
+      if (c.shopName) { document.getElementById('hdr-title').textContent = c.shopName; document.title = c.shopName; }
+      if (c.tagline) document.getElementById('hdr-sub').textContent = c.tagline;
+    });
+    repRef.child('tickets').on('value', s => { tickets = s.val() || {}; if (!document.getElementById('sec-trk').classList.contains('hidden')) renderTickets(); });
+  </script>
+</body>
+</html>

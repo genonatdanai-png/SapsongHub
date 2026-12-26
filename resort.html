@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>จองห้องพัก รีสอร์ต &amp; พูลวิลล่า • SAPSONG HUB</title>
+  <meta name="theme-color" content="#F4F1EA">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script src="./pwa-register.js" defer></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <script src="./demo-sandbox.js?v=126"></script>
+  <style>
+    body { font-family: 'Prompt', sans-serif; background: #F4F1EA; color: #1E201B; }
+    .hairline { border: 1px solid rgba(30,32,27,0.1); }
+  </style>
+</head>
+<body class="min-h-screen pb-20 antialiased">
+
+  <header class="sticky top-0 z-30 bg-[#F4F1EA]/92 backdrop-blur border-b hairline">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-11 h-11 rounded-2xl bg-[#3A4534] text-amber-200 flex items-center justify-center text-2xl shrink-0">🏡</div>
+        <div class="min-w-0">
+          <h1 id="hdr-title" class="font-extrabold text-sm sm:text-base truncate">รีสอร์ต พูลวิลล่า &amp; โฮมสเตย์</h1>
+          <p id="hdr-sub" class="text-[11px] text-stone-600 truncate">เช็ควันว่างเรียลไทม์ • จองตรงไม่ผ่านนายหน้า</p>
+        </div>
+      </div>
+      <button type="button" onclick="openLookup()" class="px-3.5 py-1.5 rounded-full bg-white border hairline text-xs font-bold shrink-0">🎟️ ใบจองของฉัน</button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 pt-5 space-y-5">
+    <section class="bg-white rounded-3xl border hairline overflow-hidden grid grid-cols-1 md:grid-cols-12">
+      <div class="md:col-span-5 min-h-[180px] relative bg-stone-200">
+        <img src="./images/hub/resort.jpg" alt="Resort" class="w-full h-full object-cover">
+        <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#3A4534]/90 text-amber-200 text-[10px] font-bold">✨ จองตรงราคาดีที่สุด</span>
+      </div>
+      <div class="md:col-span-7 p-5 space-y-3">
+        <h2 class="text-lg sm:text-xl font-extrabold">เลือกวันเข้าพักเพื่อเช็คห้องว่างทันที</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+          <div><label class="text-[11px] text-stone-500">เช็คอิน</label><input id="f-in" type="date" onchange="renderRooms()" class="w-full px-3 py-2 rounded-xl border bg-stone-50 font-semibold"></div>
+          <div><label class="text-[11px] text-stone-500">เช็คเอาท์</label><input id="f-out" type="date" onchange="renderRooms()" class="w-full px-3 py-2 rounded-xl border bg-stone-50 font-semibold"></div>
+          <div class="col-span-2 sm:col-span-1"><label class="text-[11px] text-stone-500">จำนวนผู้เข้าพัก</label><input id="f-guests" type="number" min="1" value="2" onchange="renderRooms()" class="w-full px-3 py-2 rounded-xl border bg-stone-50 font-semibold"></div>
+        </div>
+        <div id="night-badge" class="text-xs font-bold text-[#3A4534]"></div>
+      </div>
+    </section>
+
+    <section id="rooms-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></section>
+  </main>
+
+  <!-- Booking Modal -->
+  <div id="book-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-md w-full max-h-[92vh] overflow-y-auto p-5 space-y-3.5 text-xs shadow-2xl">
+      <div class="flex justify-between items-center">
+        <h3 id="bm-title" class="font-extrabold text-base">จองห้องพัก</h3>
+        <button type="button" onclick="document.getElementById('book-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-stone-100 font-bold">✕</button>
+      </div>
+      <div id="bm-summary" class="p-3 rounded-2xl bg-[#F4F1EA] space-y-1"></div>
+      <div class="grid grid-cols-2 gap-2">
+        <input id="bm-name" placeholder="ชื่อ-นามสกุล ผู้เข้าพัก *" class="px-3 py-2.5 rounded-xl border bg-stone-50">
+        <input id="bm-phone" type="tel" placeholder="เบอร์โทรศัพท์ *" class="px-3 py-2.5 rounded-xl border bg-stone-50">
+      </div>
+      <input id="bm-note" placeholder="คำขอพิเศษ (เช่น เตียงเสริม / เวลาเช็คอิน)" class="w-full px-3 py-2.5 rounded-xl border bg-stone-50">
+      <div id="bm-qr-box" class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-center space-y-2">
+        <div id="bm-dep-txt" class="font-extrabold text-amber-900"></div>
+        <img id="bm-qr" alt="PromptPay" class="w-40 h-40 mx-auto rounded-xl bg-white border">
+        <input type="file" accept="image/*" onchange="handleSlip(this)" class="block mx-auto text-[11px]">
+        <div id="bm-slip-msg" class="text-[11px] font-bold text-emerald-700"></div>
+      </div>
+      <button type="button" onclick="confirmBooking()" class="w-full py-3 rounded-2xl bg-[#3A4534] text-white font-extrabold text-sm">ยืนยันการจองห้องพัก</button>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+      authDomain: "sapsonghub.firebaseapp.com",
+      databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "sapsonghub",
+      storageBucket: "sapsonghub.firebasestorage.app",
+      messagingSenderId: "448301529212",
+      appId: "1:448301529212:web:7366898a663dcbd556f1f9"
+    };
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const shopId = (new URLSearchParams(location.search).get('shop') || 'sapsong-demo').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'sapsong-demo';
+    const rRef = db.ref('resorts_data/' + shopId);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    const d0 = new Date(), d1 = new Date(Date.now() + 86400000);
+    document.getElementById('f-in').value = d0.toISOString().slice(0, 10);
+    document.getElementById('f-out').value = d1.toISOString().slice(0, 10);
+
+    let config = {}, rooms = {}, bookings = {}, activeRoomId = '', slipData = '';
+
+    function getStayDates() {
+      const ci = document.getElementById('f-in').value, co = document.getElementById('f-out').value;
+      if (!ci || !co || co <= ci) return [];
+      const arr = [], cur = new Date(ci + 'T00:00:00'), end = new Date(co + 'T00:00:00');
+      while (cur < end && arr.length < 30) {
+        arr.push(cur.toISOString().slice(0, 10));
+        cur.setDate(cur.getDate() + 1);
+      }
+      return arr;
+    }
+
+    function calcStayPrice(room, dates) {
+      return dates.reduce((sum, ds) => {
+        const dow = new Date(ds + 'T00:00:00').getDay();
+        const isWknd = (dow === 5 || dow === 6);
+        return sum + Number(isWknd ? (room.priceWeekend || room.priceWeekday || 0) : (room.priceWeekday || 0));
+      }, 0);
+    }
+
+    function isRoomBooked(roomId, dates) {
+      return Object.values(bookings).some(b => {
+        if (!b || b.status === 'cancelled' || b.roomId !== roomId) return false;
+        return dates.some(d => d >= b.checkIn && d < b.checkOut);
+      });
+    }
+
+    function renderRooms() {
+      const dates = getStayDates();
+      const guests = Number(document.getElementById('f-guests').value || 2);
+      document.getElementById('night-badge').textContent = dates.length ? `🌙 เข้าพัก ${dates.length} คืน (${dates[0]} ถึง ${document.getElementById('f-out').value})` : '⚠️ กรุณาเลือกวันเช็คเอาท์ให้มากกว่าวันเช็คอิน';
+      const box = document.getElementById('rooms-grid');
+      const arr = Object.entries(rooms).filter(([, r]) => r && r.active !== false);
+      if (!arr.length) { box.innerHTML = '<div class="col-span-full bg-white rounded-3xl p-8 text-center text-xs text-stone-400">กำลังโหลดห้องพัก...</div>'; return; }
+      box.innerHTML = arr.map(([id, r]) => {
+        const busy = dates.length ? isRoomBooked(id, dates) : false;
+        const tot = dates.length ? calcStayPrice(r, dates) : Number(r.priceWeekday || 0);
+        return `<article class="bg-white rounded-3xl border hairline overflow-hidden flex flex-col justify-between">
+          <div>
+            <div class="aspect-[16/10] bg-stone-200 relative">
+              <img src="${esc(r.image || './images/hub/resort.jpg')}" alt="${esc(r.name)}" class="w-full h-full object-cover">
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10.5px] font-bold ${busy ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'}">${busy ? '❌ เต็มในช่วงวันนี้' : '🟢 ว่างพร้อมจอง'}</span>
+            </div>
+            <div class="p-4 space-y-1.5">
+              <h3 class="font-extrabold text-base">${esc(r.name)}</h3>
+              <p class="text-xs text-stone-500">${esc(r.desc || '')}</p>
+              <div class="text-[11px] text-stone-600">👥 พักได้สูงสุด ${Number(r.maxGuests || 2)} ท่าน • จ-พฤ ฿${Number(r.priceWeekday || 0).toLocaleString()} / ศ-ส ฿${Number(r.priceWeekend || r.priceWeekday || 0).toLocaleString()}</div>
+            </div>
+          </div>
+          <div class="px-4 pb-4 flex items-center justify-between gap-2">
+            <div><div class="text-[10.5px] text-stone-500">รวม ${dates.length || 1} คืน</div><div class="font-extrabold text-lg text-[#3A4534]">฿${tot.toLocaleString()}</div></div>
+            <button type="button" ${busy || !dates.length ? 'disabled' : ''} onclick="openBook('${esc(id)}')" class="px-4 py-2.5 rounded-2xl text-xs font-extrabold ${busy || !dates.length ? 'bg-stone-200 text-stone-400' : 'bg-[#3A4534] text-white'}">${busy ? 'ไม่ว่าง' : 'จองห้องนี้'}</button>
+          </div>
+        </article>`;
+      }).join('');
+    }
+
+    function openBook(id) {
+      activeRoomId = id; slipData = '';
+      const r = rooms[id], dates = getStayDates();
+      const total = calcStayPrice(r, dates);
+      const dep = Math.round(total * (Number(config.depositPercent || 50) / 100));
+      document.getElementById('bm-title').textContent = 'จอง ' + (r.name || '');
+      document.getElementById('bm-summary').innerHTML = `<div><b>เช็คอิน:</b> ${document.getElementById('f-in').value} • <b>เช็คเอาท์:</b> ${document.getElementById('f-out').value} (${dates.length} คืน)</div><div><b>ยอดรวม:</b> ฿${total.toLocaleString()} • <b>มัดจำ (${config.depositPercent || 50}%):</b> ฿${dep.toLocaleString()}</div>`;
+      const pp = (config.promptpayId || '0855750995').trim();
+      document.getElementById('bm-dep-txt').textContent = `สแกนโอนมัดจำ ฿${dep.toLocaleString()} (${config.accountName || pp})`;
+      document.getElementById('bm-qr').src = `https://promptpay.io/${encodeURIComponent(pp)}/${dep}.png`;
+      document.getElementById('bm-slip-msg').textContent = '';
+      document.getElementById('book-modal').classList.remove('hidden');
+    }
+
+    function handleSlip(inp) {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = e => {
+        slipData = e.target.result;
+        const msg = document.getElementById('bm-slip-msg'); msg.textContent = '✅ แนบสลิปแล้ว';
+        if (window.SapsongSlipCheck && window.SapsongSlipCheck.inspectImage) {
+          const im = new Image(); im.onload = () => { const r = window.SapsongSlipCheck.inspectImage(im, Object.values(bookings)); if (r && r.customerMessage) msg.textContent = r.customerMessage; }; im.src = slipData;
+        }
+      };
+      rd.readAsDataURL(f);
+    }
+
+    async function confirmBooking() {
+      const name = document.getElementById('bm-name').value.trim();
+      const phone = document.getElementById('bm-phone').value.trim();
+      if (!name || !phone) return Swal.fire('กรอกชื่อและเบอร์โทรก่อนครับ', '', 'warning');
+      const r = rooms[activeRoomId], dates = getStayDates();
+      const total = calcStayPrice(r, dates);
+      const deposit = Math.round(total * (Number(config.depositPercent || 50) / 100));
+      const refCode = 'RS' + String(Date.now()).slice(-5);
+      await rRef.child('bookings').push({
+        refCode, roomId: activeRoomId, roomName: r.name,
+        checkIn: document.getElementById('f-in').value, checkOut: document.getElementById('f-out').value,
+        nights: dates.length, guests: Number(document.getElementById('f-guests').value || 2),
+        guestName: name, phone, note: document.getElementById('bm-note').value.trim(),
+        total, deposit, slipImage: slipData || '', status: 'pending', createdAt: Date.now()
+      });
+      if (window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+        window.SapsongPWA.triggerShopPush(shopId, `🏡 จองห้องพักใหม่ ${r.name}`, `${name} • ${dates.length} คืน (฿${total.toLocaleString()})`, `./resort-admin.html?shop=${encodeURIComponent(shopId)}`);
+      }
+      document.getElementById('book-modal').classList.add('hidden');
+      Swal.fire('ส่งคำขอจองสำเร็จ!', `รหัสการจอง <b>${refCode}</b><br>${esc(r.name)} (${dates.length} คืน)`, 'success');
+    }
+
+    async function openLookup() {
+      const { value: ph } = await Swal.fire({ title: '🎟️ ค้นหาใบจองห้องพัก', input: 'tel', inputPlaceholder: 'กรอกเบอร์โทรที่ใช้จอง' });
+      if (!ph) return;
+      const list = Object.values(bookings).filter(b => b && (b.phone || '').includes(ph.trim()));
+      Swal.fire({
+        title: `พบ ${list.length} รายการ`,
+        html: list.map(b => `<div style="text-align:left;padding:10px;border:1px solid #e5e7eb;border-radius:12px;margin-bottom:8px;font-size:12px"><b>${esc(b.refCode)}</b> — ${esc(b.roomName)}<br>${esc(b.checkIn)} ถึง ${esc(b.checkOut)} (${b.nights} คืน)<br>สถานะ: <b>${esc(b.status)}</b> • ยอด ฿${Number(b.total || 0).toLocaleString()}</div>`).join('') || 'ไม่พบรายการจอง'
+      });
+    }
+
+    rRef.child('config').on('value', s => {
+      config = s.val() || {};
+      if (config.shopName) { document.getElementById('hdr-title').textContent = config.shopName; document.title = config.shopName; }
+      if (config.tagline) document.getElementById('hdr-sub').textContent = config.tagline;
+    });
+    rRef.child('rooms').on('value', s => { rooms = s.val() || {}; renderRooms(); });
+    rRef.child('bookings').on('value', s => { bookings = s.val() || {}; renderRooms(); });
+  </script>
+</body>
+</html>

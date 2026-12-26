@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>ร้านดอกไม้ เค้กสั่งทำ &amp; ของขวัญ • SAPSONG HUB</title>
+  <meta name="theme-color" content="#FDF8F6">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script src="./pwa-register.js" defer></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <script src="./demo-sandbox.js?v=126"></script>
+  <style>body { font-family: 'Prompt', sans-serif; background: #FDF8F6; color: #292524; }</style>
+</head>
+<body class="min-h-screen pb-20 antialiased">
+
+  <header class="sticky top-0 z-30 bg-[#FDF8F6]/92 backdrop-blur border-b border-rose-200/60">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-11 h-11 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center text-2xl shrink-0">💐</div>
+        <div class="min-w-0">
+          <h1 id="hdr-title" class="font-extrabold text-sm sm:text-base truncate">ร้านดอกไม้ เค้กสั่งทำ &amp; กระเช้าของขวัญ</h1>
+          <p id="hdr-sub" class="text-[11px] text-stone-500 truncate">เลือกโทนสี • เขียนการ์ดอวยพร • ไรเดอร์ส่งพร้อมรูปยืนยัน</p>
+        </div>
+      </div>
+      <button type="button" onclick="openTrack()" class="px-3.5 py-1.5 rounded-full bg-white border border-rose-200 text-xs font-bold shrink-0">🎁 เช็คสถานะส่ง</button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 pt-5 space-y-5">
+    <section class="bg-white rounded-3xl border border-rose-100 overflow-hidden grid grid-cols-1 md:grid-cols-12">
+      <div class="md:col-span-5 min-h-[170px] bg-rose-100"><img src="./images/hub/gift.jpg" alt="Gift" class="w-full h-full object-cover"></div>
+      <div class="md:col-span-7 p-5 flex flex-col justify-center gap-2">
+        <h2 class="text-lg sm:text-xl font-extrabold">ส่งความรู้สึกดีๆ ด้วยช่อดอกไม้ เค้ก และของขวัญสั่งทำ</h2>
+        <p class="text-xs text-stone-600">เลือกแบบ เลือกโทนสี พิมพ์ข้อความบนการ์ดอวยพร และระบุวันเวลาจัดส่งถึงมือผู้รับได้เลย</p>
+      </div>
+    </section>
+
+    <section id="items-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></section>
+  </main>
+
+  <div id="ord-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-md w-full max-h-[92vh] overflow-y-auto p-5 space-y-3 text-xs shadow-2xl">
+      <div class="flex justify-between items-center">
+        <h3 id="om-title" class="font-extrabold text-base">สั่งจัดช่อ / ของขวัญ</h3>
+        <button type="button" onclick="document.getElementById('ord-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-stone-100 font-bold">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <select id="om-tone" class="px-3 py-2 rounded-xl border bg-stone-50 font-semibold">
+          <option value="โทนพาสเทลครีม-ชมพู">🌸 พาสเทลครีม-ชมพู</option>
+          <option value="โทนแดง-ทองหรูหรา">🌹 แดง-ทองหรูหรา</option>
+          <option value="โทนขาว-เขียวคลีน">🤍 ขาว-เขียวคลีน</option>
+          <option value="โทนสดใสเหลือง-ส้ม">🌻 เหลือง-ส้มสดใส</option>
+        </select>
+        <input id="om-date" type="date" class="px-3 py-2 rounded-xl border bg-stone-50">
+      </div>
+      <select id="om-slot" class="w-full px-3 py-2 rounded-xl border bg-stone-50 font-semibold">
+        <option value="09:00 - 12:00">⏰ ช่วงเช้า (09:00 - 12:00)</option>
+        <option value="13:00 - 16:00">⏰ ช่วงบ่าย (13:00 - 16:00)</option>
+        <option value="16:00 - 19:00">⏰ ช่วงเย็น (16:00 - 19:00)</option>
+      </select>
+      <textarea id="om-card" rows="2" placeholder="💌 ข้อความบนการ์ดอวยพร (เช่น Happy Birthday ขอให้มีความสุขมากๆ นะครับ)" class="w-full px-3 py-2 rounded-xl border bg-rose-50/60"></textarea>
+      <div class="grid grid-cols-2 gap-2">
+        <input id="om-sender" placeholder="ชื่อผู้สั่ง *" class="px-3 py-2 rounded-xl border bg-stone-50">
+        <input id="om-sphone" type="tel" placeholder="เบอร์ผู้สั่ง *" class="px-3 py-2 rounded-xl border bg-stone-50">
+        <input id="om-rcpt" placeholder="ชื่อผู้รับปลายทาง *" class="px-3 py-2 rounded-xl border bg-stone-50">
+        <input id="om-rphone" type="tel" placeholder="เบอร์ผู้รับ *" class="px-3 py-2 rounded-xl border bg-stone-50">
+      </div>
+      <textarea id="om-addr" rows="2" placeholder="📍 ที่อยู่จัดส่งผู้รับปลายทาง *" class="w-full px-3 py-2 rounded-xl border bg-stone-50"></textarea>
+      <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-center space-y-2">
+        <div id="om-pay-txt" class="font-extrabold text-amber-900"></div>
+        <img id="om-qr" alt="PromptPay" class="w-36 h-36 mx-auto rounded-xl bg-white border">
+        <input type="file" accept="image/*" onchange="handleSlip(this)" class="block mx-auto text-[11px]">
+        <div id="om-slip-msg" class="text-[11px] font-bold text-emerald-700"></div>
+      </div>
+      <button type="button" onclick="submitGiftOrder()" class="w-full py-3 rounded-2xl bg-rose-700 text-white font-extrabold text-sm">ยืนยันสั่งซื้อ &amp; ส่งของขวัญ 💐</button>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+      authDomain: "sapsonghub.firebaseapp.com",
+      databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "sapsonghub",
+      storageBucket: "sapsonghub.firebasestorage.app",
+      messagingSenderId: "448301529212",
+      appId: "1:448301529212:web:7366898a663dcbd556f1f9"
+    };
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const shopId = (new URLSearchParams(location.search).get('shop') || 'sapsong-demo').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'sapsong-demo';
+    const gRef = db.ref('gifts_data/' + shopId);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    document.getElementById('om-date').value = new Date().toISOString().slice(0, 10);
+    let config = {}, products = {}, orders = {}, activeId = '', slipData = '';
+
+    function renderProducts() {
+      const box = document.getElementById('items-grid');
+      const arr = Object.entries(products).filter(([, p]) => p && p.active !== false);
+      if (!arr.length) { box.innerHTML = '<div class="col-span-full bg-white rounded-3xl p-8 text-center text-xs text-stone-400">กำลังโหลดรายการสินค้า...</div>'; return; }
+      box.innerHTML = arr.map(([id, p]) => `<article class="bg-white rounded-3xl border border-rose-100 overflow-hidden flex flex-col justify-between">
+        <div>
+          <div class="aspect-[16/10] bg-rose-50 relative">
+            <img src="${esc(p.image || './images/hub/gift.jpg')}" alt="${esc(p.name)}" class="w-full h-full object-cover">
+            <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/90 text-[10px] font-bold text-rose-700">${esc(p.category || 'ของขวัญ')}</span>
+          </div>
+          <div class="p-4 space-y-1">
+            <h3 class="font-extrabold text-sm">${esc(p.name)}</h3>
+            <p class="text-[11.5px] text-stone-500">${esc(p.desc || '')}</p>
+          </div>
+        </div>
+        <div class="px-4 pb-4 flex justify-between items-center">
+          <div class="font-extrabold text-base text-rose-700">฿${Number(p.price || 0).toLocaleString()}</div>
+          <button type="button" onclick="openOrder('${esc(id)}')" class="px-4 py-2 rounded-xl bg-stone-900 text-white text-xs font-bold">สั่งจัดชุดนี้</button>
+        </div>
+      </article>`).join('');
+    }
+
+    function openOrder(id) {
+      activeId = id; slipData = '';
+      const p = products[id];
+      const fee = Number(config.deliveryFee || 0);
+      const total = Number(p.price || 0) + fee;
+      const pp = (config.promptpayId || '0855750995').trim();
+      document.getElementById('om-title').textContent = p.name;
+      document.getElementById('om-pay-txt').textContent = `ยอดโอน ฿${total.toLocaleString()} (รวมค่าส่ง ฿${fee})`;
+      document.getElementById('om-qr').src = `https://promptpay.io/${encodeURIComponent(pp)}/${total}.png`;
+      document.getElementById('om-slip-msg').textContent = '';
+      document.getElementById('ord-modal').classList.remove('hidden');
+    }
+
+    function handleSlip(inp) {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = e => {
+        slipData = e.target.result;
+        const msg = document.getElementById('om-slip-msg'); msg.textContent = '✅ แนบสลิปแล้ว';
+        if (window.SapsongSlipCheck && window.SapsongSlipCheck.inspectImage) {
+          const im = new Image(); im.onload = () => { const r = window.SapsongSlipCheck.inspectImage(im, Object.values(orders)); if (r && r.customerMessage) msg.textContent = r.customerMessage; }; im.src = slipData;
+        }
+      };
+      rd.readAsDataURL(f);
+    }
+
+    async function submitGiftOrder() {
+      const sender = document.getElementById('om-sender').value.trim();
+      const sphone = document.getElementById('om-sphone').value.trim();
+      const rcpt = document.getElementById('om-rcpt').value.trim();
+      const rphone = document.getElementById('om-rphone').value.trim();
+      const addr = document.getElementById('om-addr').value.trim();
+      if (!sender || !sphone || !rcpt || !addr) return Swal.fire('กรอกข้อมูลผู้สั่งและผู้รับให้ครบครับ', '', 'warning');
+      const p = products[activeId];
+      const total = Number(p.price || 0) + Number(config.deliveryFee || 0);
+      const orderNo = 'GF' + String(Date.now()).slice(-5);
+      await gRef.child('orders').push({
+        orderNo, productName: p.name, price: Number(p.price || 0), deliveryFee: Number(config.deliveryFee || 0), total,
+        colorTone: document.getElementById('om-tone').value, deliveryDate: document.getElementById('om-date').value,
+        deliverySlot: document.getElementById('om-slot').value, cardMessage: document.getElementById('om-card').value.trim(),
+        senderName: sender, senderPhone: sphone, recipientName: rcpt, recipientPhone: rphone, address: addr,
+        slipImage: slipData || '', status: 'pending', createdAt: Date.now()
+      });
+      if (window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+        window.SapsongPWA.triggerShopPush(shopId, `💐 ออเดอร์ของขวัญใหม่ ${orderNo}`, `${p.name} • ส่งคุณ ${rcpt} (฿${total.toLocaleString()})`, `./gift-admin.html?shop=${encodeURIComponent(shopId)}`);
+      }
+      document.getElementById('ord-modal').classList.add('hidden');
+      Swal.fire('สั่งของขวัญสำเร็จ!', `รหัสออเดอร์ <b>${orderNo}</b><br>ทางร้านจะรีบจัดทำและแจ้งภาพตอนส่งมอบครับ`, 'success');
+    }
+
+    async function openTrack() {
+      const { value: q } = await Swal.fire({ title: '🎁 เช็คสถานะจัดส่งของขวัญ', input: 'text', inputPlaceholder: 'กรอกเบอร์ผู้สั่ง หรือ รหัส GF...' });
+      if (!q) return;
+      const list = Object.values(orders).filter(o => o && ((o.senderPhone || '').includes(q.trim()) || (o.orderNo || '').toLowerCase().includes(q.trim().toLowerCase())));
+      Swal.fire({
+        title: `พบ ${list.length} ออเดอร์`,
+        html: list.map(o => `<div style="text-align:left;padding:10px;border:1px solid #f1f5f9;border-radius:12px;margin-bottom:8px;font-size:12px"><b>${esc(o.orderNo)}</b> — ${esc(o.productName)}<br>ผู้รับ: ${esc(o.recipientName)} • ${esc(o.deliveryDate)} ${esc(o.deliverySlot)}<br>สถานะ: <b>${esc(o.status)}</b></div>`).join('') || 'ไม่พบรายการ'
+      });
+    }
+
+    gRef.child('config').on('value', s => {
+      config = s.val() || {};
+      if (config.shopName) { document.getElementById('hdr-title').textContent = config.shopName; document.title = config.shopName; }
+      if (config.tagline) document.getElementById('hdr-sub').textContent = config.tagline;
+    });
+    gRef.child('products').on('value', s => { products = s.val() || {}; renderProducts(); });
+    gRef.child('orders').on('value', s => { orders = s.val() || {}; });
+  </script>
+</body>
+</html>

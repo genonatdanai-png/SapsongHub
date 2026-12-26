@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>หลังบ้านร้านดอกไม้ เค้ก &amp; ของขวัญ • SAPSONG HUB</title>
+  <meta name="theme-color" content="#111111">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script src="./pwa-register.js" defer></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <style>
+    body { font-family: 'Prompt', sans-serif; background: #F7F7F5; color: #111111; }
+    .card { background: #fff; border: 1px solid rgba(0,0,0,0.08); border-radius: 22px; padding: 16px; }
+    .inp { width: 100%; padding: 9px 12px; background: #F7F7F5; border: 1px solid rgba(0,0,0,0.1); border-radius: 12px; font-size: 13px; outline: none; box-sizing: border-box; }
+    .tab-btn { padding: 8px 13px; border-radius: 12px; font-size: 12.5px; font-weight: 600; color: #4B5563; background: transparent; border: none; cursor: pointer; }
+    .tab-btn.active { background: #111111; color: #fff; font-weight: 700; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <div id="login-screen" class="fixed inset-0 bg-gradient-to-br from-rose-950 via-stone-900 to-stone-950 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-[2rem] max-w-sm w-full p-7 shadow-2xl space-y-5 text-center">
+      <div class="w-16 h-16 bg-rose-50 text-rose-700 rounded-2xl flex items-center justify-center text-3xl mx-auto border border-rose-200">💐</div>
+      <div><h1 class="text-xl font-extrabold">หลังบ้านร้านดอกไม้ &amp; ของขวัญ</h1><p class="text-xs text-stone-500 mt-1">เข้าสู่ระบบด้วยบัญชีร้านหรือ SuperAdmin</p></div>
+      <form onsubmit="handleLogin(event)" class="space-y-3 text-left">
+        <input type="email" id="login-email" required class="inp font-semibold">
+        <input type="password" id="login-pass" required placeholder="รหัสผ่าน" class="inp font-semibold">
+        <p id="login-err" class="hidden text-xs text-rose-600 font-bold text-center"></p>
+        <button type="submit" class="w-full bg-[#111111] text-white font-extrabold py-3 rounded-full text-sm">เข้าสู่ระบบ</button>
+      </form>
+      <a id="login-front-link" href="./gift.html" class="inline-block text-xs font-semibold text-stone-500">💐 ไปหน้าร้านของขวัญ</a>
+    </div>
+  </div>
+
+  <div id="main-app" class="hidden">
+    <nav>
+      <img id="nav-logo" src="./icons/icon-192.png" alt="Logo" class="w-10 h-10 rounded-xl object-cover">
+      <h1 id="nav-title">ร้านดอกไม้ &amp; ของขวัญ</h1>
+      <p id="nav-expire">กำลังเชื่อมต่อ...</p>
+      <button type="button" id="tab-orders" onclick="switchTab('orders')" class="tab-btn active">💐 ออเดอร์ (<span id="badge-pend">0</span>)</button>
+      <button type="button" id="tab-products" onclick="switchTab('products')" class="tab-btn">🎁 สินค้า &amp; แบบช่อ</button>
+      <button type="button" id="tab-settings" onclick="switchTab('settings')" class="tab-btn">⚙️ ตั้งค่าร้าน</button>
+      <a id="nav-front-btn" href="./gift.html" target="_blank">💐 เปิดหน้าร้าน</a>
+      <a id="nav-rider-btn" href="./gift-rider.html" target="_blank">🛵 หน้าไรเดอร์ส่งของขวัญ</a>
+      <button type="button" onclick="auth.signOut()">🚪 ออกจากระบบ</button>
+    </nav>
+
+    <main class="max-w-6xl mx-auto p-4 space-y-5">
+      <section id="view-orders" class="space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="card"><div class="text-[11px] text-stone-500">รอจัดทำ</div><div id="kpi-pend" class="text-2xl font-extrabold">0</div></div>
+          <div class="card"><div class="text-[11px] text-stone-500">กำลังจัดช่อ/เค้ก</div><div id="kpi-craft" class="text-2xl font-extrabold text-rose-700">0</div></div>
+          <div class="card"><div class="text-[11px] text-stone-500">กำลังจัดส่ง</div><div id="kpi-del" class="text-2xl font-extrabold text-sky-700">0</div></div>
+          <div class="card"><div class="text-[11px] text-stone-500">ยอดขายรวม</div><div id="kpi-rev" class="text-2xl font-extrabold">฿0</div></div>
+        </div>
+        <div id="orders-list" class="space-y-2.5"></div>
+      </section>
+
+      <section id="view-products" class="hidden space-y-4">
+        <div class="card space-y-3">
+          <h3 class="font-extrabold text-sm">➕ เพิ่มแบบช่อดอกไม้ / เค้ก / กระเช้า</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="p-name" placeholder="ชื่อสินค้า เช่น ช่อกุหลาบแดง 20 ดอก" class="inp">
+            <input id="p-cat" placeholder="หมวดหมู่ เช่น ช่อดอกไม้ / เค้กสั่งทำ" class="inp">
+            <input id="p-price" type="number" placeholder="ราคา (บาท)" class="inp">
+            <input id="p-desc" placeholder="รายละเอียดสั้นๆ" class="inp sm:col-span-2">
+            <input id="p-img" placeholder="ลิงก์รูปภาพ (ไม่ใส่ก็ได้)" class="inp">
+          </div>
+          <button type="button" onclick="addProduct()" class="px-5 py-2.5 rounded-xl bg-[#111111] text-white text-xs font-extrabold">💾 บันทึกสินค้า</button>
+        </div>
+        <div id="products-list" class="space-y-2.5"></div>
+      </section>
+
+      <section id="view-settings" class="hidden space-y-4">
+        <div class="card space-y-3">
+          <h3 class="font-extrabold text-sm">⚙️ ตั้งค่าร้านดอกไม้ &amp; ของขวัญ</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input id="cfg-name" placeholder="ชื่อร้าน" class="inp">
+            <input id="cfg-tag" placeholder="คำโปรย" class="inp">
+            <input id="cfg-pp" placeholder="เบอร์พร้อมเพย์" class="inp">
+            <input id="cfg-fee" type="number" placeholder="ค่าจัดส่งมาตรฐาน (บาท)" value="80" class="inp">
+          </div>
+          <button type="button" onclick="saveCfg()" class="px-5 py-2.5 rounded-xl bg-[#111111] text-white text-xs font-extrabold">💾 บันทึกการตั้งค่า</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAhtvwqgAP-5-ITl1TIopqIWEFrZ2deQtg",
+      authDomain: "sapsonghub.firebaseapp.com",
+      databaseURL: "https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "sapsonghub",
+      storageBucket: "sapsonghub.firebasestorage.app",
+      messagingSenderId: "448301529212",
+      appId: "1:448301529212:web:7366898a663dcbd556f1f9"
+    };
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth(), db = firebase.database();
+    const SHOP_ID = (new URLSearchParams(location.search).get('shop') || 'demo').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'demo';
+    const gRef = db.ref('gifts_data/' + SHOP_ID);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    document.getElementById('login-email').value = SHOP_ID + '@ss.com';
+    document.getElementById('login-front-link').href = './gift.html?shop=' + encodeURIComponent(SHOP_ID);
+    document.getElementById('nav-front-btn').href = './gift.html?shop=' + encodeURIComponent(SHOP_ID);
+    document.getElementById('nav-rider-btn').href = './gift-rider.html?shop=' + encodeURIComponent(SHOP_ID);
+
+    let orders = [], products = [], loaded = false;
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const em = document.getElementById('login-email').value.trim().toLowerCase();
+      const pw = document.getElementById('login-pass').value;
+      const err = document.getElementById('login-err'); err.classList.add('hidden');
+      if (em !== 'admingeno@ss.com' && em !== SHOP_ID + '@ss.com') { err.textContent = 'อีเมลไม่ตรงกับรหัสร้านนี้ครับ'; err.classList.remove('hidden'); return; }
+      auth.signInWithEmailAndPassword(em, pw).catch(ex => { err.textContent = ex.message; err.classList.remove('hidden'); });
+    }
+
+    auth.onAuthStateChanged(u => {
+      const ok = Boolean(u && (u.email === 'admingeno@ss.com' || u.email === SHOP_ID + '@ss.com'));
+      document.getElementById('login-screen').classList.toggle('hidden', ok);
+      document.getElementById('main-app').classList.toggle('hidden', !ok);
+      if (ok && !loaded) { loaded = true; start(); }
+    });
+
+    function switchTab(t) {
+      ['orders', 'products', 'settings'].forEach(k => {
+        document.getElementById('view-' + k).classList.toggle('hidden', k !== t);
+        document.getElementById('tab-' + k).classList.toggle('active', k === t);
+      });
+    }
+
+    function start() {
+      db.ref('sapsong_hub_shops/' + SHOP_ID).on('value', s => {
+        const sh = s.val() || {};
+        document.getElementById('nav-expire').textContent = sh.expireDate === '9999-12-31' ? '∞ ตลอดชีพ' : ('หมดอายุ: ' + (sh.expireDate || '-'));
+      });
+      gRef.child('config').on('value', s => {
+        const c = s.val() || {};
+        document.getElementById('nav-title').textContent = c.shopName || SHOP_ID;
+        document.getElementById('cfg-name').value = c.shopName || '';
+        document.getElementById('cfg-tag').value = c.tagline || '';
+        document.getElementById('cfg-pp').value = c.promptpayId || '';
+        document.getElementById('cfg-fee').value = c.deliveryFee || 80;
+      });
+      gRef.child('orders').on('value', s => {
+        orders = Object.entries(s.val() || {}).map(([k, v]) => ({ key: k, ...v })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        renderOrders();
+      });
+      gRef.child('products').on('value', s => {
+        products = Object.entries(s.val() || {}).map(([k, v]) => ({ key: k, ...v }));
+        renderProducts();
+      });
+    }
+
+    function setOrderStatus(key, st) {
+      const o = orders.find(x => x.key === key);
+      gRef.child('orders/' + key).update({ status: st });
+      if (st === 'delivering' && o && window.SapsongPWA && window.SapsongPWA.triggerShopPush) {
+        window.SapsongPWA.triggerShopPush(SHOP_ID, `🛵 งานส่งของขวัญ ${o.orderNo}`, `ส่งคุณ ${o.recipientName} • ${o.address}`, `./gift-rider.html?shop=${encodeURIComponent(SHOP_ID)}`);
+      }
+    }
+
+    function renderOrders() {
+      const act = orders.filter(o => o.status !== 'cancelled');
+      const p = act.filter(o => o.status === 'pending').length;
+      document.getElementById('badge-pend').textContent = p;
+      document.getElementById('kpi-pend').textContent = p;
+      document.getElementById('kpi-craft').textContent = act.filter(o => o.status === 'crafting').length;
+      document.getElementById('kpi-del').textContent = act.filter(o => o.status === 'delivering').length;
+      document.getElementById('kpi-rev').textContent = '฿' + act.reduce((s, x) => s + Number(x.total || 0), 0).toLocaleString();
+      document.getElementById('orders-list').innerHTML = act.map(o => `<div class="card flex flex-wrap justify-between items-center gap-3 text-xs">
+        <div>
+          <div class="font-extrabold text-sm">💐 ${esc(o.orderNo)} — ${esc(o.productName)} (${esc(o.colorTone || '')}) • ฿${Number(o.total || 0).toLocaleString()}</div>
+          <div class="text-rose-700 font-semibold">💌 การ์ด: "${esc(o.cardMessage || '-')}"</div>
+          <div class="text-stone-600">ผู้รับ: ${esc(o.recipientName)} (${esc(o.recipientPhone || '')}) • ${esc(o.address)} • นัดส่ง ${esc(o.deliveryDate)} ${esc(o.deliverySlot)}</div>
+        </div>
+        <div class="flex gap-1.5 flex-wrap">
+          <button type="button" onclick="setOrderStatus('${esc(o.key)}','crafting')" class="px-3 py-2 rounded-xl bg-rose-600 text-white font-bold">🎀 กำลังจัดทำ</button>
+          <button type="button" onclick="setOrderStatus('${esc(o.key)}','delivering')" class="px-3 py-2 rounded-xl bg-sky-600 text-white font-bold">🛵 เรียกไรเดอร์ส่ง</button>
+          <button type="button" onclick="setOrderStatus('${esc(o.key)}','delivered')" class="px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold">✅ ส่งถึงมือแล้ว</button>
+        </div>
+      </div>`).join('') || '<div class="card text-center text-xs text-stone-400">ยังไม่มีออเดอร์</div>';
+    }
+
+    function addProduct() {
+      const name = document.getElementById('p-name').value.trim(), price = Number(document.getElementById('p-price').value || 0);
+      if (!name || price <= 0) return alert('กรอกชื่อและราคาก่อนครับ');
+      gRef.child('products').push({ name, category: document.getElementById('p-cat').value.trim() || 'ช่อดอกไม้', price, desc: document.getElementById('p-desc').value.trim(), image: document.getElementById('p-img').value.trim(), active: true });
+      document.getElementById('p-name').value = '';
+    }
+
+    function renderProducts() {
+      document.getElementById('products-list').innerHTML = products.map(p => `<div class="card flex justify-between items-center text-xs">
+        <div><b>${esc(p.name)}</b> (${esc(p.category)}) — ฿${Number(p.price || 0).toLocaleString()}</div>
+        <button type="button" onclick="gRef.child('products/${esc(p.key)}').remove()" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 font-bold">ลบ</button>
+      </div>`).join('') || '<div class="card text-xs text-stone-400">ยังไม่มีสินค้า</div>';
+    }
+
+    function saveCfg() {
+      gRef.child('config').update({ shopName: document.getElementById('cfg-name').value.trim(), tagline: document.getElementById('cfg-tag').value.trim(), promptpayId: document.getElementById('cfg-pp').value.trim(), deliveryFee: Number(document.getElementById('cfg-fee').value || 80) });
+      alert('บันทึกการตั้งค่าแล้ว');
+    }
+  </script>
+</body>
+</html>
