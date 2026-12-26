@@ -4,12 +4,13 @@
  * - superadmin.html uses manifest-superadmin.json (keeps SAPSONG HUB logo & start_url)
  * - Network-First for HTML & JS so updates always apply immediately
  */
-const CACHE_NAME = 'sapsong-hub-pwa-v126';
+const CACHE_NAME = 'sapsong-hub-pwa-v127';
 const PUSH_META_CACHE = 'sapsong-push-meta-v1';
 const DB_BASE = 'https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app';
 
 const STATIC_ASSETS = [
   './manifest.json',
+  './manifest-hub.json',
   './manifest-superadmin.json',
   './pwa-register.js',
   './sidebar-layout.js',

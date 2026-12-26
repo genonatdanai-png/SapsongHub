@@ -1,9 +1,9 @@
 {
-  "id": "./index.html",
+  "id": "./hub.html",
   "name": "SAPSONG HUB — ทรัพย์ส่ง ฮับ",
   "short_name": "SAPSONG HUB",
-  "description": "แพลตฟอร์มบริหารจัดการธุรกิจครบวงจร SAPSONG HUB",
-  "start_url": "./index.html",
+  "description": "แพลตฟอร์มบริหารจัดการธุรกิจครบวงจร 20 ระบบ SAPSONG HUB",
+  "start_url": "./hub.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
