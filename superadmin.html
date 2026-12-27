@@ -228,6 +228,7 @@
       </div>
     </div>
     <div class="header-actions">
+      <a class="btn" href="https://sapsonghub.web.app/hub.html" target="_blank" rel="noopener" style="background:#3a4534; color:#cdbb8c; border:1px solid #cdbb8c; border-radius:999px; text-decoration:none; display:inline-flex; align-items:center; gap:6px; font-weight:700;">🌐 หน้าเว็บ SAPSONG HUB</a>
       <button class="btn" style="background:linear-gradient(135deg,#f97316,#f43f5e); color:white; border-radius:999px;" onclick="openAddModal()">+ เพิ่มธุรกิจใหม่</button>
       <button class="btn btn-plus" id="btn-hub-more" onclick="toggleHubMoreTools()"><span class="plus-icon">+</span> ฟังก์ชัน</button>
     </div>
@@ -297,6 +298,14 @@
         <button class="filter-pill" id="pill-pharmacy" onclick="setBizFilter('pharmacy')">💊 ร้านขายยา</button>
         <button class="filter-pill" id="pill-egg" onclick="setBizFilter('egg')">🥚 ฟาร์มไข่ไก่</button>
         <button class="filter-pill" id="pill-franchise" onclick="setBizFilter('franchise')">🏢 แฟรนไชส์/คลังกลาง</button>
+        <button class="filter-pill" id="pill-salon" onclick="setBizFilter('salon')">💈 เสริมสวย/คลินิก</button>
+        <button class="filter-pill" id="pill-laundry" onclick="setBizFilter('laundry')">🧺 ซักอบรีด</button>
+        <button class="filter-pill" id="pill-carcare" onclick="setBizFilter('carcare')">🚗 คาร์แคร์</button>
+        <button class="filter-pill" id="pill-pet" onclick="setBizFilter('pet')">🐾 Pet Spa</button>
+        <button class="filter-pill" id="pill-resort" onclick="setBizFilter('resort')">🏡 รีสอร์ต</button>
+        <button class="filter-pill" id="pill-repair" onclick="setBizFilter('repair')">🔧 ศูนย์ซ่อม</button>
+        <button class="filter-pill" id="pill-gift" onclick="setBizFilter('gift')">💐 ดอกไม้/ของขวัญ</button>
+        <button class="filter-pill" id="pill-fitness" onclick="setBizFilter('fitness')">🏋️ ฟิตเนส</button>
       </div>
       <input type="text" class="search-box" id="searchInput" placeholder="ค้นหาชื่อ หรือ ID..." onkeyup="renderTable()">
     </div>
