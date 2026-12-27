@@ -79,7 +79,7 @@
         menus: [
           {
             id: 'm1', name: 'ข้าวผัดเนื้อวากิวกระเทียมกรอบ', category: 'อาหารจานเดียว',
-            price: 185, image: './images/hub/food.jpg', isRecommended: true, available: true,
+            price: 185, image: './images/demo/wagyu.jpg', isRecommended: true, available: true,
             description: 'เนื้อวากิวหั่นเต๋าผัดไฟแรง หอมเนยกระเทียม เสิร์ฟคู่ซุปใส',
             toppingGroupIds: ['tg_addon']
           },
@@ -91,7 +91,7 @@
           },
           {
             id: 'm3', name: 'มัทฉะลาเต้เย็น (เกรดพิธีการ)', category: 'กาแฟ & มัทฉะ',
-            price: 115, image: './images/hub/food.jpg', isRecommended: true, available: true,
+            price: 115, image: './images/demo/matcha.jpg', isRecommended: true, available: true,
             description: 'มัทฉะแท้จากอุจิ หอมเข้มละมุน เลือกระดับความหวานได้',
             toppingGroupIds: ['tg_sweet', 'tg_addon']
           },
@@ -109,7 +109,7 @@
           },
           {
             id: 'm6', name: 'ครอฟเฟิลคาราเมลเนยสด', category: 'ขนมหวาน',
-            price: 120, image: './images/hub/food.jpg', isRecommended: false, available: true,
+            price: 120, image: './images/demo/matcha.jpg', isRecommended: false, available: true,
             description: 'อบกรอบนอกนุ่มใน ราดซอสคาราเมลโฮมเมด'
           }
         ],
