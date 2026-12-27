@@ -85,31 +85,31 @@
           },
           {
             id: 'm2', name: 'พาสต้าครีมทรัฟเฟิลเบคอนกรอบ', category: 'พาสต้า & ของทานเล่น',
-            price: 210, image: './images/hub/food.jpg', isRecommended: true, available: true,
+            price: 210, image: './images/demo/food_pasta.jpg', isRecommended: true, available: true,
             description: 'เส้นสดคลุกซอสครีมเห็ดทรัฟเฟิลเข้มข้น โรยเบคอนกรอบ',
             toppingGroupIds: ['tg_addon']
           },
           {
             id: 'm3', name: 'มัทฉะลาเต้เย็น (เกรดพิธีการ)', category: 'กาแฟ & มัทฉะ',
-            price: 115, image: './images/demo/matcha.jpg', isRecommended: true, available: true,
+            price: 115, image: './images/demo/food_matcha.jpg', isRecommended: true, available: true,
             description: 'มัทฉะแท้จากอุจิ หอมเข้มละมุน เลือกระดับความหวานได้',
             toppingGroupIds: ['tg_sweet', 'tg_addon']
           },
           {
             id: 'm4', name: 'อเมริกาโน่น้ำผึ้งมะนาวสด', category: 'กาแฟ & มัทฉะ',
-            price: 95, image: './images/hub/food.jpg', isRecommended: false, available: true,
+            price: 95, image: './images/demo/food_americano.jpg', isRecommended: false, available: true,
             description: 'เมล็ดคั่วกลางผสมน้ำผึ้งป่าและมะนาวคั้นสด',
             toppingGroupIds: ['tg_sweet']
           },
           {
             id: 'm5', name: 'ข้าวหน้าแซลมอนย่างซีอิ๊วญี่ปุ่น', category: 'อาหารจานเดียว',
-            price: 225, image: './images/hub/food.jpg', isRecommended: false, available: true,
+            price: 225, image: './images/demo/food_salmon.jpg', isRecommended: false, available: true,
             description: 'แซลมอนนอร์เวย์ย่างหนังกรอบ ราดซอสเทอริยากิโฮมเมด',
             toppingGroupIds: ['tg_addon']
           },
           {
             id: 'm6', name: 'ครอฟเฟิลคาราเมลเนยสด', category: 'ขนมหวาน',
-            price: 120, image: './images/demo/matcha.jpg', isRecommended: false, available: true,
+            price: 120, image: './images/demo/food_croffle.jpg', isRecommended: false, available: true,
             description: 'อบกรอบนอกนุ่มใน ราดซอสคาราเมลโฮมเมด'
           }
         ],
@@ -132,12 +132,12 @@
           tables: ['1', '2', '3', '4', '5']
         },
         menus: {
-          d1: { name: 'ฮะเก๋ากุ้งสดเต็มคำ', price: 55, station: 'dimsum', isDimsumBasket: true, image: './images/hub/dimsum.jpg', desc: 'แป้งบางใส กุ้งสดเด้ง 3 ชิ้น/เข่ง' },
-          d2: { name: 'ขนมจีบหมูกุ้งไข่กุ้ง', price: 45, station: 'dimsum', isDimsumBasket: true, image: './images/hub/dimsum.jpg', desc: 'นึ่งร้อนสดใหม่ทุกเข่ง' },
-          d3: { name: 'ซาลาเปาลาวาไข่เค็ม', price: 50, station: 'dimsum', isDimsumBasket: true, image: './images/hub/dimsum.jpg', desc: 'ไส้เยิ้มหอมมัน 2 ลูก/เข่ง' },
-          d4: { name: 'ฟองเต้าหู้ห่อกุ้งทอดกรอบ', price: 65, station: 'fried', isDimsumBasket: true, image: './images/hub/dimsum.jpg', desc: 'ทอดกรอบสีทอง เสิร์ฟคู่น้ำจิ้มบ๊วย' },
-          d5: { name: 'ปอเปี๊ยะเป็ดย่างกรอบ', price: 60, station: 'fried', isDimsumBasket: true, image: './images/hub/dimsum.jpg', desc: 'ไส้เป็ดย่างหอมเครื่องเทศ' },
-          d6: { name: 'ชามะลิร้อน (กาใหญ่)', price: 75, station: 'drink', isDimsumBasket: false, image: './images/hub/dimsum.jpg', desc: 'หอมกลิ่นดอกมะลิ ชงสดทุกกา' }
+          d1: { name: 'ฮะเก๋ากุ้งสดเต็มคำ', price: 55, station: 'dimsum', isDimsumBasket: true, image: './images/demo/dimsum_1.jpg', desc: 'แป้งบางใส กุ้งสดเด้ง 3 ชิ้น/เข่ง' },
+          d2: { name: 'ขนมจีบหมูกุ้งไข่กุ้ง', price: 45, station: 'dimsum', isDimsumBasket: true, image: './images/demo/dimsum_2.jpg', desc: 'นึ่งร้อนสดใหม่ทุกเข่ง' },
+          d3: { name: 'ซาลาเปาลาวาไข่เค็ม', price: 50, station: 'dimsum', isDimsumBasket: true, image: './images/demo/dimsum_3.jpg', desc: 'ไส้เยิ้มหอมมัน 2 ลูก/เข่ง' },
+          d4: { name: 'ฟองเต้าหู้ห่อกุ้งทอดกรอบ', price: 65, station: 'fried', isDimsumBasket: true, image: './images/demo/dimsum_4.jpg', desc: 'ทอดกรอบสีทอง เสิร์ฟคู่น้ำจิ้มบ๊วย' },
+          d5: { name: 'ปอเปี๊ยะเป็ดย่างกรอบ', price: 60, station: 'fried', isDimsumBasket: true, image: './images/demo/dimsum_5.jpg', desc: 'ไส้เป็ดย่างหอมเครื่องเทศ' },
+          d6: { name: 'ชามะลิร้อน (กาใหญ่)', price: 75, station: 'drink', isDimsumBasket: false, image: './images/demo/dimsum_6.jpg', desc: 'หอมกลิ่นดอกมะลิ ชงสดทุกกา' }
         },
         orders: {},
         calls: {}
@@ -191,10 +191,10 @@
           c3: { name: 'ซอส & ผงปรุงรส' }
         },
         products: {
-          p1: { name: 'ซอสสูตรลับแบรนด์ (แกลลอน 5 ลิตร)', sku: 'FRN-001', category: 'ซอส & ผงปรุงรส', price: 690, unit: 'แกลลอน', moq: 1, stock: 85, minStock: 10, packNote: 'ผลิตสดใหม่ เก็บได้ 6 เดือน', image: './images/hub/franchise.jpg', active: true },
-          p2: { name: 'ผงชาพรีเมียมยกแพ็ก (10 ถุง)', sku: 'FRN-002', category: 'วัตถุดิบหลัก', price: 1250, unit: 'แพ็ก', moq: 1, stock: 42, minStock: 5, packNote: 'ซีลสุญญากาศ คงกลิ่นหอม', image: './images/hub/franchise.jpg', active: true },
-          p3: { name: 'แก้วพิมพ์โลโก้ 16 ออนซ์ (ยกลัง 1,000 ใบ)', sku: 'FRN-003', category: 'บรรจุภัณฑ์แบรนด์', price: 1490, unit: 'ลัง', moq: 1, stock: 30, minStock: 5, packNote: 'พร้อมฝาเรียบอย่างดี', image: './images/hub/franchise.jpg', active: true },
-          p4: { name: 'ถุงหิ้วพิมพ์แบรนด์ (แพ็ก 5 กก.)', sku: 'FRN-004', category: 'บรรจุภัณฑ์แบรนด์', price: 420, unit: 'แพ็ก', moq: 2, stock: 120, minStock: 15, packNote: 'หนาเหนียว รับน้ำหนักดี', image: './images/hub/franchise.jpg', active: true }
+          p1: { name: 'ซอสสูตรลับแบรนด์ (แกลลอน 5 ลิตร)', sku: 'FRN-001', category: 'ซอส & ผงปรุงรส', price: 690, unit: 'แกลลอน', moq: 1, stock: 85, minStock: 10, packNote: 'ผลิตสดใหม่ เก็บได้ 6 เดือน', image: './images/demo/frn_1.jpg', active: true },
+          p2: { name: 'ผงชาพรีเมียมยกแพ็ก (10 ถุง)', sku: 'FRN-002', category: 'วัตถุดิบหลัก', price: 1250, unit: 'แพ็ก', moq: 1, stock: 42, minStock: 5, packNote: 'ซีลสุญญากาศ คงกลิ่นหอม', image: './images/demo/frn_2.jpg', active: true },
+          p3: { name: 'แก้วพิมพ์โลโก้ 16 ออนซ์ (ยกลัง 1,000 ใบ)', sku: 'FRN-003', category: 'บรรจุภัณฑ์แบรนด์', price: 1490, unit: 'ลัง', moq: 1, stock: 30, minStock: 5, packNote: 'พร้อมฝาเรียบอย่างดี', image: './images/demo/frn_3.jpg', active: true },
+          p4: { name: 'ถุงหิ้วพิมพ์แบรนด์ (แพ็ก 5 กก.)', sku: 'FRN-004', category: 'บรรจุภัณฑ์แบรนด์', price: 420, unit: 'แพ็ก', moq: 2, stock: 120, minStock: 15, packNote: 'หนาเหนียว รับน้ำหนักดี', image: './images/demo/frn_4.jpg', active: true }
         },
         branches: {},
         orders: {}
@@ -214,12 +214,12 @@
           freeDeliveryMin: 250
         },
         products: {
-          r1: { name: 'น้ำดื่มแร่ธรรมชาติ (แพ็ก 12 ขวด)', category: 'เครื่องดื่ม', price: 120, stock: 48, barcode: '8850001001', image: './images/hub/retail.jpg' },
-          r2: { name: 'ข้าวหอมมะลิอินทรีย์ 5 กก.', category: 'ของแห้ง & อาหาร', price: 245, stock: 24, barcode: '8850001002', image: './images/hub/retail.jpg' },
-          r3: { name: 'สบู่เหลวกลิ่นธรรมชาติ 500 มล.', category: 'ของใช้ในบ้าน', price: 165, stock: 35, barcode: '8850001003', image: './images/hub/retail.jpg' },
-          r4: { name: 'กาแฟดริปคั่วกลาง (กล่อง 10 ซอง)', category: 'เครื่องดื่ม', price: 190, stock: 22, barcode: '8850001004', image: './images/hub/retail.jpg' },
-          r5: { name: 'ทิชชู่ไร้ฝุ่นแพ็กประหยัด (6 ห่อ)', category: 'ของใช้ในบ้าน', price: 135, stock: 60, barcode: '8850001005', image: './images/hub/retail.jpg' },
-          r6: { name: 'น้ำมันรำข้าว 100% (1 ลิตร)', category: 'ของแห้ง & อาหาร', price: 79, stock: 40, barcode: '8850001006', image: './images/hub/retail.jpg' }
+          r1: { name: 'น้ำดื่มแร่ธรรมชาติ (แพ็ก 12 ขวด)', category: 'เครื่องดื่ม', price: 120, stock: 48, barcode: '8850001001', image: './images/demo/ret_1.jpg' },
+          r2: { name: 'ข้าวหอมมะลิอินทรีย์ 5 กก.', category: 'ของแห้ง & อาหาร', price: 245, stock: 24, barcode: '8850001002', image: './images/demo/ret_2.jpg' },
+          r3: { name: 'สบู่เหลวกลิ่นธรรมชาติ 500 มล.', category: 'ของใช้ในบ้าน', price: 165, stock: 35, barcode: '8850001003', image: './images/demo/ret_3.jpg' },
+          r4: { name: 'กาแฟดริปคั่วกลาง (กล่อง 10 ซอง)', category: 'เครื่องดื่ม', price: 190, stock: 22, barcode: '8850001004', image: './images/demo/ret_4.jpg' },
+          r5: { name: 'ทิชชู่ไร้ฝุ่นแพ็กประหยัด (6 ห่อ)', category: 'ของใช้ในบ้าน', price: 135, stock: 60, barcode: '8850001005', image: './images/demo/ret_5.jpg' },
+          r6: { name: 'น้ำมันรำข้าว 100% (1 ลิตร)', category: 'ของแห้ง & อาหาร', price: 79, stock: 40, barcode: '8850001006', image: './images/demo/ret_6.jpg' }
         },
         onlineOrders: {}
       }
@@ -237,12 +237,12 @@
           deliveryFee: 25
         },
         products: {
-          ph1: { name: 'วิตามินซี 1000 มก. (30 เม็ด)', category: 'วิตามิน & อาหารเสริม', price: 195, stock: 50, image: './images/hub/pharmacy.jpg' },
-          ph2: { name: 'เจลแอลกอฮอล์ล้างมือ 75% (250 มล.)', category: 'เวชภัณฑ์', price: 89, stock: 80, image: './images/hub/pharmacy.jpg' },
-          ph3: { name: 'ชุดทำแผลและพลาสเตอร์กันน้ำ', category: 'เวชภัณฑ์', price: 110, stock: 45, image: './images/hub/pharmacy.jpg' },
-          ph4: { name: 'น้ำเกลือล้างจมูกสูตรอ่อนโยน 500 มล.', category: 'ดูแลสุขภาพ', price: 65, stock: 70, image: './images/hub/pharmacy.jpg' },
-          ph5: { name: 'หน้ากากอนามัยทางการแพทย์ (50 ชิ้น)', category: 'เวชภัณฑ์', price: 95, stock: 90, image: './images/hub/pharmacy.jpg' },
-          ph6: { name: 'ยาหม่องสมุนไพรสูตรเย็น', category: 'ยาสามัญประจำบ้าน', price: 75, stock: 60, image: './images/hub/pharmacy.jpg' }
+          ph1: { name: 'วิตามินซี 1000 มก. (30 เม็ด)', category: 'วิตามิน & อาหารเสริม', price: 195, stock: 50, image: './images/demo/ph_1.jpg' },
+          ph2: { name: 'เจลแอลกอฮอล์ล้างมือ 75% (250 มล.)', category: 'เวชภัณฑ์', price: 89, stock: 80, image: './images/demo/ph_2.jpg' },
+          ph3: { name: 'ชุดทำแผลและพลาสเตอร์กันน้ำ', category: 'เวชภัณฑ์', price: 110, stock: 45, image: './images/demo/ph_3.jpg' },
+          ph4: { name: 'น้ำเกลือล้างจมูกสูตรอ่อนโยน 500 มล.', category: 'ดูแลสุขภาพ', price: 65, stock: 70, image: './images/demo/ph_4.jpg' },
+          ph5: { name: 'หน้ากากอนามัยทางการแพทย์ (50 ชิ้น)', category: 'เวชภัณฑ์', price: 95, stock: 90, image: './images/demo/ph_5.jpg' },
+          ph6: { name: 'ยาหม่องสมุนไพรสูตรเย็น', category: 'ยาสามัญประจำบ้าน', price: 75, stock: 60, image: './images/demo/ph_6.jpg' }
         },
         onlineOrders: {}
       }
@@ -259,9 +259,9 @@
           accountName: 'สนามแบดตัวอย่าง'
         },
         courts: [
-          { id: 'c1', name: 'คอร์ท 1 (พื้นยางมาตรฐาน)', price: 200, pricePerHour: 200, peakPrice: 240, status: 'open', active: true, image: './images/hub/court.jpg' },
-          { id: 'c2', name: 'คอร์ท 2 (พื้นยางมาตรฐาน)', price: 200, pricePerHour: 200, peakPrice: 240, status: 'open', active: true, image: './images/hub/court.jpg' },
-          { id: 'c3', name: 'คอร์ท 3 VIP (โซนแอร์)', price: 280, pricePerHour: 280, peakPrice: 320, status: 'open', active: true, image: './images/hub/court.jpg' }
+          { id: 'c1', name: 'คอร์ท 1 (พื้นยางมาตรฐาน)', price: 200, pricePerHour: 200, peakPrice: 240, status: 'open', active: true, image: './images/demo/court_1.jpg' },
+          { id: 'c2', name: 'คอร์ท 2 (พื้นยางมาตรฐาน)', price: 200, pricePerHour: 200, peakPrice: 240, status: 'open', active: true, image: './images/demo/court_2.jpg' },
+          { id: 'c3', name: 'คอร์ท 3 VIP (โซนแอร์)', price: 280, pricePerHour: 280, peakPrice: 320, status: 'open', active: true, image: './images/demo/court_3.jpg' }
         ],
         addons: [
           { id: 'a1', name: 'เช่าไม้แบดมินตัน (1 ไม้)', price: 60 },
@@ -290,9 +290,9 @@
           accountName: 'ห้องเสื้อตัวอย่าง'
         },
         catalog: [
-          { id: 't1', name: 'สูทลินินสั่งตัด (Bespoke Linen Suit)', category: 'ตัดสูท', price: 4900, leadDays: 10, image: './images/hub/tailor.jpg', description: 'ตัดเย็บเฉพาะบุคคล ทรงสวยระบายอากาศดี เหมาะกับอากาศเมืองไทย' },
-          { id: 't2', name: 'เชิ้ตผ้าฝ้ายอียิปต์เข้ารูป', category: 'เสื้อเชิ้ต', price: 1450, leadDays: 7, image: './images/hub/tailor.jpg', description: 'เนื้อผ้านุ่มเรียบหรู ใส่สบายทั้งวัน' },
-          { id: 't3', name: 'ชุดราตรีผ้าไหมอิตาลี (สั่งตัด/เช่า)', category: 'ชุดออกงาน', price: 3200, leadDays: 12, image: './images/hub/tailor.jpg', description: 'ออกแบบปรับทรงตามสัดส่วนจริงของลูกค้า' }
+          { id: 't1', name: 'สูทลินินสั่งตัด (Bespoke Linen Suit)', category: 'ตัดสูท', price: 4900, leadDays: 10, image: './images/demo/tailor_1.jpg', description: 'ตัดเย็บเฉพาะบุคคล ทรงสวยระบายอากาศดี เหมาะกับอากาศเมืองไทย' },
+          { id: 't2', name: 'เชิ้ตผ้าฝ้ายอียิปต์เข้ารูป', category: 'เสื้อเชิ้ต', price: 1450, leadDays: 7, image: './images/demo/tailor_2.jpg', description: 'เนื้อผ้านุ่มเรียบหรู ใส่สบายทั้งวัน' },
+          { id: 't3', name: 'ชุดราตรีผ้าไหมอิตาลี (สั่งตัด/เช่า)', category: 'ชุดออกงาน', price: 3200, leadDays: 12, image: './images/demo/tailor_3.jpg', description: 'ออกแบบปรับทรงตามสัดส่วนจริงของลูกค้า' }
         ],
         fabrics: [
           { id: 'f1', name: 'ลินินเบลเยียม (สีครีม)', extraPrice: 0 },
@@ -338,7 +338,7 @@
         courses: [
           {
             id: 'crs1', title: 'สร้างแบรนด์ร้านค้า & ยิงแอดให้ปัง', category: 'การตลาด',
-            price: 1990, coverImage: './images/hub/course.jpg', image: './images/hub/course.jpg',
+            price: 1990, coverImage: './images/demo/course_1.jpg', image: './images/demo/course_1.jpg',
             instructor: 'ทีมผู้สอน SAPSONG', description: 'ปูพื้นฐานการสร้างแบรนด์และยิงโฆษณาให้ได้ยอดขายจริง',
             modules: [
               { title: 'บทที่ 1: วางตำแหน่งร้านให้แตกต่าง', duration: '18 นาที' },
@@ -347,7 +347,7 @@
           },
           {
             id: 'crs2', title: 'บริหารต้นทุน & ตั้งราคาขายให้มีกำไร', category: 'การเงินร้านค้า',
-            price: 1490, coverImage: './images/hub/course.jpg', image: './images/hub/course.jpg',
+            price: 1490, coverImage: './images/demo/course_2.jpg', image: './images/demo/course_2.jpg',
             instructor: 'ทีมผู้สอน SAPSONG', description: 'สอนคำนวณสูตรอาหาร ต้นทุนแฝง และตั้งราคาขายอย่างมืออาชีพ',
             modules: [
               { title: 'บทที่ 1: โครงสร้างต้นทุนอาหารและสินค้า', duration: '20 นาที' },
@@ -356,7 +356,7 @@
           },
           {
             id: 'crs3', title: 'เวิร์กชอปเปิดร้านออนไลน์ฟรี (บทเรียนตัวอย่าง)', category: 'เริ่มต้นฟรี',
-            price: 0, coverImage: './images/hub/course.jpg', image: './images/hub/course.jpg',
+            price: 0, coverImage: './images/demo/course_3.jpg', image: './images/demo/course_3.jpg',
             instructor: 'ทีมผู้สอน SAPSONG', description: 'คอร์สฟรีสำหรับทดลองเปิดดูระบบห้องเรียนออนไลน์ได้ทันที',
             modules: [
               { title: 'บทที่ 1: เตรียมความพร้อมก่อนเปิดร้าน', duration: '10 นาที' }
@@ -426,10 +426,10 @@
           st3: { id: 'st3', name: 'คุณหมอน้ำ (Aesthetic)', role: 'เลเซอร์หน้าใส & ทรีตเมนต์', avatar: '👩‍⚕️' }
         },
         services: {
-          sv1: { id: 'sv1', name: 'ตัดผมดีไซน์ + สระไดร์พรีเมียม', category: 'ทำผม', price: 590, deposit: 100, durationMin: 60, image: './images/hub/salon.jpg', description: 'วิเคราะห์รูปหน้าพร้อมบำรุงทรีตเมนต์เคราตินสูตรอ่อนโยน' },
-          sv2: { id: 'sv2', name: 'ทำสีผมแฟชั่นออร์แกนิก + บำรุง Olaplex', category: 'ทำผม', price: 2490, deposit: 300, durationMin: 120, image: './images/hub/salon.jpg', description: 'สีชัดติดทน ไม่แสบหนังศีรษะ พร้อมทรีตเมนต์เชื่อมแกนผม' },
-          sv3: { id: 'sv3', name: 'ทาสีเจลพรีเมียม + ตัดหนังสปามือ', category: 'ทำเล็บ', price: 650, deposit: 100, durationMin: 60, image: './images/hub/salon.jpg', description: 'สีเจลนำเข้าจากญี่ปุ่น เงาสวยทนนาน 3-4 สัปดาห์' },
-          sv4: { id: 'sv4', name: 'คอร์สเลเซอร์หน้าใส + มาสก์ทองคำ (1 ครั้ง)', category: 'คลินิกผิว', price: 1590, deposit: 200, durationMin: 45, image: './images/hub/salon.jpg', description: 'ลดรอยแดง รอยดำ กระชับรูขุมขน เห็นผลตั้งแต่ครั้งแรก' }
+          sv1: { id: 'sv1', name: 'ตัดผมดีไซน์ + สระไดร์พรีเมียม', category: 'ทำผม', price: 590, deposit: 100, durationMin: 60, image: './images/demo/salon_1.jpg', description: 'วิเคราะห์รูปหน้าพร้อมบำรุงทรีตเมนต์เคราตินสูตรอ่อนโยน' },
+          sv2: { id: 'sv2', name: 'ทำสีผมแฟชั่นออร์แกนิก + บำรุง Olaplex', category: 'ทำผม', price: 2490, deposit: 300, durationMin: 120, image: './images/demo/salon_2.jpg', description: 'สีชัดติดทน ไม่แสบหนังศีรษะ พร้อมทรีตเมนต์เชื่อมแกนผม' },
+          sv3: { id: 'sv3', name: 'ทาสีเจลพรีเมียม + ตัดหนังสปามือ', category: 'ทำเล็บ', price: 650, deposit: 100, durationMin: 60, image: './images/demo/salon_3.jpg', description: 'สีเจลนำเข้าจากญี่ปุ่น เงาสวยทนนาน 3-4 สัปดาห์' },
+          sv4: { id: 'sv4', name: 'คอร์สเลเซอร์หน้าใส + มาสก์ทองคำ (1 ครั้ง)', category: 'คลินิกผิว', price: 1590, deposit: 200, durationMin: 45, image: './images/demo/salon_4.jpg', description: 'ลดรอยแดง รอยดำ กระชับรูขุมขน เห็นผลตั้งแต่ครั้งแรก' }
         },
         bookings: {
           bk1: { refCode: 'SL8801', serviceName: 'ตัดผมดีไซน์ + สระไดร์พรีเมียม', staffName: 'ช่างเมย์ (Master Stylist)', date: TODAY, time: '11:00', customerName: 'คุณพลอย (ตัวอย่าง)', customerPhone: '0891112233', price: 590, deposit: 100, status: 'confirmed', createdAt: NOW - 3600000 }
@@ -453,10 +453,10 @@
           accountName: 'คลีนคลาวด์ ซักอบรีด (ตัวอย่าง)'
         },
         services: {
-          ld1: { id: 'ld1', name: 'ซัก-อบ-พับ (ถุงเล็ก ≤ 5 กก.)', unit: 'ถุง', price: 120, image: './images/hub/laundry.jpg', description: 'แยกผ้าสี-ผ้าขาว ใช้น้ำยาสูตรอ่อนโยน อบแห้งพร้อมพับเรียบร้อย' },
-          ld2: { id: 'ld2', name: 'ซัก-อบ-รีด รายชิ้น (เสื้อเชิ้ต / กางเกง)', unit: 'ชิ้น', price: 25, image: './images/hub/laundry.jpg', description: 'รีดไอน้ำเนี๊ยบพร้อมไม้แขวนและถุงคลุมกันฝุ่น' },
-          ld3: { id: 'ld3', name: 'ซักผ้านวม / ผ้าปูที่นอน (ขนาด 6 ฟุต)', unit: 'ผืน', price: 180, image: './images/hub/laundry.jpg', description: 'ซักฆ่าไรฝุ่นด้วยน้ำอุ่น อบหอมนุ่มฟู' },
-          ld4: { id: 'ld4', name: 'ซักแห้งชุดสูท / เดรสออกงาน', unit: 'ชุด', price: 290, image: './images/hub/laundry.jpg', description: 'ดูแลผ้าพิเศษแบบถนอมใยผ้า ไม่เสียทรง' }
+          ld1: { id: 'ld1', name: 'ซัก-อบ-พับ (ถุงเล็ก ≤ 5 กก.)', unit: 'ถุง', price: 120, image: './images/demo/laundry_1.jpg', description: 'แยกผ้าสี-ผ้าขาว ใช้น้ำยาสูตรอ่อนโยน อบแห้งพร้อมพับเรียบร้อย' },
+          ld2: { id: 'ld2', name: 'ซัก-อบ-รีด รายชิ้น (เสื้อเชิ้ต / กางเกง)', unit: 'ชิ้น', price: 25, image: './images/demo/laundry_2.jpg', description: 'รีดไอน้ำเนี๊ยบพร้อมไม้แขวนและถุงคลุมกันฝุ่น' },
+          ld3: { id: 'ld3', name: 'ซักผ้านวม / ผ้าปูที่นอน (ขนาด 6 ฟุต)', unit: 'ผืน', price: 180, image: './images/demo/laundry_3.jpg', description: 'ซักฆ่าไรฝุ่นด้วยน้ำอุ่น อบหอมนุ่มฟู' },
+          ld4: { id: 'ld4', name: 'ซักแห้งชุดสูท / เดรสออกงาน', unit: 'ชุด', price: 290, image: './images/demo/laundry_4.jpg', description: 'ดูแลผ้าพิเศษแบบถนอมใยผ้า ไม่เสียทรง' }
         },
         orders: {
           lo1: { orderNo: 'LD9021', customerName: 'คุณกานต์ (ตัวอย่าง)', customerPhone: '0891112233', deliveryType: 'delivery', address: 'คอนโดลุมพินี อาคาร B ห้อง 512', pickupSlot: '10:00 - 12:00', items: [{ id: 'ld1', name: 'ซัก-อบ-พับ (ถุงเล็ก ≤ 5 กก.)', price: 120, qty: 2, unit: 'ถุง' }], deliveryFee: 30, totalAmount: 270, status: 'washing', createdAt: NOW - 5400000 }
@@ -510,9 +510,9 @@
       [SID]: {
         config: { shopName: 'คีรีลิน พูลวิลล่า & รีสอร์ต (ตัวอย่าง)', tagline: 'จองห้องพักตรงไม่ผ่านนายหน้า • เช็ควันว่างเรียลไทม์', promptpayId: '0855750995', accountName: 'คีรีลิน รีสอร์ต (ตัวอย่าง)', depositPercent: 50 },
         rooms: {
-          rm1: { id: 'rm1', name: 'Forest View Pool Villa (2 ห้องนอน)', desc: 'สระว่ายน้ำส่วนตัววิวภูเขา อ่างจากุซซี่ พร้อมอาหารเช้า', maxGuests: 4, priceWeekday: 4900, priceWeekend: 6500, image: './images/hub/resort.jpg', active: true },
-          rm2: { id: 'rm2', name: 'Garden Deluxe Suite (1 ห้องนอน)', desc: 'ระเบียงชมสวนเงียบสงบ เตียงคิงไซส์ อ่างอาบน้ำ', maxGuests: 2, priceWeekday: 2400, priceWeekend: 3200, image: './images/hub/resort.jpg', active: true },
-          rm3: { id: 'rm3', name: 'Grand Family Pool Villa (4 ห้องนอน)', desc: 'รองรับกลุ่มเพื่อน/ครอบครัว มีครัว คาราโอเกะ เตาปิ้งย่าง', maxGuests: 10, priceWeekday: 8900, priceWeekend: 11900, image: './images/hub/resort.jpg', active: true }
+          rm1: { id: 'rm1', name: 'Forest View Pool Villa (2 ห้องนอน)', desc: 'สระว่ายน้ำส่วนตัววิวภูเขา อ่างจากุซซี่ พร้อมอาหารเช้า', maxGuests: 4, priceWeekday: 4900, priceWeekend: 6500, image: './images/demo/resort_1.jpg', active: true },
+          rm2: { id: 'rm2', name: 'Garden Deluxe Suite (1 ห้องนอน)', desc: 'ระเบียงชมสวนเงียบสงบ เตียงคิงไซส์ อ่างอาบน้ำ', maxGuests: 2, priceWeekday: 2400, priceWeekend: 3200, image: './images/demo/resort_2.jpg', active: true },
+          rm3: { id: 'rm3', name: 'Grand Family Pool Villa (4 ห้องนอน)', desc: 'รองรับกลุ่มเพื่อน/ครอบครัว มีครัว คาราโอเกะ เตาปิ้งย่าง', maxGuests: 10, priceWeekday: 8900, priceWeekend: 11900, image: './images/demo/resort_3.jpg', active: true }
         },
         bookings: {}
       }
@@ -534,9 +534,9 @@
       [SID]: {
         config: { shopName: 'เบลล่า ฟลอริสต์ & เค้กสั่งทำ (ตัวอย่าง)', tagline: 'จัดช่อดอกไม้ เค้กวันเกิด & กระเช้าของขวัญ • ส่งด่วนพร้อมการ์ดอวยพร', promptpayId: '0855750995', deliveryFee: 80 },
         products: {
-          gf1: { id: 'gf1', name: 'ช่อกุหลาบเอกวาดอร์ 20 ดอก (Signature)', category: 'ช่อดอกไม้', price: 1890, desc: 'กุหลาบนำเข้าดอกใหญ่ ห่อกระดาษสไตล์เกาหลีพร้อมโบว์ผ้าซาติน', image: './images/hub/gift.jpg', active: true },
-          gf2: { id: 'gf2', name: 'เค้กมินิมอลวานิลลาสตรอว์เบอร์รี 1 ปอนด์', category: 'เค้กสั่งทำ', price: 890, desc: 'ครีมสดหวานน้อย เขียนข้อความหน้าเค้กฟรี พร้อมเทียนวันเกิด', image: './images/hub/gift.jpg', active: true },
-          gf3: { id: 'gf3', name: 'กระเช้าของขวัญเยี่ยมไข้ / แสดงความยินดี', category: 'กระเช้าของขวัญ', price: 1590, desc: 'จัดดอกไม้สดคู่รังนกและผลไม้พรีเมียม พร้อมการ์ดอวยพร', image: './images/hub/gift.jpg', active: true }
+          gf1: { id: 'gf1', name: 'ช่อกุหลาบเอกวาดอร์ 20 ดอก (Signature)', category: 'ช่อดอกไม้', price: 1890, desc: 'กุหลาบนำเข้าดอกใหญ่ ห่อกระดาษสไตล์เกาหลีพร้อมโบว์ผ้าซาติน', image: './images/demo/gift_bouquet.jpg', active: true },
+          gf2: { id: 'gf2', name: 'เค้กมินิมอลวานิลลาสตรอว์เบอร์รี 1 ปอนด์', category: 'เค้กสั่งทำ', price: 890, desc: 'ครีมสดหวานน้อย เขียนข้อความหน้าเค้กฟรี พร้อมเทียนวันเกิด', image: './images/demo/gift_cake.jpg', active: true },
+          gf3: { id: 'gf3', name: 'กระเช้าของขวัญเยี่ยมไข้ / แสดงความยินดี', category: 'กระเช้าของขวัญ', price: 1590, desc: 'จัดดอกไม้สดคู่รังนกและผลไม้พรีเมียม พร้อมการ์ดอวยพร', image: './images/demo/gift_basket.jpg', active: true }
         },
         orders: {
           go1: { orderNo: 'GF3011', productName: 'ช่อกุหลาบเอกวาดอร์ 20 ดอก (Signature)', colorTone: 'โทนพาสเทลครีม-ชมพู', total: 1970, deliveryDate: TODAY, deliverySlot: '13:00 - 16:00', cardMessage: 'Happy Anniversary นะครับ', senderName: 'คุณนนท์', senderPhone: '0891112233', recipientName: 'คุณมายด์', recipientPhone: '0894445566', address: 'อาคารเอ็มไพร์ ทาวเวอร์ ชั้น 18', status: 'delivering', createdAt: NOW - 2400000 }
