@@ -470,9 +470,11 @@
       align-items: center;
       gap: 8px;
       padding-bottom: 22px;
-      font-size: 11.5px;
-      letter-spacing: 0.1em;
-      color: rgba(244, 241, 234, 0.72);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: rgba(255, 254, 250, 0.9);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
     }
     .scroll-cue-line {
       width: 1px;
@@ -573,9 +575,10 @@
       flex-direction: column;
     }
     .story-step {
-      padding: clamp(28px, 4vw, 52px) 0;
+      padding: clamp(48px, 8vh, 108px) 0;
       border-top: 1px solid var(--border);
-      opacity: 0.45;
+      opacity: 0.42;
+      cursor: pointer;
       transition: opacity 0.45s ease;
     }
     .story-step:last-child { border-bottom: 1px solid var(--border); }
@@ -1252,7 +1255,7 @@
     .site-ftr {
       background: var(--obsidian);
       color: var(--footer-text);
-      padding: 58px 0 32px;
+      padding: 58px 0 96px;
     }
     .ftr-grid {
       display: grid;
@@ -2135,9 +2138,25 @@
       const chapterIds = ['top', 'story', 'showcase', 'systems', 'packages', 'steps', 'contact'];
       const chapterDots = document.querySelectorAll('.chapter-dot');
       const navLinks = document.querySelectorAll('.hdr-nav a');
+      const storySteps = document.querySelectorAll('.story-step');
+      const storyFrames = document.querySelectorAll('.story-frame');
       const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       let ticking = false;
       let userTouchingRail = false;
+      let activeStoryIdx = '0';
+
+      function setStoryFrame(idx) {
+        if (idx === activeStoryIdx && document.querySelector('.story-frame.active[data-frame="' + idx + '"]')) return;
+        activeStoryIdx = String(idx);
+        storySteps.forEach(s => s.classList.toggle('active', s.dataset.frame === activeStoryIdx));
+        storyFrames.forEach(f => f.classList.toggle('active', f.dataset.frame === activeStoryIdx));
+      }
+
+      storySteps.forEach(step => {
+        step.addEventListener('click', () => {
+          setStoryFrame(step.dataset.frame);
+        });
+      });
 
       // Subtle horizontal drag-to-scroll on desktop for rail
       if (railViewport) {
@@ -2179,6 +2198,23 @@
         }
         chapterDots.forEach(d => d.classList.toggle('active', d.dataset.target === activeId));
         navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + activeId));
+
+        // Bulletproof Sticky Scrollytelling Step Sync (picks step closest to viewport center)
+        if (storySteps.length && window.innerWidth > 920) {
+          const anchorY = window.innerHeight * 0.44;
+          let bestIdx = '0';
+          let bestDist = Infinity;
+          storySteps.forEach(step => {
+            const r = step.getBoundingClientRect();
+            const center = r.top + r.height * 0.5;
+            const dist = Math.abs(center - anchorY);
+            if (dist < bestDist) {
+              bestDist = dist;
+              bestIdx = step.dataset.frame;
+            }
+          });
+          setStoryFrame(bestIdx);
+        }
       }
 
       window.addEventListener('scroll', () => {
@@ -2199,19 +2235,6 @@
           });
         }, { threshold: 0.14, rootMargin: '0px 0px -40px 0px' });
         document.querySelectorAll('.reveal, #timeline-anim').forEach(el => revObs.observe(el));
-
-        // Sticky Scrollytelling Step Switcher
-        const steps = document.querySelectorAll('.story-step');
-        const frames = document.querySelectorAll('.story-frame');
-        const stepObs = new IntersectionObserver(entries => {
-          entries.forEach(e => {
-            if (!e.isIntersecting) return;
-            const idx = e.target.dataset.frame;
-            steps.forEach(s => s.classList.toggle('active', s.dataset.frame === idx));
-            frames.forEach(f => f.classList.toggle('active', f.dataset.frame === idx));
-          });
-        }, { rootMargin: '-38% 0px -42% 0px', threshold: 0.05 });
-        steps.forEach(s => stepObs.observe(s));
       } else {
         document.querySelectorAll('.reveal, #timeline-anim').forEach(el => el.classList.add('in-view'));
       }
