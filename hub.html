@@ -293,9 +293,24 @@
     .hero-bg {
       position: absolute;
       inset: -6%;
-      background: url('./images/hub/food.jpg?v=128') center/cover no-repeat;
+      background: center/cover no-repeat;
       transform: translate3d(0, 0, 0) scale(1.04);
       will-change: transform;
+    }
+    .hero-slide {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transform: scale(1.06);
+      transition: opacity 1.3s ease, transform 6.5s ease-out;
+      pointer-events: none;
+    }
+    .hero-slide.active {
+      opacity: 1;
+      transform: scale(1);
     }
     .hero-scrim {
       position: absolute;
@@ -699,13 +714,23 @@
       .story-step-mobile-img { display: block; }
     }
 
-    /* ================= 4. Chapter 03 — Scroll-Driven Horizontal Gallery Rail ================= */
+    /* ================= 4. Chapter 03 — True Sticky Horizontal Scroll Runway ================= */
     .rail-sec {
-      padding: clamp(58px, 7vw, 90px) 0;
+      position: relative;
+      height: 220vh;
       background: var(--paper);
       border-top: 1px solid var(--border);
       border-bottom: 1px solid var(--border);
+    }
+    .rail-sticky {
+      position: sticky;
+      top: 64px;
+      height: calc(100svh - 64px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
       overflow: hidden;
+      padding: 28px 0;
     }
     .rail-head {
       display: flex;
@@ -713,24 +738,69 @@
       align-items: flex-end;
       justify-content: space-between;
       gap: 16px;
-      margin-bottom: 28px;
+      margin-bottom: 24px;
+    }
+    .rail-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .rail-arrow {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--white);
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+    }
+    .rail-arrow:hover {
+      background: var(--olive);
+      border-color: var(--olive);
+      color: var(--paper);
     }
     .rail-viewport {
-      overflow-x: auto;
-      overflow-y: hidden;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
+      overflow: hidden;
+      width: 100%;
     }
-    @media (max-width: 920px) {
-      .rail-viewport { scroll-snap-type: x proximity; }
-    }
-    .rail-viewport::-webkit-scrollbar { display: none; }
     .rail-track {
       display: flex;
-      gap: 20px;
+      gap: 22px;
       width: max-content;
-      padding: 6px clamp(18px, 4vw, 44px) 16px;
+      padding: 8px clamp(18px, 4vw, 44px) 18px;
+      transform: translate3d(0, 0, 0);
       will-change: transform;
+    }
+    .rail-progress-wrap {
+      margin-top: 18px;
+    }
+    .rail-progress-track {
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .rail-progress-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--olive), var(--gold-muted), var(--gold));
+      transform-origin: left center;
+      transform: scaleX(0.08);
+      will-change: transform;
+    }
+    @media (max-width: 920px) {
+      .rail-sec { height: auto; padding: 54px 0; }
+      .rail-sticky { position: static; height: auto; padding: 0; overflow: visible; }
+      .rail-viewport { overflow-x: auto; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; scrollbar-width: none; }
+      .rail-viewport::-webkit-scrollbar { display: none; }
+      .rail-track { transform: none !important; }
+      .rail-progress-wrap { display: none; }
     }
     .rail-card {
       width: clamp(270px, 26vw, 340px);
@@ -1392,7 +1462,12 @@
 
   <!-- 2. Chapter 01 — Full-Screen Parallax Hero -->
   <section id="top" class="hero">
-    <div class="hero-bg" id="hero-bg"></div>
+    <div class="hero-bg" id="hero-bg">
+      <img class="hero-slide active" src="./images/hub/food.jpg?v=128" alt="ร้านอาหารและคาเฟ่">
+      <img class="hero-slide" src="./images/hub/salon.jpg?v=128" alt="ร้านเสริมสวยและคลินิก">
+      <img class="hero-slide" src="./images/hub/resort.jpg?v=128" alt="รีสอร์ตและพูลวิลล่า">
+      <img class="hero-slide" src="./images/hub/carcare.jpg?v=128" alt="คาร์แคร์และอู่ซ่อมรถ">
+    </div>
     <div class="hero-scrim"></div>
     <div class="hero-arc hero-arc-1" id="hero-arc-1"></div>
     <div class="hero-arc hero-arc-2" id="hero-arc-2"></div>
@@ -1580,19 +1655,31 @@
     </div>
   </section>
 
-  <!-- 4. Chapter 03 — Scroll-Driven Horizontal Gallery Rail -->
+  <!-- 4. Chapter 03 — True Sticky Horizontal Gallery Runway -->
   <section id="showcase" class="rail-sec">
-    <div class="container rail-head reveal">
-      <div>
-        <div class="eyebrow" style="color:var(--olive);">CURATED SHOWCASE</div>
-        <h2 class="sec-h2">เลื่อนชมระบบยอดนิยมแบบแนวนอน</h2>
-        <p class="sec-sub">ภาพถ่ายจริงสไตล์บูทีค กดเข้าไปทดลองหน้าร้านตัวอย่างได้ทุกธุรกิจ</p>
+    <div class="rail-sticky">
+      <div class="container rail-head reveal">
+        <div>
+          <div class="eyebrow" style="color:var(--olive);">CURATED SHOWCASE</div>
+          <h2 class="sec-h2">เลื่อนชมระบบยอดนิยมแบบแนวนอน</h2>
+          <p class="sec-sub">เลื่อนหน้าลงเพื่อสไลด์ภาพทั้ง 12 ธุรกิจ หรือกดลูกศรเพื่อชมทีละใบ</p>
+        </div>
+        <div class="rail-controls">
+          <span class="rail-hint">เลื่อนลง / ปัดซ้าย-ขวา</span>
+          <button type="button" class="rail-arrow" id="rail-prev" aria-label="ภาพก่อนหน้า">←</button>
+          <button type="button" class="rail-arrow" id="rail-next" aria-label="ภาพถัดไป">→</button>
+        </div>
       </div>
-      <div class="rail-hint">เลื่อนขึ้น-ลง หรือปัดซ้าย-ขวา →</div>
-    </div>
 
-    <div class="rail-viewport" id="rail-viewport">
-      <div class="rail-track" id="rail-track"></div>
+      <div class="rail-viewport" id="rail-viewport">
+        <div class="rail-track" id="rail-track"></div>
+      </div>
+
+      <div class="container rail-progress-wrap">
+        <div class="rail-progress-track">
+          <div class="rail-progress-fill" id="rail-progress-fill"></div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -2127,13 +2214,17 @@
         });
       });
 
-      // Scroll-Driven Engine (rAF-throttled, GPU transforms only)
+      // Scroll-Driven Engine (rAF-throttled, GPU transforms only — always responds to user scroll!)
       const bar = document.getElementById('scroll-bar');
       const hdr = document.getElementById('site-hdr');
       const heroBg = document.getElementById('hero-bg');
+      const heroSlides = document.querySelectorAll('.hero-slide');
       const arc1 = document.getElementById('hero-arc-1');
       const arc2 = document.getElementById('hero-arc-2');
       const railViewport = document.getElementById('rail-viewport');
+      const railProgressFill = document.getElementById('rail-progress-fill');
+      const railPrev = document.getElementById('rail-prev');
+      const railNext = document.getElementById('rail-next');
       const showcaseSec = document.getElementById('showcase');
       const chapterIds = ['top', 'story', 'showcase', 'systems', 'packages', 'steps', 'contact'];
       const chapterDots = document.querySelectorAll('.chapter-dot');
@@ -2142,8 +2233,31 @@
       const storyFrames = document.querySelectorAll('.story-frame');
       const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       let ticking = false;
-      let userTouchingRail = false;
       let activeStoryIdx = '0';
+
+      // Gentle Hero Crossfade Slideshow (4 flagship real photos)
+      if (heroSlides.length > 1) {
+        let slideIdx = 0;
+        setInterval(() => {
+          heroSlides[slideIdx].classList.remove('active');
+          slideIdx = (slideIdx + 1) % heroSlides.length;
+          heroSlides[slideIdx].classList.add('active');
+        }, 4800);
+      }
+
+      // Rail Prev / Next Buttons
+      function stepRail(dir) {
+        if (!showcaseSec || !railTrack || !railViewport) return;
+        if (window.innerWidth <= 920) {
+          railViewport.scrollBy({ left: dir * 310, behavior: 'smooth' });
+          return;
+        }
+        const totalTravel = Math.max(1, showcaseSec.offsetHeight - window.innerHeight);
+        const stepScroll = Math.max(180, totalTravel / 5);
+        window.scrollTo({ top: window.scrollY + dir * stepScroll, behavior: 'smooth' });
+      }
+      if (railPrev) railPrev.addEventListener('click', () => stepRail(-1));
+      if (railNext) railNext.addEventListener('click', () => stepRail(1));
 
       function setStoryFrame(idx) {
         if (idx === activeStoryIdx && document.querySelector('.story-frame.active[data-frame="' + idx + '"]')) return;
@@ -2158,12 +2272,6 @@
         });
       });
 
-      // Subtle horizontal drag-to-scroll on desktop for rail
-      if (railViewport) {
-        railViewport.addEventListener('pointerdown', () => { userTouchingRail = true; }, { passive: true });
-        railViewport.addEventListener('wheel', () => { userTouchingRail = true; }, { passive: true });
-      }
-
       function onScrollFrame() {
         ticking = false;
         const y = window.scrollY || window.pageYOffset || 0;
@@ -2172,21 +2280,24 @@
         if (bar) bar.style.transform = `scaleX(${Math.min(1, Math.max(0, y / maxScroll))})`;
         if (hdr) hdr.classList.toggle('scrolled', y > 24);
 
-        if (!reduceMotion) {
-          if (y < window.innerHeight * 1.2) {
-            if (heroBg) heroBg.style.transform = `translate3d(0, ${y * 0.24}px, 0) scale(${1.04 + y * 0.00012})`;
-            if (arc1) arc1.style.transform = `translate3d(0, ${y * -0.10}px, 0)`;
-            if (arc2) arc2.style.transform = `translate3d(0, ${y * 0.08}px, 0)`;
-          }
-          // Gentle horizontal glide on showcase rail synced with vertical scroll (desktop only)
-          if (railViewport && showcaseSec && window.innerWidth > 920 && !userTouchingRail) {
-            const rect = showcaseSec.getBoundingClientRect();
-            const vh = window.innerHeight;
-            const total = vh + rect.height;
-            const prog = Math.min(1, Math.max(0, (vh - rect.top) / total));
-            const maxX = Math.max(0, railViewport.scrollWidth - railViewport.clientWidth);
-            railViewport.scrollLeft = prog * maxX * 0.85;
-          }
+        // Hero Parallax (always responds directly to user scroll)
+        if (y < window.innerHeight * 1.3) {
+          if (heroBg) heroBg.style.transform = `translate3d(0, ${y * 0.24}px, 0) scale(${1.04 + y * 0.00014})`;
+          if (arc1) arc1.style.transform = `translate3d(0, ${y * -0.10}px, 0)`;
+          if (arc2) arc2.style.transform = `translate3d(0, ${y * 0.08}px, 0)`;
+        }
+
+        // True Sticky Horizontal Scroll Runway on Desktop (GPU translate3d, never freezes on wheel!)
+        if (railTrack && railViewport && showcaseSec && window.innerWidth > 920) {
+          const rect = showcaseSec.getBoundingClientRect();
+          const stickyOffset = 64;
+          const scrollable = Math.max(1, rect.height - (window.innerHeight - stickyOffset));
+          const prog = Math.min(1, Math.max(0, (stickyOffset - rect.top) / scrollable));
+          const maxShift = Math.max(0, railTrack.scrollWidth - railViewport.clientWidth);
+          railTrack.style.transform = `translate3d(${-prog * maxShift}px, 0, 0)`;
+          if (railProgressFill) railProgressFill.style.transform = `scaleX(${Math.max(0.06, prog)})`;
+        } else if (railTrack && window.innerWidth <= 920) {
+          railTrack.style.transform = 'none';
         }
 
         // Active Chapter Sync
