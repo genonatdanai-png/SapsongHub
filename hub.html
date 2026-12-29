@@ -1005,7 +1005,7 @@
       display: flex;
       align-items: flex-end;
       gap: clamp(54px, 5.5vw, 84px);
-      padding: 0 26vw 0 330px;
+      padding: 0 26vw 0 clamp(340px, 29vw, 420px);
       width: max-content;
       will-change: transform;
       transform: translate3d(0, 0, 0);
@@ -1033,7 +1033,8 @@
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 4px 12px;
+      padding: 5px 13px;
+      line-height: 1.32;
       margin-bottom: -1px;
       border-radius: 8px 8px 0 0;
       background: var(--paper);
@@ -1044,7 +1045,7 @@
       color: var(--ink);
       box-shadow: 0 -4px 14px rgba(20, 19, 17, 0.06);
       white-space: nowrap;
-      transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
     }
     .shop-pavilion.is-active .shop-sign {
       background: var(--obsidian);
@@ -1315,6 +1316,8 @@
       display: flex;
       align-items: center;
       gap: 14px;
+      padding-left: clamp(0px, 16vw, 224px);
+      padding-right: clamp(0px, 4.5vw, 60px);
     }
     .tour-route-label {
       font-size: 11.5px;
@@ -1409,6 +1412,7 @@
       .guide-svg { width: 82px; height: 106px; }
       .car-svg { width: 138px; height: 74px; }
       .tour-pointer-ray { display: none; }
+      .tour-route-inner { padding-left: 0; padding-right: 0; }
       .tour-route-label { display: none; }
       .tour-sky-layer, .tour-mid-layer { opacity: 0.65; }
     }
