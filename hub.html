@@ -261,6 +261,15 @@
     }
     .hdr-cta:hover { background: var(--olive-hover); }
     @media (max-width: 960px) { .hdr-nav { display: none; } }
+    @media (max-width: 520px) {
+      .hdr-inner { gap: 8px; }
+      .brand-mark { gap: 7px; }
+      .brand-mark img { width: 26px; height: 26px; }
+      .brand-wordmark { font-size: 14.5px; letter-spacing: 0.06em; }
+      .hdr-actions { gap: 6px; }
+      .social-btn { width: 32px; height: 32px; }
+      .hdr-cta { font-size: 12px; padding: 7px 10px; }
+    }
 
     /* Social Icon Buttons */
     .social-btn {
@@ -735,7 +744,8 @@
     .tour-head {
       position: relative;
       z-index: 12;
-      padding: 14px 0 10px;
+      padding-top: 14px;
+      padding-bottom: 10px;
       display: flex;
       flex-wrap: wrap;
       align-items: flex-end;
@@ -1198,7 +1208,7 @@
     .tour-bubble {
       position: absolute;
       top: 12px;
-      left: clamp(20px, 11vw, 170px);
+      left: clamp(20px, 7.5vw, 130px);
       width: min(420px, calc(100% - 40px));
       background: rgba(255, 254, 250, 0.96);
       border: 1.5px solid var(--gold);
@@ -1257,14 +1267,14 @@
 
     .tour-actor-wrap {
       position: absolute;
-      left: clamp(24px, 12vw, 185px);
+      left: clamp(20px, 7.5vw, 130px);
       bottom: 84px;
       z-index: 8;
       pointer-events: none;
       transition: bottom 0.3s ease;
     }
     .tour-actor-wrap.mode-car {
-      left: clamp(14px, 8.5vw, 128px);
+      left: clamp(14px, 5vw, 88px);
       bottom: 18px;
     }
     .tour-actor-flip {
@@ -1280,19 +1290,24 @@
 
     .tour-pointer-ray {
       position: absolute;
-      left: clamp(118px, calc(12vw + 94px), 278px);
+      left: clamp(114px, calc(7.5vw + 94px), 224px);
       bottom: 175px;
       width: 68px;
       height: 54px;
       pointer-events: none;
       z-index: 7;
-      transition: opacity 0.25s ease;
+      transition: opacity 0.22s ease;
     }
     .tour-actor-wrap.mode-car + .tour-pointer-ray {
-      left: clamp(140px, calc(8.5vw + 132px), 258px);
+      left: clamp(134px, calc(5vw + 128px), 214px);
       bottom: 100px;
       width: 82px;
       height: 78px;
+    }
+    .tour-actor-wrap.is-reversing + .tour-pointer-ray { opacity: 0; }
+    .tour-shops-viewport.auto-playing {
+      scroll-snap-type: none !important;
+      scroll-behavior: auto !important;
     }
     @keyframes pointerPulse {
       0%, 100% { transform: scale(1); opacity: 0.9; }
@@ -1316,8 +1331,8 @@
       display: flex;
       align-items: center;
       gap: 14px;
-      padding-left: clamp(0px, 16vw, 224px);
-      padding-right: clamp(0px, 4.5vw, 60px);
+      padding-left: max(clamp(18px, 4vw, 44px), calc(258px - max(0px, (100vw - 1320px) / 2)));
+      padding-right: clamp(56px, 5vw, 76px);
     }
     .tour-route-label {
       font-size: 11.5px;
@@ -1373,11 +1388,34 @@
       box-shadow: 0 0 0 3px rgba(205, 187, 140, 0.35);
     }
 
+    /* Compact Desktop / 720p Laptop Height Fit (prevents bubble overlapping shop sign) */
+    @media (max-height: 790px) and (min-width: 921px) {
+      .tour-head { padding-top: 8px; padding-bottom: 6px; }
+      .tour-head .sec-h2 { font-size: clamp(20px, 2.2vw, 26px); }
+      .tour-head .sec-sub { font-size: 12.5px; }
+      .tour-road { height: 68px; }
+      .tour-road-lines { top: 32px; }
+      .tour-sidewalk { bottom: 68px; height: 28px; }
+      .tour-sky-layer { bottom: 94px; }
+      .tour-mid-layer { bottom: 92px; }
+      .tour-track { bottom: 92px; }
+      .shop-pavilion { width: clamp(256px, 22.5vw, 304px); }
+      .tour-bubble { top: 8px; padding: 8px 14px 9px; }
+      .tour-bubble-text { font-size: 12.5px; line-height: 1.42; }
+      .tour-actor-wrap { bottom: 68px; }
+      .tour-actor-wrap.mode-car { bottom: 12px; }
+      .guide-svg { width: 92px; height: 118px; }
+      .car-svg { width: 170px; height: 90px; }
+      .tour-pointer-ray { bottom: 150px; }
+      .tour-actor-wrap.mode-car + .tour-pointer-ray { bottom: 86px; }
+      .tour-route-bar { padding: 7px 0 10px; }
+    }
+
     @media (max-width: 920px) {
       .tour-sec { height: auto; }
       .tour-sticky { position: static; height: auto; overflow: visible; }
-      .tour-head { padding: 28px 0 12px; }
-      .tour-stage { height: 470px; flex: none; max-height: none; }
+      .tour-head { padding-top: 24px; padding-bottom: 12px; }
+      .tour-stage { height: 472px; flex: none; max-height: none; }
       .tour-shops-viewport {
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
@@ -1390,13 +1428,14 @@
         bottom: auto;
         height: 100%;
         align-items: flex-end;
-        padding: 0 28vw 112px 132px;
-        gap: 34px;
+        padding: 0 max(36px, calc(100vw - 340px)) 116px 88px;
+        gap: 24px;
         transform: none !important;
       }
       .shop-pavilion {
-        width: 256px;
-        scroll-snap-align: center;
+        width: min(252px, calc(100vw - 116px));
+        scroll-snap-align: start;
+        scroll-margin-left: 88px;
       }
       .tour-bubble {
         left: 14px;
@@ -1405,14 +1444,15 @@
         top: 10px;
         padding: 9px 13px 10px;
       }
-      .tour-bubble::after { left: 42px; }
+      .tour-bubble::after { left: 32px; }
       .tour-bubble-text { font-size: 12.5px; }
-      .tour-actor-wrap { left: 10px; bottom: 86px; }
-      .tour-actor-wrap.mode-car { left: 4px; bottom: 16px; }
-      .guide-svg { width: 82px; height: 106px; }
-      .car-svg { width: 138px; height: 74px; }
+      .tour-actor-wrap { left: 6px; bottom: 86px; }
+      .tour-actor-wrap.mode-car { left: 8px; bottom: 16px; }
+      .guide-svg { width: 72px; height: 92px; }
+      .car-svg { width: 136px; height: 72px; }
       .tour-pointer-ray { display: none; }
-      .tour-route-inner { padding-left: 0; padding-right: 0; }
+      .tour-route-bar { padding: 10px 0 18px; }
+      .tour-route-inner { padding-left: 18px; padding-right: 68px; }
       .tour-route-label { display: none; }
       .tour-sky-layer, .tour-mid-layer { opacity: 0.65; }
     }
@@ -3056,6 +3096,7 @@
       let autoTourRaf = 0;
       let autoTourLastTs = 0;
       let isAutoTouring = false;
+      let dirResetTimer = 0;
 
       function setTourMode(mode) {
         tourMode = mode === 'car' ? 'car' : 'walk';
@@ -3086,6 +3127,14 @@
         const dirBack = deltaPx < -0.5;
         if (Math.abs(deltaPx) > 0.5 && tourActorFlip) {
           tourActorFlip.classList.toggle('dir-back', dirBack);
+          if (tourActorWrap) tourActorWrap.classList.toggle('is-reversing', dirBack);
+          if (dirResetTimer) { clearTimeout(dirResetTimer); dirResetTimer = 0; }
+          if (dirBack) {
+            dirResetTimer = setTimeout(() => {
+              if (tourActorFlip) tourActorFlip.classList.remove('dir-back');
+              if (tourActorWrap) tourActorWrap.classList.remove('is-reversing');
+            }, 280);
+          }
         }
         // Parallax sky, midground, sidewalk tiles & road dashes
         if (tourSkyLayer) tourSkyLayer.style.transform = `translate3d(${-(shiftPx * 0.12)}px, 0, 0)`;
@@ -3138,6 +3187,7 @@
       function stopAutoTour() {
         isAutoTouring = false;
         if (autoTourRaf) { cancelAnimationFrame(autoTourRaf); autoTourRaf = 0; }
+        if (railViewport) railViewport.classList.remove('auto-playing');
         if (tourAutoBtn) {
           tourAutoBtn.classList.remove('playing');
           tourAutoBtn.textContent = '▶ พาชมอัตโนมัติ';
@@ -3159,36 +3209,39 @@
           if (window.scrollY < startTop - 8 || window.scrollY >= endTop - 8) {
             window.scrollTo({ top: startTop, behavior: 'instant' });
           }
+          let autoDesktopPos = window.scrollY;
           function stepDesktop(ts) {
             if (!isAutoTouring) return;
             if (!autoTourLastTs) autoTourLastTs = ts;
             const dt = Math.min(0.05, (ts - autoTourLastTs) / 1000);
             autoTourLastTs = ts;
-            const nextY = window.scrollY + dt * 118;
-            if (nextY >= endTop) {
+            autoDesktopPos += dt * 124;
+            if (autoDesktopPos >= endTop) {
               window.scrollTo({ top: endTop, behavior: 'instant' });
               stopAutoTour();
               return;
             }
-            window.scrollTo({ top: nextY, behavior: 'instant' });
+            window.scrollTo({ top: autoDesktopPos, behavior: 'instant' });
             autoTourRaf = requestAnimationFrame(stepDesktop);
           }
           autoTourRaf = requestAnimationFrame(stepDesktop);
         } else if (railViewport) {
+          railViewport.classList.add('auto-playing');
           const maxLeft = Math.max(1, railViewport.scrollWidth - railViewport.clientWidth);
           if (railViewport.scrollLeft >= maxLeft - 8) railViewport.scrollLeft = 0;
+          let autoMobilePos = railViewport.scrollLeft;
           function stepMobile(ts) {
             if (!isAutoTouring) return;
             if (!autoTourLastTs) autoTourLastTs = ts;
             const dt = Math.min(0.05, (ts - autoTourLastTs) / 1000);
             autoTourLastTs = ts;
-            const nextL = railViewport.scrollLeft + dt * 115;
-            if (nextL >= maxLeft) {
+            autoMobilePos += dt * 135;
+            if (autoMobilePos >= maxLeft) {
               railViewport.scrollLeft = maxLeft;
               stopAutoTour();
               return;
             }
-            railViewport.scrollLeft = nextL;
+            railViewport.scrollLeft = autoMobilePos;
             autoTourRaf = requestAnimationFrame(stepMobile);
           }
           autoTourRaf = requestAnimationFrame(stepMobile);
@@ -3202,7 +3255,11 @@
         });
       }
       window.addEventListener('wheel', () => { if (isAutoTouring) stopAutoTour(); }, { passive: true });
-      window.addEventListener('touchstart', () => { if (isAutoTouring) stopAutoTour(); }, { passive: true });
+      window.addEventListener('touchstart', (e) => {
+        if (!isAutoTouring) return;
+        if (e.target && e.target.closest && e.target.closest('#tour-auto-btn')) return;
+        stopAutoTour();
+      }, { passive: true });
 
       function jumpToShop(idx) {
         stopAutoTour();
@@ -3314,6 +3371,13 @@
       }
 
       window.addEventListener('scroll', () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(onScrollFrame);
+        }
+      }, { passive: true });
+      window.addEventListener('resize', () => {
+        if (isAutoTouring) stopAutoTour();
         if (!ticking) {
           ticking = true;
           requestAnimationFrame(onScrollFrame);
