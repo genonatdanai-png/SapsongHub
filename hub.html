@@ -714,45 +714,105 @@
       .story-step-mobile-img { display: block; }
     }
 
-    /* ================= 4. Chapter 03 — True Sticky Horizontal Scroll Runway ================= */
-    .rail-sec {
+    /* ================= 4. Chapter 03 — Guided Street Tour (SAPSONG Avenue) ================= */
+    .tour-sec {
       position: relative;
-      height: 220vh;
-      background: var(--paper);
+      height: 360vh;
+      background: linear-gradient(180deg, #eae3d4 0%, #f4f1ea 60%, #fffdf8 100%);
       border-top: 1px solid var(--border);
       border-bottom: 1px solid var(--border);
     }
-    .rail-sticky {
+    .tour-sticky {
       position: sticky;
       top: 64px;
       height: calc(100svh - 64px);
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: space-between;
       overflow: hidden;
-      padding: 28px 0;
+      background: linear-gradient(180deg, #e7e0d0 0%, #f4f1ea 56%, #fffdf8 100%);
     }
-    .rail-head {
+    .tour-head {
+      position: relative;
+      z-index: 12;
+      padding: 14px 0 10px;
       display: flex;
       flex-wrap: wrap;
       align-items: flex-end;
       justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 24px;
+      gap: 10px 18px;
     }
-    .rail-controls {
+    .tour-head .sec-h2 {
+      font-size: clamp(22px, 2.6vw, 32px);
+      margin-bottom: 2px;
+      line-height: 1.15;
+    }
+    .tour-head .sec-sub {
+      font-size: 13.5px;
+      margin: 0;
+    }
+    .tour-controls {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+    }
+    .tour-mode-switch {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(255, 254, 250, 0.88);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 4px 14px rgba(20, 19, 17, 0.05);
+    }
+    .tour-mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-body);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: background 0.18s ease, color 0.18s ease;
+      white-space: nowrap;
+    }
+    .tour-mode-btn.active {
+      background: var(--olive);
+      color: var(--paper);
+    }
+    .tour-auto-btn {
+      border: 1px solid var(--obsidian);
+      background: var(--obsidian);
+      color: var(--gold);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      white-space: nowrap;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+    .tour-auto-btn:hover { background: var(--olive); border-color: var(--olive); color: var(--paper); }
+    .tour-auto-btn.playing { background: var(--olive); border-color: var(--olive); color: var(--paper); }
+    .tour-counter {
+      font-family: "Playfair Display", Georgia, serif;
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      background: rgba(255, 254, 250, 0.85);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
     }
     .rail-arrow {
-      width: 40px;
-      height: 40px;
+      width: 36px;
+      height: 36px;
       border-radius: 999px;
       border: 1px solid var(--border-strong);
       background: var(--white);
       color: var(--ink);
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
@@ -764,108 +824,593 @@
       border-color: var(--olive);
       color: var(--paper);
     }
-    .rail-viewport {
-      overflow: hidden;
-      width: 100%;
-    }
-    .rail-track {
-      display: flex;
-      gap: 22px;
-      width: max-content;
-      padding: 8px clamp(18px, 4vw, 44px) 18px;
-      transform: translate3d(0, 0, 0);
-      will-change: transform;
-    }
-    .rail-progress-wrap {
-      margin-top: 18px;
-    }
-    .rail-progress-track {
-      width: 100%;
-      height: 3px;
-      border-radius: 999px;
-      background: var(--border);
-      overflow: hidden;
-    }
-    .rail-progress-fill {
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(90deg, var(--olive), var(--gold-muted), var(--gold));
-      transform-origin: left center;
-      transform: scaleX(0.08);
-      will-change: transform;
-    }
-    @media (max-width: 920px) {
-      .rail-sec { height: auto; padding: 54px 0; }
-      .rail-sticky { position: static; height: auto; padding: 0; overflow: visible; }
-      .rail-viewport { overflow-x: auto; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; scrollbar-width: none; }
-      .rail-viewport::-webkit-scrollbar { display: none; }
-      .rail-track { transform: none !important; }
-      .rail-progress-wrap { display: none; }
-    }
-    .rail-card {
-      width: clamp(270px, 26vw, 340px);
-      scroll-snap-align: start;
-      background: var(--white);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-      flex-shrink: 0;
-      transition: border-color 0.2s ease, transform 0.25s ease;
-    }
-    .rail-card:hover { border-color: var(--olive); transform: translateY(-4px); }
-    .rail-card-img {
+
+    /* Interactive Street Stage */
+    .tour-stage {
       position: relative;
+      flex: 1;
+      min-height: 380px;
+      max-height: 590px;
+      width: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(232, 224, 208, 0.6) 0%, rgba(244, 241, 234, 0.92) 66%, #e7e1d4 66%, #e7e1d4 100%);
+    }
+    /* Layer 1: Sun Arc & Distant Hills */
+    .tour-sun {
+      position: absolute;
+      top: 16px;
+      right: 14%;
+      width: clamp(130px, 16vw, 210px);
+      height: clamp(130px, 16vw, 210px);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(205, 187, 140, 0.42) 0%, rgba(205, 187, 140, 0.14) 55%, transparent 74%);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .tour-sky-layer {
+      position: absolute;
+      left: 0;
+      bottom: 118px;
+      width: 240vw;
+      height: 150px;
+      pointer-events: none;
+      z-index: 1;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+    }
+    /* Layer 2: Mid-ground Olive Trees & Brass Lamps */
+    .tour-mid-layer {
+      position: absolute;
+      left: 0;
+      bottom: 116px;
+      height: 220px;
+      display: flex;
+      align-items: flex-end;
+      gap: 170px;
+      padding-left: 80px;
+      width: max-content;
+      pointer-events: none;
+      z-index: 2;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+    }
+    .avenue-prop-tree {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .avenue-tree-crown {
+      width: 78px;
+      height: 92px;
+      border-radius: 50% 50% 45% 45%;
+      background: radial-gradient(circle at 35% 32%, #6d7b63, #3a4534 78%);
+      box-shadow: inset -8px -10px 18px rgba(17, 16, 14, 0.18);
+      position: relative;
+    }
+    .avenue-tree-crown::after {
+      content: "";
+      position: absolute;
+      right: -18px;
+      bottom: 10px;
+      width: 42px;
+      height: 50px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #7f8c74, #4c5845 80%);
+      opacity: 0.9;
+    }
+    .avenue-tree-trunk {
+      width: 9px;
+      height: 58px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #5c4c3c, #42362a);
+      margin-top: -8px;
+    }
+    .avenue-prop-lamp {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+      margin-bottom: 2px;
+    }
+    .avenue-lamp-globe {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 35%, #fffef8, #eed9a2 72%, #cdbb8c);
+      box-shadow: 0 0 26px 8px rgba(205, 187, 140, 0.45);
+      border: 1.5px solid #9c8a57;
+    }
+    .avenue-lamp-pole {
+      width: 5px;
+      height: 158px;
+      background: linear-gradient(90deg, #776942, #9c8a57, #6d603c);
+    }
+    .avenue-lamp-base {
+      width: 18px;
+      height: 10px;
+      border-radius: 4px 4px 2px 2px;
+      background: #4e452f;
+    }
+
+    /* Layer 3: Sidewalk & Charcoal Boulevard Road */
+    .tour-sidewalk {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 84px;
+      height: 36px;
+      background: linear-gradient(180deg, #e8e2d5 0%, #dcd5c5 78%, #b9b09c 100%);
+      border-top: 1px solid #d0c8b6;
+      border-bottom: 3px solid #99907d;
+      z-index: 3;
+      overflow: hidden;
+    }
+    .tour-sidewalk-tiles {
+      position: absolute;
+      top: 0;
+      left: -200px;
+      width: calc(100% + 400px);
+      height: 100%;
+      background-image: repeating-linear-gradient(
+        90deg,
+        transparent 0,
+        transparent 88px,
+        rgba(107, 99, 83, 0.18) 88px,
+        rgba(107, 99, 83, 0.18) 90px
+      );
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+    }
+    .tour-road {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 84px;
+      background: linear-gradient(180deg, #242620 0%, #1a1c17 62%, #131411 100%);
+      border-top: 2px solid #35382e;
+      z-index: 4;
+      overflow: hidden;
+    }
+    .tour-road-lines {
+      position: absolute;
+      top: 40px;
+      left: -240px;
+      width: calc(100% + 480px);
+      height: 4px;
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(205, 187, 140, 0.78) 0,
+        rgba(205, 187, 140, 0.78) 54px,
+        transparent 54px,
+        transparent 108px
+      );
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+    }
+
+    /* Layer 4: Boutique Shop Pavilions Track */
+    .tour-shops-viewport {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      overflow: hidden;
+      pointer-events: auto;
+    }
+    .tour-track {
+      position: absolute;
+      left: 0;
+      bottom: 112px;
+      display: flex;
+      align-items: flex-end;
+      gap: clamp(54px, 5.5vw, 84px);
+      padding: 0 26vw 0 330px;
+      width: max-content;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+    }
+    .shop-pavilion {
+      position: relative;
+      width: clamp(280px, 26vw, 350px);
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      opacity: 0.76;
+      filter: saturate(0.88);
+      transform: translate3d(0, 0, 0) scale(0.96);
+      transition: opacity 0.35s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
+    }
+    .shop-pavilion.is-active {
+      opacity: 1;
+      filter: saturate(1.06);
+      transform: translate3d(0, -6px, 0) scale(1);
+      z-index: 3;
+    }
+    .shop-sign {
+      align-self: center;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 12px;
+      margin-bottom: -1px;
+      border-radius: 8px 8px 0 0;
+      background: var(--paper);
+      border: 1px solid var(--border-strong);
+      border-bottom: none;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      box-shadow: 0 -4px 14px rgba(20, 19, 17, 0.06);
+      white-space: nowrap;
+      transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+    }
+    .shop-pavilion.is-active .shop-sign {
+      background: var(--obsidian);
+      color: var(--gold);
+      border-color: var(--gold);
+    }
+    .shop-sign-num {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      opacity: 0.85;
+    }
+    .shop-roof {
+      height: 22px;
+      border-radius: 8px 8px 3px 3px;
+      background-image: repeating-linear-gradient(
+        90deg,
+        var(--olive) 0,
+        var(--olive) 22px,
+        #f4f1ea 22px,
+        #f4f1ea 44px
+      );
+      border: 1px solid #2c3528;
+      box-shadow: 0 6px 12px rgba(20, 19, 17, 0.16);
+      position: relative;
+      z-index: 2;
+    }
+    .shop-pavilion.is-reserve .shop-roof {
+      background-image: repeating-linear-gradient(
+        90deg,
+        var(--obsidian) 0,
+        var(--obsidian) 22px,
+        var(--gold) 22px,
+        var(--gold) 44px
+      );
+      border-color: var(--obsidian);
+    }
+    .shop-body {
+      background: var(--paper);
+      border: 1px solid var(--border-strong);
+      border-top: none;
+      border-radius: 0 0 6px 6px;
+      padding: 10px 10px 8px;
+      box-shadow: 0 18px 36px rgba(20, 19, 17, 0.14);
+      position: relative;
+      transition: border-color 0.3s ease, box-shadow 0.35s ease;
+    }
+    .shop-pavilion.is-active .shop-body {
+      border-color: var(--gold);
+      box-shadow: 0 22px 46px rgba(58, 69, 52, 0.24), 0 0 0 2px rgba(205, 187, 140, 0.55);
+    }
+    .shop-window {
+      position: relative;
+      display: block;
       aspect-ratio: 16 / 10;
+      border-radius: 16px 16px 4px 4px;
       overflow: hidden;
       background: var(--cream);
+      border: 1px solid rgba(58, 69, 52, 0.22);
     }
-    .rail-card-img img {
+    .shop-window img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .rail-card:hover .rail-card-img img { transform: scale(1.06); }
-    .rail-card-num {
+    .shop-pavilion.is-active .shop-window img { transform: scale(1.04); }
+    .shop-window-badge {
       position: absolute;
-      bottom: 10px;
-      right: 12px;
-      font-family: "Playfair Display", Georgia, serif;
-      font-size: 12px;
-      font-weight: 600;
+      top: 8px;
+      left: 8px;
       padding: 3px 9px;
       border-radius: 999px;
-      background: rgba(17, 16, 14, 0.68);
-      color: var(--paper);
-    }
-    .rail-card-body { padding: 15px 17px 17px; }
-    .rail-card-tag {
       font-family: "Playfair Display", Georgia, serif;
-      font-size: 11px;
-      letter-spacing: 0.1em;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    .rail-card-title {
-      margin: 0 0 6px;
-      font-family: var(--font-editorial);
-      font-size: 17.5px;
-      font-weight: 500;
+      background: rgba(255, 254, 250, 0.9);
       color: var(--ink);
     }
-    .rail-card-link {
-      font-size: 12.5px;
+    .shop-pavilion.is-reserve .shop-window-badge {
+      background: rgba(17, 16, 14, 0.88);
+      color: var(--gold);
+      border: 1px solid rgba(205, 187, 140, 0.5);
+    }
+    .shop-window-cta {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
       font-weight: 600;
+      background: rgba(17, 16, 14, 0.82);
+      color: var(--gold);
+      opacity: 0.92;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .shop-window:hover .shop-window-cta {
+      background: var(--gold);
+      color: var(--ink);
+    }
+    .shop-footbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 7px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border-strong);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .shop-footbar strong {
+      color: var(--ink);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .shop-footbar span {
+      color: var(--olive);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .shop-planter {
+      position: absolute;
+      left: -14px;
+      bottom: 4px;
+      width: 14px;
+      height: 22px;
+      border-radius: 4px 4px 2px 2px;
+      background: #8c7b4f;
+      border: 1px solid #6b5e3b;
+    }
+    .shop-planter::before {
+      content: "";
+      position: absolute;
+      top: -12px;
+      left: -3px;
+      width: 18px;
+      height: 16px;
+      border-radius: 50%;
+      background: #4e5d45;
+    }
+
+    /* Layer 5: Floating Speech Bubble & Guide / Car Actor */
+    .tour-bubble {
+      position: absolute;
+      top: 12px;
+      left: clamp(20px, 11vw, 170px);
+      width: min(420px, calc(100% - 40px));
+      background: rgba(255, 254, 250, 0.96);
+      border: 1.5px solid var(--gold);
+      border-radius: 16px;
+      padding: 11px 16px 12px;
+      box-shadow: 0 14px 34px rgba(20, 19, 17, 0.14);
+      z-index: 9;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tour-bubble.pop { transform: translateY(-3px) scale(1.015); }
+    .tour-bubble::after {
+      content: "";
+      position: absolute;
+      left: 46px;
+      bottom: -9px;
+      width: 16px;
+      height: 16px;
+      background: var(--paper);
+      border-right: 1.5px solid var(--gold);
+      border-bottom: 1.5px solid var(--gold);
+      transform: rotate(45deg);
+    }
+    .tour-bubble-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 3px;
+    }
+    .tour-bubble-tag {
+      font-family: "Playfair Display", "Kanit", Georgia, serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
       color: var(--olive);
     }
-    .rail-hint {
-      font-size: 12.5px;
-      color: var(--muted);
-      display: inline-flex;
+    .tour-bubble-cta {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--olive);
+      color: var(--paper);
+      white-space: nowrap;
+      transition: background 0.18s ease;
+    }
+    .tour-bubble-cta:hover { background: var(--obsidian); color: var(--gold); }
+    .tour-bubble-text {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .tour-actor-wrap {
+      position: absolute;
+      left: clamp(24px, 12vw, 185px);
+      bottom: 84px;
+      z-index: 8;
+      pointer-events: none;
+      transition: bottom 0.3s ease;
+    }
+    .tour-actor-wrap.mode-car {
+      left: clamp(14px, 8.5vw, 128px);
+      bottom: 18px;
+    }
+    .tour-actor-flip {
+      transform-origin: center bottom;
+      transition: transform 0.25s ease;
+    }
+    .tour-actor-flip.dir-back { transform: scaleX(-1); }
+    .tour-actor-svg { display: block; overflow: visible; }
+    .guide-svg { width: 106px; height: 136px; }
+    .car-svg { width: 192px; height: 102px; display: none; }
+    .tour-actor-wrap.mode-car .guide-svg { display: none; }
+    .tour-actor-wrap.mode-car .car-svg { display: block; }
+
+    .tour-pointer-ray {
+      position: absolute;
+      left: clamp(118px, calc(12vw + 94px), 278px);
+      bottom: 175px;
+      width: 68px;
+      height: 54px;
+      pointer-events: none;
+      z-index: 7;
+      transition: opacity 0.25s ease;
+    }
+    .tour-actor-wrap.mode-car + .tour-pointer-ray {
+      left: clamp(140px, calc(8.5vw + 132px), 258px);
+      bottom: 100px;
+      width: 82px;
+      height: 78px;
+    }
+    @keyframes pointerPulse {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.32); opacity: 0.45; }
+    }
+    .pointer-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pointerPulse 1.6s ease-in-out infinite;
+    }
+
+    /* Bottom Station Progress Bar */
+    .tour-route-bar {
+      position: relative;
+      z-index: 12;
+      padding: 10px 0 14px;
+      background: rgba(255, 254, 250, 0.92);
+      border-top: 1px solid var(--border);
+    }
+    .tour-route-inner {
+      display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 14px;
+    }
+    .tour-route-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tour-route-track {
+      position: relative;
+      flex: 1;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .tour-route-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 3px;
+      transform: translateY(-50%);
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .tour-route-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--olive), var(--gold-muted), var(--gold));
+      transform-origin: left center;
+      transform: scaleX(0.06);
+      will-change: transform;
+    }
+    .tour-stop-dot {
+      position: relative;
+      z-index: 2;
+      width: 12px;
+      height: 12px;
+      padding: 0;
+      border-radius: 999px;
+      border: 2px solid var(--paper);
+      background: var(--border-strong);
+      transition: transform 0.2s ease, background 0.2s ease, width 0.2s ease;
+    }
+    .tour-stop-dot:hover { background: var(--gold-muted); transform: scale(1.25); }
+    .tour-stop-dot.passed { background: var(--olive); }
+    .tour-stop-dot.active {
+      width: 26px;
+      background: var(--obsidian);
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(205, 187, 140, 0.35);
+    }
+
+    @media (max-width: 920px) {
+      .tour-sec { height: auto; }
+      .tour-sticky { position: static; height: auto; overflow: visible; }
+      .tour-head { padding: 28px 0 12px; }
+      .tour-stage { height: 470px; flex: none; max-height: none; }
+      .tour-shops-viewport {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+      }
+      .tour-shops-viewport::-webkit-scrollbar { display: none; }
+      .tour-track {
+        position: relative;
+        bottom: auto;
+        height: 100%;
+        align-items: flex-end;
+        padding: 0 28vw 112px 132px;
+        gap: 34px;
+        transform: none !important;
+      }
+      .shop-pavilion {
+        width: 256px;
+        scroll-snap-align: center;
+      }
+      .tour-bubble {
+        left: 14px;
+        right: 14px;
+        width: auto;
+        top: 10px;
+        padding: 9px 13px 10px;
+      }
+      .tour-bubble::after { left: 42px; }
+      .tour-bubble-text { font-size: 12.5px; }
+      .tour-actor-wrap { left: 10px; bottom: 86px; }
+      .tour-actor-wrap.mode-car { left: 4px; bottom: 16px; }
+      .guide-svg { width: 82px; height: 106px; }
+      .car-svg { width: 138px; height: 74px; }
+      .tour-pointer-ray { display: none; }
+      .tour-route-label { display: none; }
+      .tour-sky-layer, .tour-mid-layer { opacity: 0.65; }
     }
 
     /* ================= 5. Filterable 20-System Directory ================= */
@@ -1655,29 +2200,214 @@
     </div>
   </section>
 
-  <!-- 4. Chapter 03 — True Sticky Horizontal Gallery Runway -->
-  <section id="showcase" class="rail-sec">
-    <div class="rail-sticky">
-      <div class="container rail-head reveal">
+  <!-- 4. Chapter 03 — Guided Street Tour (SAPSONG Avenue) -->
+  <section id="showcase" class="tour-sec">
+    <div class="tour-sticky">
+      <div class="container tour-head">
         <div>
-          <div class="eyebrow" style="color:var(--olive);">CURATED SHOWCASE</div>
-          <h2 class="sec-h2">เลื่อนชมระบบยอดนิยมแบบแนวนอน</h2>
-          <p class="sec-sub">เลื่อนหน้าลงเพื่อสไลด์ภาพทั้ง 12 ธุรกิจ หรือกดลูกศรเพื่อชมทีละใบ</p>
+          <div class="eyebrow" style="color:var(--olive);margin-bottom:3px;">SAPSONG AVENUE • GUIDED TOUR</div>
+          <h2 class="sec-h2">พาชมถนนธุรกิจ SAPSONG HUB</h2>
+          <p class="sec-sub">เลื่อนหน้าลงเพื่อเดินหรือขับรถพาชม ร้านจะเปลี่ยนไปเรื่อยๆ ทั้ง 12 ธุรกิจยอดนิยม</p>
         </div>
-        <div class="rail-controls">
-          <span class="rail-hint">เลื่อนลง / ปัดซ้าย-ขวา</span>
-          <button type="button" class="rail-arrow" id="rail-prev" aria-label="ภาพก่อนหน้า">←</button>
-          <button type="button" class="rail-arrow" id="rail-next" aria-label="ภาพถัดไป">→</button>
+        <div class="tour-controls">
+          <div class="tour-mode-switch" role="group" aria-label="เลือกรูปแบบการพาชม">
+            <button type="button" class="tour-mode-btn active" id="tour-mode-walk" aria-pressed="true">🚶 คนเดินพาชม</button>
+            <button type="button" class="tour-mode-btn" id="tour-mode-car" aria-pressed="false">🚗 รถขับพาชม</button>
+          </div>
+          <button type="button" class="tour-auto-btn" id="tour-auto-btn">▶ พาชมอัตโนมัติ</button>
+          <span class="tour-counter" id="tour-counter">01 / 12</span>
+          <button type="button" class="rail-arrow" id="rail-prev" aria-label="ร้านก่อนหน้า">←</button>
+          <button type="button" class="rail-arrow" id="rail-next" aria-label="ร้านถัดไป">→</button>
         </div>
       </div>
 
-      <div class="rail-viewport" id="rail-viewport">
-        <div class="rail-track" id="rail-track"></div>
+      <div class="tour-stage" id="tour-stage">
+        <div class="tour-sun" aria-hidden="true"></div>
+
+        <!-- Layer 1: Distant hills silhouette -->
+        <svg class="tour-sky-layer" id="tour-sky-layer" viewBox="0 0 1800 150" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,150 L0,96 Q160,34 320,86 T680,74 T1060,92 T1440,68 T1800,88 L1800,150 Z" fill="#dfd8c7" opacity="0.72"></path>
+          <path d="M0,150 L0,118 Q210,72 420,108 T860,96 T1280,114 T1800,98 L1800,150 Z" fill="#d3cbb6" opacity="0.62"></path>
+        </svg>
+
+        <!-- Layer 2: Olive trees & brass boutique street lamps -->
+        <div class="tour-mid-layer" id="tour-mid-layer" aria-hidden="true"></div>
+
+        <!-- Layer 3: Sidewalk & Charcoal Boulevard -->
+        <div class="tour-sidewalk" aria-hidden="true">
+          <div class="tour-sidewalk-tiles" id="tour-sidewalk-tiles"></div>
+        </div>
+        <div class="tour-road" aria-hidden="true">
+          <div class="tour-road-lines" id="tour-road-lines"></div>
+        </div>
+
+        <!-- Layer 4: 12 Boutique Storefronts -->
+        <div class="tour-shops-viewport" id="rail-viewport">
+          <div class="tour-track" id="rail-track"></div>
+        </div>
+
+        <!-- Layer 5: Floating Speech Bubble -->
+        <div class="tour-bubble" id="tour-bubble" role="status" aria-live="polite">
+          <div class="tour-bubble-top">
+            <span class="tour-bubble-tag" id="tour-bubble-tag">จุดแวะที่ 01 · Food &amp; Cafe</span>
+            <a href="./index.html?shop=sapsong-demo&amp;demo=1" class="tour-bubble-cta" id="tour-bubble-cta">ทดลองหน้าร้านจริง →</a>
+          </div>
+          <p class="tour-bubble-text" id="tour-bubble-text">ร้านแรกครับ! สแกนสั่งจากโต๊ะ ขาย 100 ได้เต็ม 100 ไม่โดนหักสักบาท เด้งเข้าจอครัวทันที</p>
+        </div>
+
+        <!-- Layer 6: Animated Walking Guide / Driving Car -->
+        <div class="tour-actor-wrap mode-walk" id="tour-actor-wrap">
+          <div class="tour-actor-flip" id="tour-actor-flip">
+            <!-- Walking Guide SVG (SAPSONG HUB olive polo) -->
+            <svg class="tour-actor-svg guide-svg" viewBox="0 0 130 165" aria-hidden="true">
+              <ellipse cx="62" cy="158" rx="34" ry="6" fill="rgba(20,19,17,0.22)"></ellipse>
+              <!-- Back Leg -->
+              <g transform="translate(56,104)">
+                <g id="wg-leg-b">
+                  <path d="M-8,0 L8,0 L10,44 L-6,44 Z" fill="#dcd4c2" stroke="#bfb59e" stroke-width="1.5"></path>
+                  <path d="M-7,43 L17,43 C20,43 22,49 16,51 L-9,51 C-11,48 -10,43 -7,43 Z" fill="#3a2d22"></path>
+                </g>
+              </g>
+              <!-- Front Leg -->
+              <g transform="translate(65,104)">
+                <g id="wg-leg-f">
+                  <path d="M-8,0 L8,0 L10,44 L-6,44 Z" fill="#f1ece0" stroke="#c9bfa8" stroke-width="1.5"></path>
+                  <path d="M-7,43 L17,43 C20,43 22,49 16,51 L-9,51 C-11,48 -10,43 -7,43 Z" fill="#2d2219"></path>
+                </g>
+              </g>
+              <!-- Body Wrapper (bounces lightly with steps) -->
+              <g id="wg-body">
+                <!-- Back Arm + tiny tablet -->
+                <g transform="translate(47,68)">
+                  <g id="wg-arm-b">
+                    <path d="M-4,0 L-15,28" stroke="#3a4534" stroke-width="12" stroke-linecap="round"></path>
+                    <path d="M-15,28 L-10,42" stroke="#e2b491" stroke-width="9" stroke-linecap="round"></path>
+                    <rect x="-19" y="34" width="14" height="19" rx="2.5" fill="#1e201b" stroke="#cdbb8c" stroke-width="1.2" transform="rotate(-14 -12 43)"></rect>
+                  </g>
+                </g>
+                <!-- Torso: SAPSONG HUB Olive Polo -->
+                <path d="M43,64 C43,56 50,52 62,52 C74,52 81,56 81,64 L78,108 C70,111 54,111 46,108 Z" fill="#3a4534" stroke="#2c3528" stroke-width="1.5"></path>
+                <!-- Champagne collar trim -->
+                <path d="M51,53 L62,64 L73,53" fill="none" stroke="#cdbb8c" stroke-width="3" stroke-linejoin="round"></path>
+                <circle cx="62" cy="69" r="1.6" fill="#f4f1ea"></circle>
+                <circle cx="62" cy="76" r="1.6" fill="#f4f1ea"></circle>
+                <!-- Small gold hub emblem -->
+                <circle cx="71" cy="72" r="3.4" fill="#cdbb8c"></circle>
+                <!-- Belt -->
+                <rect x="46" y="102" width="32" height="5" rx="2" fill="#2d2219"></rect>
+                <rect x="59" y="102" width="6" height="5" rx="1" fill="#cdbb8c"></rect>
+                <!-- Neck & Friendly Head -->
+                <rect x="56" y="42" width="12" height="13" rx="5" fill="#d9a682"></rect>
+                <circle cx="62" cy="30" r="19" fill="#e5ba97" stroke="#c99672" stroke-width="1"></circle>
+                <!-- Dark neat hair -->
+                <path d="M42,29 C41,13 52,8 65,9 C78,10 83,18 81,30 C77,20 71,18 61,19 C52,19 46,22 42,29 Z" fill="#1e1b18"></path>
+                <ellipse cx="44" cy="31" rx="3.2" ry="4.5" fill="#e2b491"></ellipse>
+                <!-- Eyes & Warm Smile -->
+                <circle cx="64" cy="30" r="2" fill="#141311"></circle>
+                <circle cx="73" cy="30" r="2" fill="#141311"></circle>
+                <ellipse cx="60" cy="35" rx="3" ry="1.8" fill="#d98e7c" opacity="0.45"></ellipse>
+                <path d="M64,37 Q69,42 74,36" fill="none" stroke="#8a4f3f" stroke-width="2" stroke-linecap="round"></path>
+                <!-- Pointing Front Arm -->
+                <g transform="translate(74,66)">
+                  <g id="wg-arm-p">
+                    <path d="M0,0 L16,-11" stroke="#3a4534" stroke-width="12" stroke-linecap="round"></path>
+                    <path d="M16,-11 L36,-25" stroke="#e5ba97" stroke-width="9" stroke-linecap="round"></path>
+                    <!-- Pointing hand + index finger -->
+                    <circle cx="38" cy="-26" r="5" fill="#e5ba97"></circle>
+                    <path d="M40,-27 L52,-34" stroke="#e5ba97" stroke-width="3.8" stroke-linecap="round"></path>
+                    <circle class="pointer-ring" cx="55" cy="-36" r="5.5" fill="none" stroke="#cdbb8c" stroke-width="2"></circle>
+                    <circle cx="55" cy="-36" r="2.2" fill="#cdbb8c"></circle>
+                  </g>
+                </g>
+              </g>
+            </svg>
+
+            <!-- Driving Car SVG (Quiet Luxury Olive-Gold Tour Coupe) -->
+            <svg class="tour-actor-svg car-svg" viewBox="0 0 220 112" aria-hidden="true">
+              <defs>
+                <linearGradient id="headlightBeam" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#f2dfa8" stop-opacity="0.65"></stop>
+                  <stop offset="100%" stop-color="#f2dfa8" stop-opacity="0"></stop>
+                </linearGradient>
+              </defs>
+              <!-- Warm Headlight Beam -->
+              <polygon points="196,62 248,44 248,96 196,76" fill="url(#headlightBeam)"></polygon>
+              <!-- Contact Shadow -->
+              <ellipse cx="106" cy="102" rx="88" ry="6" fill="rgba(0,0,0,0.48)"></ellipse>
+              <!-- Chassis (bounces subtly on road) -->
+              <g id="car-body">
+                <!-- Driver silhouette inside open cabin -->
+                <circle cx="88" cy="34" r="9.5" fill="#e5ba97"></circle>
+                <path d="M78,34 C79,23 94,22 97,32 C93,27 83,27 78,34 Z" fill="#1e1b18"></path>
+                <path d="M79,48 C79,42 96,42 96,48 L96,55 L79,55 Z" fill="#3a4534"></path>
+                <!-- Driver waving/pointing hand -->
+                <path d="M96,44 L112,26" stroke="#e5ba97" stroke-width="5.5" stroke-linecap="round"></path>
+                <circle class="pointer-ring" cx="116" cy="21" r="5" fill="none" stroke="#cdbb8c" stroke-width="1.8"></circle>
+                <!-- Windshield frame -->
+                <path d="M114,50 L132,31 L138,33 L123,50 Z" fill="#d8e3e6" opacity="0.72" stroke="#cdbb8c" stroke-width="2"></path>
+                <!-- Rear cabin headrest -->
+                <path d="M40,51 C42,42 54,42 58,51 Z" fill="#2c3528" stroke="#cdbb8c" stroke-width="1.2"></path>
+                <!-- Main Olive Car Body -->
+                <path d="M16,74 C16,58 26,50 42,50 L124,50 C140,48 158,52 176,55 C190,57 198,64 198,74 L198,84 C198,87 195,89 191,89 L22,89 C18,89 16,86 16,82 Z" fill="#3a4534" stroke="#242b20" stroke-width="1.5"></path>
+                <!-- Champagne Gold Beltline -->
+                <path d="M19,67 L195,67" stroke="#cdbb8c" stroke-width="2.6"></path>
+                <rect x="64" y="71" width="54" height="12" rx="3" fill="rgba(255,254,250,0.08)" stroke="rgba(205,187,140,0.45)" stroke-width="1"></rect>
+                <text x="91" y="80" text-anchor="middle" fill="#cdbb8c" font-family="Playfair Display, Georgia, serif" font-size="7.5" font-weight="600" letter-spacing="1.2">SAPSONG</text>
+                <!-- Headlight & Tail lamp -->
+                <ellipse cx="195" cy="69" rx="4.5" ry="6" fill="#fff9e2" stroke="#cdbb8c" stroke-width="1.2"></ellipse>
+                <rect x="15" y="64" width="6" height="9" rx="2" fill="#d95f4a"></rect>
+                <!-- Bumpers -->
+                <rect x="12" y="80" width="12" height="6" rx="3" fill="#d8c89d"></rect>
+                <rect x="188" y="80" width="14" height="6" rx="3" fill="#d8c89d"></rect>
+                <!-- Wheel arches -->
+                <circle cx="56" cy="84" r="22" fill="#181915"></circle>
+                <circle cx="158" cy="84" r="22" fill="#181915"></circle>
+              </g>
+              <!-- Rear Rotating Wheel -->
+              <g transform="translate(56,84)">
+                <g id="car-wheel-r">
+                  <circle cx="0" cy="0" r="18" fill="#141311" stroke="#2c2d28" stroke-width="2"></circle>
+                  <circle cx="0" cy="0" r="11" fill="#cdbb8c"></circle>
+                  <line x1="0" y1="-10" x2="0" y2="10" stroke="#2c3528" stroke-width="2.4"></line>
+                  <line x1="-10" y1="0" x2="10" y2="0" stroke="#2c3528" stroke-width="2.4"></line>
+                  <line x1="-7" y1="-7" x2="7" y2="7" stroke="#2c3528" stroke-width="2"></line>
+                  <line x1="7" y1="-7" x2="-7" y2="7" stroke="#2c3528" stroke-width="2"></line>
+                  <circle cx="0" cy="0" r="4" fill="#11100e"></circle>
+                </g>
+              </g>
+              <!-- Front Rotating Wheel -->
+              <g transform="translate(158,84)">
+                <g id="car-wheel-f">
+                  <circle cx="0" cy="0" r="18" fill="#141311" stroke="#2c2d28" stroke-width="2"></circle>
+                  <circle cx="0" cy="0" r="11" fill="#cdbb8c"></circle>
+                  <line x1="0" y1="-10" x2="0" y2="10" stroke="#2c3528" stroke-width="2.4"></line>
+                  <line x1="-10" y1="0" x2="10" y2="0" stroke="#2c3528" stroke-width="2.4"></line>
+                  <line x1="-7" y1="-7" x2="7" y2="7" stroke="#2c3528" stroke-width="2"></line>
+                  <line x1="7" y1="-7" x2="-7" y2="7" stroke="#2c3528" stroke-width="2"></line>
+                  <circle cx="0" cy="0" r="4" fill="#11100e"></circle>
+                </g>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Subtle gold dashed guide arc toward active storefront -->
+        <svg class="tour-pointer-ray" viewBox="0 0 80 60" aria-hidden="true">
+          <path d="M4,52 Q36,12 72,22" fill="none" stroke="#cdbb8c" stroke-width="2" stroke-dasharray="5 5" stroke-linecap="round"></path>
+          <circle cx="72" cy="22" r="4" fill="#cdbb8c"></circle>
+        </svg>
       </div>
 
-      <div class="container rail-progress-wrap">
-        <div class="rail-progress-track">
-          <div class="rail-progress-fill" id="rail-progress-fill"></div>
+      <!-- Bottom Route Map & 12 Station Dots -->
+      <div class="tour-route-bar">
+        <div class="container tour-route-inner">
+          <span class="tour-route-label">แผนที่เส้นทาง 12 ร้าน</span>
+          <div class="tour-route-track" id="tour-route-track">
+            <div class="tour-route-line">
+              <div class="tour-route-fill" id="rail-progress-fill"></div>
+            </div>
+          </div>
+          <span class="tour-route-label" id="tour-route-name">ร้านอาหาร &amp; คาเฟ่</span>
         </div>
       </div>
     </div>
@@ -2100,24 +2830,70 @@
         }
       ];
 
-      // Build Horizontal Showcase Rail
+      // Build Guided Street Tour (12 Boutique Shop Pavilions + Midground Props + Route Dots)
       const railOrder = ['01', '13', '14', '15', '16', '17', '18', '19', '20', '02', '03', '12'];
+      const TOUR_NOTES = {
+        '01': 'ร้านแรกครับ! สแกนสั่งจากโต๊ะ ขาย 100 ได้เต็ม 100 ไม่โดนหักสักบาท เด้งเข้าจอครัวทันที',
+        '13': 'ร้านเสริมสวยครับ ลูกค้าจองคิวเลือกช่างเองได้ คิวไม่ชนกัน มีระบบตัดคอร์สให้ด้วย',
+        '14': 'ร้านซักอบรีดครับ นัดรับ-ส่งผ้าถึงหน้าบ้าน เช็คสถานะ 5 ขั้นตอน ผ้าเสร็จมีเสียงเตือน',
+        '15': 'คาร์แคร์ครับ แยกราคาตามขนาดรถให้เสร็จ เสร็จคันไหนลูกค้าเช็คสถานะสดจากมือถือได้เลย',
+        '16': 'สปาน้องหมาน้องแมวครับ เก็บประวัติวัคซีน-อาการแพ้ไว้ครบ พ่อแม่น้องดูสถานะสดๆ',
+        '17': 'รีสอร์ตและพูลวิลล่าครับ เช็ควันว่างสด แยกราคาวันธรรมดา/ศ-ส รับมัดจำตรงเข้าบัญชี',
+        '18': 'ศูนย์ซ่อมครับ ออกใบรับซ่อมออนไลน์ ลูกค้ากดอนุมัติราคาผ่านมือถือ ไม่ต้องโทรตามงาน',
+        '19': 'ร้านดอกไม้และของขวัญครับ ลูกค้าเลือกโทนสี พิมพ์การ์ดอวยพร และเลือกเวลาส่งได้เอง',
+        '20': 'สตูดิโอฟิตเนสครับ จองคลาสเห็นที่ว่างทันที เช็คอินตัดจำนวนครั้งให้ในคลิกเดียว',
+        '02': 'คลังกลางแฟรนไชส์ครับ สาขากดสั่งของเอง ตั้งราคาส่งแยกรายสาขา คุมสต็อกกับภาษีครบชุด',
+        '03': 'ฟาร์มไข่ไก่ครับ แยกเบอร์ไข่ จัดสายรถส่งไข่ ดูยอดซื้อย้อนหลังและลงเวลาลูกจ้างครบ',
+        '12': 'ปิดท้ายที่หอพักครับ จดน้ำ-ไฟออกบิลอัตโนมัติ ผู้เช่าแนบสลิปและแจ้งซ่อมผ่านมือถือได้เลย'
+      };
+      const pickedTour = railOrder.map(no => SYSTEMS.find(s => s.no === no)).filter(Boolean);
       const railTrack = document.getElementById('rail-track');
+      const midLayer = document.getElementById('tour-mid-layer');
+      const routeTrack = document.getElementById('tour-route-track');
       if (railTrack) {
-        const picked = railOrder.map(no => SYSTEMS.find(s => s.no === no)).filter(Boolean);
-        railTrack.innerHTML = picked.map(s => `
-          <a class="rail-card" href="${s.demo}">
-            <div class="rail-card-img">
-              <img src="${s.img}?v=128" alt="${s.title}" loading="lazy">
-              <span class="rail-card-num">${s.no}</span>
+        railTrack.innerHTML = pickedTour.map((s, i) => `
+          <article class="shop-pavilion ${s.reserve ? 'is-reserve' : ''} ${i === 0 ? 'is-active' : ''}" data-tour-idx="${i}">
+            <div class="shop-sign">
+              <span class="shop-sign-num">${String(i + 1).padStart(2, '0')}</span>
+              <span>${s.title}</span>
             </div>
-            <div class="rail-card-body">
-              <div class="rail-card-tag">${s.tag}</div>
-              <h3 class="rail-card-title">${s.title}</h3>
-              <span class="rail-card-link">ทดลองหน้าร้านจริง →</span>
+            <div class="shop-roof" aria-hidden="true"></div>
+            <div class="shop-body">
+              <a class="shop-window" href="${s.demo}">
+                <img src="${s.img}?v=128" alt="${s.title}" loading="${i < 4 ? 'eager' : 'lazy'}">
+                <span class="shop-window-badge">${s.tag}</span>
+                <span class="shop-window-cta">ทดลองจริง →</span>
+              </a>
+              <div class="shop-footbar">
+                <strong>${s.chips[0] || s.tag}</strong>
+                <span>${s.chips[1] || 'พร้อมใช้งาน'}</span>
+              </div>
+              <div class="shop-planter" aria-hidden="true"></div>
             </div>
-          </a>
+          </article>
         `).join('');
+      }
+      if (midLayer) {
+        let propsHtml = '';
+        for (let i = 0; i < 16; i++) {
+          propsHtml += i % 2 === 0
+            ? '<div class="avenue-prop-tree"><div class="avenue-tree-crown"></div><div class="avenue-tree-trunk"></div></div>'
+            : '<div class="avenue-prop-lamp"><div class="avenue-lamp-globe"></div><div class="avenue-lamp-pole"></div><div class="avenue-lamp-base"></div></div>';
+        }
+        midLayer.innerHTML = propsHtml;
+      }
+      const routeDots = [];
+      if (routeTrack) {
+        pickedTour.forEach((s, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tour-stop-dot' + (i === 0 ? ' active' : '');
+          btn.title = `${String(i + 1).padStart(2, '0')}. ${s.title}`;
+          btn.setAttribute('aria-label', `ไปยังร้านที่ ${i + 1} ${s.title}`);
+          btn.addEventListener('click', () => jumpToShop(i));
+          routeTrack.appendChild(btn);
+          routeDots.push(btn);
+        });
       }
 
       // Filterable 20-System Grid
@@ -2245,19 +3021,218 @@
         }, 4800);
       }
 
-      // Rail Prev / Next Buttons
-      function stepRail(dir) {
-        if (!showcaseSec || !railTrack || !railViewport) return;
+      // Rail / Guided Street Tour Controls & State
+      const tourActorWrap = document.getElementById('tour-actor-wrap');
+      const tourActorFlip = document.getElementById('tour-actor-flip');
+      const tourModeWalk = document.getElementById('tour-mode-walk');
+      const tourModeCar = document.getElementById('tour-mode-car');
+      const tourAutoBtn = document.getElementById('tour-auto-btn');
+      const tourCounter = document.getElementById('tour-counter');
+      const tourBubble = document.getElementById('tour-bubble');
+      const tourBubbleTag = document.getElementById('tour-bubble-tag');
+      const tourBubbleCta = document.getElementById('tour-bubble-cta');
+      const tourBubbleText = document.getElementById('tour-bubble-text');
+      const tourRouteName = document.getElementById('tour-route-name');
+      const tourSkyLayer = document.getElementById('tour-sky-layer');
+      const tourSidewalkTiles = document.getElementById('tour-sidewalk-tiles');
+      const tourRoadLines = document.getElementById('tour-road-lines');
+      const wgLegF = document.getElementById('wg-leg-f');
+      const wgLegB = document.getElementById('wg-leg-b');
+      const wgArmB = document.getElementById('wg-arm-b');
+      const wgArmP = document.getElementById('wg-arm-p');
+      const wgBody = document.getElementById('wg-body');
+      const carBody = document.getElementById('car-body');
+      const carWheelR = document.getElementById('car-wheel-r');
+      const carWheelF = document.getElementById('car-wheel-f');
+      const shopNodes = document.querySelectorAll('.shop-pavilion');
+
+      let activeShopIdx = 0;
+      let lastShiftPx = 0;
+      let tourMode = 'walk';
+      let autoTourRaf = 0;
+      let autoTourLastTs = 0;
+      let isAutoTouring = false;
+
+      function setTourMode(mode) {
+        tourMode = mode === 'car' ? 'car' : 'walk';
+        if (tourActorWrap) {
+          tourActorWrap.classList.toggle('mode-car', tourMode === 'car');
+          tourActorWrap.classList.toggle('mode-walk', tourMode !== 'car');
+        }
+        if (tourModeWalk) {
+          tourModeWalk.classList.toggle('active', tourMode === 'walk');
+          tourModeWalk.setAttribute('aria-pressed', String(tourMode === 'walk'));
+        }
+        if (tourModeCar) {
+          tourModeCar.classList.toggle('active', tourMode === 'car');
+          tourModeCar.setAttribute('aria-pressed', String(tourMode === 'car'));
+        }
+      }
+      if (tourModeWalk) tourModeWalk.addEventListener('click', () => setTourMode('walk'));
+      if (tourModeCar) tourModeCar.addEventListener('click', () => setTourMode('car'));
+
+      function getTourMaxShift() {
+        if (!railTrack || !shopNodes.length) return 1;
+        const first = shopNodes[0];
+        const last = shopNodes[shopNodes.length - 1];
+        return Math.max(1, last.offsetLeft - first.offsetLeft);
+      }
+
+      function applyTourMotion(shiftPx, deltaPx) {
+        const dirBack = deltaPx < -0.5;
+        if (Math.abs(deltaPx) > 0.5 && tourActorFlip) {
+          tourActorFlip.classList.toggle('dir-back', dirBack);
+        }
+        // Parallax sky, midground, sidewalk tiles & road dashes
+        if (tourSkyLayer) tourSkyLayer.style.transform = `translate3d(${-(shiftPx * 0.12)}px, 0, 0)`;
+        if (midLayer) midLayer.style.transform = `translate3d(${-(shiftPx * 0.42)}px, 0, 0)`;
+        if (tourSidewalkTiles) tourSidewalkTiles.style.transform = `translate3d(${-(shiftPx % 90)}px, 0, 0)`;
+        if (tourRoadLines) tourRoadLines.style.transform = `translate3d(${-(shiftPx % 108)}px, 0, 0)`;
+
+        // Walking Guide leg stride + arm swing + pointing gesture
+        const walkPhase = shiftPx * 0.044;
+        const legDeg = Math.sin(walkPhase) * 26;
+        const bobY = Math.abs(Math.sin(walkPhase)) * -4;
+        if (wgLegF) wgLegF.setAttribute('transform', `rotate(${legDeg.toFixed(1)})`);
+        if (wgLegB) wgLegB.setAttribute('transform', `rotate(${(-legDeg).toFixed(1)})`);
+        if (wgArmB) wgArmB.setAttribute('transform', `rotate(${(-legDeg * 0.62).toFixed(1)})`);
+        if (wgArmP) wgArmP.setAttribute('transform', `rotate(${(Math.sin(walkPhase) * 5.5).toFixed(1)})`);
+        if (wgBody) wgBody.setAttribute('transform', `translate(0, ${bobY.toFixed(1)})`);
+
+        // Driving Car rotating spoked wheels + gentle suspension bounce
+        const wheelDeg = (shiftPx * 0.85) % 360;
+        const carBob = Math.sin(shiftPx * 0.075) * 1.4;
+        if (carWheelR) carWheelR.setAttribute('transform', `rotate(${wheelDeg.toFixed(1)})`);
+        if (carWheelF) carWheelF.setAttribute('transform', `rotate(${wheelDeg.toFixed(1)})`);
+        if (carBody) carBody.setAttribute('transform', `translate(0, ${carBob.toFixed(1)})`);
+      }
+
+      function setActiveShop(idx) {
+        const clamped = Math.max(0, Math.min(pickedTour.length - 1, idx));
+        const s = pickedTour[clamped];
+        if (!s) return;
+        const changed = clamped !== activeShopIdx;
+        activeShopIdx = clamped;
+        shopNodes.forEach((n, i) => n.classList.toggle('is-active', i === clamped));
+        routeDots.forEach((d, i) => {
+          d.classList.toggle('active', i === clamped);
+          d.classList.toggle('passed', i < clamped);
+        });
+        if (tourCounter) tourCounter.textContent = `${String(clamped + 1).padStart(2, '0')} / ${pickedTour.length}`;
+        if (tourRouteName) tourRouteName.textContent = s.title;
+        if (tourBubbleTag) tourBubbleTag.textContent = `จุดแวะที่ ${String(clamped + 1).padStart(2, '0')} · ${s.tag}`;
+        if (tourBubbleCta) tourBubbleCta.href = s.demo;
+        if (tourBubbleText) tourBubbleText.textContent = TOUR_NOTES[s.no] || s.desc;
+        if (changed && tourBubble) {
+          tourBubble.classList.remove('pop');
+          void tourBubble.offsetWidth;
+          tourBubble.classList.add('pop');
+          setTimeout(() => tourBubble && tourBubble.classList.remove('pop'), 260);
+        }
+      }
+
+      function stopAutoTour() {
+        isAutoTouring = false;
+        if (autoTourRaf) { cancelAnimationFrame(autoTourRaf); autoTourRaf = 0; }
+        if (tourAutoBtn) {
+          tourAutoBtn.classList.remove('playing');
+          tourAutoBtn.textContent = '▶ พาชมอัตโนมัติ';
+        }
+      }
+
+      function startAutoTour() {
+        if (!showcaseSec) return;
+        isAutoTouring = true;
+        autoTourLastTs = 0;
+        if (tourAutoBtn) {
+          tourAutoBtn.classList.add('playing');
+          tourAutoBtn.textContent = '⏸ หยุดพาชม';
+        }
+        if (window.innerWidth > 920) {
+          const stickyOffset = 64;
+          const startTop = showcaseSec.offsetTop - stickyOffset;
+          const endTop = startTop + Math.max(1, showcaseSec.offsetHeight - (window.innerHeight - stickyOffset));
+          if (window.scrollY < startTop - 8 || window.scrollY >= endTop - 8) {
+            window.scrollTo({ top: startTop, behavior: 'instant' });
+          }
+          function stepDesktop(ts) {
+            if (!isAutoTouring) return;
+            if (!autoTourLastTs) autoTourLastTs = ts;
+            const dt = Math.min(0.05, (ts - autoTourLastTs) / 1000);
+            autoTourLastTs = ts;
+            const nextY = window.scrollY + dt * 118;
+            if (nextY >= endTop) {
+              window.scrollTo({ top: endTop, behavior: 'instant' });
+              stopAutoTour();
+              return;
+            }
+            window.scrollTo({ top: nextY, behavior: 'instant' });
+            autoTourRaf = requestAnimationFrame(stepDesktop);
+          }
+          autoTourRaf = requestAnimationFrame(stepDesktop);
+        } else if (railViewport) {
+          const maxLeft = Math.max(1, railViewport.scrollWidth - railViewport.clientWidth);
+          if (railViewport.scrollLeft >= maxLeft - 8) railViewport.scrollLeft = 0;
+          function stepMobile(ts) {
+            if (!isAutoTouring) return;
+            if (!autoTourLastTs) autoTourLastTs = ts;
+            const dt = Math.min(0.05, (ts - autoTourLastTs) / 1000);
+            autoTourLastTs = ts;
+            const nextL = railViewport.scrollLeft + dt * 115;
+            if (nextL >= maxLeft) {
+              railViewport.scrollLeft = maxLeft;
+              stopAutoTour();
+              return;
+            }
+            railViewport.scrollLeft = nextL;
+            autoTourRaf = requestAnimationFrame(stepMobile);
+          }
+          autoTourRaf = requestAnimationFrame(stepMobile);
+        }
+      }
+
+      if (tourAutoBtn) {
+        tourAutoBtn.addEventListener('click', () => {
+          if (isAutoTouring) stopAutoTour();
+          else startAutoTour();
+        });
+      }
+      window.addEventListener('wheel', () => { if (isAutoTouring) stopAutoTour(); }, { passive: true });
+      window.addEventListener('touchstart', () => { if (isAutoTouring) stopAutoTour(); }, { passive: true });
+
+      function jumpToShop(idx) {
+        stopAutoTour();
+        const clamped = Math.max(0, Math.min(pickedTour.length - 1, idx));
+        if (!showcaseSec || !railTrack || !railViewport || !shopNodes[clamped]) return;
         if (window.innerWidth <= 920) {
-          railViewport.scrollBy({ left: dir * 310, behavior: 'smooth' });
+          const targetLeft = shopNodes[clamped].offsetLeft - shopNodes[0].offsetLeft;
+          railViewport.scrollTo({ left: targetLeft, behavior: 'smooth' });
+          setActiveShop(clamped);
           return;
         }
-        const totalTravel = Math.max(1, showcaseSec.offsetHeight - window.innerHeight);
-        const stepScroll = Math.max(180, totalTravel / 5);
-        window.scrollTo({ top: window.scrollY + dir * stepScroll, behavior: 'smooth' });
+        const stickyOffset = 64;
+        const startTop = showcaseSec.offsetTop - stickyOffset;
+        const scrollable = Math.max(1, showcaseSec.offsetHeight - (window.innerHeight - stickyOffset));
+        const prog = pickedTour.length > 1 ? clamped / (pickedTour.length - 1) : 0;
+        window.scrollTo({ top: startTop + prog * scrollable, behavior: 'smooth' });
       }
-      if (railPrev) railPrev.addEventListener('click', () => stepRail(-1));
-      if (railNext) railNext.addEventListener('click', () => stepRail(1));
+      if (railPrev) railPrev.addEventListener('click', () => jumpToShop(activeShopIdx - 1));
+      if (railNext) railNext.addEventListener('click', () => jumpToShop(activeShopIdx + 1));
+
+      if (railViewport) {
+        railViewport.addEventListener('scroll', () => {
+          if (window.innerWidth > 920 || !shopNodes.length) return;
+          const shiftPx = railViewport.scrollLeft;
+          const delta = shiftPx - lastShiftPx;
+          lastShiftPx = shiftPx;
+          const maxLeft = Math.max(1, railViewport.scrollWidth - railViewport.clientWidth);
+          const prog = Math.min(1, Math.max(0, shiftPx / maxLeft));
+          applyTourMotion(shiftPx, delta);
+          if (railProgressFill) railProgressFill.style.transform = `scaleX(${Math.max(0.06, prog)})`;
+          const idx = Math.round(prog * (pickedTour.length - 1));
+          setActiveShop(idx);
+        }, { passive: true });
+      }
 
       function setStoryFrame(idx) {
         if (idx === activeStoryIdx && document.querySelector('.story-frame.active[data-frame="' + idx + '"]')) return;
@@ -2287,15 +3262,21 @@
           if (arc2) arc2.style.transform = `translate3d(0, ${y * 0.08}px, 0)`;
         }
 
-        // True Sticky Horizontal Scroll Runway on Desktop (GPU translate3d, never freezes on wheel!)
+        // Guided Street Tour Runway on Desktop (GPU translate3d + leg stride / wheel spin / shop spotlight)
         if (railTrack && railViewport && showcaseSec && window.innerWidth > 920) {
           const rect = showcaseSec.getBoundingClientRect();
           const stickyOffset = 64;
           const scrollable = Math.max(1, rect.height - (window.innerHeight - stickyOffset));
           const prog = Math.min(1, Math.max(0, (stickyOffset - rect.top) / scrollable));
-          const maxShift = Math.max(0, railTrack.scrollWidth - railViewport.clientWidth);
-          railTrack.style.transform = `translate3d(${-prog * maxShift}px, 0, 0)`;
+          const maxShift = getTourMaxShift();
+          const shiftPx = prog * maxShift;
+          const delta = shiftPx - lastShiftPx;
+          lastShiftPx = shiftPx;
+          railTrack.style.transform = `translate3d(${-shiftPx}px, 0, 0)`;
           if (railProgressFill) railProgressFill.style.transform = `scaleX(${Math.max(0.06, prog)})`;
+          applyTourMotion(shiftPx, delta);
+          const idx = Math.round(prog * (pickedTour.length - 1));
+          setActiveShop(idx);
         } else if (railTrack && window.innerWidth <= 920) {
           railTrack.style.transform = 'none';
         }
