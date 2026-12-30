@@ -19,10 +19,27 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <script src="./demo-sandbox.js?v=142"></script>
-    <script src="./food-effect.js?v=143"></script>
+    <script src="./food-effect.js?v=144"></script>
     <style>
         body { font-family: 'Prompt', sans-serif; background: #fffbf5; color: #1c1917; transition: background 0.25s, color 0.25s; }
-        body.luxury-dark { background: #0c0a09; color: #fafaf9; }
+        /* High-contrast header rules overriding Aura light glass & supporting Luxury Dark cleanly */
+        body.aura-storefront > header:first-of-type #shop-name-title { color: #111111 !important; }
+        body.aura-storefront > header:first-of-type #mode-badge { background: #fef3c7 !important; border-color: #f59e0b !important; color: #78350f !important; }
+        body.aura-storefront > header:first-of-type #promo-badge { background: #065f46 !important; border-color: #10b981 !important; color: #ecfdf5 !important; }
+        body.aura-storefront > header:first-of-type #locked-table-pill { background: #fef3c7 !important; border-color: #d97706 !important; color: #78350f !important; }
+        body.aura-storefront > header:first-of-type #btn-mode-dinein,
+        body.aura-storefront > header:first-of-type #btn-mode-takeaway { color: #1f2937 !important; }
+        body.aura-storefront > header:first-of-type #btn-mode-dinein.bg-amber-400,
+        body.aura-storefront > header:first-of-type #btn-mode-takeaway.bg-amber-400 { background: #111111 !important; color: #fef3c7 !important; border-color: #111111 !important; }
+        body.luxury-dark,
+        body.aura-storefront.luxury-dark { background: #0c0a09 !important; color: #fafaf9 !important; }
+        body.luxury-dark > header:first-of-type,
+        body.aura-storefront.luxury-dark > header:first-of-type { background: rgba(18, 15, 13, 0.94) !important; border-bottom: 1px solid rgba(205, 187, 140, 0.22) !important; color: #fafaf9 !important; }
+        body.aura-storefront.luxury-dark > header:first-of-type #shop-name-title { color: #fef3c7 !important; }
+        body.aura-storefront.luxury-dark > header:first-of-type #mode-badge,
+        body.aura-storefront.luxury-dark > header:first-of-type #locked-table-pill { background: rgba(245, 158, 11, 0.18) !important; border-color: rgba(251, 191, 36, 0.5) !important; color: #fde68a !important; }
+        body.aura-storefront.luxury-dark > header:first-of-type button { background: #1c1917 !important; color: #fafaf9 !important; border-color: rgba(255, 255, 255, 0.16) !important; }
+        body.aura-storefront.luxury-dark > header:first-of-type button.bg-amber-400 { background: #cdbb8c !important; color: #110f0d !important; border-color: #cdbb8c !important; }
         body.luxury-dark .bg-white { background: #1c1917 !important; color: #fafaf9 !important; border-color: #292524 !important; }
         body.luxury-dark .bg-stone-50 { background: #292524 !important; color: #e7e5e4 !important; }
         body.luxury-dark .text-stone-900 { color: #fef3c7 !important; }

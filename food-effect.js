@@ -720,9 +720,9 @@
       }
       .sfx-celebrate-banner {
         position: fixed;
-        top: 72px;
+        top: 14px;
         left: 50%;
-        z-index: 99995;
+        z-index: 99998;
         pointer-events: none;
         display: flex;
         align-items: center;
@@ -886,7 +886,9 @@
 
     const kicker = options.kicker || (systemType === 'dimsum' ? 'DIM SUM • SWIPE EVERY FLAVOUR' : (systemType === 'gift' ? 'ATELIER • SIGNATURE COLLECTION' : 'SIGNATURE MENU • SWIPE EVERY FLAVOUR'));
     const ctaText = options.ctaLabel || (systemType === 'gift' ? '✨ สั่งจัดชุดนี้' : '+ สั่งจานนี้');
-    const marqueeItems = sorted.map(it => `<span class="sfx-mq-item">${escHtml(it.name)} <span class="sfx-mq-dot">✦</span></span>`).join('');
+    const singleItem = sorted.length < 2;
+    const mqRepeats = Math.max(2, Math.ceil(8 / sorted.length));
+    const mqHalf = Array(mqRepeats).fill(sorted.map(it => `<span class="sfx-mq-item">${escHtml(it.name)} <span class="sfx-mq-dot">✦</span></span>`).join('')).join('');
 
     mountEl.innerHTML = `
       <div class="sfx-hero-wrap">
@@ -901,7 +903,7 @@
             <span class="sfx-hero-kicker">${escHtml(kicker)}</span>
             <div class="sfx-hero-pills">
               <button type="button" class="sfx-pill on" data-sfx-act="steam">💨 ควัน/ไอเย็น</button>
-              <button type="button" class="sfx-pill" data-sfx-act="auto">▶ หมุนโชว์</button>
+              <button type="button" class="sfx-pill" data-sfx-act="auto" ${singleItem ? 'style="display:none;"' : ''}>▶ หมุนโชว์</button>
             </div>
           </div>
 
@@ -914,8 +916,8 @@
               <div class="sfx-actions">
                 <span class="sfx-price"></span>
                 <button type="button" class="sfx-cta">${escHtml(ctaText)}</button>
-                <button type="button" class="sfx-nav-btn" data-sfx-dir="-1" aria-label="ก่อนหน้า">←</button>
-                <button type="button" class="sfx-nav-btn" data-sfx-dir="1" aria-label="ถัดไป">→</button>
+                <button type="button" class="sfx-nav-btn" data-sfx-dir="-1" aria-label="ก่อนหน้า" ${singleItem ? 'style="display:none;"' : ''}>←</button>
+                <button type="button" class="sfx-nav-btn" data-sfx-dir="1" aria-label="ถัดไป" ${singleItem ? 'style="display:none;"' : ''}>→</button>
               </div>
             </div>
 
@@ -937,13 +939,13 @@
             </div>
           </div>
 
-          <div class="sfx-dock-wrap">
+          <div class="sfx-dock-wrap" ${singleItem ? 'style="display:none;"' : ''}>
             <div class="sfx-dock"></div>
           </div>
         </div>
 
         <div class="sfx-marquee" aria-hidden="true">
-          <div class="sfx-marquee-track">${marqueeItems}${marqueeItems}</div>
+          <div class="sfx-marquee-track">${mqHalf}${mqHalf}</div>
         </div>
       </div>
     `;
@@ -998,9 +1000,13 @@
 
     function renderFloatingIngredients(world, animateIn) {
       const sprites = world.sprites || WORLDS.caramel.sprites;
+      const uid = Math.random().toString(36).slice(2, 6);
       floatLayer.innerHTML = FLOAT_SLOTS.map((sl, i) => {
         const key = sprites[i % sprites.length];
-        const svg = FLOAT_SVGS[key] || FLOAT_SVGS.spark;
+        const rawSvg = FLOAT_SVGS[key] || FLOAT_SVGS.spark;
+        const svg = rawSvg
+          .replace(/id="([a-z0-9]+)"/gi, `id="$1_${uid}_${i}"`)
+          .replace(/url\(#([a-z0-9]+)\)/gi, `url(#$1_${uid}_${i})`);
         const pos = `${sl.top ? `top:${sl.top};` : ''}${sl.left ? `left:${sl.left};` : ''}${sl.right ? `right:${sl.right};` : ''}`;
         return `<div class="sfx-ing-slot ${animateIn ? 'entering' : ''}" data-depth="${sl.depth}" style="${pos}--sz:${sl.sz}px;--bl:${sl.bl}px;--op:${sl.op};--ix:${sl.ix}px;--iy:${sl.iy}px;"><div class="sfx-ing-inner" style="--dur:${sl.dur}s;--del:${sl.del}s;--bx:${sl.bx}px;--by:${sl.by}px;--r0:${sl.r0}deg;--r1:${sl.r1}deg;">${svg}</div></div>`;
       }).join('');
