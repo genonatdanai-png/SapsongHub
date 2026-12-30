@@ -16,6 +16,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
   <script src="./demo-sandbox.js?v=126"></script>
+  <script src="./food-effect.js?v=137"></script>
   <style>body { font-family: 'Prompt', sans-serif; background: #FDF8F6; color: #292524; }</style>
 </head>
 <body class="min-h-screen pb-20 antialiased">
@@ -41,6 +42,8 @@
         <p class="text-xs text-stone-600">เลือกแบบ เลือกโทนสี พิมพ์ข้อความบนการ์ดอวยพร และระบุวันเวลาจัดส่งถึงมือผู้รับได้เลย</p>
       </div>
     </section>
+
+    <section id="gift-fx-hero-mount" class="hidden"></section>
 
     <section id="items-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></section>
   </main>
@@ -106,10 +109,11 @@
       const box = document.getElementById('items-grid');
       const arr = Object.entries(products).filter(([, p]) => p && p.active !== false);
       if (!arr.length) { box.innerHTML = '<div class="col-span-full bg-white rounded-3xl p-8 text-center text-xs text-stone-400">กำลังโหลดรายการสินค้า...</div>'; return; }
-      box.innerHTML = arr.map(([id, p]) => `<article class="bg-white rounded-3xl border border-rose-100 overflow-hidden flex flex-col justify-between">
+      const itemList = arr.map(([id, p]) => ({ ...p, _id: id, image: p.image || './images/hub/gift.jpg' }));
+      box.innerHTML = itemList.map((p, idx) => `<article data-sfx-card data-sfx-idx="${idx}" class="bg-white rounded-3xl border border-rose-100 overflow-hidden flex flex-col justify-between">
         <div>
-          <div class="aspect-[16/10] bg-rose-50 relative">
-            <img src="${esc(p.image || './images/hub/gift.jpg')}" alt="${esc(p.name)}" class="w-full h-full object-cover">
+          <div data-sfx-media class="aspect-[16/10] bg-rose-50 relative">
+            <img src="${esc(p.image)}" alt="${esc(p.name)}" class="w-full h-full object-cover">
             <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/90 text-[10px] font-bold text-rose-700">${esc(p.category || 'ของขวัญ')}</span>
           </div>
           <div class="p-4 space-y-1">
@@ -119,9 +123,23 @@
         </div>
         <div class="px-4 pb-4 flex justify-between items-center">
           <div class="font-extrabold text-base text-rose-700">฿${Number(p.price || 0).toLocaleString()}</div>
-          <button type="button" onclick="openOrder('${esc(id)}')" class="px-4 py-2 rounded-xl bg-stone-900 text-white text-xs font-bold">สั่งจัดชุดนี้</button>
+          <button type="button" onclick="openOrder('${esc(p._id)}')" class="px-4 py-2 rounded-xl bg-stone-900 text-white text-xs font-bold">สั่งจัดชุดนี้</button>
         </div>
       </article>`).join('');
+      if (window.SapsongFoodFX) {
+        const fxMode = (config && config.foodEffectMode) || 'full';
+        window.SapsongFoodFX.mountHero('#gift-fx-hero-mount', itemList, {
+          mode: fxMode,
+          systemType: 'gift',
+          kicker: 'ATELIER SHOWCASE • CAKE & GIFT FX',
+          ctaLabel: '✨ สั่งจัดชุดนี้',
+          onSelect: item => { if (item && item._id) openOrder(item._id); }
+        });
+        window.SapsongFoodFX.decorateCards('#items-grid', itemList, {
+          mode: fxMode,
+          systemType: 'gift'
+        });
+      }
     }
 
     function openOrder(id) {
@@ -171,6 +189,15 @@
         window.SapsongPWA.triggerShopPush(shopId, `💐 ออเดอร์ของขวัญใหม่ ${orderNo}`, `${p.name} • ส่งคุณ ${rcpt} (฿${total.toLocaleString()})`, `./gift-admin.html?shop=${encodeURIComponent(shopId)}`);
       }
       document.getElementById('ord-modal').classList.add('hidden');
+      if (window.SapsongFoodFX) {
+        window.SapsongFoodFX.celebrate({
+          mode: (config && config.foodEffectMode) || 'full',
+          image: p.image || './images/hub/gift.jpg',
+          emoji: '💐',
+          title: `รับออเดอร์ ${orderNo} เรียบร้อยแล้ว!`,
+          subtitle: `${p.name} • เตรียมจัดทำส่งถึงคุณ ${rcpt}`
+        });
+      }
       Swal.fire('สั่งของขวัญสำเร็จ!', `รหัสออเดอร์ <b>${orderNo}</b><br>ทางร้านจะรีบจัดทำและแจ้งภาพตอนส่งมอบครับ`, 'success');
     }
 
@@ -188,6 +215,7 @@
       config = s.val() || {};
       if (config.shopName) { document.getElementById('hdr-title').textContent = config.shopName; document.title = config.shopName; }
       if (config.tagline) document.getElementById('hdr-sub').textContent = config.tagline;
+      if (Object.keys(products).length) renderProducts();
     });
     gRef.child('products').on('value', s => { products = s.val() || {}; renderProducts(); });
     gRef.child('orders').on('value', s => { orders = s.val() || {}; });

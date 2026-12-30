@@ -19,6 +19,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <script src="./demo-sandbox.js?v=120"></script>
+    <script src="./food-effect.js?v=137"></script>
     <style>
         body { font-family: 'Prompt', sans-serif; background: #fffbf5; color: #1c1917; transition: background 0.25s, color 0.25s; }
         body.luxury-dark { background: #0c0a09; color: #fafaf9; }
@@ -135,6 +136,9 @@
                 <div id="promo-progress-bar" class="h-full gold-shimmer rounded-full transition-all duration-500" style="width:0%"></div>
             </div>
         </section>
+
+        <!-- Cinema 3D Dim Sum Steam Hero -->
+        <section id="dimsum-fx-hero-mount" class="hidden"></section>
 
         <!-- Hero Signature Carousel -->
         <section id="hero-spotlight" class="hidden space-y-2">
@@ -585,15 +589,15 @@
                 return;
             }
 
-            grid.innerHTML = list.map(m => {
+            grid.innerHTML = list.map((m, idx) => {
                 const st = STATION_META[m.station || 'dimsum'] || STATION_META.dimsum;
                 const soldOut = m.soldOut === true || (m.dailyQuota > 0 && Number(m.soldToday || 0) >= Number(m.dailyQuota));
                 const isHotSteam = (m.station || 'dimsum') === 'dimsum';
 
                 if (menuLayout === 'grid') {
                     return `
-                        <div class="bg-white rounded-3xl border border-stone-200 shadow-sm overflow-hidden flex flex-col justify-between ${soldOut ? 'opacity-55' : ''}">
-                            <div class="relative h-32 bg-amber-50 flex items-center justify-center cursor-pointer" onclick="${m.image ? `openImgZoomByKey('${m.key}')` : `openModModal('${m.key}')`}">
+                        <div data-sfx-card data-sfx-idx="${idx}" data-sfx-soldout="${soldOut ? '1' : '0'}" class="bg-white rounded-3xl border border-stone-200 shadow-sm overflow-hidden flex flex-col justify-between ${soldOut ? 'opacity-55' : ''}">
+                            <div data-sfx-media class="relative h-32 bg-amber-50 flex items-center justify-center cursor-pointer" onclick="${m.image ? `openImgZoomByKey('${m.key}')` : `openModModal('${m.key}')`}">
                                 ${m.image ? `<img src="${m.image}" alt="${m.name}" class="w-full h-full object-cover">` : `<span class="text-4xl">${st.icon}</span>`}
                                 <span class="absolute top-2 left-2 text-[10px] font-extrabold px-2 py-0.5 rounded-full ${st.cls}">${st.icon} ${st.label}</span>
                                 ${isHotSteam ? '<span class="steam-wisp absolute bottom-1.5 right-2 text-sm">♨️</span>' : ''}
@@ -610,8 +614,8 @@
                 }
 
                 return `
-                    <div class="bg-white rounded-3xl p-3.5 border border-stone-200 shadow-sm flex gap-3 items-center ${soldOut ? 'opacity-55' : ''}">
-                        ${m.image ? `<img src="${m.image}" alt="${m.name}" onclick="openImgZoomByKey('${m.key}')" class="w-20 h-20 rounded-2xl object-cover shrink-0 border cursor-pointer">`
+                    <div data-sfx-card data-sfx-idx="${idx}" data-sfx-soldout="${soldOut ? '1' : '0'}" class="bg-white rounded-3xl p-3.5 border border-stone-200 shadow-sm flex gap-3 items-center ${soldOut ? 'opacity-55' : ''}">
+                        ${m.image ? `<div data-sfx-media onclick="openImgZoomByKey('${m.key}')" class="relative w-20 h-20 rounded-2xl overflow-hidden shrink-0 border cursor-pointer"><img src="${m.image}" alt="${m.name}" class="w-full h-full object-cover"></div>`
                                   : `<div class="w-20 h-20 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-3xl shrink-0 relative">${st.icon}${isHotSteam ? '<span class="steam-wisp absolute -top-1 right-1 text-xs">♨️</span>' : ''}</div>`}
                         <div class="flex-1 min-w-0 space-y-1">
                             <div class="flex items-center gap-1.5 flex-wrap">
@@ -630,6 +634,20 @@
                     </div>
                 `;
             }).join('');
+            if (window.SapsongFoodFX) {
+                const fxMode = (configData && configData.foodEffectMode) || 'full';
+                window.SapsongFoodFX.mountHero('#dimsum-fx-hero-mount', menus, {
+                    mode: fxMode,
+                    systemType: 'dimsum',
+                    kicker: 'DIM SUM STEAM • CINEMA FX',
+                    ctaLabel: '+ สั่งเข่งนี้',
+                    onSelect: (item) => { if (item && item.key) openModModal(item.key); }
+                });
+                window.SapsongFoodFX.decorateCards('#menu-grid', list, {
+                    mode: fxMode,
+                    systemType: 'dimsum'
+                });
+            }
         }
 
         // ================= Smart Modifiers by Food Station =================
@@ -820,9 +838,21 @@
                 total: unitPrice * modQty
             });
             const stIcon = (STATION_META[activeMenu.station || 'dimsum'] || STATION_META.dimsum).icon;
+            const addedImg = activeMenu.image || '';
+            const addedTotal = unitPrice * modQty;
             closeModModal();
             updateCartBar();
-            triggerFlyToCart(stIcon);
+            if (window.SapsongFoodFX && ((configData && configData.foodEffectMode) || 'full') !== 'off') {
+                window.SapsongFoodFX.flyToCart({
+                    targetEl: '#cart-bar',
+                    image: addedImg,
+                    price: addedTotal,
+                    mode: (configData && configData.foodEffectMode) || 'full',
+                    fallbackEmoji: stIcon
+                });
+            } else {
+                triggerFlyToCart(stIcon);
+            }
             updatePromoProgress(true);
             showToast(`✅ เพิ่ม ${activeMenu.name} x${modQty} ลงตะกร้าแล้ว`);
         }
@@ -920,6 +950,16 @@
                         `${payload.customerName} • ยอด ${Number(payload.total || 0).toLocaleString()} บาท`,
                         `./dimsum-admin.html?shop=${SHOP_ID}`
                     );
+                }
+                const firstOrderedImg = (payload.items && payload.items[0] && (menus.find(m => m && m.key === payload.items[0].menuKey) || {}).image) || '';
+                if (window.SapsongFoodFX) {
+                    window.SapsongFoodFX.celebrate({
+                        mode: (configData && configData.foodEffectMode) || 'full',
+                        image: firstOrderedImg,
+                        emoji: '🥟',
+                        title: `ส่งออเดอร์ ${payload.orderCode} เข้าครัวแล้ว!`,
+                        subtitle: `${payload.customerName} • กำลังนึ่งร้อนๆ ส่งถึงโต๊ะครับ`
+                    });
                 }
                 cart = [];
                 updateCartBar();

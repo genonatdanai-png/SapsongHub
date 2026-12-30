@@ -4,7 +4,7 @@
  * - superadmin.html uses manifest-superadmin.json (keeps SAPSONG HUB logo & start_url)
  * - Network-First for HTML & JS so updates always apply immediately
  */
-const CACHE_NAME = 'sapsong-hub-pwa-v136';
+const CACHE_NAME = 'sapsong-hub-pwa-v137';
 const PUSH_META_CACHE = 'sapsong-push-meta-v1';
 const DB_BASE = 'https://sapsonghub-default-rtdb.asia-southeast1.firebasedatabase.app';
 
@@ -24,6 +24,7 @@ const STATIC_ASSETS = [
   './egg-modules/egg-stock.js',
   './egg-modules/egg-stats.js',
   './sapsong-fx.js',
+  './food-effect.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png'

@@ -26,6 +26,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <script src="./demo-sandbox.js?v=120"></script>
+    <script src="./food-effect.js?v=137"></script>
     <style type="text/tailwindcss">
         @layer components {
             .chip { @apply px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap shrink-0 border transition-all duration-150 bg-white text-[#6B7280] border-black/[0.08] hover:border-black/20 hover:text-[#111111]; }
@@ -177,6 +178,9 @@
         <div class="sticky top-14 sm:top-16 z-30 -mx-4 px-4 sm:mx-0 sm:px-0 py-2 glass-bar">
             <div id="category-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar"></div>
         </div>
+
+        <!-- เวทีโชว์เมนู 3D Food-Effect (เปิด-ปิดได้ในตั้งค่าหลังบ้าน) -->
+        <section id="food-fx-hero-mount" class="hidden"></section>
 
         <!-- แถบเมนูแนะนำ / ขายดี -->
         <section id="recommended-section" class="hidden space-y-2.5">
@@ -698,6 +702,7 @@
             setupDynamicPWA();
             renderContacts();
             updateCartUI();
+            if (menus && menus.length) renderMenus();
         });
 
         shopRef.child('isStoreOpen').on('value', snap => {
@@ -1183,9 +1188,9 @@
                     : null;
 
                 return `
-                    <article onclick="openItemModal(${menuIdx})" style="animation-delay:${Math.min(idx * 25, 200)}ms" class="group animate-fade-up bg-white rounded-3xl overflow-hidden border flex flex-col justify-between transition-all duration-200 ${isHeroCard ? 'sm:col-span-2' : ''} ${isSoldOut ? 'opacity-65 border-rose-200 cursor-not-allowed' : 'hairline hover:border-black/20 cursor-pointer'}">
+                    <article data-sfx-card data-sfx-idx="${menuIdx}" data-sfx-soldout="${isSoldOut ? '1' : '0'}" onclick="openItemModal(${menuIdx})" style="animation-delay:${Math.min(idx * 25, 200)}ms" class="group animate-fade-up bg-white rounded-3xl overflow-hidden border flex flex-col justify-between transition-all duration-200 ${isHeroCard ? 'sm:col-span-2' : ''} ${isSoldOut ? 'opacity-65 border-rose-200 cursor-not-allowed' : 'hairline hover:border-black/20 cursor-pointer'}">
                         <div>
-                            <div class="relative w-full ${isHeroCard ? 'aspect-[16/10] sm:aspect-[16/9]' : 'aspect-[4/3]'} bg-neutral-100 overflow-hidden">
+                            <div data-sfx-media class="relative w-full ${isHeroCard ? 'aspect-[16/10] sm:aspect-[16/9]' : 'aspect-[4/3]'} bg-neutral-100 overflow-hidden">
                                 ${m.image
                                     ? `<img src="${m.image}" loading="lazy" alt="" class="w-full h-full object-cover ${isSoldOut ? 'grayscale opacity-45' : 'group-hover:scale-[1.03] transition-transform duration-500'}">`
                                     : `<div class="w-full h-full flex items-center justify-center text-4xl ${isSoldOut ? 'grayscale' : ''}">🍽️</div>`
@@ -1222,6 +1227,23 @@
                 `;
             }).join('');
             if (window.lucide) lucide.createIcons();
+            if (window.SapsongFoodFX) {
+                const fxMode = (paymentConfig && paymentConfig.foodEffectMode) || 'full';
+                window.SapsongFoodFX.mountHero('#food-fx-hero-mount', menus, {
+                    mode: fxMode,
+                    systemType: 'food',
+                    kicker: 'CHEF SPOTLIGHT • LIVE FOOD FX',
+                    ctaLabel: '+ สั่งจานนี้',
+                    onSelect: (item, btnEl, discEl) => {
+                        const i = menus.indexOf(item);
+                        if (i >= 0) quickAddMenu(i, { stopPropagation() {}, currentTarget: discEl || btnEl });
+                    }
+                });
+                window.SapsongFoodFX.decorateCards('#menu-grid', menus, {
+                    mode: fxMode,
+                    systemType: 'food'
+                });
+            }
         }
 
         // ================= ขนาด (คิดราคาตามขนาดตรงๆ) & กลุ่มท็อปปิ้ง =================
@@ -1331,7 +1353,7 @@
             }
             updateCartUI();
             renderMenus();
-            triggerIdxFlyToCart();
+            triggerIdxFlyToCart(m, ev && ev.currentTarget);
             showToast(`✅ เพิ่ม "${m.name}" ลงตะกร้าแล้ว`);
         }
 
@@ -1532,7 +1554,7 @@
                 void badge.offsetWidth;
                 badge.classList.add('animate-pop');
             }
-            triggerIdxFlyToCart();
+            triggerIdxFlyToCart(activeMenu, document.getElementById('im-image-wrap'));
             showToast(`เพิ่ม "${activeMenu.name}" ลงตะกร้าแล้ว`);
         }
 
@@ -1590,7 +1612,19 @@
             if (grid) grid.className = idxGridBig ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4';
             if (btn) btn.innerText = idxGridBig ? '⊞ 2 แถว' : '☰ ใหญ่';
         }
-        function triggerIdxFlyToCart() {
+        function triggerIdxFlyToCart(item, fromEl) {
+            const fxMode = (paymentConfig && paymentConfig.foodEffectMode) || 'full';
+            if (window.SapsongFoodFX && fxMode !== 'off') {
+                window.SapsongFoodFX.flyToCart({
+                    fromEl,
+                    targetEl: '#floating-cart-bar',
+                    image: item && item.image ? item.image : '',
+                    price: item ? Number(item.price || 0) : 0,
+                    mode: fxMode,
+                    fallbackEmoji: '🍽️'
+                });
+                return;
+            }
             const dot = document.createElement('div');
             dot.className = 'fly-food-dot';
             dot.innerText = '🍽️';
@@ -2446,6 +2480,16 @@
                 document.getElementById('cart-modal').classList.add('hidden');
                 updateCartUI();
                 showOnlineBill(savedRecord);
+                if (window.SapsongFoodFX) {
+                    const firstOrdered = (savedRecord.items && savedRecord.items[0] && menus.find(m => m && savedRecord.items[0].name && savedRecord.items[0].name.indexOf(m.name) === 0)) || null;
+                    window.SapsongFoodFX.celebrate({
+                        mode: (paymentConfig && paymentConfig.foodEffectMode) || 'full',
+                        image: firstOrdered ? firstOrdered.image : '',
+                        emoji: '🍽️',
+                        title: `เชฟรับออเดอร์ #${savedRecord.orderId} แล้ว!`,
+                        subtitle: `ยอดรวม ฿${Number(savedRecord.total || 0).toLocaleString()} • กำลังปรุงร้อนๆ`
+                    });
+                }
                 const fullLink = document.getElementById('online-bill-full-link');
                 if (fullLink) {
                     fullLink.href = `receipt.html?shop=${encodeURIComponent(SHOP_ID)}&bill=${encodeURIComponent(savedRecord.orderId)}&new=1`;

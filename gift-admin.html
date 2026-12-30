@@ -85,6 +85,11 @@
             <input id="cfg-tag" placeholder="คำโปรย" class="inp">
             <input id="cfg-pp" placeholder="เบอร์พร้อมเพย์" class="inp">
             <input id="cfg-fee" type="number" placeholder="ค่าจัดส่งมาตรฐาน (บาท)" value="80" class="inp">
+            <select id="cfg-food-fx" class="inp sm:col-span-2 font-bold">
+              <option value="full">✨ เปิดเอฟเฟกต์เต็มระบบ (เวที 3D + ประกาย/ไอเย็นบนทุกการ์ด)</option>
+              <option value="cards">✨ เฉพาะบนการ์ดสินค้าทุกชิ้น (ไม่แสดงเวทีด้านบน)</option>
+              <option value="off">ปิดเอฟเฟกต์ (แสดงแบบเรียบปกติ)</option>
+            </select>
           </div>
           <button type="button" onclick="saveCfg()" class="px-5 py-2.5 rounded-xl bg-[#111111] text-white text-xs font-extrabold">💾 บันทึกการตั้งค่า</button>
         </div>
@@ -150,6 +155,7 @@
         document.getElementById('cfg-tag').value = c.tagline || '';
         document.getElementById('cfg-pp').value = c.promptpayId || '';
         document.getElementById('cfg-fee').value = c.deliveryFee || 80;
+        if (document.getElementById('cfg-food-fx')) document.getElementById('cfg-food-fx').value = c.foodEffectMode || 'full';
       });
       gRef.child('orders').on('value', s => {
         orders = Object.entries(s.val() || {}).map(([k, v]) => ({ key: k, ...v })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -206,7 +212,13 @@
     }
 
     function saveCfg() {
-      gRef.child('config').update({ shopName: document.getElementById('cfg-name').value.trim(), tagline: document.getElementById('cfg-tag').value.trim(), promptpayId: document.getElementById('cfg-pp').value.trim(), deliveryFee: Number(document.getElementById('cfg-fee').value || 80) });
+      gRef.child('config').update({
+        shopName: document.getElementById('cfg-name').value.trim(),
+        tagline: document.getElementById('cfg-tag').value.trim(),
+        promptpayId: document.getElementById('cfg-pp').value.trim(),
+        deliveryFee: Number(document.getElementById('cfg-fee').value || 80),
+        foodEffectMode: (document.getElementById('cfg-food-fx') && document.getElementById('cfg-food-fx').value) || 'full'
+      });
       alert('บันทึกการตั้งค่าแล้ว');
     }
   </script>

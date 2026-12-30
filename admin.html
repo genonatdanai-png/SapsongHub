@@ -781,6 +781,12 @@
                                 <option value="sky">🧊 ฟ้าสดใส (เครื่องดื่ม/ซีฟู้ด)</option>
                                 <option value="dark">🖤 ดำทองพรีเมียม (ปิ้งย่าง/บาร์)</option>
                             </select>
+                            <label class="block text-xs font-bold text-slate-800 pt-1.5">✨ เอฟเฟกต์อาหาร (Food-Effect หน้าร้าน)</label>
+                            <select id="set-food-fx" class="adm-field bg-white text-xs font-bold">
+                                <option value="full">🔥 เปิดเต็มระบบ (เวที 3D จานหมุน + เอฟเฟกต์ทุกเมนู)</option>
+                                <option value="cards">💨 เฉพาะบนการ์ดทุกเมนู (ควันร้อน/ไอเย็น + บินลงตะกร้า)</option>
+                                <option value="off">ปิด (แสดงแบบเรียบปกติ)</option>
+                            </select>
                         </div>
                         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
                             <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
@@ -2326,6 +2332,7 @@
                     shopLat: cfg.shopLat !== undefined && cfg.shopLat !== null ? cfg.shopLat : '',
                     shopLng: cfg.shopLng !== undefined && cfg.shopLng !== null ? cfg.shopLng : '',
                     shopTheme: cfg.shopTheme || 'orange',
+                    foodEffectMode: cfg.foodEffectMode || 'full',
                     autoScheduleEnabled: Boolean(cfg.autoScheduleEnabled),
                     openTime: cfg.openTime || '09:00',
                     closeTime: cfg.closeTime || '21:00',
@@ -2346,6 +2353,7 @@
                 document.getElementById('set-shop-lat').value = paymentConfig.shopLat;
                 document.getElementById('set-shop-lng').value = paymentConfig.shopLng;
                 document.getElementById('set-shop-theme').value = paymentConfig.shopTheme;
+                if (document.getElementById('set-food-fx')) document.getElementById('set-food-fx').value = paymentConfig.foodEffectMode || 'full';
                 document.getElementById('set-auto-schedule').checked = paymentConfig.autoScheduleEnabled;
                 document.getElementById('set-open-time').value = paymentConfig.openTime;
                 document.getElementById('set-close-time').value = paymentConfig.closeTime;
@@ -4069,6 +4077,7 @@
             paymentConfig.shopLat = shopLatRaw !== '' ? Number(shopLatRaw) : null;
             paymentConfig.shopLng = shopLngRaw !== '' ? Number(shopLngRaw) : null;
             paymentConfig.shopTheme = document.getElementById('set-shop-theme').value || 'orange';
+            paymentConfig.foodEffectMode = (document.getElementById('set-food-fx') && document.getElementById('set-food-fx').value) || 'full';
             paymentConfig.autoScheduleEnabled = document.getElementById('set-auto-schedule').checked;
             paymentConfig.openTime = document.getElementById('set-open-time').value || '09:00';
             paymentConfig.closeTime = document.getElementById('set-close-time').value || '21:00';

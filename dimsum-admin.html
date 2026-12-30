@@ -246,6 +246,14 @@
                             <label class="block text-xs font-bold text-stone-600 mb-1">ข้อความประกาศหน้าร้าน</label>
                             <input id="cfg-ann" type="text" placeholder="เช่น ติ่มซำนึ่งสด 10 เข่งแถม 1 เข่ง!" class="w-full px-3 py-2 border rounded-xl text-sm">
                         </div>
+                        <div>
+                            <label class="block text-xs font-bold text-stone-600 mb-1">✨ เอฟเฟกต์อาหาร (Food-Effect หน้าร้าน)</label>
+                            <select id="cfg-food-fx" class="w-full px-3 py-2 border rounded-xl text-sm bg-white font-bold">
+                                <option value="full">🔥 เปิดเต็มระบบ (เวที 3D จานหมุน + เอฟเฟกต์ทุกเมนู)</option>
+                                <option value="cards">💨 เฉพาะบนการ์ดทุกเมนู (ควันร้อน/ไอเย็น + บินลงตะกร้า)</option>
+                                <option value="off">ปิด (แสดงแบบเรียบปกติ)</option>
+                            </select>
+                        </div>
                         <button onclick="saveConfig()" class="w-full bg-red-900 hover:bg-red-950 text-amber-200 py-3 rounded-xl font-extrabold text-sm shadow">
                             💾 บันทึกการตั้งค่า
                         </button>
@@ -580,6 +588,7 @@
                 document.getElementById('cfg-open-time').value = configData.openTime || '06:00';
                 document.getElementById('cfg-close-time').value = configData.closeTime || '14:00';
                 document.getElementById('cfg-ann').value = configData.announcement || '';
+                if (document.getElementById('cfg-food-fx')) document.getElementById('cfg-food-fx').value = configData.foodEffectMode || 'full';
 
                 renderTablesGrid();
                 if (activeTableNo) renderTableModalBody();
@@ -1125,7 +1134,8 @@
                 autoScheduleEnabled: autoOn,
                 openTime: document.getElementById('cfg-open-time').value || '06:00',
                 closeTime: document.getElementById('cfg-close-time').value || '14:00',
-                announcement: document.getElementById('cfg-ann').value.trim()
+                announcement: document.getElementById('cfg-ann').value.trim(),
+                foodEffectMode: (document.getElementById('cfg-food-fx') && document.getElementById('cfg-food-fx').value) || 'full'
             };
             dimRef.child('config').update(payload).then(() => alert('✅ บันทึกการตั้งค่าเรียบร้อยครับ!'));
         }
