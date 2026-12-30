@@ -25,7 +25,7 @@
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
-    <script src="./demo-sandbox.js?v=120"></script>
+    <script src="./demo-sandbox.js?v=138"></script>
     <script src="./food-effect.js?v=137"></script>
     <style type="text/tailwindcss">
         @layer components {
@@ -1066,8 +1066,8 @@
                 const sizes = getMenuSizes(m);
                 const minP = sizes.length > 0 ? Math.min(...sizes.map(s => Number(s.price || 0))) : Number(m.price || 0);
                 return `
-                    <div onclick="openItemModal(${idx})" class="w-40 shrink-0 bg-white rounded-3xl overflow-hidden shadow-sm border border-orange-100 hover:border-orange-300 cursor-pointer transition active:scale-95">
-                        <div class="relative aspect-[4/3] bg-orange-50 overflow-hidden">
+                    <div data-sfx-card data-sfx-idx="${idx}" onclick="openItemModal(${idx})" class="w-40 shrink-0 bg-white rounded-3xl overflow-hidden shadow-sm border border-orange-100 hover:border-orange-300 cursor-pointer transition active:scale-95">
+                        <div data-sfx-media class="relative aspect-[4/3] bg-orange-50 overflow-hidden">
                             ${m.image ? `<img src="${m.image}" loading="lazy" class="w-full h-full object-cover">` : `<div class="w-full h-full flex items-center justify-center text-3xl">🍽️</div>`}
                             <span class="absolute top-2 left-2 bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow">🔥 แนะนำ</span>
                         </div>
@@ -1081,6 +1081,12 @@
                     </div>
                 `;
             }).join('');
+            if (window.SapsongFoodFX) {
+                window.SapsongFoodFX.decorateCards('#recommended-scroll', menus, {
+                    mode: (paymentConfig && paymentConfig.foodEffectMode) || 'full',
+                    systemType: 'food'
+                });
+            }
         }
 
         // ⚡ จำข้อมูลลูกค้า (ชื่อ / เบอร์ / ที่อยู่)

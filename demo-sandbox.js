@@ -85,7 +85,7 @@
           },
           {
             id: 'm2', name: 'พาสต้าครีมทรัฟเฟิลเบคอนกรอบ', category: 'พาสต้า & ของทานเล่น',
-            price: 210, image: './images/demo/food_pasta.jpg', isRecommended: true, available: true,
+            price: 210, image: './images/demo/food_pasta.jpg?v=138', isRecommended: true, available: true,
             description: 'เส้นสดคลุกซอสครีมเห็ดทรัฟเฟิลเข้มข้น โรยเบคอนกรอบ',
             toppingGroupIds: ['tg_addon']
           },
@@ -746,7 +746,7 @@
     const bar = document.createElement('div');
     bar.id = 'sapsong-demo-topbar';
     bar.className = 'no-print';
-    bar.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:99990;background:#11100e;color:#f4f1ea;border:1.5px solid #cdbb8c;border-radius:16px;padding:8px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;box-shadow:0 14px 36px rgba(0,0,0,0.34);font-family:Prompt,system-ui,sans-serif;font-size:12px;max-width:calc(100vw - 28px);';
+    bar.style.cssText = 'position:fixed;bottom:14px;right:14px;z-index:35;background:#11100e;color:#f4f1ea;border:1.5px solid #cdbb8c;border-radius:16px;padding:7px 11px;display:flex;flex-wrap:wrap;align-items:center;gap:7px;box-shadow:0 14px 36px rgba(0,0,0,0.34);font-family:Prompt,system-ui,sans-serif;font-size:12px;max-width:calc(100vw - 28px);';
 
     const badge = document.createElement('span');
     badge.style.cssText = 'color:#cdbb8c;font-weight:800;white-space:nowrap;';
