@@ -214,6 +214,10 @@
         flex-shrink: 0;
         transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
       }
+      @media (max-width: 480px) {
+        .sfx-thumbs { gap: 7px; }
+        .sfx-thumb { width: 41px; height: 41px; }
+      }
       .sfx-thumb img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
       .sfx-thumb.active {
         border-color: #cdbb8c;
@@ -502,6 +506,12 @@
         flex-shrink: 0;
       }
       .sfx-celebrate-thumb img { width: 100%; height: 100%; object-fit: cover; }
+      @keyframes sfxBarBounce {
+        0%, 100% { transform: scale(1); }
+        40% { transform: scale(1.045); }
+        72% { transform: scale(0.98); }
+      }
+      .sfx-bar-bounce { animation: sfxBarBounce 0.36s cubic-bezier(0.22, 1, 0.36, 1); }
       @media (prefers-reduced-motion: reduce) {
         .sfx-orbit-ring, .sfx-plume, .sfx-glint, .sfx-gold-sheen { animation: none !important; }
       }
@@ -625,10 +635,12 @@
       return;
     }
 
-    // Skip full DOM rebuild if identical signature already mounted
+    // Skip full DOM rebuild if identical signature already mounted (still refresh live items + onSelect)
     const sig = sorted.map(it => `${it.name}|${it.price}|${it.image}|${it.fxTemp || ''}`).join(';;') + '|' + systemType;
     const existing = heroRegistry.get(mountEl);
     if (existing && existing.sig === sig) {
+      existing.sorted = sorted;
+      existing.onSelect = options.onSelect;
       mountEl.classList.remove('hidden');
       return;
     }
@@ -708,6 +720,8 @@
 
     const inst = {
       sig,
+      sorted,
+      onSelect: options.onSelect,
       idx: 0,
       steamOn: true,
       autoOn: false,
@@ -787,9 +801,10 @@
       });
     });
     ctaBtn.addEventListener('click', () => {
-      const it = sorted[inst.idx];
-      if (it && typeof options.onSelect === 'function') {
-        options.onSelect(it, ctaBtn, discEl);
+      const curList = inst.sorted || sorted;
+      const it = curList[inst.idx];
+      if (it && typeof inst.onSelect === 'function') {
+        inst.onSelect(it, ctaBtn, discEl);
       }
     });
     steamBtn.addEventListener('click', () => {
@@ -1112,9 +1127,9 @@
       } else {
         orb.remove();
         if (targetEl) {
-          targetEl.classList.remove('bar-bounce');
+          targetEl.classList.remove('sfx-bar-bounce');
           void targetEl.offsetWidth;
-          targetEl.classList.add('bar-bounce');
+          targetEl.classList.add('sfx-bar-bounce');
         }
       }
     }

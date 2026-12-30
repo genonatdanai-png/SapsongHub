@@ -742,18 +742,72 @@
 
   function mountDemoBanner() {
     if (!document.body || document.getElementById('sapsong-demo-topbar')) return;
+    document.body.classList.add('sapsong-demo-active');
+    if (!document.getElementById('sapsong-demo-bar-style')) {
+      const ds = document.createElement('style');
+      ds.id = 'sapsong-demo-bar-style';
+      ds.textContent = `
+        body.sapsong-demo-active #sapsong-pwa-bar { display: none !important; }
+        body.sapsong-demo-active #floating-cart-bar,
+        body.sapsong-demo-active #cart-bar { bottom: 68px !important; }
+        #sapsong-demo-topbar {
+          position: fixed;
+          bottom: 12px;
+          right: 12px;
+          z-index: 35;
+          background: #11100e;
+          color: #f4f1ea;
+          border: 1.5px solid #cdbb8c;
+          border-radius: 16px;
+          padding: 7px 11px;
+          display: flex;
+          flex-wrap: nowrap;
+          align-items: center;
+          gap: 7px;
+          box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+          font-family: Prompt, system-ui, sans-serif;
+          font-size: 12px;
+          max-width: calc(100vw - 24px);
+        }
+        #sapsong-demo-topbar select {
+          background: #252d21;
+          color: #fffefa;
+          border: 1px solid rgba(205, 187, 140, 0.45);
+          border-radius: 10px;
+          padding: 4px 8px;
+          font-size: 12px;
+          font-family: inherit;
+          outline: none;
+          cursor: pointer;
+          min-width: 0;
+        }
+        @media (max-width: 640px) {
+          #sapsong-demo-topbar {
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            padding: 6px 8px;
+            gap: 6px;
+            justify-content: space-between;
+            max-width: none;
+          }
+          #sapsong-demo-topbar .demo-lbl-full { display: none; }
+          #sapsong-demo-topbar select { flex: 1; font-size: 11.5px; padding: 4px 6px; }
+          #sapsong-demo-topbar a { font-size: 11.5px; padding: 4px 9px; }
+        }
+      `;
+      document.head.appendChild(ds);
+    }
     const curFile = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
     const bar = document.createElement('div');
     bar.id = 'sapsong-demo-topbar';
     bar.className = 'no-print';
-    bar.style.cssText = 'position:fixed;bottom:14px;right:14px;z-index:35;background:#11100e;color:#f4f1ea;border:1.5px solid #cdbb8c;border-radius:16px;padding:7px 11px;display:flex;flex-wrap:wrap;align-items:center;gap:7px;box-shadow:0 14px 36px rgba(0,0,0,0.34);font-family:Prompt,system-ui,sans-serif;font-size:12px;max-width:calc(100vw - 28px);';
 
     const badge = document.createElement('span');
     badge.style.cssText = 'color:#cdbb8c;font-weight:800;white-space:nowrap;';
-    badge.textContent = '✨ โหมดทดลองระบบจริง';
+    badge.innerHTML = '✨<span class="demo-lbl-full"> โหมดทดลองระบบจริง</span>';
 
     const sel = document.createElement('select');
-    sel.style.cssText = 'background:#252d21;color:#fffefa;border:1px solid rgba(205,187,140,0.45);border-radius:10px;padding:4px 8px;font-size:12px;font-family:inherit;outline:none;cursor:pointer;';
     DEMO_PAGES.forEach(p => {
       const opt = document.createElement('option');
       opt.value = p.file.includes('?') ? `./${p.file}` : `./${p.file}?shop=${SID}&demo=1`;
@@ -765,8 +819,8 @@
 
     const back = document.createElement('a');
     back.href = './hub.html';
-    back.textContent = '← กลับ SAPSONG HUB';
-    back.style.cssText = 'background:#cdbb8c;color:#141311;font-weight:800;padding:4px 10px;border-radius:10px;text-decoration:none;white-space:nowrap;';
+    back.textContent = '← HUB';
+    back.style.cssText = 'background:#cdbb8c;color:#141311;font-weight:800;padding:4px 10px;border-radius:10px;text-decoration:none;white-space:nowrap;flex-shrink:0;';
 
     bar.appendChild(badge);
     bar.appendChild(sel);
