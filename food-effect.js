@@ -778,8 +778,7 @@
     return 'hot';
   }
 
-  function detectWorldKey(item, idx, systemType) {
-    const t = `${(item && item.name) || ''} ${(item && item.category) || ''} ${(item && item.desc) || ''} ${(item && item.description) || ''}`;
+  function matchWorldRegex(t) {
     if (/(มัทฉะ|ชาเขียว|เขียว|สลัด|matcha|green tea|salad)/i.test(t)) return 'matcha';
     if (/(สตรอว์เบอร์รี|เบอร์รี|ชมพู|กุหลาบ|เค้ก|ดอกไม้|ช่อ|strawberry|berry|rose|pink|cake)/i.test(t)) return 'berry';
     if (/(มะม่วง|ยูซุ|มะนาว|น้ำผึ้ง|ส้ม|เสาวรส|แซลมอน|ลาวา|ไข่เค็ม|tropical|mango|yuzu|lemon|honey|salmon|orange)/i.test(t)) return 'tropical';
@@ -787,6 +786,15 @@
     if (/(ทรัฟเฟิล|มอคค่า|ช็อกโกแลต|โกโก้|เอสเปรสโซ|truffle|mocha|chocolate|cocoa|espresso)/i.test(t)) return 'mocha';
     if (/(ติ่มซำ|ฮะเก๋า|ขนมจีบ|ต้มยำ|เผ็ด|แซ่บ|ยำ|กะเพรา|ปอเปี๊ยะ|dimsum|spicy|chili)/i.test(t)) return 'imperial';
     if (/(วากิว|คาราเมล|ครอฟเฟิล|กาแฟ|ลาเต้|อเมริกาโน่|ย่าง|ทอด|เป็ด|หมู|เนื้อ|wagyu|caramel|croffle|latte|americano|coffee|grill)/i.test(t)) return 'caramel';
+    return '';
+  }
+
+  function detectWorldKey(item, idx, systemType) {
+    const nameStr = String((item && item.name) || '');
+    const byName = matchWorldRegex(nameStr);
+    if (byName) return byName;
+    const byMeta = matchWorldRegex(`${(item && item.category) || ''} ${(item && item.desc) || ''} ${(item && item.description) || ''}`);
+    if (byMeta) return byMeta;
     if (systemType === 'dimsum') return ['imperial', 'caramel', 'tropical', 'mocha', 'matcha', 'berry'][idx % 6];
     if (systemType === 'gift') return ['berry', 'velvet', 'tropical', 'caramel'][idx % 4];
     return WORLD_CYCLE[idx % WORLD_CYCLE.length];
