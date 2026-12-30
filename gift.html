@@ -24,7 +24,10 @@
   <header class="sticky top-0 z-30 bg-[#FDF8F6]/92 backdrop-blur border-b border-rose-200/60">
     <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-11 h-11 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center text-2xl shrink-0">💐</div>
+        <div class="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white ring-2 ring-[#cdbb8c]/85 shadow-md text-rose-700 flex items-center justify-center text-2xl overflow-hidden shrink-0">
+          <span>💐</span>
+          <img id="shop-logo" src="" alt="" class="hidden absolute inset-0 w-full h-full object-contain p-1 bg-white" style="image-rendering:-webkit-optimize-contrast;filter:contrast(1.06);">
+        </div>
         <div class="min-w-0">
           <h1 id="hdr-title" class="font-extrabold text-sm sm:text-base truncate">ร้านดอกไม้ เค้กสั่งทำ &amp; กระเช้าของขวัญ</h1>
           <p id="hdr-sub" class="text-[11px] text-stone-500 truncate">เลือกโทนสี • เขียนการ์ดอวยพร • ไรเดอร์ส่งพร้อมรูปยืนยัน</p>
@@ -215,6 +218,11 @@
       config = s.val() || {};
       if (config.shopName) { document.getElementById('hdr-title').textContent = config.shopName; document.title = config.shopName; }
       if (config.tagline) document.getElementById('hdr-sub').textContent = config.tagline;
+      const logoImg = document.getElementById('shop-logo');
+      if (logoImg) {
+        if (config.shopLogo) { logoImg.src = config.shopLogo; logoImg.classList.remove('hidden'); }
+        else logoImg.classList.add('hidden');
+      }
       if (Object.keys(products).length) renderProducts();
     });
     gRef.child('products').on('value', s => { products = s.val() || {}; renderProducts(); });

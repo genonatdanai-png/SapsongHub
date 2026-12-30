@@ -72,6 +72,69 @@
         .marquee-track { display: inline-block; min-width: 100%; animation: slowMarquee 22s linear infinite; will-change: transform; }
         .marquee-wrap:hover .marquee-track { animation-play-state: paused; }
         @keyframes slowMarquee { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+        @keyframes logoRimFlow { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+        @keyframes logoGlassSheen { 0%,64% { transform: translate3d(-155%,0,0) skewX(-22deg); } 100% { transform: translate3d(265%,0,0) skewX(-22deg); } }
+        .shop-logo-medallion {
+            position: relative;
+            padding: 3px;
+            border-radius: 24px;
+            background: linear-gradient(135deg, #cdbb8c 0%, #f7ebd0 34%, #3a4534 68%, #cdbb8c 100%);
+            background-size: 220% 220%;
+            animation: logoRimFlow 7.5s ease-in-out infinite;
+            box-shadow: 0 16px 34px -8px rgba(17, 16, 14, 0.22), 0 4px 12px rgba(205, 187, 140, 0.32);
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+        }
+        .shop-logo-medallion:hover {
+            transform: scale(1.045) translateY(-2px);
+            box-shadow: 0 22px 42px -8px rgba(17, 16, 14, 0.28), 0 6px 18px rgba(205, 187, 140, 0.45);
+        }
+        .shop-logo-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 21px;
+            background: #ffffff;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .shop-logo-inner::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 48%;
+            pointer-events: none;
+            z-index: 3;
+            background: linear-gradient(105deg, transparent 18%, rgba(255, 255, 255, 0.56) 50%, transparent 82%);
+            transform: translate3d(-155%, 0, 0) skewX(-22deg);
+            animation: logoGlassSheen 5.4s ease-in-out infinite;
+        }
+        .shop-logo-img {
+            image-rendering: -webkit-optimize-contrast;
+            filter: contrast(1.07);
+        }
+        .shop-logo-seal {
+            position: absolute;
+            right: -5px;
+            bottom: -5px;
+            width: 24px;
+            height: 24px;
+            border-radius: 999px;
+            background: #11100e;
+            color: #cdbb8c;
+            border: 2px solid #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 800;
+            box-shadow: 0 4px 10px rgba(17, 16, 14, 0.25);
+            z-index: 4;
+            pointer-events: none;
+        }
     </style>
 </head>
 <body class="bg-[#FBFBF9] min-h-screen pb-32 text-[#111111] antialiased selection:bg-[#111111] selection:text-white">
@@ -88,10 +151,10 @@
     <!-- ==================== 1. STICKY GLASSMORPHISM TOP BAR (Aura Bistro Theme) ==================== -->
     <nav id="lux-top-nav" class="sticky top-0 z-40 glass-bar border-b hairline">
         <div class="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0 flex-1">
-                <div class="relative w-8 h-8 rounded-xl bg-[#111111] text-white flex items-center justify-center font-semibold text-xs tracking-wider overflow-hidden shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <div class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white text-[#111111] ring-2 ring-[#cdbb8c]/75 shadow-sm flex items-center justify-center font-bold text-xs tracking-wider overflow-hidden shrink-0">
                     <span>SH</span>
-                    <img id="nav-mini-logo" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover bg-white">
+                    <img id="nav-mini-logo" src="" alt="" class="hidden absolute inset-0 w-full h-full object-contain p-0.5 bg-white shop-logo-img">
                 </div>
                 <span id="nav-mini-title" class="font-semibold text-sm sm:text-base tracking-tight text-[#111111] truncate">กำลังโหลดร้านค้า...</span>
             </div>
@@ -139,13 +202,16 @@
         </div>
 
         <!-- ==================== 2. COMPACT EDITORIAL HERO & FULFILLMENT SWITCHER ==================== -->
-        <header class="relative overflow-hidden bg-white rounded-3xl border hairline p-6 sm:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <header class="relative overflow-hidden bg-white rounded-3xl border hairline p-5 sm:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6" style="background: radial-gradient(circle at 72px 72px, rgba(205,187,140,0.16), transparent 45%), #ffffff;">
             <div id="hero-bg-gradient" class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-orange-500 via-rose-500 to-pink-600 transition-all duration-500"></div>
 
-            <div class="flex items-start gap-4 sm:gap-5 max-w-2xl min-w-0">
-                <div class="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#FBFBF9] border hairline flex items-center justify-center text-3xl overflow-hidden shrink-0">
-                    <span>🍽️</span>
-                    <img id="hdr-logo" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover bg-white">
+            <div class="flex items-center gap-4 sm:gap-6 max-w-2xl min-w-0">
+                <div class="shop-logo-medallion w-24 h-24 sm:w-28 sm:h-28 shrink-0">
+                    <div class="shop-logo-inner text-4xl">
+                        <span>🍽️</span>
+                        <img id="hdr-logo" src="" alt="" class="hidden absolute inset-0 w-full h-full object-contain p-1.5 bg-white shop-logo-img">
+                    </div>
+                    <span class="shop-logo-seal" aria-hidden="true">✦</span>
                 </div>
                 <div class="min-w-0 space-y-2">
                     <div class="flex flex-wrap items-center gap-2">

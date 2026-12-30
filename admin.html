@@ -688,7 +688,7 @@
                     <h2 class="text-base font-bold text-slate-800">⚙️ ตั้งค่าร้านค้า, ค่าส่งไรเดอร์, ช่องทางติดต่อ & พร้อมเพย์</h2>
                     <div class="flex items-center gap-4 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
                         <div class="w-16 h-16 rounded-2xl bg-white border flex items-center justify-center overflow-hidden shrink-0">
-                            <img id="set-logo-preview" src="" class="hidden w-full h-full object-cover">
+                            <img id="set-logo-preview" src="" class="hidden w-full h-full object-contain p-1 bg-white">
                             <span id="set-logo-ph" class="text-[11px] text-slate-400">โลโก้</span>
                         </div>
                         <div>
@@ -3963,7 +3963,7 @@
             const lBox = document.getElementById('login-logo-box'), nLogo = document.getElementById('nav-logo'),
                   sPrev = document.getElementById('set-logo-preview'), sPh = document.getElementById('set-logo-ph');
             if (b64) {
-                lBox.innerHTML = `<img src="${b64}" class="w-full h-full object-cover">`;
+                lBox.innerHTML = `<img src="${b64}" class="w-full h-full object-contain p-1 bg-white">`;
                 nLogo.src = b64; nLogo.classList.remove('hidden');
                 sPrev.src = b64; sPrev.classList.remove('hidden'); sPh.classList.add('hidden');
             } else {
@@ -3979,16 +3979,24 @@
             r.onload = ev => {
                 const img = new Image();
                 img.onload = () => {
+                    const SIZE = 512;
                     const c = document.createElement('canvas');
-                    c.width = 240; c.height = 240;
+                    c.width = SIZE; c.height = SIZE;
                     const ctx = c.getContext('2d');
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
                     ctx.fillStyle = '#ffffff';
-                    ctx.fillRect(0, 0, 240, 240);
-                    const scale = Math.min(240 / img.width, 240 / img.height);
+                    ctx.fillRect(0, 0, SIZE, SIZE);
+                    const pad = 20;
+                    const maxDim = SIZE - pad * 2;
+                    const scale = Math.min(maxDim / img.width, maxDim / img.height);
                     const w = img.width * scale;
                     const h = img.height * scale;
-                    ctx.drawImage(img, (240 - w) / 2, (240 - h) / 2, w, h);
-                    paymentConfig.shopLogo = c.toDataURL('image/jpeg', 0.9);
+                    ctx.drawImage(img, (SIZE - w) / 2, (SIZE - h) / 2, w, h);
+                    // Preserve razor-sharp PNG for crisp Thai text/line logos; fallback to high-quality JPEG only if large photo
+                    let out = c.toDataURL('image/png');
+                    if (out.length > 240000) out = c.toDataURL('image/jpeg', 0.95);
+                    paymentConfig.shopLogo = out;
                     applyLogoUI(paymentConfig.shopLogo);
                 };
                 img.src = ev.target.result;
