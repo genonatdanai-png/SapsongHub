@@ -97,7 +97,7 @@
           },
           {
             id: 'm4', name: 'อเมริกาโน่น้ำผึ้งมะนาวสด', category: 'กาแฟ & มัทฉะ',
-            price: 95, image: './images/demo/food_americano.jpg', isRecommended: false, available: true,
+            price: 95, image: './images/demo/food_americano.jpg?v=142', isRecommended: false, available: true,
             description: 'เมล็ดคั่วกลางผสมน้ำผึ้งป่าและมะนาวคั้นสด',
             toppingGroupIds: ['tg_sweet']
           },
