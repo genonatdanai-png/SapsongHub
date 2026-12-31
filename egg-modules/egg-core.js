@@ -130,7 +130,7 @@
     drivers: {},
     routes: {},
     hr: { locations: {}, employees: {}, attendance: {}, requests: {}, advances: {}, piecework: {}, payrolls: {} },
-    accounting: { taxConfig: {}, wallets: {}, ledger: {}, monthlySummary: {}, payables: {}, flockAssets: {}, trayDepositLogs: {}, billingNotes: {}, expenses: {} },
+    accounting: { taxConfig: {}, wallets: {}, ledger: {}, monthlySummary: {}, payables: {}, flockAssets: {}, fixedAssets: {}, trayDepositLogs: {}, billingNotes: {}, whtLogs: {}, expenses: {} },
     currentRole: 'owner',
     currentStaff: null,
     isConnected: navigator.onLine !== false

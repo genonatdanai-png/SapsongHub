@@ -15,15 +15,164 @@
   }
 
   let mountId = '';
-  let activeSubTab = 'overview'; // 'overview' | 'arap' | 'trays' | 'tax' | 'export'
+  let activeSubTab = 'overview'; // 'overview' | 'assets' | 'arap' | 'trays' | 'tax' | 'export'
   let selectedYM = C.formatLocalYM();
   let isAccBusy = false;
+  let editingAssetId = '';
+
+  const ASSET_CATEGORIES = {
+    building:  { label: '🏠 โรงเรือน / ระบบ EVAP', defaultYears: 20, defaultCC: 'farm',     taxRate: '5%/ปี' },
+    cage:      { label: '⚙️ กรงตับ / ระบบอาหาร-น้ำ / พัดลม', defaultYears: 5, defaultCC: 'farm', taxRate: '20%/ปี' },
+    grader:    { label: '🥚 เครื่องคัดไข่ / เครื่องชั่ง / อุปกรณ์แพ็ก', defaultYears: 5, defaultCC: 'farm', taxRate: '20%/ปี' },
+    vehicle:   { label: '🚚 รถกระบะ / รถตู้ทึบสายส่งไข่', defaultYears: 5, defaultCC: 'delivery', taxRate: '20%/ปี' },
+    energy:    { label: '☀️ โซลาร์เซลล์ / ห้องเย็น / เครื่องปั่นไฟ', defaultYears: 10, defaultCC: 'farm', taxRate: '10%/ปี' },
+    it_pos:    { label: '💻 คอมพิวเตอร์ / POS / กล้องวงจรปิด', defaultYears: 3, defaultCC: 'retail', taxRate: '33.3%/ปี' },
+    other:     { label: '📦 อุปกรณ์ถาวรอื่นๆ', defaultYears: 5, defaultCC: 'admin', taxRate: '20%/ปี' }
+  };
+
+  const ASSET_PRESETS = [
+    { name: 'โรงเรือนไก่ไข่ระบบปิด EVAP', category: 'building', costCenter: 'farm', years: 20, cost: 850000, salvage: 1 },
+    { name: 'ชุดกรงตับ + ระบบน้ำนิปเปิ้ล', category: 'cage', costCenter: 'farm', years: 5, cost: 180000, salvage: 1 },
+    { name: 'เครื่องคัดขนาดไข่ไก่ไฟฟ้า', category: 'grader', costCenter: 'farm', years: 5, cost: 95000, salvage: 1 },
+    { name: 'รถกระบะตู้ทึบสายส่งไข่', category: 'vehicle', costCenter: 'delivery', years: 5, cost: 550000, salvage: 50000 },
+    { name: 'ระบบโซลาร์เซลล์ลดค่าไฟฟาร์ม', category: 'energy', costCenter: 'farm', years: 10, cost: 220000, salvage: 1 }
+  ];
 
   // ================= Data Helpers =================
   function getAcc() {
     return C.state.accounting || {
       taxConfig: {}, wallets: {}, ledger: {}, monthlySummary: {},
-      payables: {}, flockAssets: {}, trayDepositLogs: {}, billingNotes: {}, whtLogs: {}
+      payables: {}, flockAssets: {}, fixedAssets: {}, trayDepositLogs: {}, billingNotes: {}, whtLogs: {}
+    };
+  }
+
+  function getFixedAssetsList() {
+    return Object.entries(getAcc().fixedAssets || {})
+      .map(([k, v]) => Object.assign({ id: k }, v))
+      .filter(a => a && a.name)
+      .sort((a, b) => {
+        if ((a.status === 'disposed') !== (b.status === 'disposed')) return a.status === 'disposed' ? 1 : -1;
+        return String(b.purchaseDate || '').localeCompare(String(a.purchaseDate || ''));
+      });
+  }
+
+  function getMonthRangeYMD(ym) {
+    const parts = String(ym || C.formatLocalYM()).split('-').map(Number);
+    const y = parts[0] || new Date().getFullYear();
+    const m = parts[1] || (new Date().getMonth() + 1);
+    const start = `${y}-${String(m).padStart(2, '0')}-01`;
+    const lastDay = new Date(y, m, 0).getDate();
+    const end = `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+    return { start, end, daysInMonth: lastDay };
+  }
+
+  function calcAssetMetrics(a, asOfYMD) {
+    const cost = Math.max(0, C.round2(C.num(a.purchaseCost, 0)));
+    const salvage = Math.min(cost, Math.max(0, C.round2(C.num(a.salvageValue, 1))));
+    const base = Math.max(0, C.round2(cost - salvage));
+    const years = Math.max(1, C.num(a.usefulLifeYears, 5));
+    const totalDays = Math.max(1, Math.round(years * 365));
+    const annualDep = C.round2(base / years);
+    const monthlyDep = C.round2(annualDep / 12);
+    const dailyDep = C.round2(base / totalDays);
+
+    const today = asOfYMD || C.formatLocalYMD();
+    const pDate = a.purchaseDate || today;
+    const stopDate = (a.status === 'disposed' && a.disposedDate && a.disposedDate < today) ? a.disposedDate : today;
+    const daysElapsed = Math.max(0, C.daysBetween(pDate, stopDate));
+    const accumulatedDep = C.round2(Math.min(base, (base * daysElapsed) / totalDays));
+    const nbv = C.round2(Math.max(salvage, cost - accumulatedDep));
+    const depPct = base > 0 ? Math.min(100, Math.round((accumulatedDep / base) * 100)) : 100;
+    const isFullyDepreciated = base <= 0 || accumulatedDep >= base - 0.01;
+    const isActive = a.status !== 'disposed' && !isFullyDepreciated;
+    const remainDays = isActive ? Math.max(0, totalDays - daysElapsed) : 0;
+
+    return {
+      cost, salvage, base, years, totalDays,
+      annualDep, monthlyDep, dailyDep,
+      daysElapsed, remainDays, accumulatedDep, nbv, depPct,
+      isFullyDepreciated, isActive,
+      activeMonthlyDep: isActive ? monthlyDep : 0,
+      activeDailyDep: isActive ? dailyDep : 0
+    };
+  }
+
+  function calcAssetDepForMonth(a, ym) {
+    if (!a || !a.name) return 0;
+    const { start, end } = getMonthRangeYMD(ym);
+    const pDate = a.purchaseDate || start;
+    if (pDate > end) return 0;
+    const dDate = (a.status === 'disposed' && a.disposedDate) ? a.disposedDate : '';
+    if (dDate && dDate < start) return 0;
+
+    const cost = Math.max(0, C.round2(C.num(a.purchaseCost, 0)));
+    const salvage = Math.min(cost, Math.max(0, C.round2(C.num(a.salvageValue, 1))));
+    const base = Math.max(0, C.round2(cost - salvage));
+    if (base <= 0) return 0;
+    const years = Math.max(1, C.num(a.usefulLifeYears, 5));
+    const totalDays = Math.max(1, Math.round(years * 365));
+
+    // Cumulative depreciation right before month start vs at effective month end
+    const effStart = pDate > start ? pDate : start;
+    const effEnd = (dDate && dDate < end) ? dDate : end;
+    if (effEnd < effStart) return 0;
+
+    const daysBefore = Math.max(0, C.daysBetween(pDate, start));
+    const daysThrough = Math.max(0, C.daysBetween(pDate, effEnd) + 1);
+    const cumBefore = Math.min(base, (base * daysBefore) / totalDays);
+    const cumAfter = Math.min(base, (base * daysThrough) / totalDays);
+    return C.round2(Math.max(0, cumAfter - cumBefore));
+  }
+
+  function computeFixedAssetsSummary(ymForMonthly) {
+    const assets = getFixedAssetsList();
+    const ym = (ymForMonthly && ymForMonthly !== 'ALL') ? ymForMonthly : C.formatLocalYM();
+    const byCCMonth = { farm: 0, delivery: 0, retail: 0, admin: 0 };
+    let totalCost = 0, totalAccumDep = 0, totalNBV = 0;
+    let activeMonthlyTotal = 0, activeDailyTotal = 0, activeFarmDaily = 0, activeFarmMonthly = 0;
+    let monthTotalDep = 0, activeCount = 0;
+
+    assets.forEach(a => {
+      const m = calcAssetMetrics(a);
+      if (a.status !== 'disposed') {
+        totalCost = C.round2(totalCost + m.cost);
+        totalAccumDep = C.round2(totalAccumDep + m.accumulatedDep);
+        totalNBV = C.round2(totalNBV + m.nbv);
+        if (m.isActive) activeCount++;
+        activeMonthlyTotal = C.round2(activeMonthlyTotal + m.activeMonthlyDep);
+        activeDailyTotal = C.round2(activeDailyTotal + m.activeDailyDep);
+        if ((a.costCenter || 'farm') === 'farm') {
+          activeFarmDaily = C.round2(activeFarmDaily + m.activeDailyDep);
+          activeFarmMonthly = C.round2(activeFarmMonthly + m.activeMonthlyDep);
+        }
+      }
+      const mDep = calcAssetDepForMonth(a, ym);
+      if (mDep > 0) {
+        const cc = byCCMonth[a.costCenter] !== undefined ? a.costCenter : 'farm';
+        byCCMonth[cc] = C.round2(byCCMonth[cc] + mDep);
+        monthTotalDep = C.round2(monthTotalDep + mDep);
+      }
+    });
+
+    const postedInMonth = getFlatLedger(ym)
+      .filter(tx => tx.type === 'expense' && tx.refType === 'depreciation')
+      .reduce((s, tx) => C.round2(s + C.num(tx.amount)), 0);
+
+    return {
+      assets,
+      ym,
+      activeCount,
+      totalCost,
+      totalAccumDep,
+      totalNBV,
+      activeMonthlyTotal,
+      activeDailyTotal,
+      activeFarmDaily,
+      activeFarmMonthly,
+      monthTotalDep,
+      byCCMonth,
+      postedInMonth,
+      hasPostedMonth: postedInMonth > 0
     };
   }
 
@@ -158,12 +307,24 @@
     const feedUsedCost = C.round2(logs.reduce((s, l) => s + C.num(l.feedCost), 0));
     const henAmortCost = C.round2(logs.reduce((s, l) => s + C.num(l.dailyAmortization), 0));
     const farmOperatingExp = C.round2(entries
-      .filter(tx => tx.type === 'expense' && tx.costCenter === 'farm' && tx.refType !== 'feed_purchase' && tx.refType !== 'flock')
+      .filter(tx => tx.type === 'expense' && tx.costCenter === 'farm' && tx.refType !== 'feed_purchase' && tx.refType !== 'flock' && tx.refType !== 'fixed_asset_purchase')
       .reduce((s, tx) => s + C.num(tx.amount), 0));
+
+    // Fixed Asset Depreciation (posted in ledger vs estimated unposted for period)
+    const fixedDepPostedTotal = C.round2(entries
+      .filter(tx => tx.type === 'expense' && tx.refType === 'depreciation')
+      .reduce((s, tx) => s + C.num(tx.amount), 0));
+    const fixedDepPostedFarm = C.round2(entries
+      .filter(tx => tx.type === 'expense' && tx.refType === 'depreciation' && tx.costCenter === 'farm')
+      .reduce((s, tx) => s + C.num(tx.amount), 0));
+    const assetSummary = computeFixedAssetsSummary(ymFilter === 'ALL' ? C.formatLocalYM() : ymFilter);
+    const estUnpostedFarmDep = (ymFilter && ymFilter !== 'ALL' && fixedDepPostedFarm <= 0) ? assetSummary.byCCMonth.farm : 0;
 
     const totalFarmProdCost = C.round2(feedUsedCost + henAmortCost + farmOperatingExp);
     const prodCostPerEgg = eggsProduced > 0 ? C.round2(totalFarmProdCost / eggsProduced) : 0;
     const prodCostPerTray = C.round2(prodCostPerEgg * ept);
+    const totalFarmProdCostWithEstDep = C.round2(totalFarmProdCost + estUnpostedFarmDep);
+    const prodCostPerTrayWithDep = eggsProduced > 0 ? C.round2((totalFarmProdCostWithEstDep / eggsProduced) * ept) : 0;
 
     // Average selling price per tray from orders in period
     const orders = Object.values(C.state.orders || {}).filter(o => {
@@ -195,7 +356,8 @@
       lossFarm, lossRetail, lossDelivery, totalLoss,
       netProfitCashAccrual,
       eggsProduced, feedUsedCost, henAmortCost, farmOperatingExp, totalFarmProdCost,
-      prodCostPerEgg, prodCostPerTray, avgSellPerTray, marginPerTray
+      prodCostPerEgg, prodCostPerTray, prodCostPerTrayWithDep, avgSellPerTray, marginPerTray,
+      fixedDepPostedTotal, fixedDepPostedFarm, estUnpostedFarmDep
     };
   }
 
@@ -612,6 +774,254 @@
     }
   }
 
+  // ================= 4B. Fixed Assets & Depreciation (ค่าเสื่อมราคาฟาร์มไข่) =================
+  function onAssetCategoryChange() {
+    const cat = document.getElementById('fa-cat')?.value || 'building';
+    const meta = ASSET_CATEGORIES[cat];
+    if (!meta) return;
+    const yearsEl = document.getElementById('fa-years');
+    const ccEl = document.getElementById('fa-cc');
+    if (yearsEl && !editingAssetId) yearsEl.value = meta.defaultYears;
+    if (ccEl && !editingAssetId) ccEl.value = meta.defaultCC;
+    updateAssetPreview();
+  }
+
+  function applyAssetPreset(idx) {
+    const p = ASSET_PRESETS[idx];
+    if (!p) return;
+    editingAssetId = '';
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    setVal('fa-edit-id', '');
+    setVal('fa-name', p.name);
+    setVal('fa-cat', p.category);
+    setVal('fa-cc', p.costCenter);
+    setVal('fa-cost', p.cost);
+    setVal('fa-salvage', p.salvage);
+    setVal('fa-years', p.years);
+    setVal('fa-date', C.formatLocalYMD());
+    setVal('fa-wallet', 'none');
+    updateAssetPreview();
+    C.toast(`⚡ กรอกตัวอย่าง "${p.name}" แล้ว — ปรับราคา/วันซื้อแล้วกดบันทึกได้เลย`, 'info');
+  }
+
+  function updateAssetPreview() {
+    const box = document.getElementById('fa-live-preview');
+    if (!box) return;
+    const cost = Math.max(0, C.round2(C.num(document.getElementById('fa-cost')?.value, 0)));
+    const salvage = Math.min(cost, Math.max(0, C.round2(C.num(document.getElementById('fa-salvage')?.value, 1))));
+    const years = Math.max(1, C.num(document.getElementById('fa-years')?.value, 5));
+    const base = Math.max(0, C.round2(cost - salvage));
+    const perYear = C.round2(base / years);
+    const perMonth = C.round2(perYear / 12);
+    const perDay = C.round2(base / Math.round(years * 365));
+    box.innerHTML = cost > 0
+      ? `📉 ค่าเสื่อมเส้นตรง: <strong>${C.fmtMoney(perYear)} บ./ปี</strong> • <strong>${C.fmtMoney(perMonth)} บ./เดือน</strong> • <strong>${C.fmtMoney(perDay)} บ./วัน</strong> (ฐานคำนวณ ${C.fmtMoney(base)} บ.)`
+      : `กรอกราคาซื้อและอายุใช้งานเพื่อดูยอดค่าเสื่อมราคาอัตโนมัติ`;
+  }
+
+  async function saveFixedAsset() {
+    if (isAccBusy) return;
+    const editId = (document.getElementById('fa-edit-id')?.value || '').trim();
+    const name = (document.getElementById('fa-name')?.value || '').trim();
+    const category = document.getElementById('fa-cat')?.value || 'building';
+    const costCenter = document.getElementById('fa-cc')?.value || 'farm';
+    const purchaseDate = document.getElementById('fa-date')?.value || C.formatLocalYMD();
+    const purchaseCost = C.round2(Math.max(0, C.num(document.getElementById('fa-cost')?.value, 0)));
+    const salvageValue = C.round2(Math.min(purchaseCost, Math.max(0, C.num(document.getElementById('fa-salvage')?.value, 1))));
+    const usefulLifeYears = Math.max(1, Math.min(50, C.num(document.getElementById('fa-years')?.value, 5)));
+    const serialOrNote = (document.getElementById('fa-note')?.value || '').trim();
+    const payWallet = document.getElementById('fa-wallet')?.value || 'none';
+
+    if (!name || purchaseCost <= 0) {
+      return C.toast('กรุณากรอกชื่อสินทรัพย์และราคาซื้อให้ครบครับ', 'warn');
+    }
+
+    isAccBusy = true;
+    try {
+      const id = editId || ('fa_' + Date.now().toString(36));
+      const existing = editId && getAcc().fixedAssets ? getAcc().fixedAssets[editId] : null;
+      const record = {
+        id,
+        name,
+        category,
+        costCenter,
+        purchaseDate,
+        purchaseCost,
+        salvageValue,
+        usefulLifeYears,
+        note: serialOrNote,
+        status: (existing && existing.status) || 'active',
+        disposedDate: (existing && existing.disposedDate) || '',
+        disposalAmount: C.num(existing && existing.disposalAmount, 0),
+        createdAt: (existing && existing.createdAt) || Date.now(),
+        updatedAt: Date.now()
+      };
+
+      await C.safeSet(`_accounting/fixedAssets/${id}`, record);
+
+      // If newly bought and user chose to deduct cash/bank now, record as CapEx wallet outflow (not immediate P&L operating expense!)
+      if (!editId && (payWallet === 'shopCash' || payWallet === 'bankTransfer')) {
+        await C.adjustWallet(payWallet, -purchaseCost);
+        await C.postLedger({
+          type: 'transfer',
+          costCenter,
+          category: 'ซื้อสินทรัพย์ถาวร (CapEx)',
+          vatCategory: 'none',
+          wallet: 'none',
+          skipMirror: true,
+          amount: purchaseCost,
+          date: purchaseDate,
+          refType: 'fixed_asset_purchase',
+          refId: id,
+          note: `ซื้อสินทรัพย์ "${name}" จ่ายจาก${payWallet === 'bankTransfer' ? 'ธนาคาร' : 'เงินสด'}`
+        });
+      }
+
+      await C.logAudit('SAVE_FIXED_ASSET', `${editId ? 'แก้ไข' : 'เพิ่ม'}สินทรัพย์ "${name}" (${C.fmtMoney(purchaseCost)} บ., ${usefulLifeYears} ปี)`);
+      editingAssetId = '';
+      C.toast(`✅ บันทึกสินทรัพย์ "${name}" เรียบร้อย`, 'success');
+      renderAccounting();
+    } catch (err) {
+      C.toast('❌ บันทึกสินทรัพย์ไม่สำเร็จ: ' + (err.message || err), 'error');
+    } finally {
+      isAccBusy = false;
+    }
+  }
+
+  function editFixedAsset(id) {
+    const a = getAcc().fixedAssets && getAcc().fixedAssets[id];
+    if (!a) return;
+    editingAssetId = id;
+    renderAccounting();
+    const form = document.getElementById('fa-form-card');
+    if (form && form.scrollIntoView) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function cancelEditAsset() {
+    editingAssetId = '';
+    renderAccounting();
+  }
+
+  async function disposeFixedAsset(id) {
+    if (isAccBusy) return;
+    const a = getAcc().fixedAssets && getAcc().fixedAssets[id];
+    if (!a || a.status === 'disposed') return;
+
+    const m = calcAssetMetrics(a);
+    const saleStr = prompt(`จำหน่าย / ขายซาก "${a.name}"\nมูลค่าคงเหลือตามบัญชี (NBV) ปัจจุบัน: ${C.fmtMoney(m.nbv)} บาท\n\nระบุราคาขายซากที่ได้จริง (ใส่ 0 หากปลดทิ้งไม่ได้เงิน):`, String(m.salvage));
+    if (saleStr === null) return;
+    const saleAmt = C.round2(Math.max(0, C.num(saleStr, 0)));
+
+    let wallet = 'none';
+    if (saleAmt > 0) {
+      const useBank = confirm(`รับเงินขายซาก ${C.fmtMoney(saleAmt)} บาท เข้า "บัญชีธนาคาร" กด ตกลง (OK)\nรับเป็น "เงินสดหน้าร้าน" กด ยกเลิก (Cancel)`);
+      wallet = useBank ? 'bankTransfer' : 'shopCash';
+    }
+
+    isAccBusy = true;
+    try {
+      const today = C.formatLocalYMD();
+      const gainLoss = C.round2(saleAmt - m.nbv);
+      await C.safeUpdate(`_accounting/fixedAssets/${id}`, {
+        status: 'disposed',
+        disposedDate: today,
+        disposalAmount: saleAmt,
+        disposalNBV: m.nbv,
+        disposalGainLoss: gainLoss,
+        updatedAt: Date.now()
+      });
+
+      if (saleAmt > 0 && wallet !== 'none') {
+        await C.postLedger({
+          type: 'income',
+          costCenter: a.costCenter || 'farm',
+          category: 'ขายซากสินทรัพย์ถาวร',
+          vatCategory: 'vatable',
+          wallet,
+          amount: saleAmt,
+          date: today,
+          refType: 'asset_disposal',
+          refId: id,
+          note: `ขายซาก "${a.name}" (NBV ${C.fmtMoney(m.nbv)} บ. / ${gainLoss >= 0 ? 'กำไร' : 'ขาดทุน'} ${C.fmtMoney(Math.abs(gainLoss))} บ.)`
+        });
+      }
+
+      await C.logAudit('DISPOSE_FIXED_ASSET', `จำหน่าย "${a.name}" ราคา ${saleAmt} บ. (NBV ${m.nbv} บ.)`);
+      C.toast(`🏷️ บันทึกจำหน่าย "${a.name}" เรียบร้อย (${gainLoss >= 0 ? 'กำไร' : 'ขาดทุน'} ${C.fmtMoney(Math.abs(gainLoss))} บ.)`, 'success');
+      renderAccounting();
+    } catch (err) {
+      C.toast('❌ จำหน่ายสินทรัพย์ไม่สำเร็จ: ' + (err.message || err), 'error');
+    } finally {
+      isAccBusy = false;
+    }
+  }
+
+  async function deleteFixedAsset(id) {
+    if (isAccBusy) return;
+    const a = getAcc().fixedAssets && getAcc().fixedAssets[id];
+    if (!a) return;
+    if (!confirm(`ยืนยันลบสินทรัพย์ "${a.name}" ลงถังขยะกู้คืน?`)) return;
+    isAccBusy = true;
+    try {
+      await C.softDelete(`_accounting/fixedAssets/${id}`, a, `ลบทะเบียนสินทรัพย์: ${a.name}`);
+      if (editingAssetId === id) editingAssetId = '';
+      C.toast('🗑️ ย้ายสินทรัพย์ลงถังขยะแล้ว (กู้คืนได้ที่เมนูตั้งค่า)', 'info');
+      renderAccounting();
+    } catch (err) {
+      C.toast('❌ ลบไม่สำเร็จ: ' + (err.message || err), 'error');
+    } finally {
+      isAccBusy = false;
+    }
+  }
+
+  async function postMonthlyDepreciation(ymInput) {
+    if (isAccBusy) return;
+    const ym = (ymInput && ymInput !== 'ALL') ? ymInput : C.formatLocalYM();
+    const summary = computeFixedAssetsSummary(ym);
+    if (summary.monthTotalDep <= 0) {
+      return C.toast(`ไม่มียอดค่าเสื่อมราคาที่ต้องบันทึกสำหรับเดือน ${ym} ครับ`, 'info');
+    }
+    if (summary.hasPostedMonth) {
+      if (!confirm(`⚠️ เดือน ${ym} เคยบันทึกค่าเสื่อมราคาลงสมุดบัญชีไปแล้ว (${C.fmtMoney(summary.postedInMonth)} บ.)\nต้องการบันทึกเพิ่มอีกครั้งจริงหรือไม่?`)) return;
+    } else {
+      if (!confirm(`📝 บันทึกค่าเสื่อมราคาประจำเดือน ${ym} รวม ${C.fmtMoney(summary.monthTotalDep)} บาท ลงสมุดบัญชี?\n\n* ค่าเสื่อมเป็นค่าใช้จ่ายทางบัญชี (Non-Cash) จะไม่หักเงินสดในลิ้นชัก/ธนาคาร แต่จะนำไปคำนวณต้นทุนไข่และลดภาษีตามจริงครับ`)) return;
+    }
+
+    isAccBusy = true;
+    try {
+      const { end } = getMonthRangeYMD(ym);
+      const today = C.formatLocalYMD();
+      const postDate = end <= today ? end : today;
+      const ccLabels = { farm: 'ฝั่งฟาร์มผลิต', delivery: 'ฝั่งขนส่ง/สายส่ง', retail: 'ฝั่งหน้าร้าน', admin: 'บริหารทั่วไป' };
+      let postedCount = 0;
+
+      for (const [cc, amt] of Object.entries(summary.byCCMonth)) {
+        if (amt <= 0) continue;
+        await C.postLedger({
+          type: 'expense',
+          costCenter: cc,
+          category: 'ค่าเสื่อมราคาสินทรัพย์ถาวร',
+          vatCategory: 'none',
+          wallet: 'none',
+          amount: amt,
+          date: postDate,
+          refType: 'depreciation',
+          refId: `dep_${ym}_${cc}`,
+          note: `ค่าเสื่อมราคาประจำเดือน ${ym} (${ccLabels[cc] || cc})`
+        });
+        postedCount++;
+      }
+
+      await C.logAudit('POST_DEPRECIATION', `บันทึกค่าเสื่อมเดือน ${ym} รวม ${C.fmtMoney(summary.monthTotalDep)} บ. (${postedCount} แผนก)`);
+      C.toast(`✅ บันทึกค่าเสื่อมเดือน ${ym} (${C.fmtMoney(summary.monthTotalDep)} บ.) ลงบัญชีแล้ว!`, 'success');
+      renderAccounting();
+    } catch (err) {
+      C.toast('❌ บันทึกค่าเสื่อมไม่สำเร็จ: ' + (err.message || err), 'error');
+    } finally {
+      isAccBusy = false;
+    }
+  }
+
   // ================= 5. Print Formal Payment Voucher (ใบสำคัญจ่าย) =================
   function printPaymentVoucher(ym, txKey) {
     const tx = getFlatLedger(ym).find(x => x.key === txKey);
@@ -741,7 +1151,20 @@
         const nbv = Math.max(0, C.round2(C.num(a.purchaseCost) - C.num(a.accumulatedAmortization) - C.num(a.mortalityWriteOff)));
         rows.push(['สินทรัพย์รุ่นแม่ไก่', a.houseName || a.houseId, 1, 'รุ่น', nbv, nbv]);
       });
+      getFixedAssetsList().filter(a => a.status !== 'disposed').forEach(a => {
+        const fm = calcAssetMetrics(a);
+        rows.push(['สินทรัพย์ถาวร (NBV)', `${a.name} (${(ASSET_CATEGORIES[a.category] && ASSET_CATEGORIES[a.category].label) || a.category})`, 1, 'รายการ', fm.nbv, fm.nbv]);
+      });
       C.downloadCSV(`egg-inventory-valuation-${C.SHOP_ID}-${today}.csv`, rows);
+    } else if (kind === 'fixed_assets') {
+      const rows = [['ชื่อสินทรัพย์', 'หมวดหมู่', 'แผนกต้นทุน', 'วันที่ซื้อ', 'ราคาซื้อ (บ.)', 'มูลค่าซาก (บ.)', 'อายุใช้งาน (ปี)', 'ค่าเสื่อม/ปี (บ.)', 'ค่าเสื่อม/เดือน (บ.)', 'ค่าเสื่อมสะสม (บ.)', 'มูลค่าคงเหลือ NBV (บ.)', 'สถานะ', 'หมายเหตุ']];
+      getFixedAssetsList().forEach(a => {
+        const fm = calcAssetMetrics(a);
+        const st = a.status === 'disposed' ? `จำหน่ายแล้ว (${a.disposedDate || '-'})` : (fm.isFullyDepreciated ? 'ตัดเสื่อมครบแล้ว' : 'ใช้งานอยู่');
+        const catLbl = (ASSET_CATEGORIES[a.category] && ASSET_CATEGORIES[a.category].label) || a.category;
+        rows.push([a.name, catLbl, a.costCenter || 'farm', a.purchaseDate || '-', fm.cost, fm.salvage, fm.years, fm.annualDep, fm.monthlyDep, fm.accumulatedDep, fm.nbv, st, a.note || '-']);
+      });
+      C.downloadCSV(`egg-fixed-assets-depreciation-${C.SHOP_ID}-${today}.csv`, rows);
     }
     C.toast('⬇️ ดาวน์โหลดไฟล์ CSV เรียบร้อยแล้ว', 'success');
   }
@@ -760,12 +1183,15 @@
     const payables = getPayablesList();
     const unpaidAPTotal = C.round2(payables.filter(p => p.status !== 'paid').reduce((s, p) => s + Math.max(0, C.num(p.totalAmount) - C.num(p.paidAmount)), 0));
 
+    const assetSum = computeFixedAssetsSummary(selectedYM === 'ALL' ? C.formatLocalYM() : selectedYM);
+
     const subTabs = [
       ['overview', '📊 งบ 2 ขา & ต้นทุนต่อแผง'],
+      ['assets',   `🏭 ค่าเสื่อม & สินทรัพย์${assetSum.assets.length > 0 ? ' (' + assetSum.assets.length + ')' : ''}`],
       ['arap',     `📑 ลูกหนี้ AR / เจ้าหนี้ AP ${(ar.buckets.total > 0 || unpaidAPTotal > 0) ? '•' : ''}`],
       ['trays',    '♻️ บัญชีมัดจำแผง'],
       ['tax',      '🧾 ภาษีฟาร์ม (VAT / ภ.ง.ด.)'],
-      ['export',   '📤 ส่งออกส่งบัญชี (5 CSV)']
+      ['export',   '📤 ส่งออกส่งบัญชี (6 CSV)']
     ];
 
     let bodyHtml = '';
@@ -805,7 +1231,7 @@
               <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5">
                 <div class="text-[11px] font-bold text-amber-900">🥚 ต้นทุนผลิตจริง / แผง</div>
                 <div class="text-xl font-extrabold text-amber-700 mt-0.5">${m.prodCostPerTray > 0 ? C.fmtMoney(m.prodCostPerTray) + ' ฿' : '-'}</div>
-                <div class="text-[10px] text-amber-800">ขายเฉลี่ย ${C.fmtMoney(m.avgSellPerTray)} ฿ • กำไร ${m.marginPerTray >= 0 ? '+' : ''}${C.fmtMoney(m.marginPerTray)} ฿/แผง</div>
+                <div class="text-[10px] text-amber-800">ขายเฉลี่ย ${C.fmtMoney(m.avgSellPerTray)} ฿ • กำไร ${m.marginPerTray >= 0 ? '+' : ''}${C.fmtMoney(m.marginPerTray)} ฿/แผง${m.estUnpostedFarmDep > 0 && m.prodCostPerTrayWithDep > m.prodCostPerTray ? ` • รวมค่าเสื่อม ${C.fmtMoney(m.prodCostPerTrayWithDep)} ฿` : ''}</div>
               </div>
               <div class="bg-slate-900 text-white rounded-2xl p-3.5">
                 <div class="text-[11px] font-bold text-amber-300">✨ กำไรสุทธิ (รายรับ−รายจ่าย)</div>
@@ -825,6 +1251,7 @@
               <span>💧 เงินสดพร้อมใช้ (สด+ธนาคาร): <strong>${C.fmtMoney(liquidCash)} บ.</strong></span>
               <span>📑 ลูกหนี้รอเก็บ (AR): <strong class="text-emerald-700">+${C.fmtMoney(ar.buckets.total)} บ.</strong></span>
               <span>📋 เจ้าหนี้รอจ่าย (AP): <strong class="text-rose-700">-${C.fmtMoney(unpaidAPTotal)} บ.</strong></span>
+              <span>🏭 ค่าเสื่อมสินทรัพย์งวดนี้: <strong class="text-amber-800">${C.fmtMoney(m.fixedDepPostedTotal > 0 ? m.fixedDepPostedTotal : assetSum.monthTotalDep)} บ.</strong>${m.fixedDepPostedTotal > 0 ? ' (ลงบัญชีแล้ว)' : (assetSum.monthTotalDep > 0 ? ' (ยังไม่ลงบัญชี)' : '')}</span>
             </div>
           </div>
 
@@ -932,6 +1359,226 @@
                   </div>
                 </div>
               ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (activeSubTab === 'assets') {
+      const editA = editingAssetId && acc.fixedAssets ? acc.fixedAssets[editingAssetId] : null;
+      const depYM = selectedYM === 'ALL' ? C.formatLocalYM() : selectedYM;
+      const flockList = Object.values(acc.flockAssets || {});
+      const ccLabels = { farm: '🐔 ฟาร์มผลิต', delivery: '🚚 ขนส่ง/สายส่ง', retail: '🏪 หน้าร้าน', admin: '🏢 บริหาร' };
+      const initCost = editA ? C.num(editA.purchaseCost, 0) : 0;
+      const initSalv = editA ? C.num(editA.salvageValue, 1) : 1;
+      const initYrs = editA ? C.num(editA.usefulLifeYears, 5) : 20;
+      const initBase = Math.max(0, C.round2(initCost - Math.min(initCost, initSalv)));
+
+      bodyHtml = `
+        <div class="space-y-4">
+          <!-- Executive Fixed Assets & Depreciation KPI Strip -->
+          <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <div>
+                <h3 class="font-extrabold text-sm text-slate-900">🏭 ทะเบียนสินทรัพย์ถาวร & คำนวณค่าเสื่อมราคาฟาร์มไข่ (วิธีเส้นตรง)</h3>
+                <p class="text-[11px] text-slate-500">คำนวณค่าเสื่อมโรงเรือน กรงตับ เครื่องคัดไข่ รถสายส่ง โซลาร์เซลล์ อัตโนมัติรายวัน–รายเดือน และกดลงบัญชีลดภาษีตามจริงได้ใน 1 คลิก</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <input type="month" value="${depYM}" onchange="EggAccounting.setMonthFilter(this.value)" class="px-3 py-1.5 border rounded-xl bg-slate-50 font-bold">
+                <button type="button" onclick="EggAccounting.postMonthlyDepreciation('${depYM}')" class="px-3.5 py-2 rounded-xl font-extrabold shadow ${assetSum.hasPostedMonth ? 'bg-emerald-100 text-emerald-900 border border-emerald-300' : 'bg-amber-500 hover:bg-amber-600 text-slate-950'}">
+                  ${assetSum.hasPostedMonth ? `✅ ลงค่าเสื่อมเดือน ${depYM} แล้ว (${C.fmtMoney(assetSum.postedInMonth)} ฿)` : `📝 ลงค่าเสื่อมเดือน ${depYM} (${C.fmtMoney(assetSum.monthTotalDep)} ฿)`}
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+                <div class="text-[11px] font-bold text-slate-600">มูลค่าสินทรัพย์ตั้งต้น (ใช้งานอยู่)</div>
+                <div class="text-xl font-extrabold text-slate-900 mt-0.5">${C.fmtMoney(assetSum.totalCost)} ฿</div>
+                <div class="text-[10px] text-slate-500">${assetSum.activeCount} รายการกำลังตัดเสื่อม</div>
+              </div>
+              <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5">
+                <div class="text-[11px] font-bold text-rose-800">ค่าเสื่อมสะสมจนถึงวันนี้</div>
+                <div class="text-xl font-extrabold text-rose-700 mt-0.5">${C.fmtMoney(assetSum.totalAccumDep)} ฿</div>
+                <div class="text-[10px] text-rose-700">${assetSum.totalCost > 0 ? Math.round((assetSum.totalAccumDep / assetSum.totalCost) * 100) : 0}% ของมูลค่าตั้งต้น</div>
+              </div>
+              <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5">
+                <div class="text-[11px] font-bold text-emerald-800">มูลค่าคงเหลือตามบัญชี (NBV)</div>
+                <div class="text-xl font-extrabold text-emerald-700 mt-0.5">${C.fmtMoney(assetSum.totalNBV)} ฿</div>
+                <div class="text-[10px] text-emerald-700">สินทรัพย์ถาวรคงเหลือสุทธิ</div>
+              </div>
+              <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5">
+                <div class="text-[11px] font-bold text-amber-900">📉 ค่าเสื่อมราคา / เดือน</div>
+                <div class="text-xl font-extrabold text-amber-700 mt-0.5">${C.fmtMoney(assetSum.activeMonthlyTotal)} ฿</div>
+                <div class="text-[10px] text-amber-800">เฉลี่ย ${C.fmtMoney(assetSum.activeDailyTotal)} บ./วัน (ฟาร์ม ${C.fmtMoney(assetSum.activeFarmDaily)} บ./วัน)</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Add / Edit Fixed Asset Form -->
+            <div id="fa-form-card" class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-3 text-xs h-fit">
+              <div class="flex justify-between items-center">
+                <h3 class="font-extrabold text-sm text-slate-900">${editA ? '✏️ แก้ไขข้อมูลสินทรัพย์' : '➕ เพิ่มสินทรัพย์ถาวรฟาร์มไข่'}</h3>
+                ${editA ? `<button type="button" onclick="EggAccounting.cancelEditAsset()" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-bold">ยกเลิกแก้ไข</button>` : ''}
+              </div>
+
+              ${!editA ? `
+                <div class="space-y-1">
+                  <div class="text-[10px] font-bold text-slate-500">⚡ เลือกตัวอย่างสินทรัพย์ฟาร์มไข่ (กรอกให้อัตโนมัติ):</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${ASSET_PRESETS.map((p, idx) => `
+                      <button type="button" onclick="EggAccounting.applyAssetPreset(${idx})" class="px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-950 font-bold text-[10.5px]">+ ${C.esc(p.name.slice(0, 18))}</button>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
+              <input type="hidden" id="fa-edit-id" value="${C.esc(editingAssetId)}">
+              <div class="grid grid-cols-2 gap-2">
+                <div class="col-span-2">
+                  <label class="block text-[10px] font-bold text-slate-600 mb-0.5">ชื่อสินทรัพย์ / อุปกรณ์ *</label>
+                  <input id="fa-name" type="text" value="${C.esc(editA ? editA.name : '')}" placeholder="เช่น โรงเรือน EVAP เล้า 1, เครื่องคัดไข่..." class="w-full px-3 py-2 border rounded-xl bg-slate-50 font-bold">
+                </div>
+                <div class="col-span-2 sm:col-span-1">
+                  <label class="block text-[10px] font-bold text-slate-600 mb-0.5">หมวดสินทรัพย์ (ตามสรรพากร)</label>
+                  <select id="fa-cat" onchange="EggAccounting.onAssetCategoryChange()" class="w-full px-2.5 py-2 border rounded-xl bg-white font-bold">
+                    ${Object.entries(ASSET_CATEGORIES).map(([k, v]) => `<option value="${k}" ${(editA ? editA.category : 'building') === k ? 'selected' : ''}>${v.label} (${v.defaultYears} ปี)</option>`).join('')}
+                  </select>
+                </div>
+                <div class="col-span-2 sm:col-span-1">
+                  <label class="block text-[10px] font-bold text-slate-600 mb-0.5">แผนกต้นทุน</label>
+                  <select id="fa-cc" class="w-full px-2.5 py-2 border rounded-xl bg-white font-bold">
+                    <option value="farm" ${(editA ? editA.costCenter : 'farm') === 'farm' ? 'selected' : ''}>🐔 ฝั่งฟาร์มผลิต</option>
+                    <option value="delivery" ${editA && editA.costCenter === 'delivery' ? 'selected' : ''}>🚚 ฝั่งขนส่ง/สายส่ง</option>
+                    <option value="retail" ${editA && editA.costCenter === 'retail' ? 'selected' : ''}>🏪 ฝั่งหน้าร้าน</option>
+                    <option value="admin" ${editA && editA.costCenter === 'admin' ? 'selected' : ''}>🏢 บริหารทั่วไป</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-600 mb-0.5">ราคาซื้อ (บาท) *</label>
+                  <input id="fa-cost" type="number" min="1" step="1" value="${editA ? initCost : ''}" oninput="EggAccounting.updateAssetPreview()" placeholder="เช่น 150000" class="w-full px-3 py-2 border rounded-xl bg-slate-50 font-extrabold text-amber-800">
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-600 mb-0.5">มูลค่าซาก (บาท)</label>
+                  <input id="fa-salvage" type="number" min="0" step="1" value="${initSalv}" oninput="EggAccounting.updateAssetPreview()" class="w-full px-3 py-2 border rounded-xl bg-slate-50 font-bold">
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-600 mb-0.5">อายุใช้งาน (ปี)</label>
+                  <input id="fa-years" type="number" min="1" max="50" step="1" value="${initYrs}" oninput="EggAccounting.updateAssetPreview()" class="w-full px-3 py-2 border rounded-xl bg-slate-50 font-bold">
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-600 mb-0.5">วันที่ซื้อ / เริ่มใช้งาน</label>
+                  <input id="fa-date" type="date" value="${C.esc((editA && editA.purchaseDate) || C.formatLocalYMD())}" class="w-full px-3 py-2 border rounded-xl bg-slate-50 font-bold">
+                </div>
+                ${!editA ? `
+                  <div class="col-span-2">
+                    <label class="block text-[10px] font-bold text-slate-600 mb-0.5">หักเงินซื้อออกจากกระเป๋าเงินตอนนี้ด้วยไหม?</label>
+                    <select id="fa-wallet" class="w-full px-3 py-2 border rounded-xl bg-white font-bold">
+                      <option value="none">ไม่หักกระเป๋าเงิน (เป็นของเดิมที่มีอยู่แล้ว / แค่ลงทะเบียนคิดค่าเสื่อม)</option>
+                      <option value="bankTransfer">🏦 หักจากบัญชีธนาคาร (บันทึก CapEx ไม่ออกเป็นรายจ่ายซ้ำ)</option>
+                      <option value="shopCash">💵 หักจากลิ้นชักเงินสดหน้าร้าน</option>
+                    </select>
+                  </div>
+                ` : '<input type="hidden" id="fa-wallet" value="none">'}
+                <div class="col-span-2">
+                  <label class="block text-[10px] font-bold text-slate-600 mb-0.5">เลขทะเบียน / รุ่น / หมายเหตุ</label>
+                  <input id="fa-note" type="text" value="${C.esc((editA && editA.note) || '')}" placeholder="เช่น ทะเบียนรถ, หมายเลขเครื่อง, ร้านที่ซื้อ" class="w-full px-3 py-2 border rounded-xl bg-slate-50">
+                </div>
+              </div>
+
+              <div id="fa-live-preview" class="bg-amber-50 border border-amber-200 rounded-2xl p-2.5 text-[11px] text-amber-950">
+                ${initCost > 0
+                  ? `📉 ค่าเสื่อมเส้นตรง: <strong>${C.fmtMoney(C.round2(initBase / initYrs))} บ./ปี</strong> • <strong>${C.fmtMoney(C.round2(initBase / initYrs / 12))} บ./เดือน</strong> • <strong>${C.fmtMoney(C.round2(initBase / Math.round(initYrs * 365)))} บ./วัน</strong>`
+                  : 'กรอกราคาซื้อและอายุใช้งานเพื่อดูยอดค่าเสื่อมราคาอัตโนมัติ'}
+              </div>
+
+              <button type="button" onclick="EggAccounting.saveFixedAsset()" class="w-full bg-slate-900 hover:bg-slate-800 text-amber-300 py-2.5 rounded-xl font-extrabold shadow">
+                ${editA ? '💾 บันทึกการแก้ไขสินทรัพย์' : '💾 บันทึกเข้าทะเบียนสินทรัพย์'}
+              </button>
+            </div>
+
+            <!-- Fixed Assets Register List -->
+            <div class="lg:col-span-7 space-y-4">
+              <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-3 text-xs">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                  <h3 class="font-extrabold text-sm text-slate-900">📋 รายการสินทรัพย์ถาวรทั้งหมด (${assetSum.assets.length} รายการ)</h3>
+                  <button type="button" onclick="EggAccounting.exportCSV('fixed_assets')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px]">⬇️ ส่งออก CSV ค่าเสื่อม</button>
+                </div>
+
+                <div class="space-y-2.5 max-h-[540px] overflow-y-auto">
+                  ${assetSum.assets.map(a => {
+                    const fm = calcAssetMetrics(a);
+                    const catMeta = ASSET_CATEGORIES[a.category] || ASSET_CATEGORIES.other;
+                    const isDisposed = a.status === 'disposed';
+                    const badge = isDisposed
+                      ? `<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-bold text-[10px]">🏷️ จำหน่ายแล้ว (${C.esc(a.disposedDate || '-')})</span>`
+                      : (fm.isFullyDepreciated
+                        ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">✅ ตัดเสื่อมครบแล้ว</span>`
+                        : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[10px]">🟢 ใช้งานอยู่ (${fm.depPct}%)</span>`);
+                    return `
+                      <div class="border rounded-2xl p-3 space-y-2 ${isDisposed ? 'bg-slate-50/70 opacity-75' : 'bg-slate-50 border-slate-200'}">
+                        <div class="flex flex-wrap justify-between items-start gap-2">
+                          <div class="min-w-0">
+                            <div class="font-extrabold text-slate-900 text-[13px] flex flex-wrap items-center gap-1.5">
+                              <span>${C.esc(a.name)}</span>
+                              ${badge}
+                            </div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">
+                              ${catMeta.label} • ${ccLabels[a.costCenter] || a.costCenter} • ซื้อ ${C.esc(a.purchaseDate || '-')} • อายุ ${fm.years} ปี
+                              ${a.note ? ' • ' + C.esc(a.note) : ''}
+                            </div>
+                          </div>
+                          <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="EggAccounting.editFixedAsset('${C.esc(a.id)}')" class="px-2.5 py-1 rounded-lg bg-white border font-bold text-slate-700 hover:bg-slate-100">✏️</button>
+                            ${!isDisposed ? `<button type="button" onclick="EggAccounting.disposeFixedAsset('${C.esc(a.id)}')" title="ขายซาก/ปลดระวาง" class="px-2.5 py-1 rounded-lg bg-amber-100 border border-amber-300 font-bold text-amber-950">🏷️ ขายซาก</button>` : ''}
+                            <button type="button" onclick="EggAccounting.deleteFixedAsset('${C.esc(a.id)}')" title="ลบลงถังขยะ" class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 font-bold text-rose-700">🗑️</button>
+                          </div>
+                        </div>
+
+                        <div class="h-2 bg-slate-200 rounded-full overflow-hidden">
+                          <div class="h-full ${isDisposed ? 'bg-slate-400' : (fm.isFullyDepreciated ? 'bg-emerald-500' : 'bg-gradient-to-r from-amber-500 to-rose-500')}" style="width:${fm.depPct}%"></div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                          <div class="bg-white rounded-xl p-2 border"><div class="text-slate-400">ราคาซื้อ / ซาก</div><div class="font-extrabold text-slate-800">${C.fmtMoney(fm.cost)} / ${C.fmtMoney(fm.salvage)} ฿</div></div>
+                          <div class="bg-white rounded-xl p-2 border"><div class="text-slate-400">ค่าเสื่อม/เดือน</div><div class="font-extrabold text-amber-700">${C.fmtMoney(fm.activeMonthlyDep)} ฿</div></div>
+                          <div class="bg-white rounded-xl p-2 border"><div class="text-slate-400">เสื่อมสะสม</div><div class="font-extrabold text-rose-700">${C.fmtMoney(fm.accumulatedDep)} ฿</div></div>
+                          <div class="bg-white rounded-xl p-2 border"><div class="text-slate-400">คงเหลือ (NBV)</div><div class="font-extrabold text-emerald-700">${C.fmtMoney(fm.nbv)} ฿</div></div>
+                        </div>
+                        ${isDisposed ? `<div class="text-[11px] font-bold text-slate-600 bg-white border rounded-xl px-2.5 py-1.5">💰 ขายซากได้ ${C.fmtMoney(a.disposalAmount)} ฿ (NBV ณ วันขาย ${C.fmtMoney(a.disposalNBV)} ฿ • ${C.num(a.disposalGainLoss) >= 0 ? 'กำไร +' : 'ขาดทุน '}${C.fmtMoney(a.disposalGainLoss)} ฿)</div>` : ''}
+                      </div>
+                    `;
+                  }).join('') || `
+                    <div class="text-center py-10 text-slate-400 space-y-1">
+                      <div class="text-3xl">🏭</div>
+                      <div class="font-bold text-slate-600">ยังไม่มีสินทรัพย์ถาวรในทะเบียน</div>
+                      <div class="text-[11px]">กดปุ่มตัวอย่างด้านซ้าย หรือกรอกโรงเรือน / กรงตับ / เครื่องคัดไข่ / รถสายส่ง เพื่อเริ่มคำนวณค่าเสื่อมอัตโนมัติได้เลยครับ</div>
+                    </div>
+                  `}
+                </div>
+              </div>
+
+              <!-- Biological Flock Assets Amortization (Linked from Farm Module) -->
+              <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-2.5 text-xs">
+                <h3 class="font-extrabold text-sm text-slate-900">🐔 ค่าตัดจำหน่ายรุ่นแม่ไก่ (Biological Assets — เชื่อมจากระบบฟาร์มอัตโนมัติ)</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  ${flockList.map(fa => {
+                    const nbv = Math.max(0, C.round2(C.num(fa.purchaseCost) - C.num(fa.accumulatedAmortization) - C.num(fa.mortalityWriteOff)));
+                    const pct = C.num(fa.purchaseCost) > 0 ? Math.min(100, Math.round(((C.num(fa.accumulatedAmortization) + C.num(fa.mortalityWriteOff)) / C.num(fa.purchaseCost)) * 100)) : 0;
+                    return `
+                      <div class="bg-amber-50/50 border border-amber-200 rounded-2xl p-3 space-y-1.5">
+                        <div class="flex justify-between font-extrabold text-slate-900">
+                          <span>${C.esc(fa.houseName || fa.houseId)}</span>
+                          <span class="text-amber-800">${C.fmtMoney(fa.dailyAmortization)} ฿/วัน</span>
+                        </div>
+                        <div class="h-1.5 bg-amber-100 rounded-full overflow-hidden"><div class="h-full bg-amber-600" style="width:${pct}%"></div></div>
+                        <div class="text-[11px] text-slate-600">ทุนซื้อ ${C.fmtMoney(fa.purchaseCost)} ฿ • ตัดเสื่อมแล้ว ${C.fmtMoney(fa.accumulatedAmortization)} ฿ • ไก่ตาย ${C.fmtMoney(fa.mortalityWriteOff)} ฿</div>
+                        <div class="text-[11px] font-extrabold text-emerald-700">มูลค่าแม่ไก่คงเหลือ (NBV): ${C.fmtMoney(nbv)} ฿</div>
+                      </div>
+                    `;
+                  }).join('') || '<div class="col-span-2 text-center text-slate-400 py-4">ยังไม่มีรุ่นแม่ไก่ในระบบ (เพิ่มรุ่นไก่ได้ที่เมนู 🐔 ระบบฟาร์ม)</div>'}
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -1135,6 +1782,12 @@
           <!-- PIT vs CIT Comparison -->
           <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-3">
             <h3 class="font-extrabold text-sm text-slate-900">🧮 ประมาณการภาษีเงินได้ปี ${Number(yearStr) + 543} (รายได้รวมทั้งปี ${C.fmtMoney(yearTotalRev)} บ. | รายจ่ายจริง ${C.fmtMoney(yearExp)} บ.)</h3>
+            ${assetSum.activeMonthlyTotal > 0 ? `
+              <div class="bg-amber-50 border border-amber-200 rounded-2xl px-3.5 py-2.5 text-xs text-amber-950 flex flex-wrap justify-between items-center gap-2">
+                <span>🏭 <strong>สิทธิหักค่าเสื่อมราคาสินทรัพย์ถาวร:</strong> ฟาร์มมีค่าเสื่อมราคาประมาณ <strong>${C.fmtMoney(C.round2(assetSum.activeMonthlyTotal * 12))} บ./ปี</strong> (${C.fmtMoney(assetSum.activeMonthlyTotal)} บ./เดือน) — กดบันทึกค่าเสื่อมรายเดือนเพื่อนำไปหักค่าใช้จ่ายตามจริงลดภาษีได้ทันที</span>
+                <button type="button" onclick="EggAccounting.setSubTab('assets')" class="px-3 py-1 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-[11px]">ไปหน้าค่าเสื่อม →</button>
+              </div>
+            ` : ''}
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
               <div class="border border-teal-200 bg-teal-50/50 rounded-2xl p-3.5">
                 <div class="font-extrabold text-teal-900">บุคคลธรรมดา: หักเหมา 60%</div>
@@ -1217,7 +1870,8 @@
         ['flock_pl',  '2. ต้นทุนฟาร์ม & กำไรรายรุ่นไก่ (Flock P&L)', 'สรุปไข่สะสม, อาหารที่ใช้, ค่าตัดจำหน่ายแม่ไก่ และต้นทุนเฉลี่ยต่อแผงของแต่ละเล้า', 'bg-amber-600'],
         ['arap',      '3. รายงานลูกหนี้–เจ้าหนี้คงค้าง (AR/AP Aging)', 'รวมบิลเชื่อลูกค้าค้างรับและเจ้าหนี้โรงงานอาหารสัตว์ค้างจ่ายทั้งหมด', 'bg-indigo-600'],
         ['vat_split', '4. รายงานยอดขายแยก VAT Exempt vs ภ.พ.30', 'แยกกลุ่มไข่สดยกเว้น VAT และกลุ่มแปรรูปเสีย VAT 7% ชัดเจนส่งสำนักงานบัญชีได้ทันที', 'bg-sky-600'],
-        ['valuation', '5. มูลค่าสต็อก & สินทรัพย์ปลายงวด', 'ประเมินมูลค่าสต็อกไข่คงเหลือ + สต็อกอาหารสัตว์ + มูลค่าคงเหลือตามบัญชีของแม่ไก่', 'bg-slate-900']
+        ['valuation', '5. มูลค่าสต็อก & สินทรัพย์ปลายงวด', 'ประเมินมูลค่าสต็อกไข่คงเหลือ + สต็อกอาหารสัตว์ + แม่ไก่คงเหลือ + สินทรัพย์ถาวร (NBV)', 'bg-slate-900'],
+        ['fixed_assets', '6. ทะเบียนสินทรัพย์ & ค่าเสื่อมราคา (Fixed Assets)', 'ตารางราคาทุน มูลค่าซาก อายุใช้งาน ค่าเสื่อมต่อปี/เดือน ค่าเสื่อมสะสม และ NBV ส่งสำนักงานบัญชีได้ทันที', 'bg-rose-600']
       ];
       bodyHtml = `
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -1259,6 +1913,17 @@
     submitTrayDepositAction,
     saveTaxConfig,
     addWhtRecord,
+    onAssetCategoryChange,
+    applyAssetPreset,
+    updateAssetPreview,
+    saveFixedAsset,
+    editFixedAsset,
+    cancelEditAsset,
+    disposeFixedAsset,
+    deleteFixedAsset,
+    postMonthlyDepreciation,
+    calcAssetMetrics,
+    computeFixedAssetsSummary,
     printPaymentVoucher,
     exportCSV,
     computePeriodMetrics,
