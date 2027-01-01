@@ -559,6 +559,16 @@
         color: #ffffff !important;
         box-shadow: 0 16px 34px -10px rgba(17, 15, 13, 0.28);
       }
+      .sfx-flavor-card [data-sfx-media] {
+        aspect-ratio: 4 / 3 !important;
+        width: 100% !important;
+        overflow: hidden !important;
+      }
+      .sfx-flavor-card [data-sfx-media] > img {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+      }
       .sfx-flavor-card:hover {
         box-shadow: 0 26px 48px -10px rgba(17, 15, 13, 0.42) !important;
         border-color: rgba(255, 255, 255, 0.5) !important;
@@ -1317,6 +1327,8 @@
     const systemType = options.systemType || 'food';
     const useFlavorBlocks = mode === 'full' && options.colorBlocks !== false;
     const supportsHover = global.matchMedia && global.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const uniformWorldKey = options.uniformWorldKey || (systemType === 'dimsum' ? 'imperial' : (systemType === 'gift' ? 'mocha' : 'caramel'));
+    const uniformCardBg = options.uniformCardBg || (WORLDS[uniformWorldKey] || WORLDS.caramel).cardBg;
 
     const cards = container.querySelectorAll('[data-sfx-card]');
     cards.forEach((card, i) => {
@@ -1326,13 +1338,11 @@
       if (!item) return;
 
       const temp = detectTemp(item, systemType);
-      const wk = detectWorldKey(item, itemIdx, systemType);
-      const world = WORLDS[wk] || WORLDS.caramel;
 
-      // Apply rich "THE MENU" flavor color-blocked styling in 'full' mode
+      // Apply unified cohesive card color across all cards in the grid
       if (useFlavorBlocks) {
         card.classList.add('sfx-flavor-card');
-        card.style.setProperty('--sfx-card-bg', world.cardBg);
+        card.style.setProperty('--sfx-card-bg', uniformCardBg);
       }
 
       const media = card.querySelector('[data-sfx-media]') || card.querySelector('img')?.parentElement;

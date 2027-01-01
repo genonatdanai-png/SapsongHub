@@ -1251,7 +1251,7 @@
                 const priceLabel = sizes.length > 0 && minP !== maxP
                     ? `฿${minP.toLocaleString()}–${maxP.toLocaleString()}`
                     : `฿${minP.toLocaleString()}`;
-                const isHeroCard = isBentoMode && m.isRecommended && sigHeroCount < 2;
+                const isHeroCard = false;
                 if (m.isRecommended) sigHeroCount++;
                 const menuGroupIds = Array.isArray(m.toppingGroups) ? m.toppingGroups : null;
                 const hasReqGroup = toppingGroups.some(g => g && g.required && (!menuGroupIds || menuGroupIds.includes(g.id) || menuGroupIds.includes(g.name)));
@@ -1260,9 +1260,9 @@
                     : null;
 
                 return `
-                    <article data-sfx-card data-sfx-idx="${menuIdx}" data-sfx-soldout="${isSoldOut ? '1' : '0'}" onclick="openItemModal(${menuIdx})" style="animation-delay:${Math.min(idx * 25, 200)}ms" class="group animate-fade-up bg-white rounded-3xl overflow-hidden border flex flex-col justify-between transition-all duration-200 ${isHeroCard ? 'sm:col-span-2' : ''} ${isSoldOut ? 'opacity-65 border-rose-200 cursor-not-allowed' : 'hairline hover:border-black/20 cursor-pointer'}">
+                    <article data-sfx-card data-sfx-idx="${menuIdx}" data-sfx-soldout="${isSoldOut ? '1' : '0'}" onclick="openItemModal(${menuIdx})" style="animation-delay:${Math.min(idx * 25, 200)}ms" class="group animate-fade-up bg-white rounded-3xl overflow-hidden border flex flex-col justify-between transition-all duration-200 ${isSoldOut ? 'opacity-65 border-rose-200 cursor-not-allowed' : 'hairline hover:border-black/20 cursor-pointer'}">
                         <div>
-                            <div data-sfx-media class="relative w-full ${isHeroCard ? 'aspect-[16/10] sm:aspect-[16/9]' : 'aspect-[4/3]'} bg-neutral-100 overflow-hidden">
+                            <div data-sfx-media class="relative w-full aspect-[4/3] bg-neutral-100 overflow-hidden">
                                 ${m.image
                                     ? `<img src="${m.image}" loading="lazy" alt="" class="w-full h-full object-cover ${isSoldOut ? 'grayscale opacity-45' : 'group-hover:scale-[1.03] transition-transform duration-500'}">`
                                     : `<div class="w-full h-full flex items-center justify-center text-4xl ${isSoldOut ? 'grayscale' : ''}">🍽️</div>`
