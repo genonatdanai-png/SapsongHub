@@ -27,7 +27,8 @@
     <script src="./egg-modules/egg-pos.js"></script>
     <script src="./egg-modules/egg-stock.js?v=93"></script>
     <script src="./egg-modules/egg-farm.js"></script>
-    <script src="./egg-modules/egg-accounting.js?v=96"></script>
+    <script src="./egg-modules/egg-depreciation.js?v=148"></script>
+    <script src="./egg-modules/egg-accounting.js?v=148"></script>
     <script src="./egg-modules/egg-hr.js"></script>
     <script src="./egg-modules/egg-stats.js?v=92"></script>
     <!-- Sapsong HUB Shared Plugins -->
@@ -681,11 +682,20 @@
                     }
                 }
 
-                // 4. AP due within 3 days
+                // 4. AP due within 3 days + Fixed Asset Depreciation Alerts
                 if (C.canAccess('accounting')) {
                     const dueAP = Object.values((C.state.accounting && C.state.accounting.payables) || {}).filter(p => p && p.status !== 'paid' && p.dueDate && C.daysBetween(C.formatLocalYMD(), p.dueDate) <= 3).length;
                     if (dueAP > 0) {
                         chips.push(`<button type="button" onclick="switchTab('accounting');EggAccounting.setSubTab('arap')" class="px-3 py-1 rounded-full bg-rose-600 text-white font-bold text-[11px]">📋 เจ้าหนี้ครบกำหนดใน 3 วัน (${dueAP} บิล)</button>`);
+                    }
+                    if (window.EggDepreciation && typeof window.EggDepreciation.getOperationalAlertsCount === 'function') {
+                        const depAlert = window.EggDepreciation.getOperationalAlertsCount();
+                        if (depAlert.nearEndCount > 0) {
+                            chips.push(`<button type="button" onclick="switchTab('accounting');EggAccounting.setSubTab('assets');EggDepreciation.setSubView('forecast')" class="px-3 py-1 rounded-full bg-orange-100 border border-orange-300 text-orange-950 font-bold text-[11px]">🏭 สินทรัพย์ใกล้หมดอายุ (${depAlert.nearEndCount} ชิ้น)</button>`);
+                        }
+                        if (depAlert.unpostedMonthEnd) {
+                            chips.push(`<button type="button" onclick="switchTab('accounting');EggAccounting.setSubTab('assets');EggDepreciation.setSubView('calendar')" class="px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-950 font-bold text-[11px]">📝 รอลงค่าเสื่อมเดือนนี้ (${C.fmtMoney(depAlert.monthTotalDep)} ฿)</button>`);
+                        }
                     }
                 }
 

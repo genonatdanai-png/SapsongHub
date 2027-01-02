@@ -125,6 +125,9 @@
   }
 
   function computeFixedAssetsSummary(ymForMonthly) {
+    if (global.EggDepreciation && typeof global.EggDepreciation.computeFixedAssetsSummary === 'function') {
+      return global.EggDepreciation.computeFixedAssetsSummary(ymForMonthly);
+    }
     const assets = getFixedAssetsList();
     const ym = (ymForMonthly && ymForMonthly !== 'ALL') ? ymForMonthly : C.formatLocalYM();
     const byCCMonth = { farm: 0, delivery: 0, retail: 0, admin: 0 };
@@ -1157,6 +1160,9 @@
       });
       C.downloadCSV(`egg-inventory-valuation-${C.SHOP_ID}-${today}.csv`, rows);
     } else if (kind === 'fixed_assets') {
+      if (global.EggDepreciation && typeof global.EggDepreciation.exportFixedAssetsCSV === 'function') {
+        return global.EggDepreciation.exportFixedAssetsCSV();
+      }
       const rows = [['ชื่อสินทรัพย์', 'หมวดหมู่', 'แผนกต้นทุน', 'วันที่ซื้อ', 'ราคาซื้อ (บ.)', 'มูลค่าซาก (บ.)', 'อายุใช้งาน (ปี)', 'ค่าเสื่อม/ปี (บ.)', 'ค่าเสื่อม/เดือน (บ.)', 'ค่าเสื่อมสะสม (บ.)', 'มูลค่าคงเหลือ NBV (บ.)', 'สถานะ', 'หมายเหตุ']];
       getFixedAssetsList().forEach(a => {
         const fm = calcAssetMetrics(a);
@@ -1364,6 +1370,9 @@
         </div>
       `;
     } else if (activeSubTab === 'assets') {
+      if (global.EggDepreciation && typeof global.EggDepreciation.renderDepreciationTab === 'function') {
+        bodyHtml = global.EggDepreciation.renderDepreciationTab(selectedYM);
+      } else {
       const editA = editingAssetId && acc.fixedAssets ? acc.fixedAssets[editingAssetId] : null;
       const depYM = selectedYM === 'ALL' ? C.formatLocalYM() : selectedYM;
       const flockList = Object.values(acc.flockAssets || {});
@@ -1583,6 +1592,7 @@
           </div>
         </div>
       `;
+      }
     } else if (activeSubTab === 'arap') {
       const debtors = Object.values(ar.byCustomer).sort((a, b) => b.totalOwed - a.totalOwed);
       const bNotes = getBillingNotesList();
